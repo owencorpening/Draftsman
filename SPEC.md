@@ -342,7 +342,7 @@ Release workflow
 
 - `.github/workflows/release.yml` runs on a version tag (`v*`) and nowhere else. It fails unless the tag matches the version in `package.json` and `extension/package.json`.
 - In order: it writes `google-client.json` from repository secrets, builds, runs lint, the type check, the tests (with the packed-tarball install) and the private names check. Only then does it publish the npm package, with provenance, and the VS Code extension to the Marketplace and Open VSX.
-- Each publish token is read from its own repository secret: `NPM_TOKEN`, `VSCE_PAT` and `OVSX_PAT`. The Google client comes from `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`. None of them is printed, and each is passed only to the step that needs it.
+- The Marketplace publish uses Trusted Publishing (`vsce publish --oidc`), so no Marketplace token is stored: the extension job has `id-token: write`, and the Marketplace trusts publisher `owencorpening` from this repository's `release.yml`. npm and Open VSX each read a token from its own repository secret, `NPM_TOKEN` and `OVSX_PAT`. The Google client comes from `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`. None of them is printed, and each is passed only to the step that needs it.
 - The extension is tested, packaged once, and that same `.vsix` goes to both stores. `@vscode/vsce` and `ovsx` are pinned dev dependencies of the extension.
 
 CI: `.github/workflows/release.yml`

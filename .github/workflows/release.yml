@@ -85,6 +85,11 @@ jobs:
     # After npm: nothing goes to the stores unless every check above passed.
     needs: npm
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      # Marketplace Trusted Publishing: vsce trades this run's OIDC token for
+      # a publish credential, so no VSCE_PAT is stored.
+      id-token: write
     defaults:
       run:
         working-directory: extension
@@ -106,10 +111,10 @@ jobs:
         run: |
           cp ../LICENSE LICENSE
           npx vsce package --out draftsman-mark.vsix
+      # Trusted Publishing is set up on the Marketplace for publisher
+      # owencorpening, repository owencorpening/Draftsman, workflow release.yml.
       - name: Publish to the Visual Studio Marketplace
-        run: npx vsce publish --packagePath draftsman-mark.vsix
-        env:
-          VSCE_PAT: ${{ secrets.VSCE_PAT }}
+        run: npx vsce publish --oidc --packagePath draftsman-mark.vsix
       - name: Publish to Open VSX
         run: npx ovsx publish draftsman-mark.vsix
         env:
