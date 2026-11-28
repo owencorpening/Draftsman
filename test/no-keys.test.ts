@@ -74,13 +74,13 @@ describe('keys never leak', () => {
 
     const found = await call('search_images', { query: 'lighthouse', count: 5 });
     expect(found.isError).toBeFalsy();
-    expect((found.structuredContent as { results: unknown[] }).results).toHaveLength(4);
+    expect((found.structuredContent as { results: unknown[] }).results).toHaveLength(7); // 5 from Pixabay, 2 from Pexels
     // Both keys were really sent: Pixabay in the query string, Pexels in a header.
     expect(replay.requests.some((r) => r.url.includes(`key=${PIXABAY_KEY}`))).toBe(true);
     expect(replay.requests.some((r) => r.request.headers['Authorization'] === PEXELS_KEY)).toBe(true);
 
-    expect((await call('check_license', { ref: 'pixabay:1000001' })).isError).toBeFalsy();
-    const placed = await call('place_image', { path: 'post.md', line: 5, ref: 'pixabay:1000001' });
+    expect((await call('check_license', { ref: 'pixabay:820431' })).isError).toBeFalsy();
+    const placed = await call('place_image', { path: 'post.md', line: 5, ref: 'pixabay:820431' });
     expect(placed.isError).toBeFalsy();
 
     const written = filesUnder(ws.dir);

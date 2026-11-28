@@ -25,8 +25,16 @@ const verdicts = (cs: Candidate[]) => cs.map((c) => ({ id: c.id, ...checkLicense
 
 describe('check_license on each preset (recorded results)', () => {
   it('Pixabay: passes a result from pixabay.com, rejects one whose page isn’t there', async () => {
-    const [ok, notFromPixabay] = verdicts(await recorded('pixabay', 'search-lighthouse'));
-    expect(ok).toMatchObject({ pass: true, license: { id: 'pixabay' } });
+    const live = verdicts(await recorded('pixabay', 'search-lighthouse'));
+    expect(live.length).toBeGreaterThan(0);
+    for (const v of live) expect(v, String(v.id)).toMatchObject({ pass: true, license: { id: 'pixabay' } });
+    const ok = live[0];
+    // Every page in the live search is on pixabay.com, so the rejection is a
+    // copy of a real hit with its page moved elsewhere.
+    const def = await preset<ApiSourceDefinition>('pixabay');
+    const body = loadRecording('pixabay', 'search-lighthouse').response.body as { hits: Record<string, unknown>[] };
+    const moved = { ...body, hits: [{ ...body.hits[0], id: 1, pageURL: 'https://example.com/photos/lighthouse-1/' }] };
+    const [notFromPixabay] = verdicts(resultsOf(def, moved).map((item) => toCandidate(def, item)!));
     expect(ok!.obligations.join(' ')).toMatch(/don't sell or distribute the image on its own/);
     expect(notFromPixabay).toMatchObject({ pass: false });
     expect(notFromPixabay!.reasons.join(' ')).toMatch(/isn't on Pixabay, so its license can't be confirmed/);

@@ -49,7 +49,7 @@ describe('search_images', () => {
     const { images, replay } = await setup({ config: { sources: { openverse: true, wikimedia: true } } });
     const res = await images.search('lighthouse', 5);
     const bySource = (id: string) => res.results.filter((r) => r.source === id);
-    expect(bySource('pixabay')).toHaveLength(2);
+    expect(bySource('pixabay')).toHaveLength(5);
     expect(bySource('openverse')).toHaveLength(5);
     expect(bySource('wikimedia')).toHaveLength(5);
     expect(res.results.every((r) => r.sourceName && r.ref.startsWith(`${r.source}:`) && r.pageUrl !== undefined)).toBe(true);
@@ -151,12 +151,12 @@ describe('place_image', () => {
   });
 
   it('leaves the article unchanged, and removes anything written, when a step fails', async () => {
-    const broken = { ...loadRecording('pixabay', 'image-lighthouse-1000001'), response: { status: 404, contentType: 'text/plain', body: 'gone' } };
+    const broken = { ...loadRecording('pixabay', 'image-lighthouse-820431'), response: { status: 404, contentType: 'text/plain', body: 'gone' } };
     const { images, article, dir } = await setup({ extra: [broken] });
     const before = await readFile(article, 'utf8');
     await images.search('lighthouse', 5);
-    images.check('pixabay:1000001');
-    await expect(images.place({ path: 'post.md', line: 5, ref: 'pixabay:1000001' })).rejects.toThrow(/Downloading the image failed: HTTP 404/);
+    images.check('pixabay:820431');
+    await expect(images.place({ path: 'post.md', line: 5, ref: 'pixabay:820431' })).rejects.toThrow(/Downloading the image failed: HTTP 404/);
     expect(await readFile(article, 'utf8')).toBe(before);
     expect(existsSync(path.join(dir, 'images')) ? await readdir(path.join(dir, 'images')) : []).toEqual([]);
   });

@@ -1,0 +1,13 @@
+{
+  "recordedAt": "2026-11-28",
+  "note": "NOT a live image: a 16x10 placeholder PNG standing in for Pixabay image 820431, at the largeImageURL from the live search recording (search-lighthouse.json). A real photo is not committed: Pixabay's license rules out distributing images on their own.",
+  "request": {
+    "method": "GET",
+    "url": "https://pixabay.com/get/gdd05bf271793d8425ebed1f654f1d5fac2ca821e4c41b29c580ad3bfe90eb9da2b39be85870e0c0bd75b90573344fae9d4947d4e147ff01f45f2d3c97d0d57be_1280.jpg"
+  },
+  "response": {
+    "status": 200,
+    "contentType": "image/png",
+    "bodyBase64": "iVBORw0KGgoAAAANSUhEUgAAABAAAAAKCAYAAAC9vt6cAAAAKElEQVR4AaXBAQEAIAyAME4445jJpj4E25z7PoFEEkkkkUQSSSSRRAv7+QJnZ4GccwAAAABJRU5ErkJggg=="
+  }
+}
