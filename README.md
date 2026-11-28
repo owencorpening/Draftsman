@@ -155,7 +155,8 @@ To try it in an MCP client, point the client at `node /path/to/Draftsman/dist/se
 
 - `npm run lint`, `npm run typecheck`, `npm test`
 - `UPDATE_REFERENCE=1 npm test` rewrites the reference image after a deliberate change to the sample table.
-- Tests never reach a live API: they use recorded responses in `test/fixtures/recordings/`. `npm run record` records a new one, with any key replaced by `REDACTED`. The Pixabay and Pexels recordings were built from those APIs' documentation, because no key was available; each says so in its `note`.
+- Tests never reach a live API: they use recorded responses in `test/fixtures/recordings/`. `npm run record` records a new one, with any key replaced by `REDACTED`. The Pixabay search is a live recording; its image download is a small placeholder, since a real photo can't be redistributed on its own. The Pexels recordings were built from its documentation, because no key was available. Each says which in its `note`.
+- `scripts/pre-commit.sh` is a pre-commit hook that runs the no-keys repo scan with your real keys: from `DRAFTSMAN_*` variables, the OS keychain and a generated built-in client. CI has no keychain, so only this catches a real key whose shape the scan doesn't know. Install it once per clone with `ln -s ../../scripts/pre-commit.sh .git/hooks/pre-commit`. If you set `core.hooksPath` globally, have your global pre-commit run the repo's `.git/hooks/pre-commit`.
 - `npm run schema` regenerates `sources/source.schema.json` after a change to the definition format.
 - `scripts/check-private-names.sh` fails if any name in the `PRIVATE_NAMES` environment variable (one per line) appears in the repo. CI runs it with the repository secret of the same name.
 

@@ -9,7 +9,10 @@ import { Client } from '@modelcontextprotocol/client';
 import { InMemoryTransport } from '@modelcontextprotocol/server';
 import { afterEach, describe, expect, it } from 'vitest';
 
+import { builtinClient, CLIENT_SECRET_KEY } from '../src/google.js';
+import { keyLookup } from '../src/keys.js';
 import { createServer } from '../src/server.js';
+import { loadSources } from '../src/sources/load.js';
 import { fakeKeys, workspace } from './helpers.js';
 import { loadRecording, replayHttp, type Recording } from './recordings.js';
 
@@ -205,17 +208,34 @@ describe('keys never leak', () => {
     expect(execFileSync('git', ['ls-files', 'google-client.json'], { encoding: 'utf8' })).toBe('');
   });
 
-  it('the repo, test recordings included, holds nothing shaped like a key, and none of the keys set here', () => {
+  it('the repo, test recordings included, holds nothing shaped like a key, and none of the real keys on this machine', async () => {
     const files = execFileSync('git', ['ls-files', '-z', '--cached', '--others', '--exclude-standard'], { encoding: 'utf8' })
       .split('\0')
       .filter(Boolean)
       .filter((f) => statSync(f, { throwIfNoEntry: false })?.isFile());
     expect(files.some((f) => f.startsWith('test/fixtures/recordings/'))).toBe(true);
 
-    // Real keys in this environment, if any, by their variable names: checked for, never printed.
-    const realKeys = Object.entries(process.env)
-      .filter(([name, value]) => /^DRAFTSMAN_[A-Z0-9_]*KEY$/.test(name) && value && value.length >= 8)
+    // Real keys on this machine, if any: checked for, never printed. A key's
+    // shape can't be relied on (a real Pixabay key didn't match the shape
+    // above), so the exact values are looked for too, from wherever Draftsman
+    // itself reads them: environment variables, the OS keychain (every source
+    // that needs a key, the Google sign-in and client secret), and the built-in
+    // client if one was generated. CI has no keychain; the local pre-commit
+    // hook (scripts/pre-commit.sh) runs this test where the keys are.
+    const fromEnv = Object.entries(process.env)
+      .filter(([name, value]) => /^DRAFTSMAN_[A-Z0-9_]*(KEY|SECRET|TOKEN)$/.test(name) && value)
       .map(([, value]) => value!);
+    const keychain = keyLookup({});
+    const stored = [
+      ...loadSources(process.cwd()).sources.flatMap(({ def }) => (def.kind === 'api' && def.auth.type !== 'none' ? [{ id: def.id, env: def.auth.env }] : [])),
+      { id: 'google', env: 'DRAFTSMAN_GOOGLE_REFRESH_TOKEN' },
+      CLIENT_SECRET_KEY,
+    ];
+    const fromKeychain = (await Promise.all(stored.map((k) => keychain(k)))).flatMap((found) => (found ? [found.key] : []));
+    const builtin = builtinClient()?.clientSecret;
+    const realKeys = [...fromEnv, ...fromKeychain, ...(builtin ? [builtin] : [])]
+      .filter((k) => k.length >= 8)
+      .flatMap((k) => [k, encodeURIComponent(k)]);
 
     const hits: string[] = [];
     for (const file of files) {
@@ -225,7 +245,7 @@ describe('keys never leak', () => {
       if (bytes.subarray(0, 8000).includes(0)) continue;
       const text = bytes.toString('latin1');
       if (KEY_SHAPES.some((shape) => shape.test(text))) hits.push(`${file}: something shaped like a key`);
-      if (realKeys.some((k) => text.includes(k))) hits.push(`${file}: a key from this environment`);
+      if (realKeys.some((k) => text.includes(k))) hits.push(`${file}: a real key from this machine`);
     }
     expect(hits).toEqual([]);
   });
