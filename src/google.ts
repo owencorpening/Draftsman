@@ -13,9 +13,15 @@
 // "google") or DRAFTSMAN_GOOGLE_REFRESH_TOKEN; the client secret in the
 // keychain (account "google-client-secret") or DRAFTSMAN_GOOGLE_CLIENT_SECRET.
 // Neither is ever written to a file, logged, or returned in a tool result.
+//
+// The OAuth client comes from DRAFTSMAN_GOOGLE_CLIENT_ID, then the config's
+// google.clientId, then the client built into the published package
+// (google-client.json at the package root, written by the release workflow from
+// repository secrets; git-ignored, so the repo and CI have none).
 
 import { execFile } from 'node:child_process';
 import { createHash, randomBytes } from 'node:crypto';
+import { readFileSync } from 'node:fs';
 import { createServer, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 
@@ -30,10 +36,64 @@ export const DRIVE_URL = 'https://www.googleapis.com/drive/v3/files';
 
 export class GoogleError extends Error {}
 
-/** The OAuth client ID: DRAFTSMAN_GOOGLE_CLIENT_ID, else the config's google.clientId. */
-export function clientId(env: NodeJS.ProcessEnv, configured: string | undefined): string | undefined {
-  return env['DRAFTSMAN_GOOGLE_CLIENT_ID']?.trim() || configured;
+/** Draftsman's own OAuth client, as the release workflow writes it into the package. */
+export interface BuiltinClient {
+  clientId: string;
+  clientSecret: string;
 }
+
+/** The OAuth client to use, and where it came from. A built-in client carries its own secret. */
+export interface GoogleClient {
+  id: string;
+  from: 'env' | 'config' | 'builtin';
+  secret?: string;
+}
+
+/** google-client.json at the package root: one level up from both src/ and dist/. */
+export const BUILTIN_CLIENT_FILE = new URL('../google-client.json', import.meta.url);
+
+/** Shape of a Google OAuth client ID. */
+export const CLIENT_ID_SHAPE = /^[0-9]+-[a-z0-9]+\.apps\.googleusercontent\.com$/;
+
+/**
+ * Reads the built-in client. A missing file means there is none (a source
+ * checkout, or CI). A file that exists but is malformed is an error, which
+ * never quotes the file.
+ */
+export function builtinClient(file: URL | string = BUILTIN_CLIENT_FILE): BuiltinClient | undefined {
+  let text: string;
+  try {
+    text = readFileSync(file, 'utf8');
+  } catch (e) {
+    if ((e as NodeJS.ErrnoException).code === 'ENOENT') return undefined;
+    throw new GoogleError(`Can't read the built-in Google client (google-client.json): ${(e as NodeJS.ErrnoException).code ?? 'unreadable'}.`);
+  }
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(text);
+  } catch {
+    parsed = undefined;
+  }
+  const o = parsed as Partial<BuiltinClient> | undefined;
+  const id = typeof o?.clientId === 'string' ? o.clientId.trim() : '';
+  const secret = typeof o?.clientSecret === 'string' ? o.clientSecret.trim() : '';
+  if (!id || !secret) throw new GoogleError('The built-in Google client (google-client.json) is malformed: it needs a clientId and a clientSecret.');
+  return { clientId: id, clientSecret: secret };
+}
+
+/** The OAuth client: DRAFTSMAN_GOOGLE_CLIENT_ID, else the config's google.clientId, else the built-in client. */
+export function googleClient(env: NodeJS.ProcessEnv, configured: string | undefined, builtin: BuiltinClient | undefined): GoogleClient | undefined {
+  const fromEnv = env['DRAFTSMAN_GOOGLE_CLIENT_ID']?.trim();
+  if (fromEnv) return { id: fromEnv, from: 'env' };
+  const fromConfig = configured?.trim();
+  if (fromConfig) return { id: fromConfig, from: 'config' };
+  if (builtin) return { id: builtin.clientId, from: 'builtin', secret: builtin.clientSecret };
+  return undefined;
+}
+
+export const NOT_SET_UP =
+  'Google isn’t set up: this copy of Draftsman has no built-in Google client, and no OAuth client ID is set ' +
+  '(set DRAFTSMAN_GOOGLE_CLIENT_ID, or google.clientId in .draftsman/config.json).';
 
 /** Where the client secret is looked up: the environment, then the keychain. */
 export const CLIENT_SECRET_KEY = { id: 'google-client-secret', env: 'DRAFTSMAN_GOOGLE_CLIENT_SECRET' };
@@ -41,6 +101,12 @@ export const CLIENT_SECRET_KEY = { id: 'google-client-secret', env: 'DRAFTSMAN_G
 const MISSING_SECRET =
   'Google needs this OAuth client’s secret. Set DRAFTSMAN_GOOGLE_CLIENT_SECRET, or store it in the keychain ' +
   '(Linux: secret-tool store --label="Draftsman Google client secret" service draftsman account google-client-secret).';
+
+/** The client's secret: the built-in client's own, else DRAFTSMAN_GOOGLE_CLIENT_SECRET or the keychain. */
+export async function clientSecret(client: GoogleClient, keys: KeyLookup): Promise<string | undefined> {
+  if (client.from === 'builtin') return client.secret;
+  return (await keys(CLIENT_SECRET_KEY))?.key;
+}
 
 /** The token request's fields, with the client secret when there is one. */
 const withSecret = (values: Record<string, string>, secret: string | undefined) => (secret ? { ...values, client_secret: secret } : values);
@@ -214,12 +280,14 @@ export class Google {
   readonly secrets = new Set<string>();
 
   constructor(
-    private readonly o: { http: Http; keys: KeyLookup; clientId: string | undefined; now?: () => number },
-  ) {}
+    private readonly o: { http: Http; keys: KeyLookup; client: GoogleClient | undefined; now?: () => number },
+  ) {
+    if (o.client?.secret) this.secrets.add(o.client.secret);
+  }
 
   /** Why tables can't get a sheet right now, or undefined if they can. */
   async unavailable(): Promise<string | undefined> {
-    if (!this.o.clientId) return 'Google isn’t set up: no OAuth client ID (set DRAFTSMAN_GOOGLE_CLIENT_ID or google.clientId in .draftsman/config.json).';
+    if (!this.o.client) return NOT_SET_UP;
     if (!(await this.refreshToken())) return 'Not signed in to Google. Run `draftsman google-sign-in` in a terminal once.';
     return undefined;
   }
@@ -234,10 +302,11 @@ export class Google {
     const now = (this.o.now ?? Date.now)();
     if (this.access && this.access.expires > now + 60_000) return this.access.token;
     const refresh = await this.refreshToken();
-    if (!refresh || !this.o.clientId) throw new GoogleError((await this.unavailable()) ?? 'Google is not available.');
-    const secret = await this.o.keys(CLIENT_SECRET_KEY);
-    if (secret) this.secrets.add(secret.key);
-    const json = await tokenRequest(this.o.http, withSecret({ client_id: this.o.clientId, refresh_token: refresh, grant_type: 'refresh_token' }, secret?.key));
+    const client = this.o.client;
+    if (!refresh || !client) throw new GoogleError((await this.unavailable()) ?? 'Google is not available.');
+    const secret = await clientSecret(client, this.o.keys);
+    if (secret) this.secrets.add(secret);
+    const json = await tokenRequest(this.o.http, withSecret({ client_id: client.id, refresh_token: refresh, grant_type: 'refresh_token' }, secret));
     const token = String(json['access_token'] ?? '');
     if (!token) throw new GoogleError('Google did not return an access token.');
     this.secrets.add(token);

@@ -1,0 +1,6 @@
+# Keep the .vsix to the built extension: no sources, tests or maps.
+src/**
+out/test/**
+**/*.map
+tsconfig.json
+.vscode-test/**

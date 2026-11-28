@@ -7,3 +7,6 @@ test/output/
 # The extension's build, and the VS Code its tests download.
 extension/out/
 extension/.vscode-test/
+# Draftsman's built-in Google client, written by the release workflow from
+# repository secrets (npm run google-client). Never commit it.
+google-client.json

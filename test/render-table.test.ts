@@ -117,7 +117,7 @@ async function setup(o: { google?: boolean; extra?: Recording[]; article?: strin
   const ws = await workspace({ article });
   const keys: Record<string, string> = o.google ? { DRAFTSMAN_GOOGLE_REFRESH_TOKEN: 'test-refresh-token' } : {};
   const replay = replayHttp(Object.values(keys), o.extra ?? []);
-  const google = new Google({ http: replay.http, keys: fakeKeys(keys), clientId: o.google ? 'test-client.apps.googleusercontent.com' : undefined });
+  const google = new Google({ http: replay.http, keys: fakeKeys(keys), client: o.google ? { id: 'test-client.apps.googleusercontent.com', from: 'config' } : undefined });
   const logs: string[] = [];
   const tables = new TableFigures({
     cwd: ws.dir,
@@ -137,7 +137,7 @@ describe('render_table', () => {
     const r = await tables.render({ path: 'post.md', line: 10, caption: 'Reservoir storage by region' });
     expect(r.figure).toBe(2);
     expect(r.sheet).toBeNull();
-    expect(r.warnings[0]).toMatch(/^No sheet: Google isn’t set up: no OAuth client ID/);
+    expect(r.warnings[0]).toMatch(/^No sheet: Google isn’t set up: this copy of Draftsman has no built-in Google client/);
     expect(await readFile(r.image)).toEqual(FAKE_PNG);
     const lines = (await readFile(article, 'utf8')).split('\n');
     expect(lines.slice(8, 13)).toEqual([

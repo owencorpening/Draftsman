@@ -1,0 +1,116 @@
+name: Release
+
+# Runs on a version tag, nowhere else (SPEC.md: Built-in Google client and
+# release). It writes the built-in Google client from repository secrets,
+# builds, runs every check, and only then publishes the npm package and the
+# VS Code extension to the Marketplace and Open VSX.
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+# One release at a time; a second tag waits rather than racing the first.
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  check:
+    name: Check the tag
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Tag matches every version number
+        run: |
+          tag="${GITHUB_REF_NAME#v}"
+          for f in package.json extension/package.json plugin.json .claude-plugin/plugin.json; do
+            v="$(node -p "require('./$f').version")"
+            if [ "$v" != "$tag" ]; then
+              echo "::error file=$f::version $v does not match tag $GITHUB_REF_NAME"
+              exit 1
+            fi
+          done
+
+  npm:
+    name: Build, test and publish to npm
+    needs: check
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      # npm provenance: links the published package to this workflow run.
+      id-token: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          # Full history, so the private names check reads every commit message.
+          fetch-depth: 0
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          registry-url: https://registry.npmjs.org
+      - run: npm ci
+      # google-client.json is git-ignored: it exists only in this checkout and
+      # in the package built from it. The script never prints either value.
+      - name: Write the built-in Google client
+        run: npm run google-client
+        env:
+          DRAFTSMAN_RELEASE_GOOGLE_CLIENT_ID: ${{ secrets.GOOGLE_CLIENT_ID }}
+          DRAFTSMAN_RELEASE_GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
+      - run: npm run build
+      - run: npm run lint
+      - run: npm run typecheck
+      - uses: actions/cache@v6
+        with:
+          path: .cache/test-browser
+          key: test-browser-${{ runner.os }}-${{ hashFiles('test/test-browser.ts') }}
+      - run: npm run test-browser
+      # DRAFTSMAN_TEST_RELEASE fails the package test unless google-client.json
+      # is in the package; DRAFTSMAN_TEST_PACK installs the tarball and lists its tools.
+      - run: npm test
+        env:
+          DRAFTSMAN_TEST_PACK: '1'
+          DRAFTSMAN_TEST_RELEASE: '1'
+      - run: scripts/check-private-names.sh
+        env:
+          PRIVATE_NAMES: ${{ secrets.PRIVATE_NAMES }}
+      - run: npm publish --provenance --access public
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+
+  extension:
+    name: Test and publish the VS Code extension
+    # After npm: nothing goes to the stores unless every check above passed.
+    needs: npm
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: extension
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: extension/package-lock.json
+      - run: npm ci
+      - uses: actions/cache@v6
+        with:
+          path: extension/.vscode-test
+          key: vscode-test-${{ runner.os }}-${{ hashFiles('extension/src/test/run.ts') }}
+      - run: xvfb-run -a npm test
+      # One .vsix, built once, goes to both stores.
+      - name: Package
+        run: |
+          cp ../LICENSE LICENSE
+          npx vsce package --out draftsman-mark.vsix
+      - name: Publish to the Visual Studio Marketplace
+        run: npx vsce publish --packagePath draftsman-mark.vsix
+        env:
+          VSCE_PAT: ${{ secrets.VSCE_PAT }}
+      - name: Publish to Open VSX
+        run: npx ovsx publish draftsman-mark.vsix
+        env:
+          OVSX_PAT: ${{ secrets.OVSX_PAT }}

@@ -3,7 +3,6 @@
   "version": "0.0.0",
   "description": "Takes a markdown draft to a publish-ready post, driven by the AI you already use. A local MCP server; calls no model.",
   "license": "MIT",
-  "private": true,
   "type": "module",
   "engines": {
     "node": ">=22.12"
@@ -16,7 +15,8 @@
     "sources",
     "styles",
     "criteria",
-    "skills"
+    "skills",
+    "google-client.json"
   ],
   "scripts": {
     "build": "tsc -p tsconfig.build.json",
@@ -29,6 +29,7 @@
     "record": "tsx scripts/record.ts",
     "schema": "tsx scripts/write-schema.ts",
     "check-names": "bash scripts/check-private-names.sh",
+    "google-client": "tsx scripts/write-google-client.ts",
     "prepack": "npm run build"
   },
   "dependencies": {
