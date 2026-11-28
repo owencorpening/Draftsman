@@ -342,7 +342,9 @@ Release workflow
 
 - `.github/workflows/release.yml` runs on a version tag (`v*`) and nowhere else. It fails unless the tag matches the version in `package.json` and `extension/package.json`.
 - In order: it writes `google-client.json` from repository secrets, builds, runs lint, the type check, the tests (with the packed-tarball install) and the private names check. Only then does it publish the npm package, with provenance, and the VS Code extension to the Marketplace and Open VSX.
-- The Marketplace and Open VSX publishes use Trusted Publishing (`vsce publish --oidc`, `ovsx publish --trusted-publishing`), so neither store's token is stored: the extension job has `id-token: write`, and each store trusts this repository's `release.yml` (Marketplace publisher `owencorpening`; Open VSX extension `owencorpening.draftsman-mark`). npm reads its token from the `NPM_TOKEN` repository secret. The Google client comes from `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`. None of them is printed, and each is passed only to the step that needs it.
+- The Marketplace publish uses Trusted Publishing (`vsce publish --oidc`), so no Marketplace token is stored: the extension job has `id-token: write`, and the Marketplace trusts publisher `owencorpening` from this repository's `release.yml`.
+- Open VSX registers a trusted publisher only for an extension that already has a published version. So the first release publishes with the `OVSX_PAT` repository secret. After it, register the trusted publisher on open-vsx.org (`owencorpening.draftsman-mark`, this repository, `release.yml`) and delete the secret. The step uses `OVSX_PAT` when the secret is set, and `ovsx publish --trusted-publishing` when it isn't.
+- npm reads its token from the `NPM_TOKEN` repository secret. The Google client comes from `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`. None of them is printed, and each is passed only to the step that needs it.
 - The extension is tested, packaged once, and that same `.vsix` goes to both stores. `@vscode/vsce` and `ovsx` are pinned dev dependencies of the extension.
 
 CI: `.github/workflows/release.yml`

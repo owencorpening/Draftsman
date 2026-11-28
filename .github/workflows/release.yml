@@ -87,9 +87,10 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: read
-      # Trusted Publishing on the Marketplace and Open VSX: vsce and ovsx trade
-      # this run's OIDC token for a short-lived publish credential, so no
-      # VSCE_PAT or OVSX_PAT is stored.
+      # Trusted Publishing: vsce (Marketplace) and, once registered, ovsx
+      # (Open VSX) trade this run's OIDC token for a short-lived publish
+      # credential, so no VSCE_PAT is stored, and OVSX_PAT only for the first
+      # release.
       id-token: write
     defaults:
       run:
@@ -116,8 +117,21 @@ jobs:
       # owencorpening, repository owencorpening/Draftsman, workflow release.yml.
       - name: Publish to the Visual Studio Marketplace
         run: npx vsce publish --oidc --packagePath draftsman-mark.vsix
-      # Trusted publisher registered on open-vsx.org for
-      # owencorpening.draftsman-mark: repository owencorpening/Draftsman,
-      # workflow release.yml.
+      # Open VSX registers a trusted publisher only for an extension that
+      # already has a version, so the first release uses the OVSX_PAT secret.
+      # After it, register the trusted publisher on open-vsx.org
+      # (owencorpening.draftsman-mark, repository owencorpening/Draftsman,
+      # workflow release.yml) and delete the secret: from then on this step
+      # uses Trusted Publishing. An unset secret arrives as an empty string,
+      # so OVSX_PAT is exported only when it has a value.
       - name: Publish to Open VSX
-        run: npx ovsx publish --trusted-publishing draftsman-mark.vsix
+        env:
+          OVSX_TOKEN: ${{ secrets.OVSX_PAT }}
+        run: |
+          if [ -n "$OVSX_TOKEN" ]; then
+            echo "Publishing with the OVSX_PAT secret"
+            OVSX_PAT="$OVSX_TOKEN" npx ovsx publish draftsman-mark.vsix
+          else
+            echo "No OVSX_PAT secret: publishing with Trusted Publishing"
+            npx ovsx publish --trusted-publishing draftsman-mark.vsix
+          fi
