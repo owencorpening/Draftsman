@@ -17,9 +17,13 @@ import { loadRecording, replayHttp, type Recording } from './recordings.js';
 // assembled here so this file never holds one whole.
 const PIXABAY_KEY = ['48151623', 'abcdef0123456789abcdef0123456789'].join('-');
 const PEXELS_KEY = ['Zq9', 'X'.repeat(50), 'kT7'].join('');
+const GOOGLE_SECRET = ['GOCSPX', 'Ab3_dE6-gH9jK2mN5pQ8sT1vW4yZ'].join('-');
 
-/** Shapes of real keys: Pixabay is digits, a dash and 32 hex; Pexels is 56 letters and digits. */
-const KEY_SHAPES = [/\b\d{5,10}-[0-9a-f]{32}\b/, /(?<![A-Za-z0-9+/])[A-Za-z0-9]{56}(?![A-Za-z0-9+/=])/];
+/**
+ * Shapes of real keys: Pixabay is digits, a dash and 32 hex; Pexels is 56
+ * letters and digits; a Google OAuth client secret is GOCSPX- and 28 more.
+ */
+const KEY_SHAPES = [/\b\d{5,10}-[0-9a-f]{32}\b/, /(?<![A-Za-z0-9+/])[A-Za-z0-9]{56}(?![A-Za-z0-9+/=])/, /GOCSPX-[A-Za-z0-9_-]{24,}/];
 
 const clients: Client[] = [];
 afterEach(async () => {
@@ -61,6 +65,7 @@ describe('keys never leak', () => {
   it('the test keys are shaped like real ones', () => {
     expect(PIXABAY_KEY).toMatch(KEY_SHAPES[0]!);
     expect(PEXELS_KEY).toMatch(KEY_SHAPES[1]!);
+    expect(GOOGLE_SECRET).toMatch(KEY_SHAPES[2]!);
   });
 
   it('a search and a placement with keys leave them nowhere: files, cache, logs or tool results', async () => {
@@ -139,6 +144,65 @@ describe('keys never leak', () => {
       expect(text).not.toContain(REFRESH);
       expect(text).not.toContain(ACCESS);
     }
+  });
+
+  it('the built-in Google client’s secret leaves no trace: sent to Google, but never in files, provenance, logs or tool results', async () => {
+    const REFRESH = 'test-refresh-' + 'r'.repeat(20);
+    const ACCESS = 'ya29.test-access-' + 'a'.repeat(20);
+    const BUILTIN = { clientId: '123456789012-builtin0test.apps.googleusercontent.com', clientSecret: GOOGLE_SECRET };
+    // Google echoes the secret back: once from the token endpoint, once from sharing.
+    const refused = {
+      ...loadRecording('google', 'token-refresh'),
+      response: { status: 400, contentType: 'application/json', body: { error: 'invalid_client', error_description: `Unknown client secret ${GOOGLE_SECRET}` } },
+    };
+    const token = { ...loadRecording('google', 'token-refresh'), response: { status: 200, contentType: 'application/json', body: { access_token: ACCESS, expires_in: 3599, token_type: 'Bearer' } } };
+    const echo = {
+      ...loadRecording('google', 'permissions-create'),
+      response: { status: 401, contentType: 'application/json', body: { error: { message: `Bad client: ${GOOGLE_SECRET}` } } },
+    };
+
+    for (const recordings of [[refused], [token, echo]]) {
+      const table = '| a | b |\n|---|---|\n| 1 | 2 |\n';
+      const ws = await workspace({ article: table });
+      const logs: string[] = [];
+      const replay = replayHttp([], recordings);
+      const server = createServer({
+        cwd: ws.dir,
+        cacheDir: ws.cacheDir,
+        env: {},
+        http: replay.http,
+        keys: fakeKeys({ DRAFTSMAN_GOOGLE_REFRESH_TOKEN: REFRESH }),
+        builtinGoogleClient: BUILTIN,
+        render: async () => Buffer.from('png'),
+        log: (m) => logs.push(m),
+      });
+      const [a, b] = InMemoryTransport.createLinkedPair();
+      await server.connect(b);
+      const client = new Client({ name: 'test', version: '0' });
+      await client.connect(a);
+      clients.push(client);
+
+      const r = await client.callTool({ name: 'render_table', arguments: { path: 'post.md', line: 1, caption: 'Numbers' } });
+      expect(r.isError).toBeFalsy();
+      // The secret really went to Google, with the built-in client's ID.
+      const sent = Object.fromEntries(new URLSearchParams(replay.requests.find((q) => q.url.includes('oauth2'))!.request.body));
+      expect(sent).toMatchObject({ client_id: BUILTIN.clientId, client_secret: GOOGLE_SECRET });
+
+      const result = JSON.stringify(r);
+      expect(result).toContain('REDACTED');
+      const written = filesUnder(ws.dir);
+      expect(written.some((f) => f.endsWith('.provenance.json'))).toBe(true);
+      for (const text of [result, ...logs, ...written.map((f) => readFileSync(f).toString('latin1'))]) {
+        expect(text).not.toContain(GOOGLE_SECRET);
+        expect(text).not.toContain(REFRESH);
+        expect(text).not.toContain(ACCESS);
+      }
+    }
+  });
+
+  it('the generated built-in client file is git-ignored and not tracked, so it can sit in a release checkout but never be committed', () => {
+    expect(() => execFileSync('git', ['check-ignore', '-q', 'google-client.json'])).not.toThrow();
+    expect(execFileSync('git', ['ls-files', 'google-client.json'], { encoding: 'utf8' })).toBe('');
   });
 
   it('the repo, test recordings included, holds nothing shaped like a key, and none of the keys set here', () => {

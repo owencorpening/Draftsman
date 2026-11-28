@@ -19,7 +19,7 @@ import { CRITERIA_JOBS, CriteriaError, getCriteria } from './criteria.js';
 import { findSlotsInFile, markSlotInFile } from './files.js';
 import { liveHttp, type Http } from './http.js';
 import { ImageError, ImageService } from './images.js';
-import { CLIENT_SECRET_KEY, clientId, Google, keychainStore, runWithInput, signIn } from './google.js';
+import { builtinClient, clientSecret, Google, googleClient, keychainStore, NOT_SET_UP, runWithInput, signIn, type BuiltinClient } from './google.js';
 import { keyLookup, scrubKeys, type KeyLookup } from './keys.js';
 import { findLists } from './lists.js';
 import { PullQuotes } from './pullquotes.js';
@@ -73,6 +73,8 @@ export interface ServerOptions {
   renderOptions?: RenderOptions;
   log?: (message: string) => void;
   now?: () => Date;
+  /** The built-in Google client; by default read from google-client.json. Tests pass one, or null for none. */
+  builtinGoogleClient?: BuiltinClient | null;
 }
 
 /**
@@ -97,7 +99,8 @@ export function createServer(options: ServerOptions = {}): McpServer {
     log,
     ...(options.now ? { now: options.now } : {}),
   });
-  const google = new Google({ http, keys, clientId: clientId(env, config.google.clientId), ...(options.now ? { now: () => options.now!().getTime() } : {}) });
+  const builtin = options.builtinGoogleClient === undefined ? builtinClient() : (options.builtinGoogleClient ?? undefined);
+  const google = new Google({ http, keys, client: googleClient(env, config.google.clientId, builtin), ...(options.now ? { now: () => options.now!().getTime() } : {}) });
   const tables = new TableFigures({
     cwd,
     imagesFolder: config.imagesFolder,
@@ -479,13 +482,13 @@ export function createServer(options: ServerOptions = {}): McpServer {
 /** `draftsman google-sign-in`: the one-time Google sign-in, run in a terminal. */
 async function googleSignInCommand(): Promise<void> {
   const { config } = loadConfig(process.cwd());
-  const id = clientId(process.env, config.google.clientId);
-  if (!id) {
-    console.error('draftsman: no Google OAuth client ID. Set DRAFTSMAN_GOOGLE_CLIENT_ID, or google.clientId in .draftsman/config.json.');
+  const client = googleClient(process.env, config.google.clientId, builtinClient());
+  if (!client) {
+    console.error(`draftsman: ${NOT_SET_UP}`);
     process.exit(1);
   }
-  const secret = await keyLookup(process.env)(CLIENT_SECRET_KEY);
-  await signIn({ http: liveHttp, clientId: id, clientSecret: secret?.key, store: keychainStore(runWithInput), say: (m) => console.error(m) });
+  const secret = await clientSecret(client, keyLookup(process.env));
+  await signIn({ http: liveHttp, clientId: client.id, clientSecret: secret, store: keychainStore(runWithInput), say: (m) => console.error(m) });
   console.error('Signed in to Google. Tables will now link to new sheets in your Drive.');
 }
 
