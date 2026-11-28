@@ -10,7 +10,7 @@ import { findFences, formatDoc, parseDoc } from './markdown.js';
  * (a new figure), and a period or colon. The punctuation is what tells a
  * caption ("Figure 2. Storage") from prose that starts a line ("Figure 2 shows…").
  */
-const CAPTION = /^(\s*(?:\*\*|__|\*|_)?\s*)(Figure|Fig\.)(\s+)(\d+|\?)(?=[.:])/;
+export const CAPTION = /^(\s*(?:\*\*|__|\*|_)?\s*)(Figure|Fig\.)(\s+)(\d+|\?)(?=[.:])/;
 
 /** A reference: Figure(s)/Fig(s). and a list or range of numbers. */
 const REFERENCE = /\b(Figures?|Figs?\.)(\s+)(\d+(?:\s*(?:,|and|&|–|—|-|to)\s*\d+)*)\b/g;
@@ -22,7 +22,7 @@ export interface Renumbered {
   /** References rewritten. */
   updated: { line: number; from: string; to: string }[];
   /** References that couldn't be followed: to a figure that no longer exists, or to a number two captions share. */
-  problems: { line: number; reference: string; why: string }[];
+  problems: { line: number; reference: string; why: string; kind: 'no-such-figure' | 'shared-number' }[];
 }
 
 /** Replaces inline code with spaces so its contents aren't read as references; columns stay put. */
@@ -76,6 +76,7 @@ export function renumberFigures(text: string): Renumbered {
           problems.push({
             line: i + 1,
             reference: original,
+            kind: shared ? 'shared-number' : 'no-such-figure',
             why: shared ? `two captions are numbered ${n}, so it's unclear which one this means` : `there's no figure ${n}`,
           });
         }

@@ -23,6 +23,7 @@ import { builtinClient, clientSecret, Google, googleClient, keychainStore, NOT_S
 import { keyLookup, scrubKeys, type KeyLookup } from './keys.js';
 import { findLists } from './lists.js';
 import { PullQuotes } from './pullquotes.js';
+import { FINDING_KINDS, Review } from './review.js';
 import type { RenderOptions } from './render/index.js';
 import { SlotError } from './slots.js';
 import { DefinitionError, loadConfig, loadSources } from './sources/load.js';
@@ -127,7 +128,16 @@ export function createServer(options: ServerOptions = {}): McpServer {
     ...(options.renderOptions ? { renderOptions: options.renderOptions } : {}),
     ...(options.now ? { now: options.now } : {}),
   });
-  const batch = new Batch({ cwd, cacheDir: options.cacheDir ?? defaultCacheDir(env), config, changes, ...(options.now ? { now: options.now } : {}) });
+  const review = new Review({ cwd, imagesFolder: config.imagesFolder, http });
+  const batch = new Batch({
+    cwd,
+    cacheDir: options.cacheDir ?? defaultCacheDir(env),
+    config,
+    changes,
+    // A batch summary counts findings without link checks, so it makes no network calls.
+    findings: async (p) => (await review.review({ path: p, checkLinks: false })).findings.length,
+    ...(options.now ? { now: options.now } : {}),
+  });
 
   /**
    * Runs a tool that edits an article and records the edit in the undo
@@ -469,11 +479,47 @@ export function createServer(options: ServerOptions = {}): McpServer {
       description:
         'End a batch: one entry per article in the plan, listing each change made since plan_batch through Draftsman’s ' +
         'tools (which tool, where, how many lines), "No changes." when there were none, and a note when a file changed some ' +
-        'other way. Also repeats the articles the plan refused. Show it to the user as the batch’s last step.',
+        'other way, and how many review_article findings it still has (links not checked; run review_article for the list). ' +
+        'Also repeats the articles the plan refused. Show it to the user as the batch’s last step.',
       inputSchema: z.object({ batch: z.string().min(1).describe('The batch id from plan_batch') }),
       annotations: { readOnlyHint: true, openWorldHint: false },
     },
     ({ batch: id }) => run(async () => ({ ...(await batch.summarize({ batch: id })) })),
+  );
+
+  server.registerTool(
+    'review_article',
+    {
+      title: 'Review before publishing',
+      description:
+        'List what is left before an article is ready to publish. Changes nothing. Each finding has its line, a kind, a ' +
+        'one-line message and the tool that fixes it (fix: null when it is the user’s call): image placeholders still ' +
+        'pending; placed images, table figures and pull quotes whose file, provenance file, alt text or required credit is ' +
+        'missing; tables not yet figures; figure captions out of order, duplicated or unnumbered, and references to figures ' +
+        'that don’t exist; pull quotes no longer word for word in the article; relative links to missing files; and, with ' +
+        'checkLinks (on by default), dead http(s) links. A link that times out or answers 5xx is "couldn’t check", not dead. ' +
+        'It doesn’t judge bullet lists: do that with find_lists and get_criteria. Ask the user before running any fix.',
+      inputSchema: z.object({
+        path: z.string().describe('The article, a .md or .markdown file'),
+        checkLinks: z.boolean().optional().describe('Check http(s) links over the network (default true). Off: only relative links are checked.'),
+      }),
+      outputSchema: z.object({
+        path: z.string(),
+        checkLinks: z.boolean(),
+        findings: z.array(
+          z.object({
+            line: z.number(),
+            kind: z.enum(FINDING_KINDS),
+            message: z.string(),
+            fix: z.enum(['place_image', 'render_table', 'render_pullquote', 'renumber_figures', 'apply_change']).nullable(),
+          }),
+        ),
+        counts: z.record(z.string(), z.number()),
+        linksChecked: z.number(),
+      }),
+      annotations: { readOnlyHint: true, openWorldHint: true },
+    },
+    ({ path, checkLinks }) => run(async () => ({ ...(await review.review({ path, ...(checkLinks !== undefined ? { checkLinks } : {}) })) }), scrub),
   );
 
   return server;

@@ -4,9 +4,34 @@
 import { USER_AGENT } from './version.js';
 
 export interface HttpRequest {
-  method: 'GET' | 'POST' | 'PUT';
+  method: 'GET' | 'POST' | 'PUT' | 'HEAD';
   headers: Record<string, string>;
   body?: string;
+  /** Give up after this long; 30 seconds by default. */
+  timeoutMs?: number;
+}
+
+/**
+ * A request that got no answer: the host doesn't resolve ("dns"), it took too
+ * long ("timeout"), or the connection failed some other way ("other").
+ */
+export class NetworkError extends Error {
+  constructor(
+    message: string,
+    readonly kind: 'dns' | 'timeout' | 'other',
+  ) {
+    super(message);
+  }
+}
+
+/** Sorts what fetch threw into a NetworkError. */
+export function networkError(e: unknown): NetworkError {
+  const err = e as { name?: string; message?: string; cause?: { code?: string; message?: string } };
+  const code = err.cause?.code;
+  if (err.name === 'TimeoutError' || err.name === 'AbortError') return new NetworkError('timed out', 'timeout');
+  if (code === 'ENOTFOUND') return new NetworkError(`the host doesn't resolve (${code})`, 'dns');
+  if (code === 'UND_ERR_CONNECT_TIMEOUT' || code === 'ETIMEDOUT') return new NetworkError(`timed out (${code})`, 'timeout');
+  return new NetworkError(code ? `${err.message ?? 'fetch failed'} (${code})` : (err.cause?.message ?? err.message ?? 'fetch failed'), 'other');
 }
 
 export interface HttpResponse {
@@ -21,13 +46,18 @@ export type Http = (url: string, request: HttpRequest) => Promise<HttpResponse>;
 export const MAX_BYTES = 25 * 1024 * 1024;
 
 export const liveHttp: Http = async (url, request) => {
-  const res = await fetch(url, {
-    method: request.method,
-    headers: { 'User-Agent': USER_AGENT, ...request.headers },
-    ...(request.body !== undefined ? { body: request.body } : {}),
-    redirect: 'follow',
-    signal: AbortSignal.timeout(30_000),
-  });
+  let res: Response;
+  try {
+    res = await fetch(url, {
+      method: request.method,
+      headers: { 'User-Agent': USER_AGENT, ...request.headers },
+      ...(request.body !== undefined ? { body: request.body } : {}),
+      redirect: 'follow',
+      signal: AbortSignal.timeout(request.timeoutMs ?? 30_000),
+    });
+  } catch (e) {
+    throw networkError(e);
+  }
   const length = Number(res.headers.get('content-length') ?? 0);
   if (length > MAX_BYTES) throw new Error(`response too large (${length} bytes)`);
   const body = Buffer.from(await res.arrayBuffer());

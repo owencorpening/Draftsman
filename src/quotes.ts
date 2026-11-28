@@ -74,7 +74,10 @@ export function paragraphs(text: string): Paragraph[] {
   return out;
 }
 
-export class QuoteError extends Error {}
+export class QuoteError extends Error {
+  /** True when the quote is in the article, word for word, in more than one paragraph. */
+  ambiguous = false;
+}
 
 /** A quote's text for the image: inline markdown gone, and any quote marks wrapped around the whole of it. */
 export function quoteText(quote: string): string {
@@ -101,7 +104,9 @@ export function locateQuote(text: string, quote: string, line?: number): Paragra
   const hits = paras.filter((p) => fold(p.text).includes(wanted));
   if (hits.length === 1) return hits[0]!;
   if (hits.length > 1) {
-    throw new QuoteError(`The quote appears in more than one paragraph (lines ${hits.map((h) => h.startLine).join(', ')}). Give the line of the one to use.`);
+    const e = new QuoteError(`The quote appears in more than one paragraph (lines ${hits.map((h) => h.startLine).join(', ')}). Give the line of the one to use.`);
+    e.ambiguous = true;
+    throw e;
   }
 
   // Not found: say how far it matches, and where it differs.
@@ -134,6 +139,21 @@ export function locateQuote(text: string, quote: string, line?: number): Paragra
         : `then the article has "${snippet(articleNext)}" where the quote has "${snippet(quoteNext)}".`) +
       ' Copy the text exactly, without cutting words out.',
   );
+}
+
+/**
+ * Whether a quote is still in the article word for word, by locateQuote's
+ * rules. Undefined when it is (in one paragraph or several); otherwise the
+ * message saying where it stops matching.
+ */
+export function quoteMismatch(text: string, quote: string): string | undefined {
+  try {
+    locateQuote(text, quote);
+    return undefined;
+  } catch (e) {
+    if (!(e instanceof QuoteError)) throw e;
+    return e.ambiguous ? undefined : e.message;
+  }
 }
 
 export interface Blockquote {

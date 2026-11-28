@@ -1,0 +1,282 @@
+// review_article: the pre-publish review. It lists what's left before an
+// article is ready, each with the tool that fixes it, and changes nothing.
+//
+// It reuses the other jobs' own logic: findSlots for placeholders, findTables
+// for tables, renumberFigures for figure numbers, and quoteMismatch (the
+// render_pullquote matching rules) for pull quotes. Bullet lists aren't judged
+// here, since that needs the AI; the review skill does it.
+
+import { existsSync } from 'node:fs';
+import { readdir, readFile } from 'node:fs/promises';
+import path from 'node:path';
+
+import { CAPTION, renumberFigures } from './figures.js';
+import { NetworkError, type Http } from './http.js';
+import { ImageError } from './images.js';
+import { findBlocks, findFences, maskInlineCode, parseDoc } from './markdown.js';
+import { quoteMismatch } from './quotes.js';
+import { findSlots } from './slots.js';
+import { findTables } from './tables.js';
+
+export const FINDING_KINDS = [
+  'placeholder',
+  'image-missing',
+  'provenance-missing',
+  'alt-missing',
+  'credit-missing',
+  'table-not-figure',
+  'figure-order',
+  'figure-duplicate',
+  'figure-unnumbered',
+  'figure-reference',
+  'figure-caption-missing',
+  'pullquote-changed',
+  'link-missing-file',
+  'link-dead',
+  'link-unchecked',
+] as const;
+export type FindingKind = (typeof FINDING_KINDS)[number];
+
+/** The tool that fixes a finding; null when it's the user's call (a link that couldn't be checked). */
+export type FixTool = 'place_image' | 'render_table' | 'render_pullquote' | 'renumber_figures' | 'apply_change' | null;
+
+export interface Finding {
+  line: number;
+  kind: FindingKind;
+  message: string;
+  fix: FixTool;
+}
+
+export interface ReviewResult {
+  path: string;
+  checkLinks: boolean;
+  findings: Finding[];
+  /** How many of each kind, for a quick read. */
+  counts: Partial<Record<FindingKind, number>>;
+  /** http(s) addresses checked this run. */
+  linksChecked: number;
+}
+
+/** Link checks: at most this many at once, each given this long. */
+export const LINK_CONCURRENCY = 4;
+export const LINK_TIMEOUT_MS = 5_000;
+
+export interface ReviewOptions {
+  cwd: string;
+  imagesFolder: string;
+  http: Http;
+}
+
+interface Provenance {
+  kind?: 'table' | 'pullquote' | 'blockquote';
+  image?: { file?: string; hotlink?: string; alt?: string };
+  credit?: string;
+  quote?: string;
+  source?: { name?: string };
+}
+
+/** A markdown image or link in the article, outside code. */
+interface Ref {
+  line: number;
+  text: string;
+  url: string;
+}
+
+const LINK_TARGET = String.raw`\(\s*(<[^>\n]*>|[^\s)]+)(?:\s+(?:"[^"]*"|'[^']*'|\([^)]*\)))?\s*\)`;
+const IMAGE = new RegExp(String.raw`!\[((?:\\.|[^\]\\])*)\]` + LINK_TARGET, 'g');
+const LINK = new RegExp(String.raw`(?<!!)\[((?:\\.|[^\]\\])*)\]` + LINK_TARGET, 'g');
+const AUTOLINK = /<(https?:\/\/[^>\s]+)>/g;
+const DEFINITION = /^ {0,3}\[([^\]]+)\]:\s*(<[^>\n]*>|\S+)/;
+
+const unwrap = (url: string) => (url.startsWith('<') && url.endsWith('>') ? url.slice(1, -1) : url);
+const unescapeText = (s: string) => s.replace(/\\(.)/g, '$1');
+const isHttp = (url: string) => /^https?:\/\//i.test(url);
+const hasScheme = (url: string) => /^[a-z][a-z0-9+.-]*:/i.test(url);
+
+/** The file a relative link points at: query and fragment dropped, %-escapes decoded. */
+function localPath(url: string): string {
+  const bare = url.replace(/[?#].*$/, '');
+  try {
+    return decodeURIComponent(bare);
+  } catch {
+    return bare;
+  }
+}
+
+/** Images and links, outside fenced and inline code. Images are masked before links are read, so a linked image yields both. */
+export function findRefs(text: string): { images: Ref[]; links: Ref[] } {
+  const { lines } = parseDoc(text);
+  const { fenceOf } = findFences(lines);
+  const images: Ref[] = [];
+  const links: Ref[] = [];
+  lines.forEach((raw, i) => {
+    if (fenceOf[i]) return;
+    let line = maskInlineCode(raw);
+    for (const m of line.matchAll(IMAGE)) images.push({ line: i + 1, text: unescapeText(m[1]!), url: unwrap(m[2]!) });
+    line = line.replace(IMAGE, (m) => ' '.repeat(m.length));
+    for (const m of line.matchAll(LINK)) links.push({ line: i + 1, text: unescapeText(m[1]!).trim(), url: unwrap(m[2]!) });
+    for (const m of line.matchAll(AUTOLINK)) links.push({ line: i + 1, text: m[1]!, url: m[1]! });
+    const def = DEFINITION.exec(line);
+    if (def && !def[1]!.startsWith('^')) links.push({ line: i + 1, text: def[1]!, url: unwrap(def[2]!) });
+  });
+  return { images, links };
+}
+
+/** What a link check found: alive, dead, or no clear answer. */
+export type LinkState = { state: 'ok' } | { state: 'dead'; why: string } | { state: 'unchecked'; why: string };
+
+/** HEAD, then GET when HEAD answers 405. 404, 410 and a host that doesn't resolve are dead; anything unclear is "couldn't check". */
+export async function checkLink(http: Http, url: string, timeoutMs = LINK_TIMEOUT_MS): Promise<LinkState> {
+  try {
+    let res = await http(url, { method: 'HEAD', headers: {}, timeoutMs });
+    if (res.status === 405) res = await http(url, { method: 'GET', headers: {}, timeoutMs });
+    if (res.status >= 200 && res.status < 400) return { state: 'ok' };
+    if (res.status === 404 || res.status === 410) return { state: 'dead', why: `answers ${res.status}` };
+    return { state: 'unchecked', why: `answers ${res.status}` };
+  } catch (e) {
+    if (e instanceof NetworkError && e.kind === 'dns') return { state: 'dead', why: e.message };
+    return { state: 'unchecked', why: e instanceof NetworkError ? e.message : (e as Error).message };
+  }
+}
+
+/** Runs `work` over every item, at most `limit` at a time. */
+async function pool<T, R>(items: T[], limit: number, work: (item: T) => Promise<R>): Promise<R[]> {
+  const out: R[] = new Array(items.length);
+  let next = 0;
+  const worker = async () => {
+    while (next < items.length) {
+      const i = next++;
+      out[i] = await work(items[i]!);
+    }
+  };
+  await Promise.all(Array.from({ length: Math.min(limit, items.length) }, worker));
+  return out;
+}
+
+const short = (s: string, n = 60) => (s.length > n ? `${s.slice(0, n - 1)}…` : s);
+
+/** Which tool remakes an image, from its provenance, else from the name Draftsman gave the file. */
+function remakeTool(file: string, prov: Provenance | undefined): FixTool {
+  if (prov?.kind === 'table' || (!prov && /-table(-\d+)?\.png$/i.test(file))) return 'render_table';
+  if (prov?.kind === 'pullquote' || prov?.kind === 'blockquote' || (!prov && /-pullquote(-\d+)?\.png$/i.test(file))) return 'render_pullquote';
+  return 'place_image';
+}
+
+export class Review {
+  constructor(private readonly o: ReviewOptions) {}
+
+  async review(args: { path: string; checkLinks?: boolean }): Promise<ReviewResult> {
+    const full = path.resolve(this.o.cwd, args.path);
+    if (!/\.(md|markdown)$/i.test(full)) throw new ImageError(`${args.path} is not a markdown file (.md or .markdown).`);
+    const text = await readFile(full, 'utf8').catch(() => {
+      throw new ImageError(`${full} does not exist.`);
+    });
+    const checkLinks = args.checkLinks ?? true;
+    const dir = path.dirname(full);
+    const imagesDir = path.join(dir, this.o.imagesFolder);
+    const { lines } = parseDoc(text);
+    const findings: Finding[] = [];
+    const add = (line: number, kind: FindingKind, message: string, fix: FixTool) => findings.push({ line, kind, message, fix });
+
+    // Image placeholders.
+    for (const s of findSlots(text)) add(s.line, 'placeholder', `Image spot "${short(s.description)}" is still a placeholder.`, 'place_image');
+
+    // Provenance files in the images folder, for hotlinked images (which have no file to sit beside).
+    const byHotlink = new Map<string, Provenance>();
+    const provFiles = existsSync(imagesDir) ? (await readdir(imagesDir)).filter((f) => f.endsWith('.provenance.json')) : [];
+    for (const f of provFiles) {
+      const prov = await readProvenance(path.join(imagesDir, f));
+      if (prov?.image?.hotlink) byHotlink.set(prov.image.hotlink, prov);
+    }
+
+    // Placed images, table figures and pull-quote images.
+    const { images, links } = findRefs(text);
+    const blocks = findBlocks(lines);
+    for (const img of images) {
+      if (img.url.startsWith('draftsman:')) continue; // a placeholder, reported above
+      if (!img.text.trim()) add(img.line, 'alt-missing', `An image (${short(img.url, 50)}) has no alt text.`, 'apply_change');
+
+      let prov: Provenance | undefined;
+      if (isHttp(img.url)) {
+        prov = byHotlink.get(img.url);
+      } else if (!hasScheme(img.url)) {
+        const file = path.resolve(dir, localPath(img.url));
+        const ours = file.startsWith(imagesDir + path.sep);
+        const provFile = file.replace(/\.[^./\\]+$/, '') + '.provenance.json';
+        prov = existsSync(provFile) ? await readProvenance(provFile) : undefined;
+        if (!existsSync(file)) {
+          add(img.line, 'image-missing', `The image file ${short(path.relative(dir, file), 50)} is missing.`, ours ? remakeTool(file, prov) : 'apply_change');
+        }
+        if (ours && !prov) add(img.line, 'provenance-missing', `${short(path.relative(dir, file), 50)} has no provenance file beside it.`, remakeTool(file, undefined));
+      }
+      if (!prov) continue;
+
+      if (prov.credit && !text.includes(prov.credit)) {
+        add(img.line, 'credit-missing', `The credit ${prov.source?.name ? `${prov.source.name} requires` : 'recorded for this image'} is missing: "${short(prov.credit, 70)}".`, 'apply_change');
+      }
+      if (prov.kind === 'table') {
+        // The caption is the next block after the image's block.
+        const at = blocks.findIndex(([s, e]) => s <= img.line - 1 && img.line - 1 <= e);
+        const next = blocks[at + 1];
+        if (!next || !CAPTION.test(lines[next[0]]!)) add(img.line, 'figure-caption-missing', 'This table figure has no "Figure N." caption below it.', 'apply_change');
+      }
+      if (prov.kind === 'pullquote' && prov.quote) {
+        const why = quoteMismatch(text, prov.quote);
+        if (why) add(img.line, 'pullquote-changed', `This pull quote is no longer word for word in the article. ${why}`, 'render_pullquote');
+      }
+    }
+
+    // Tables not yet figures.
+    for (const t of findTables(text)) add(t.startLine, 'table-not-figure', `A table (${t.header.length} columns, ${t.rows.length} rows) isn't a figure yet.`, 'render_table');
+
+    // Figure numbers, from renumber_figures' own reading.
+    const numbered = renumberFigures(text);
+    const count = new Map<string, number>();
+    for (const f of numbered.figures) count.set(f.from, (count.get(f.from) ?? 0) + 1);
+    for (const f of numbered.figures) {
+      if (f.from === '?') add(f.line, 'figure-unnumbered', `This caption is still "Figure ?"; it should be Figure ${f.to}.`, 'renumber_figures');
+      else if ((count.get(f.from) ?? 0) > 1) add(f.line, 'figure-duplicate', `Two or more captions are numbered ${f.from}.`, 'renumber_figures');
+      else if (Number(f.from) !== f.to) add(f.line, 'figure-order', `Figure ${f.from} is figure ${f.to} in order.`, 'renumber_figures');
+    }
+    for (const p of numbered.problems) {
+      if (p.kind === 'no-such-figure') add(p.line, 'figure-reference', `"${p.reference}" points at a figure that doesn't exist: ${p.why}.`, 'apply_change');
+    }
+
+    // Links: relative ones to files that don't exist, and (with checkLinks) dead http(s) ones.
+    const http: Ref[] = [];
+    for (const l of links) {
+      if (isHttp(l.url)) http.push(l);
+      else if (!hasScheme(l.url) && !l.url.startsWith('#') && !l.url.startsWith('/') && localPath(l.url)) {
+        const file = path.resolve(dir, localPath(l.url));
+        if (!existsSync(file)) add(l.line, 'link-missing-file', `The link "${short(l.text, 40)}" points at ${short(localPath(l.url), 50)}, which doesn't exist.`, 'apply_change');
+      }
+    }
+    let linksChecked = 0;
+    if (checkLinks && http.length) {
+      // Each address once per run, a few at a time.
+      const unique = [...new Set(http.map((l) => l.url))];
+      const states = await pool(unique, LINK_CONCURRENCY, (url) => checkLink(this.o.http, url));
+      const stateOf = new Map(unique.map((u, i) => [u, states[i]!]));
+      linksChecked = unique.length;
+      for (const l of http) {
+        const s = stateOf.get(l.url)!;
+        if (s.state === 'dead') add(l.line, 'link-dead', `The link ${short(l.url, 70)} is dead: ${s.why}.`, 'apply_change');
+        else if (s.state === 'unchecked') add(l.line, 'link-unchecked', `Couldn't check ${short(l.url, 70)}: ${s.why}. Check it by hand.`, null);
+      }
+    }
+
+    findings.sort((a, b) => a.line - b.line || FINDING_KINDS.indexOf(a.kind) - FINDING_KINDS.indexOf(b.kind));
+    const counts: ReviewResult['counts'] = {};
+    for (const f of findings) counts[f.kind] = (counts[f.kind] ?? 0) + 1;
+    return { path: full, checkLinks, findings, counts, linksChecked };
+  }
+}
+
+async function readProvenance(file: string): Promise<Provenance | undefined> {
+  try {
+    return JSON.parse(await readFile(file, 'utf8')) as Provenance;
+  } catch {
+    return undefined;
+  }
+}
+

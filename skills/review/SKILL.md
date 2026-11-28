@@ -1,0 +1,29 @@
+---
+name: review
+description: Review a markdown article before publishing with the Draftsman tools, listing what's left (image spots, missing credits or alt text, tables not yet figures, figure numbers out of order, pull quotes that no longer match, dead links) and offering the tool that fixes each one, then judging its bullet lists by the user's criteria. Use when the user asks whether a draft is ready, for a pre-publish check, or to review an article.
+---
+
+# Review
+
+The last check before publishing. Draftsman finds what it can check for itself; you judge the lists, and the user decides what gets fixed. Nothing here changes the article unless the user says yes.
+
+## Steps
+
+1. Call `review_article` on the article. Links are checked over the network by default; pass `checkLinks: false` if the user is offline or asks for a quick check.
+2. If it finds nothing, say the article is clean, then go on to step 5.
+3. Group the findings by kind and show each group with its lines and messages, in this order: image spots and images (missing files, provenance, alt text, credits), tables, figure numbers, pull quotes, links. Put "couldn't check" links last, as links for the user to check by hand, not as problems.
+4. For each group, offer the tool that fixes it, named in the finding's `fix`, and wait for the user to agree before running anything:
+   - `place_image` for image spots: use the images skill, which searches with `search_images`, checks with `check_license` and places only what passed.
+   - `render_table` for tables, and `renumber_figures` for figure numbers: use the tables skill.
+   - `render_pullquote` for a pull quote that no longer matches: offer to re-render it from the article's current text, or to remove it.
+   - `apply_change` for alt text, a missing credit, a caption, a reference or a link: show the line as it is and as it would be, and apply only the version the user accepts.
+   - No tool (`fix` is null): tell the user what to check by hand.
+5. Call `get_criteria` with job `lists`, then `find_lists` on the article, and judge each list by the criteria, as the lists skill does. Show only the lists worth changing, each as it is and as proposed, with one line on why.
+6. After any fix, call `review_article` again and show what's left. Each change Draftsman makes is one edit that `undo_change` reverses.
+
+## Rules
+
+- Never edit on your own. Ask before running any fix, and wait for the user to confirm each one.
+- Don't run a fix the user didn't pick, even when the finding names a tool.
+- A dead link may have moved. Offer to look for where it went, and suggest the new address; don't drop the link unasked.
+- Line numbers move after each change. Use the latest `review_article` or `find_lists` result before the next one.

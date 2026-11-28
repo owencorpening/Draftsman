@@ -9,15 +9,17 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 
-import type { Http, HttpRequest } from '../src/http.js';
+import { NetworkError, type Http, type HttpRequest } from '../src/http.js';
 
 export const RECORDINGS = path.resolve('test/fixtures/recordings');
 
 export interface Recording {
   recordedAt: string;
   note: string;
-  request: { method: 'GET' | 'POST' | 'PUT'; url: string };
+  request: { method: 'GET' | 'POST' | 'PUT' | 'HEAD'; url: string };
   response: { status: number; contentType: string; body?: unknown; bodyBase64?: string };
+  /** A request that got no answer: replayed as the NetworkError liveHttp throws. The response is then unused. */
+  error?: { kind: 'dns' | 'timeout' | 'other'; message: string };
 }
 
 export function loadRecording(source: string, name: string): Recording {
@@ -57,6 +59,7 @@ export function replayHttp(keys: string[] = [], extra: Recording[] = []): Replay
     for (const k of keys) lookup = lookup.split(encodeURIComponent(k)).join('REDACTED').split(k).join('REDACTED');
     const r = byUrl.get(`${request.method} ${lookup}`);
     if (!r) throw new Error(`no recording for ${request.method} ${lookup}; tests never call live APIs (record one with npm run record)`);
+    if (r.error) throw new NetworkError(r.error.message, r.error.kind);
     const body =
       r.response.bodyBase64 !== undefined
         ? Buffer.from(r.response.bodyBase64, 'base64')

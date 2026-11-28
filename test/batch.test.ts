@@ -11,6 +11,7 @@ import { Batch, findArticles, gitState, globToRegExp } from '../src/batch.js';
 import { Changes } from '../src/changes.js';
 import { createServer } from '../src/server.js';
 import { autoAcceptSettings, Config, loadConfig } from '../src/sources/load.js';
+import { replayHttp } from './recordings.js';
 
 const ARTICLE = ['# Water', '', '![a dry riverbed](draftsman:pending)', '', '- Nile: 36 months', '- Indus: 6 months', '', '| A | B |', '| - | - |', '| 1 | 2 |', ''].join('\n');
 const FIGURES = ['# F', '', '![b](b.png)', '', '*Figure 2. B.*', '', '![a](a.png)', '', '*Figure 1. A.*', '', 'See Figure 2.', ''].join('\n');
@@ -188,6 +189,29 @@ describe('summarize_batch', () => {
 });
 
 describe('over MCP', () => {
+  it('summarize_batch gives each article its review_article finding count, without checking links', async () => {
+    const { dir, cacheDir } = await project(
+      {
+        'todo.md': '# T\n\n![a spot](draftsman:pending)\n\n| a | b |\n|---|---|\n| 1 | 2 |\n\n[gone](https://gone.example.test/)\n',
+        'done.md': '# T\n\nNothing left.\n',
+      },
+      { git: true },
+    );
+    const replay = replayHttp();
+    const [clientSide, serverSide] = InMemoryTransport.createLinkedPair();
+    await createServer({ cwd: dir, cacheDir, http: replay.http }).connect(serverSide);
+    const client = new Client({ name: 'test', version: '0.0.0' });
+    await client.connect(clientSide);
+    const plan = (await client.callTool({ name: 'plan_batch', arguments: { target: '.' } })).structuredContent as { batch: string };
+    const s = (await client.callTool({ name: 'summarize_batch', arguments: { batch: plan.batch } })).structuredContent as {
+      articles: { path: string; findings?: number }[];
+    };
+    await client.close();
+    const by = Object.fromEntries(s.articles.map((a) => [path.basename(a.path), a.findings]));
+    expect(by).toEqual({ 'todo.md': 2, 'done.md': 0 });
+    expect(replay.requests).toEqual([]);
+  });
+
   it('renumber_figures is one change undo_change reverses, and the batch tools answer', async () => {
     const { dir, cacheDir, p } = await project({ 'f.md': FIGURES }, { git: true });
     const [clientSide, serverSide] = InMemoryTransport.createLinkedPair();

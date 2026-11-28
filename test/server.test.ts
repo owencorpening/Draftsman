@@ -24,6 +24,7 @@ const TOOLS = [
   'render_pullquote',
   'render_table',
   'renumber_figures',
+  'review_article',
   'search_images',
   'summarize_batch',
   'undo_change',

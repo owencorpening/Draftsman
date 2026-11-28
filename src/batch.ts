@@ -199,6 +199,8 @@ export interface BatchOptions {
   cacheDir: string;
   config: Pick<Config, 'autoAccept' | 'carousel'>;
   changes: Changes;
+  /** How many review_article findings an article has (without link checks); its count goes in the summary. */
+  findings?: (path: string) => Promise<number>;
   git?: Git;
   now?: () => Date;
 }
@@ -286,10 +288,12 @@ export class Batch {
       let note: string | undefined;
       if (text === undefined) note = 'The file is gone.';
       else if (!changes.length && hash(text) !== a.hash) note = 'Changed since the plan, but not through a Draftsman tool, so undo_change can’t reverse it.';
+      const findings = text !== undefined && this.o.findings ? await this.o.findings(a.path).catch(() => undefined) : undefined;
       articles.push({
         path: a.path,
         summary: changes.length ? `${changes.length} change${changes.length > 1 ? 's' : ''}: ${countBy(changes.map((c) => c.tool))}` : 'No changes.',
         changes,
+        ...(findings !== undefined ? { findings } : {}),
         ...(note ? { note } : {}),
       });
     }

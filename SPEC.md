@@ -308,7 +308,7 @@ Tests: `test/blockquotes.test.ts`
 
 ### Skills
 
-- `skills/` holds one skill per job built so far: `images`, `tables` and `pull-quotes`. Lists, carousel and review get theirs in their milestones.
+- `skills/` holds one skill per job: `images`, `tables`, `pull-quotes`, `lists`, `carousel`, `batch` and `review`.
 - Each is a `skills/<name>/SKILL.md` in the open Agent Skills format: `name` matches the folder, lowercase letters, digits and hyphens, at most 64 characters; `description` at most 1024 characters. A test checks every skill.
 - Every tool a skill names exists on the server, and a test cross-checks the two lists, so a renamed tool can't leave a skill pointing at nothing.
 - Each skill says when to ask the user before acting. The images skill never places an image that hasn't passed `check_license`; the pull-quotes skill calls `get_criteria` first and offers candidates for the user to pick, never placing one unasked.
@@ -419,11 +419,35 @@ Auto-accept
 
 The summary
 
-- `summarize_batch` takes the batch id and gives one entry per article: each change made since the plan through a Draftsman tool, with its job and lines, still undoable with `undo_change`; "no changes" when there were none; and a note when the file changed in some other way since the plan.
+- `summarize_batch` takes the batch id and gives one entry per article: each change made since the plan through a Draftsman tool, with its job and lines, still undoable with `undo_change`; "no changes" when there were none; and a note when the file changed in some other way since the plan. Each entry also has the article's `review_article` finding count (see Review).
 
 - A `batch` skill calls `plan_batch`, shows the whole plan and waits for the user to say go, runs each job's skill on each article with that job's auto-accept setting, and ends with `summarize_batch`. Each job skill says what it does when auto-accept is on.
 
 Tests: `test/batch.test.ts`, `test/changes.test.ts`, `test/skills.test.ts`
+
+### Review: `review_article`
+
+What it finds
+
+- `review_article` takes an article and lists what's left before publishing. It changes nothing. Each finding has its line, a kind, a one-line message and the tool that fixes it (none when it's a hand edit or the user's call).
+- Image placeholders still at `draftsman:pending`. Fixed by `place_image`.
+- Placed images, table figures and pull-quote images whose file is missing, whose provenance file is missing, or whose alt text is empty; and placed stock images whose credit, in the source's format as recorded in the provenance, is no longer in the article. An image counts as Draftsman's when it's in the config's images folder beside the article; any other local image is still checked for its file and its alt text.
+- Markdown tables not yet turned into figures. Fixed by `render_table`.
+- Figure captions out of order, duplicated, or still numbered "?", and references to a figure that doesn't exist, all read from the same logic as `renumber_figures`, never a copy of it. A table figure with no caption below it is reported too.
+- Pull-quote images whose quote is no longer word for word in one paragraph of the article, by `render_pullquote`'s matching rules (whitespace, inline markdown and typographic marks ignored, nothing else). Styled blockquotes are left alone, since their text was replaced by the image. The message says where the quote stops matching.
+- Relative links to files that don't exist (a `#fragment` or `?query` is ignored; root-relative links are skipped, since the site's root isn't known).
+- With `checkLinks` on (the default), http(s) links that are dead. Each is tried with HEAD, then GET when HEAD answers 405. 404, 410 and a host that doesn't resolve are dead. Timeouts, 5xx and any other answer are reported as "couldn't check", not dead. Each address is checked once per run, at most four at a time, with a 5-second timeout. Links and images in code are skipped.
+- It doesn't judge bullet lists, since that needs the AI. The review skill does that with `find_lists` and the user's criteria.
+- The finished demo article reviews clean (Definition of done item 11).
+
+The skill and batches
+
+- A `review` skill calls `review_article`, groups the findings by kind, and offers to run the tool that fixes each one. Then it calls `find_lists` and judges each list with `get_criteria` the way the lists skill does. It asks before any change and never edits on its own.
+- `summarize_batch` adds each article's finding count, from a review without link checks, so a batch summary makes no network calls.
+
+Link checks in tests use recorded responses only, including recorded DNS failures and timeouts; no test reaches the network.
+
+Tests: `test/review.test.ts`, `test/demo.test.ts`, `test/batch.test.ts`, `test/skills.test.ts`
 
 ## Not in version 1
 

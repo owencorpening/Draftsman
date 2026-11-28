@@ -47,7 +47,7 @@ describe('renumber_figures', () => {
     const r = renumberFigures(text);
     expect(r.text).toContain('*Figure 2. C.*');
     expect(r.text).toContain('Figure 2 is C. Figure 2 was B.');
-    expect(r.problems).toEqual([{ line: 11, reference: 'Figure 2', why: "there's no figure 2" }]);
+    expect(r.problems).toEqual([{ line: 11, reference: 'Figure 2', why: "there's no figure 2", kind: 'no-such-figure' }]);
   });
 
   it('reports a reference to a number two captions share, instead of guessing', () => {

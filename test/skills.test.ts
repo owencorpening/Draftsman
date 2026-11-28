@@ -39,7 +39,7 @@ async function serverTools(): Promise<string[]> {
 
 describe('skills', () => {
   it('ship one per job built so far', () => {
-    expect(skills.map((s) => s.dir).sort()).toEqual(['batch', 'carousel', 'images', 'lists', 'pull-quotes', 'tables']);
+    expect(skills.map((s) => s.dir).sort()).toEqual(['batch', 'carousel', 'images', 'lists', 'pull-quotes', 'review', 'tables']);
   });
 
   for (const s of skills) {
@@ -86,5 +86,13 @@ describe('skills', () => {
     for (const job of ['images', 'tables', 'pull-quotes', 'lists']) expect(by[job], job).toMatch(/## In a batch .*auto-accept/);
     expect(by['images']).toMatch(/from those that passed `check_license`/);
     expect(by['tables']).toMatch(/if `tables` is off, show the captions and wait as usual/);
+  });
+
+  it('keep the review to findings and offers: it asks before any fix and judges lists by the criteria', () => {
+    const review = skills.find((s) => s.dir === 'review')!.body;
+    expect(review).toMatch(/1\. Call `review_article`/);
+    expect(review).toMatch(/Never edit on your own/);
+    expect(review).toMatch(/wait for the user to agree before running anything/);
+    expect(review).toMatch(/Call `get_criteria` with job `lists`, then `find_lists`/);
   });
 });
