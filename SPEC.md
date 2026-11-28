@@ -263,7 +263,7 @@ Tests: `test/render-table.test.ts`
 Google Sheets
 
 - Signing in to Google is a one-time command run in a terminal. It asks only for the `drive.file` permission, uses PKCE with a loopback address, and keeps the refresh token in the OS keychain or an environment variable, never in a file Draftsman writes.
-- Google's token endpoint requires the client secret even for Desktop clients using PKCE (found in the first live sign-in, 2026-11-25). Draftsman reads it from `DRAFTSMAN_GOOGLE_CLIENT_SECRET` or the keychain (account `google-client-secret`), never from a file, and sends it on the code exchange and on every token refresh. It is scrubbed from logs and results like a token. When it's missing and Google asks for it, the error says where to put it. The published package carries Draftsman's own client (Decision 6; see Built-in Google client and release).
+- Google's token endpoint requires the client secret even for Desktop clients using PKCE (found in the first live sign-in, 2026-11-25). Draftsman reads it from `DRAFTSMAN_GOOGLE_CLIENT_SECRET` or the keychain (account `google-client-secret`), never from a file, and sends it on the code exchange and on every token refresh. It is scrubbed from logs and results like a token. When it's missing and Google asks for it, the error says where to put it. How the published package will carry it is decided before the first release.
 - With Google signed in, each rendered table gets a new Google Sheet in the user's Drive holding its data, shared so anyone with the link can view it, and the image links to the sheet.
 - Without Google, or when creating or sharing the sheet fails, the table still becomes an image, unlinked, and the result says why.
 - Tests use recorded responses for the Sheets, Drive and token endpoints. Tokens never appear in files, logs, provenance or tool results.
@@ -322,30 +322,6 @@ Tests: `test/skills.test.ts`
 - The mark-a-spot keystroke is a small VS Code extension, published to the Marketplace and Open VSX. It needs no AI and no server. Its command asks for a short description and inserts `![description](draftsman:pending)` at the cursor. A test runs the command in a VS Code test instance.
 
 Tests: `test/package.test.ts`, `extension/test/`
-
-### Built-in Google client and release
-
-Built-in client (Decision 6)
-
-- The OAuth client is chosen in this order: `DRAFTSMAN_GOOGLE_CLIENT_ID`, then `google.clientId` in the config, then the built-in client. With none of them, Google is "not set up", and the message names the variable and the config field to set.
-- A client from the environment or the config takes its secret from `DRAFTSMAN_GOOGLE_CLIENT_SECRET` or the keychain, as before. The built-in client always uses its own secret, so a stray `DRAFTSMAN_GOOGLE_CLIENT_SECRET` can't pair with Draftsman's ID.
-- The built-in client is read from `google-client.json` at the package root, holding `clientId` and `clientSecret`. The file is generated, git-ignored and never committed, so the repo and CI have no built-in client. A missing file means no built-in client; a file that is present but malformed is an error that doesn't quote its contents.
-- `scripts/write-google-client.ts` writes the file from `DRAFTSMAN_RELEASE_GOOGLE_CLIENT_ID` and `DRAFTSMAN_RELEASE_GOOGLE_CLIENT_SECRET`. It refuses empty values or an ID that isn't a Google OAuth client ID, and never prints either value.
-- `draftsman google-sign-in` and the server both use the same order.
-- The built-in secret never appears in logs, tool results, files Draftsman writes or provenance, even when Google echoes it back in an error.
-- The no-keys repo scan also looks for anything shaped like a Google client secret (`GOCSPX-`). It checks that `google-client.json` is git-ignored and not tracked, so a generated file in the working folder doesn't fail the scan but a committed one would.
-- When the release builds the package, `npm pack` includes `google-client.json`. Outside a release it isn't required.
-
-Tests: `test/google.test.ts`, `test/no-keys.test.ts`, `test/package.test.ts`
-
-Release workflow
-
-- `.github/workflows/release.yml` runs on a version tag (`v*`) and nowhere else. It fails unless the tag matches the version in `package.json` and `extension/package.json`.
-- In order: it writes `google-client.json` from repository secrets, builds, runs lint, the type check, the tests (with the packed-tarball install) and the private names check. Only then does it publish the npm package, with provenance, and the VS Code extension to the Marketplace and Open VSX.
-- Each publish token is read from its own repository secret: `NPM_TOKEN`, `VSCE_PAT` and `OVSX_PAT`. The Google client comes from `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`. None of them is printed, and each is passed only to the step that needs it.
-- The extension is tested, packaged once, and that same `.vsix` goes to both stores. `@vscode/vsce` and `ovsx` are pinned dev dependencies of the extension.
-
-CI: `.github/workflows/release.yml`
 
 ### Working in VS Code and Claude Code
 

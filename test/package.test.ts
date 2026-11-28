@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process';
-import { existsSync, readFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { mkdtemp } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
@@ -25,17 +25,6 @@ describe('npm package', () => {
     }
     expect(files.filter((f) => /^(test|src|scripts|\.cache|\.github)\/|fixtures|recordings/.test(f))).toEqual([]);
     expect(pkg.bin).toEqual({ draftsman: 'dist/server.js' });
-  });
-
-  // The release workflow writes google-client.json before packing and sets
-  // DRAFTSMAN_TEST_RELEASE=1, so a release can't ship without it. Elsewhere
-  // (a source checkout, CI) there is none, and the package goes without.
-  it('carries the built-in Google client when, and only when, it was written', { timeout: 120_000 }, () => {
-    const files = packedFiles();
-    const written = existsSync('google-client.json');
-    if (process.env['DRAFTSMAN_TEST_RELEASE'] === '1') expect(written, 'the release must write google-client.json before the tests').toBe(true);
-    expect(files.includes('google-client.json')).toBe(written);
-    expect((json('package.json') as { files: string[] }).files).toContain('google-client.json');
   });
 
   // Installs the packed tarball into an empty folder from the npm registry, so
