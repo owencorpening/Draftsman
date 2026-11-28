@@ -87,8 +87,9 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: read
-      # Marketplace Trusted Publishing: vsce trades this run's OIDC token for
-      # a publish credential, so no VSCE_PAT is stored.
+      # Trusted Publishing on the Marketplace and Open VSX: vsce and ovsx trade
+      # this run's OIDC token for a short-lived publish credential, so no
+      # VSCE_PAT or OVSX_PAT is stored.
       id-token: write
     defaults:
       run:
@@ -115,7 +116,8 @@ jobs:
       # owencorpening, repository owencorpening/Draftsman, workflow release.yml.
       - name: Publish to the Visual Studio Marketplace
         run: npx vsce publish --oidc --packagePath draftsman-mark.vsix
+      # Trusted publisher registered on open-vsx.org for
+      # owencorpening.draftsman-mark: repository owencorpening/Draftsman,
+      # workflow release.yml.
       - name: Publish to Open VSX
-        run: npx ovsx publish draftsman-mark.vsix
-        env:
-          OVSX_PAT: ${{ secrets.OVSX_PAT }}
+        run: npx ovsx publish --trusted-publishing draftsman-mark.vsix
