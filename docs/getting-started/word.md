@@ -1,0 +1,88 @@
+# Getting started: Draftsman with Microsoft Word
+
+Draftsman takes a draft to a publish-ready post: licensed, credited images, tables turned into figures, styled pull quotes, figures kept in order, weak lists fixed, a carousel and a check before you publish. With Word, you keep writing in Word, and your AI app has Draftsman do that work on the `.docx` file itself.
+
+There's no Word add-in. Draftsman runs on your computer, and the AI app you already use drives it: VS Code with GitHub Copilot in agent mode, or Claude Code. Draftsman has no AI of its own.
+
+> **Status:** Word support is being built for version 1, and Draftsman isn't released yet. Until the release that includes it, Draftsman refuses a `.docx` with a message saying Word isn't supported yet. This guide describes how it works in that release.
+
+## What you need
+
+- **Microsoft Word**, to write and to look at the result.
+- **An AI app that runs local tools:** VS Code with GitHub Copilot (agent mode), or Claude Code. Version 1 is tested with these two. Other apps that run local MCP tools, such as Claude Desktop or Cursor, should work too but haven't been checked yet.
+- **Node.js 22.12 or later**, from [nodejs.org](https://nodejs.org).
+- **Chrome or Edge**, installed as usual, for drawing figures and pull quotes.
+- **A free Pixabay key**, for image search, from [pixabay.com/api/docs](https://pixabay.com/api/docs/).
+- **Optional: a Google account**, so each table figure links to a Google Sheet of its data.
+
+## Install
+
+Draftsman installs the same way for Word as for markdown. Follow these sections of the [VS Code guide](vscode.md):
+
+1. [Install](vscode.md#install), in VS Code with Copilot or in Claude Code. You can skip the mark-a-spot keystroke; it works in markdown files only.
+2. [Add your Pixabay key](vscode.md#add-your-pixabay-key).
+3. [Sign in to Google](vscode.md#sign-in-to-google-optional), if you want tables linked to sheets.
+
+## Your first run
+
+1. Make a new folder, for example `draftsman-demo`.
+2. Download the demo article in Word form, [demo/article.docx](../../demo/article.docx), into it. On GitHub, open the file and use **Download raw file**.
+3. Open `article.docx` in Word and have a look: three image spots, written as `![description](draftsman:pending)`, two tables, a quote and a summary.
+4. **Close it in Word.** Draftsman won't edit a document that's open in Word, so your copy and its copy can't drift apart.
+5. Open the same folder in your AI app. In VS Code, choose **File > Open Folder**. For Claude Code, start it in that folder.
+6. Ask: **Use Draftsman to get article.docx ready to publish.**
+
+The AI tells you what it found and works through it with you, asking before it places anything. You pick a photo for each spot, it turns the tables into numbered figures, and it suggests pull quotes for you to pick.
+
+When it's done, open `article.docx` in Word again. The pictures are in the document, each with its credit below it. The tables are now pictures with Word captions ("Figure 1", "Figure 2"), and with Google each one links to its sheet. Beside the document, an `images` folder keeps a copy of each picture and a `.provenance.json` file per image recording where it came from and under what license.
+
+Ask for a carousel too: **Build a carousel from article.docx.** You get `article-carousel.pdf`, portrait slides sized for LinkedIn, beside the document.
+
+## Writing for Draftsman in Word
+
+- **Mark an image spot** by typing a paragraph of its own like `![a lighthouse at dusk](draftsman:pending)`. The words in the square brackets describe the picture you want. Or ask your AI to suggest spots and mark the ones you agree to.
+- **Tables** are ordinary Word tables.
+- **Quotes** are paragraphs in Word's **Quote** or **Intense Quote** style. Draftsman can set those as styled pull-quote images.
+- **The summary** for a carousel is the section under a heading named "Summary", "Executive Summary" or "Key takeaways". Its bullets become slides.
+
+## What each job does
+
+- **Images:** finds candidates for each image spot, places the one you pick with its credit and alt text, and records its license. It never places an image whose license doesn't clearly allow commercial use and changes.
+- **Tables:** turns each Word table into a styled picture with a Word caption. Signed in to Google, the picture links to a new Google Sheet of the data that anyone with the link can view.
+- **Pull quotes:** suggests sentences that stand on their own, by your rules, and sets the ones you pick as pictures after their paragraph. A quote must be word for word from the document, or it's refused.
+- **Figure numbers:** puts captions back in order after you add, move or delete a figure, and updates "Figure 3"-style references. Captions Draftsman adds are Word caption fields, so Word can number them too.
+- **Lists:** flags bullet lists that read better as a table, an argument or a paragraph, and changes only the ones you accept.
+- **Carousel:** builds slides and a PDF from the summary and the document's pictures.
+- **Review:** lists what's left before you publish, such as a missing credit or a table that isn't a figure yet, and changes nothing.
+- **Batch:** runs the jobs over a whole folder of `.docx` files, after showing you a dry run first.
+
+## Undo
+
+Close the document in Word, then ask: **Undo the last Draftsman change.** Each change Draftsman makes to the document is one step it can reverse, and you can keep going back one at a time. Undo refuses if you've since edited what Draftsman put there.
+
+Draftsman's edits aren't Word tracked changes; they're made directly. So before a big run, keep a copy of the document, or keep it somewhere with version history, such as OneDrive. Undoing a table figure can't delete its Google Sheet; remove that in Drive yourself.
+
+## Make it yours
+
+Styles, your own rules for pull quotes and lists, and image sources work the same as for markdown. See [Make it yours](vscode.md#make-it-yours) in the VS Code guide.
+
+## Help
+
+- Something not working, or a question? Open an issue at [github.com/owencorpening/Draftsman/issues](https://github.com/owencorpening/Draftsman/issues).
+- Never post your Pixabay key or anything from your keychain in an issue or a chat.
+
+## Video script
+
+A 2 to 3 minute walkthrough of the first run with Word and VS Code side by side. Record it from the clean demo setup in [Recording the walkthroughs](../recording.md), with the key and Google sign-in already done off camera. Record it only once a release with Word support is out.
+
+| # | Time | On screen | What to do | Narration |
+| --- | --- | --- | --- | --- |
+| 1 | 0:00–0:20 | `article.docx` open in Word | Scroll through it. Pause on an image spot and on a table | "Here's a draft in Word: spots waiting for pictures, two tables and a summary. I want it ready to publish without leaving Word to do layout by hand." |
+| 2 | 0:20–0:30 | Word | Close the document | "Draftsman works on the file itself, so first I close it." |
+| 3 | 0:30–0:45 | VS Code with the same folder open, chat in **Agent** mode | Type **Use Draftsman to get article.docx ready to publish.** and press Enter | "Then I ask the AI I already use. Draftsman gives it the tools; there's no add-in." |
+| 4 | 0:45–1:20 | Chat listing photo candidates with licenses | Pick one by number for each spot | "For each spot it finds photos that are free for commercial use and shows the license. I pick." |
+| 5 | 1:20–1:40 | Chat | Let it turn both tables into figures. Pick a pull quote when asked | "Tables become numbered figures, and it suggests pull quotes in the document's own words." |
+| 6 | 1:40–2:15 | `article.docx` open in Word again | Scroll to a placed picture and its credit, then to Figure 1. Ctrl+click the figure to open its Google Sheet | "Back in Word: the pictures are in, with credits. The tables are figures with real Word captions, and each links to a sheet of its data." |
+| 7 | 2:15–2:30 | VS Code chat | Type **Is it ready to publish?** | "A last check finds anything missing." |
+| 8 | 2:30–2:45 | The folder, then the carousel PDF | Type **Build a carousel from article.docx.** Open the PDF | "And it builds a LinkedIn carousel from the summary." |
+| 9 | 2:45–3:00 | The repo page on GitHub | Hold on the page | "Draftsman is free. Get it from the Draftsman repo on GitHub." |

@@ -9,6 +9,8 @@ Draftsman takes a markdown draft to a publish-ready post. You talk to the AI you
 
 It is a local [MCP](https://modelcontextprotocol.io) server. It works with any AI app on your computer that runs local MCP tools, such as VS Code, Claude Code, Claude Desktop or Cursor. It calls no model of its own.
 
+**New here?** The [getting-started guides](docs/README.md) walk you through VS Code, Word and Google Docs.
+
 **Status: early work, not ready to use.** [SPEC.md](SPEC.md) describes what version 1 will do. Built so far:
 
 - `find_slots` lists the image spots in an article. An image spot is a markdown image whose link is `draftsman:pending`, like `![drought map of Texas](draftsman:pending)`.
@@ -129,6 +131,8 @@ Draftsman can't tell an image's license from the file, so each image in your fol
 Openverse: image search through Openverse is made using the [Openverse API](https://openverse.org). Draftsman is not endorsed or certified by Openverse.
 
 ## Install
+
+For a step-by-step walkthrough, see the [getting-started guides](docs/README.md).
 
 Draftsman is an agent plugin: the skills in [skills/](skills/) plus the MCP server, which runs with `npx draftsman`. It isn't on npm yet, so these steps work from the first release.
 
