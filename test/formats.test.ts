@@ -232,6 +232,7 @@ describe('analyze', () => {
 describe('escaping text for a view', () => {
   it('escapes every block start, and drops leading spaces', () => {
     expect(escapeViewLine('# Not a heading')).toBe('\\# Not a heading');
+    expect(escapeViewLine('#')).toBe('\\#');
     expect(escapeViewLine('> not a quote')).toBe('\\> not a quote');
     expect(escapeViewLine('- not a list')).toBe('\\- not a list');
     expect(escapeViewLine('* not a list')).toBe('\\* not a list');
@@ -246,6 +247,12 @@ describe('escaping text for a view', () => {
     expect(escapeViewLine('        indented')).toBe('indented');
     expect(escapeViewLine('Plain text.')).toBe('Plain text.');
     expect(escapeViewLine('2026 was a dry year.')).toBe('2026 was a dry year.');
+    expect(escapeViewLine('**Bold** start')).toBe('**Bold** start');
+    expect(escapeViewLine('*Figure 1. A caption.*')).toBe('*Figure 1. A caption.*');
+    expect(escapeViewLine('-5 degrees overnight')).toBe('-5 degrees overnight');
+    expect(escapeViewLine('#hashtag')).toBe('#hashtag');
+    expect(escapeViewLine('* * *')).toBe('\\* * *');
+    expect(escapeViewLine('---')).toBe('\\---');
   });
 
   it('never escapes an image placeholder', () => {

@@ -7,13 +7,23 @@
 // change what a quote must match. An image placeholder starts with "!", which
 // is never escaped.
 
-/** A line start that markdown would read as a block: heading, blockquote, list, table, fence, setext underline or thematic break. */
-const BLOCK_START = /^(?:[#>|`~=_*+-]|\d{1,9}[.)])/;
+/** Whether a line, read as markdown, would start a block: heading, blockquote, list item, table row, fence, setext underline or thematic break. */
+function startsBlock(t: string): boolean {
+  return (
+    /^#{1,6}(?:[ \t]|$)/.test(t) ||
+    /^[>|]/.test(t) ||
+    /^[-*+](?:[ \t]|$)/.test(t) ||
+    /^\d{1,9}[.)](?:[ \t]|$)/.test(t) ||
+    /^(?:`{3,}|~{3,})/.test(t) ||
+    /^([-*_])(?:[ \t]*\1){2,}[ \t]*$/.test(t) ||
+    /^(?:=+|-+)[ \t]*$/.test(t)
+  );
+}
 
-/** One line of text as a view line: leading spaces dropped (they could make a code block), and a backslash before a block start. */
+/** One line of text as a view line: leading spaces dropped (they could make a code block), and a backslash before a block start. Text that only looks like inline markdown, such as "**Bold** start" or "-5 degrees", is left alone. */
 export function escapeViewLine(line: string): string {
   const text = line.replace(/^[ \t\u00a0]+/, '');
-  if (!BLOCK_START.test(text)) return text;
+  if (!startsBlock(text)) return text;
   const number = /^(\d{1,9})([.)])/.exec(text);
   return number ? `${number[1]}\\${text.slice(number[1]!.length)}` : `\\${text}`;
 }
