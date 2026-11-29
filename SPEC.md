@@ -449,6 +449,37 @@ Link checks in tests use recorded responses only, including recorded DNS failure
 
 Tests: `test/review.test.ts`, `test/demo.test.ts`, `test/batch.test.ts`, `test/skills.test.ts`
 
+### Version 2: Google Docs and Word (Decision 7)
+
+Built behind the door: everything here lands on main as code the server doesn't use, with its own tests, and the tools accept a Google Doc or a .docx only after 1.0 is tagged. Nothing below changes how 1.0 behaves.
+
+The format layer (`src/formats/`)
+
+- An adapter turns a document into a markdown view: the document as markdown text, a stale-reading version, and a map from each view line to the place in the document it came from. Line numbers in tool results refer to the view, and the AI passes them back as it does now.
+- The jobs' finders run on the view unchanged. One `analyze` call returns what every finder finds (image spots, tables, lists, blockquotes, the summary block, figure captions), so a test can compare a .docx or a Google Doc with the matching markdown fixture.
+- A job's edit is the view's new text. The layer turns it into line splices, each naming the lines it removes and the lines it inserts, and the adapter applies them to the document. Applying the splices to the old view gives back the new text exactly, for every kind of edit the jobs make.
+- An edit against a document that changed since it was read is refused and changes nothing.
+- The markdown adapter is the identity: its view is the file's text, each view line maps to the same line of the file, its version is the file's hash, and it writes the job's new text byte for byte. Every existing test passes, and running each job's finder through it gives the same result as on the file.
+- Text from a Doc or a .docx that would read as markdown structure where a block starts (a heading, list, blockquote, table, fence or setext marker) is escaped in the view with a backslash, and leading spaces are dropped, so the finders don't see structure that isn't there. An image placeholder is never escaped. Escaping doesn't change what the word-for-word quote check sees.
+- `.md` and `.markdown` go to the markdown adapter. A .docx or a Google Doc link is refused with a message saying it isn't supported yet, until its adapter lands.
+
+Tests: `test/formats.test.ts`
+
+Word (written now, built in later pieces)
+
+- A .docx view maps each line to its paragraph, table or image. `analyze` on a .docx fixture matches the same article in markdown.
+- Edits keep every part, style and setting Draftsman doesn't touch. An edit is refused when `word/document.xml` changed since the view was read, and when the file is open in Word (its `~$` lock file is present), with a message saying to close it.
+- Images are media parts with their relationships and content types; a table image links to its sheet. Captions Draftsman adds are Word captions (Caption style, `SEQ Figure` field), and `renumber_figures` updates plain-text captions and the cached number of `SEQ` fields.
+- A .docx Draftsman wrote opens without repair in LibreOffice in CI.
+- Undo restores the original paragraphs, and refuses when the inserted text was edited since.
+
+Google Docs (written now, built in later pieces)
+
+- A Doc is opened only after the user picks it in Google's Picker for desktop apps, under `drive.file` alone. A Doc that wasn't picked gives an error saying how to pick it. No new scope is added.
+- Each edit is one `batchUpdate` sent with the revision it was read at, so Google refuses it if the Doc changed.
+- Images are uploaded to the user's Drive and inserted with `insertInlineImage`; a table image links to its sheet.
+- Tests use recorded responses for the Docs, Drive and Picker endpoints. Tokens never appear in files, logs, provenance or results.
+
 ## Not in version 1
 
 - A paid tier.
@@ -456,7 +487,7 @@ Tests: `test/review.test.ts`, `test/demo.test.ts`, `test/batch.test.ts`, `test/s
 - Image editing, or hosting beyond pushing to the user's own repo.
 - Posting to Substack, LinkedIn or anywhere else. It prepares files; the user publishes.
 - A chat window of Draftsman's own.
-- Formats other than markdown. Google Docs and Word are planned for version 2. The same tools work on a Google Doc, driven by the user's AI app, with Google's Docs MCP server or the Docs API making the edits and Draftsman's images uploaded to the user's Drive. Word (.docx) files are edited directly on the user's computer. No add-ins and no hosted server.
+- Formats other than markdown. Google Docs and Word come in version 2 (Decision 7): the same tools, driven by the user's AI app, with Draftsman editing a Google Doc through the Docs API and a Word (.docx) file directly on the user's computer. No add-ins and no hosted server.
 
 ## Milestones
 
@@ -480,6 +511,7 @@ The wider scope moves the first release to mid-January.
 4. Image search, the license check and the provenance record are built as a separate open-source library inside the Draftsman repo, with its own folder, public interface, tests and README. Draftsman uses it like any other caller, so other tools can use it too, and it could be sold on its own later. It ships with the January release, and the release date doesn't move.
 5. (Nov 27) Batch mode and auto-accept are in version 1. A new tool takes a glob or a folder, walks the tree and lists the markdown articles it would touch, skipping `node_modules`, dot folders and code folders. Auto-accept is a per-job setting in `.draftsman/config.json` that the skills read, off by default. Pull quotes, figure numbering and list fixes may run unattended, since each is one edit that `undo_change` reverses. Images auto-place only results that pass `check_license`. Tables need their own switch, because each one makes a Google Sheet anyone with the link can open. Every batch run starts with a dry run of the whole plan, refuses files with uncommitted git changes (and says plainly when a folder isn't under git), and ends with one summary of what changed in each file. The Jan 12 date doesn't move.
 6. (Nov 27) Draftsman 1.0 ships with its own Google client built in, so users sign in without a Google Cloud project of their own. The release workflow writes the Draftsman Desktop client's ID and secret into the published package from repository secrets; they are never committed. Google says desktop-app secrets can't be kept confidential, and PKCE protects each sign-in. `DRAFTSMAN_GOOGLE_CLIENT_ID` and `DRAFTSMAN_GOOGLE_CLIENT_SECRET`, or the config, still override the built-in client.
+7. (Nov 29) Version 2 runs every job on a Google Doc and on a Word (.docx) file as well as on markdown, on the same core. Each format gets an adapter that turns the document into a markdown view with a map back to the document; the existing finders run on the view, and the job's edit goes back through the adapter as the format's own edit. Google Docs are edited with the Docs API directly, not through a separate Docs MCP server, because the word-for-word, stale-reading and undo checks have to run on the same reading Draftsman edits. A Doc is opened only after the user picks it in Google's Picker for desktop apps, which works under `drive.file` alone, so the consent screen and Google's verification don't change. Word files are edited on the user's computer as OOXML, with no add-in. The port is built behind the door: adapters land on main as code the server doesn't use, and the tools accept a Doc or a .docx only after 1.0 is tagged. The Jan 12 date doesn't move.
 
 ## Sources
 
