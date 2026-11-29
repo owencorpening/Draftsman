@@ -14,6 +14,7 @@ export { applySplices, lineSplices } from './diff.js';
 export { docxAdapter, imageSize, lockFiles, writeDocx } from './docx-write.js';
 export { docxViewOf, readDocx } from './docx.js';
 export { docIdOf, gdocViewOf, looksLikeGoogleDoc, type GdocOptions, type GoogleDocument, type NamedStyleType } from './gdoc.js';
+export { planGdocEdit, writeGdoc, type DocsBatch, type DocsClient, type DocsRequest, type GdocEdit, type GdocWriteOptions } from './gdoc-write.js';
 export { parseBlocks, parseInline, type Block, type Inline } from './blocks.js';
 export { escapeViewLine, escapeViewText } from './escape.js';
 export { markdownAdapter, markdownView } from './markdown.js';

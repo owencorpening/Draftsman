@@ -1,0 +1,342 @@
+// A stand-in for the Docs API, for the Google Docs writer's tests.
+//
+// It holds a Doc the way the Docs API counts it: one index per UTF-16 unit of
+// text, one per picture, and one for each table start, row start, cell start
+// and table end. It applies the requests the writer sends, refusing the ones
+// Google documents as invalid (text outside a paragraph, a table's start,
+// the body's last newline, the newline before a table, half a table), and
+// gives the Doc back as documents.get JSON. It is checked against the
+// hand-made fixtures, not against Google: recorded runs replace it as the
+// measure once the Google spike has them.
+
+import type { DocsBatch, DocsClient, DocsRequest, GoogleDocument } from '../src/formats/index.js';
+
+type Style = Record<string, unknown>;
+type Char =
+  | { t: 'sb'; el: Record<string, unknown> }
+  | { t: 'text'; c: string; style: Style; extra?: Style }
+  | { t: 'obj'; id: string; style: Style }
+  | { t: 'nl'; style: Style; para: Style }
+  | { t: 'other'; el: Record<string, unknown> }
+  | { t: 'ts'; extra: Style }
+  | { t: 'rs'; extra: Style }
+  | { t: 'cs'; extra: Style }
+  | { t: 'te' };
+
+const clone = <T>(v: T): T => structuredClone(v);
+const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
+
+export class FakeDocs implements DocsClient {
+  private chars: Char[] = [];
+  private lists: Record<string, unknown>;
+  private objects: Record<string, unknown>;
+  private revision = 0;
+  private made = 0;
+  readonly batches: DocsBatch[] = [];
+
+  constructor(private readonly base: GoogleDocument) {
+    this.lists = clone(base.lists ?? {});
+    this.objects = clone(base.inlineObjects ?? {});
+    for (const el of base.body?.content ?? []) this.load(el as Record<string, unknown>);
+  }
+
+  private load(el: Record<string, unknown>): void {
+    if (el.sectionBreak) this.chars.push({ t: 'sb', el: { sectionBreak: el.sectionBreak } });
+    else if (el.paragraph) {
+      const p = el.paragraph as { elements: Record<string, unknown>[] } & Style;
+      const { elements, ...para } = p;
+      for (const e of elements) {
+        if (e.textRun) {
+          const { content, textStyle, ...extra } = e.textRun as { content: string; textStyle?: Style } & Style;
+          for (const c of content) {
+            if (c === '\n') this.chars.push({ t: 'nl', style: clone(textStyle ?? {}), para: clone(para) });
+            else this.chars.push({ t: 'text', c, style: clone(textStyle ?? {}), ...(Object.keys(extra).length ? { extra: clone(extra) } : {}) });
+          }
+        } else if (e.inlineObjectElement) {
+          const o = e.inlineObjectElement as { inlineObjectId: string; textStyle?: Style };
+          this.chars.push({ t: 'obj', id: o.inlineObjectId, style: clone(o.textStyle ?? {}) });
+        } else {
+          const { startIndex: _s, endIndex: _e, ...rest } = e;
+          this.chars.push({ t: 'other', el: clone(rest) });
+        }
+      }
+    } else if (el.table) {
+      const { tableRows, rows: _r, columns: _c, ...tableExtra } = el.table as { tableRows: Record<string, unknown>[] } & Style;
+      this.chars.push({ t: 'ts', extra: clone(tableExtra) });
+      for (const row of tableRows) {
+        const { tableCells, startIndex: _s, endIndex: _e, ...rowExtra } = row as { tableCells: Record<string, unknown>[] } & Style;
+        this.chars.push({ t: 'rs', extra: clone(rowExtra) });
+        for (const cell of tableCells) {
+          const { content, startIndex: _cs, endIndex: _ce, ...cellExtra } = cell as { content: Record<string, unknown>[] } & Style;
+          this.chars.push({ t: 'cs', extra: clone(cellExtra) });
+          for (const inner of content) this.load(inner);
+        }
+      }
+      this.chars.push({ t: 'te' });
+    }
+  }
+
+  // -- the Doc as JSON --------------------------------------------------------
+
+  document(): GoogleDocument {
+    let i = 0;
+    const body: Record<string, unknown>[] = [];
+    while (i < this.chars.length) {
+      const [el, next] = this.elementAt(i);
+      body.push(el);
+      i = next;
+    }
+    return {
+      ...clone(this.base),
+      body: { content: body as never },
+      revisionId: this.revision ? `${this.base.revisionId}-${this.revision}` : this.base.revisionId,
+      lists: clone(this.lists) as never,
+      inlineObjects: clone(this.objects) as never,
+    } as GoogleDocument;
+  }
+
+  /** The structural element starting at char i, and where the next one starts. */
+  private elementAt(i: number): [Record<string, unknown>, number] {
+    const c = this.chars[i]!;
+    if (c.t === 'sb') return [{ ...(i ? { startIndex: i } : {}), endIndex: i + 1, ...clone(c.el) }, i + 1];
+    if (c.t === 'ts') {
+      const start = i;
+      i++;
+      const tableRows: Record<string, unknown>[] = [];
+      while (this.chars[i]!.t === 'rs') {
+        const rowStart = i;
+        const rowExtra = (this.chars[i] as { extra: Style }).extra;
+        i++;
+        const tableCells: Record<string, unknown>[] = [];
+        while (this.chars[i]!.t === 'cs') {
+          const cellStart = i;
+          const cellExtra = (this.chars[i] as { extra: Style }).extra;
+          i++;
+          const inner: Record<string, unknown>[] = [];
+          while (!['cs', 'rs', 'te'].includes(this.chars[i]!.t)) {
+            const [el, next] = this.elementAt(i);
+            inner.push(el);
+            i = next;
+          }
+          tableCells.push({ startIndex: cellStart, endIndex: i, content: inner, ...clone(cellExtra) });
+        }
+        tableRows.push({ startIndex: rowStart, endIndex: i, tableCells, ...clone(rowExtra) });
+      }
+      if (this.chars[i]!.t !== 'te') throw new Error(`table at ${start} has no end`);
+      i++;
+      const extra = (c as { extra: Style }).extra;
+      return [{ startIndex: start, endIndex: i, table: { rows: tableRows.length, columns: (tableRows[0]?.tableCells as unknown[] | undefined)?.length ?? 0, tableRows, ...clone(extra) } }, i];
+    }
+    // A paragraph: up to and including its newline.
+    const start = i;
+    const elements: Record<string, unknown>[] = [];
+    let run: { start: number; text: string; style: Style; extra?: Style } | undefined;
+    const flush = () => {
+      if (run) elements.push({ startIndex: run.start, endIndex: run.start + run.text.length, textRun: { content: run.text, textStyle: run.style, ...(run.extra ?? {}) } });
+      run = undefined;
+    };
+    for (;;) {
+      const ch = this.chars[i];
+      if (!ch) throw new Error(`paragraph at ${start} has no newline`);
+      if (ch.t === 'text' || ch.t === 'nl') {
+        const text = ch.t === 'text' ? ch.c : '\n';
+        const extra = ch.t === 'text' ? ch.extra : undefined;
+        if (run && same(run.style, ch.style) && same(run.extra, extra)) run.text += text;
+        else {
+          flush();
+          run = { start: i, text, style: clone(ch.style), ...(extra ? { extra: clone(extra) } : {}) };
+        }
+        i++;
+        if (ch.t === 'nl') {
+          flush();
+          return [{ startIndex: start, endIndex: i, paragraph: { elements, ...clone(ch.para) } }, i];
+        }
+      } else if (ch.t === 'obj') {
+        flush();
+        elements.push({ startIndex: i, endIndex: i + 1, inlineObjectElement: { inlineObjectId: ch.id, textStyle: clone(ch.style) } });
+        i++;
+      } else if (ch.t === 'other') {
+        flush();
+        elements.push({ startIndex: i, endIndex: i + 1, ...clone(ch.el) });
+        i++;
+      } else throw new Error(`a ${ch.t} inside the paragraph at ${start}`);
+    }
+  }
+
+  // -- DocsClient ---------------------------------------------------------------
+
+  async get(documentId: string): Promise<GoogleDocument> {
+    if (documentId !== this.base.documentId) throw new Error(`no Doc ${documentId}`);
+    return this.document();
+  }
+
+  async batchUpdate(documentId: string, batch: DocsBatch): Promise<unknown> {
+    if (documentId !== this.base.documentId) throw new Error(`no Doc ${documentId}`);
+    const current = this.document().revisionId;
+    if (batch.writeControl.requiredRevisionId !== current) throw new Error(`The document revision ${batch.writeControl.requiredRevisionId} doesn't match ${current}.`);
+    // Google applies a batch whole or not at all.
+    const before = clone({ chars: this.chars, lists: this.lists, objects: this.objects, made: this.made });
+    try {
+      batch.requests.forEach((r, n) => this.apply(r, n));
+    } catch (e) {
+      Object.assign(this, before);
+      throw e;
+    }
+    this.revision++;
+    this.batches.push(clone(batch));
+    return { replies: batch.requests.map(() => ({})) };
+  }
+
+  // -- requests -----------------------------------------------------------------
+
+  private fail(n: number, why: string): never {
+    throw new Error(`Invalid requests[${n}]: ${why}`);
+  }
+
+  /** The paragraph (first index and newline index) holding index i, or undefined if i isn't inside one. */
+  private paragraphAt(i: number): { start: number; nl: number } | undefined {
+    const c = this.chars[i];
+    if (!c || !['text', 'obj', 'nl', 'other'].includes(c.t)) return undefined;
+    let start = i;
+    while (start > 0 && ['text', 'obj', 'other'].includes(this.chars[start - 1]!.t)) start--;
+    let nl = i;
+    while (this.chars[nl]!.t !== 'nl') nl++;
+    return { start, nl };
+  }
+
+  /** Every paragraph touching [start, end). */
+  private paragraphsIn(start: number, end: number): { start: number; nl: number }[] {
+    const out: { start: number; nl: number }[] = [];
+    for (let i = start; i < Math.max(end, start + 1) && i < this.chars.length; i++) {
+      const p = this.paragraphAt(i);
+      if (p && !out.some((o) => o.nl === p.nl)) out.push(p);
+    }
+    return out;
+  }
+
+  private insertAt(n: number, index: number, chars: Char[]): void {
+    if (index < 1 || index >= this.chars.length) this.fail(n, `index ${index} is outside the body`);
+    if (!this.paragraphAt(index)) this.fail(n, `index ${index} isn't inside a paragraph`);
+    this.chars.splice(index, 0, ...chars);
+  }
+
+  private textStyleNear(index: number): Style {
+    const before = this.chars[index - 1];
+    if (before && (before.t === 'text' || before.t === 'obj')) return clone(before.style);
+    const at = this.chars[index];
+    return at && 'style' in at ? clone(at.style) : {};
+  }
+
+  private apply(r: DocsRequest, n: number): void {
+    const [name, body] = Object.entries(r)[0] as [string, Record<string, unknown>];
+    const rng = body.range as { startIndex: number; endIndex: number } | undefined;
+    switch (name) {
+      case 'insertText': {
+        const index = (body.location as { index: number }).index;
+        const text = body.text as string;
+        const p = this.paragraphAt(index);
+        if (!p) this.fail(n, `index ${index} isn't inside a paragraph`);
+        const para = (this.chars[p.nl] as { para: Style }).para;
+        const style = this.textStyleNear(index);
+        this.insertAt(n, index, [...text].map((c) => (c === '\n' ? { t: 'nl', style: clone(style), para: clone(para) } : { t: 'text', c, style: clone(style) })));
+        return;
+      }
+      case 'insertInlineImage': {
+        const index = (body.location as { index: number }).index;
+        const id = `kix.made${++this.made}`;
+        this.insertAt(n, index, [{ t: 'obj', id, style: this.textStyleNear(index) }]);
+        // The API takes no alt text, so a new picture has none.
+        this.objects[id] = { objectId: id, inlineObjectProperties: { embeddedObject: { imageProperties: { contentUri: body.uri, sourceUri: body.uri } } } };
+        return;
+      }
+      case 'insertTable': {
+        const index = (body.location as { index: number }).index;
+        const p = this.paragraphAt(index);
+        if (!p) this.fail(n, `a table can't go at ${index}`);
+        const para = (this.chars[p.nl] as { para: Style }).para;
+        const chars: Char[] = [{ t: 'nl', style: {}, para: clone(para) }, { t: 'ts', extra: { tableStyle: {} } }];
+        for (let row = 0; row < (body.rows as number); row++) {
+          chars.push({ t: 'rs', extra: { tableRowStyle: {} } });
+          for (let col = 0; col < (body.columns as number); col++) chars.push({ t: 'cs', extra: { tableCellStyle: { rowSpan: 1, columnSpan: 1 } } }, { t: 'nl', style: {}, para: { paragraphStyle: { namedStyleType: 'NORMAL_TEXT', direction: 'LEFT_TO_RIGHT' } } });
+        }
+        chars.push({ t: 'te' });
+        this.insertAt(n, index, chars);
+        return;
+      }
+      case 'deleteContentRange': {
+        const { startIndex: s, endIndex: e } = rng!;
+        if (s < 1 || e > this.chars.length || s >= e) this.fail(n, `range ${s}-${e} is empty or outside the body`);
+        if (e === this.chars.length) this.fail(n, "the range can't include the body's last newline");
+        const doomed = this.chars.slice(s, e);
+        const depth = doomed.reduce((d, c) => (d < 0 ? d : c.t === 'ts' ? d + 1 : c.t === 'te' ? d - 1 : d), 0);
+        if (depth !== 0 || (doomed.some((c) => c.t === 'rs' || c.t === 'cs') && !doomed.some((c) => c.t === 'ts'))) this.fail(n, `range ${s}-${e} cuts through a table`);
+        if (this.chars[e]?.t === 'ts' && doomed.at(-1)?.t === 'nl') this.fail(n, "the newline before a table can't be deleted");
+        if (!this.paragraphAt(s) && this.chars[s]!.t !== 'ts') this.fail(n, `range ${s}-${e} starts inside a table's structure`);
+        this.chars.splice(s, e - s);
+        return;
+      }
+      case 'updateTextStyle': {
+        const fields = (body.fields as string).split(',');
+        const style = body.textStyle as Style;
+        for (let i = rng!.startIndex; i < rng!.endIndex; i++) {
+          const c = this.chars[i]!;
+          if (!('style' in c)) continue;
+          for (const f of fields) {
+            if (style[f] === undefined) delete c.style[f];
+            else c.style[f] = clone(style[f]);
+          }
+        }
+        return;
+      }
+      case 'updateParagraphStyle': {
+        const fields = (body.fields as string).split(',');
+        const style = body.paragraphStyle as Style;
+        for (const p of this.paragraphsIn(rng!.startIndex, rng!.endIndex)) {
+          const nl = this.chars[p.nl] as { para: { paragraphStyle?: Style } };
+          const ps = (nl.para.paragraphStyle ??= {});
+          for (const f of fields) {
+            if (style[f] === undefined) delete ps[f];
+            else ps[f] = clone(style[f]);
+          }
+        }
+        return;
+      }
+      case 'deleteParagraphBullets': {
+        for (const p of this.paragraphsIn(rng!.startIndex, rng!.endIndex)) delete (this.chars[p.nl] as { para: Style }).para.bullet;
+        return;
+      }
+      case 'createParagraphBullets': {
+        const listId = `kix.list${++this.made}`;
+        const ordered = (body.bulletPreset as string).startsWith('NUMBERED');
+        const glyphs = ['DECIMAL', 'ALPHA', 'ROMAN'];
+        this.lists[listId] = {
+          listProperties: { nestingLevels: Array.from({ length: 9 }, (_, l) => (ordered ? { glyphType: glyphs[l % 3], glyphFormat: `%${l}.` } : { glyphSymbol: ['●', '○', '■'][l % 3], glyphFormat: `%${l}` })) },
+        };
+        // From the last paragraph back, so taking out a paragraph's leading tabs doesn't move the ones before it.
+        for (const p of this.paragraphsIn(rng!.startIndex, rng!.endIndex).reverse()) {
+          let tabs = 0;
+          while (this.chars[p.start + tabs]?.t === 'text' && (this.chars[p.start + tabs] as { c: string }).c === '\t') tabs++;
+          this.chars.splice(p.start, tabs);
+          const nl = this.chars[p.nl - tabs] as { para: Style };
+          nl.para.bullet = { listId, ...(tabs ? { nestingLevel: tabs } : {}), textStyle: {} };
+        }
+        return;
+      }
+      case 'pinTableHeaderRows': {
+        const index = (body.tableStartLocation as { index: number }).index;
+        if (this.chars[index]?.t !== 'ts') this.fail(n, `no table starts at ${index}`);
+        let rows = body.pinnedHeaderRowsCount as number;
+        for (let i = index + 1; rows > 0 && this.chars[i]?.t !== 'te'; i++) {
+          const c = this.chars[i]!;
+          if (c.t === 'rs') {
+            c.extra = { ...c.extra, tableRowStyle: { ...(c.extra.tableRowStyle as Style), tableHeader: true } };
+            rows--;
+          }
+        }
+        return;
+      }
+      default:
+        this.fail(n, `${name} isn't a request this stand-in knows`);
+    }
+  }
+}
