@@ -9,6 +9,7 @@ import { FormatError, type FormatAdapter } from './types.js';
 
 export { analyze, type Analysis } from './analyze.js';
 export { applySplices, lineSplices } from './diff.js';
+export { docxViewOf, readDocx } from './docx.js';
 export { escapeViewLine, escapeViewText } from './escape.js';
 export { markdownAdapter, markdownView } from './markdown.js';
 export * from './types.js';

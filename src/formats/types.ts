@@ -15,8 +15,20 @@ export interface MarkdownSource {
   line: number;
 }
 
-/** Where one view line came from. Word and Google Docs add their own kinds. */
-export type SourceRef = MarkdownSource;
+/** A view line from a Word file: the body block (paragraph or table, in document order with content controls opened) it came from. */
+export interface DocxSource {
+  kind: 'docx';
+  /** 0-based index into the body's paragraphs and tables. */
+  block: number;
+  element: 'paragraph' | 'table';
+  /** For a table, the row (0 is the header); absent on the delimiter line. */
+  row?: number;
+  /** For a paragraph with line breaks, which line of it (absent for the first). */
+  part?: number;
+}
+
+/** Where one view line came from. Google Docs adds its own kind. */
+export type SourceRef = MarkdownSource | DocxSource;
 
 export interface ArticleView {
   readonly kind: FormatKind;
