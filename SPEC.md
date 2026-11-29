@@ -465,9 +465,9 @@ The format layer (`src/formats/`)
 
 Tests: `test/formats.test.ts`
 
-Word (written now, built in later pieces)
+Word (reading built; writing comes in a later piece)
 
-- A .docx view maps each line to its paragraph, table or image. `analyze` on a .docx fixture matches the same article in markdown.
+- A .docx view maps each line to its paragraph, table or image. `analyze` on a .docx fixture matches the same article in markdown. Met by `test/docx.test.ts`: the demo article read from a Word-made and a LibreOffice-saved `.docx` is the markdown demo line for line, and `features.docx` (formatting, links, soft breaks, typed list markers, pictures, a Word caption, nested lists, tracked changes, merged cells, a quote) reads as `features.md`. A picture shows as `![alt](docx:word/media/…)`. Until writing is built, the tools still refuse a .docx.
 - Edits keep every part, style and setting Draftsman doesn't touch. An edit is refused when `word/document.xml` changed since the view was read, and when the file is open in Word (its `~$` lock file is present), with a message saying to close it.
 - Images are media parts with their relationships and content types; a table image links to its sheet. Captions Draftsman adds are Word captions (Caption style, `SEQ Figure` field), and `renumber_figures` updates plain-text captions and the cached number of `SEQ` fields.
 - A .docx Draftsman wrote opens without repair in LibreOffice in CI.
