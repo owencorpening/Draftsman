@@ -52,11 +52,32 @@ export interface Splice {
   insert: string[];
 }
 
+/**
+ * A block a write took out, kept in the format's own form so an undo can put
+ * it back as it was (formatting the markdown view can't show included).
+ */
+export interface SavedBlock {
+  /** Its view lines when it was taken out. */
+  lines: string[];
+  /** The format's own form of it (for Word, the paragraph or table XML). */
+  data: string;
+}
+
+export interface WriteOptions {
+  /**
+   * Blocks an earlier write took out. A new block whose view lines match one
+   * exactly is put back from it rather than built from the markdown.
+   */
+  restore?: SavedBlock[];
+}
+
 export interface WriteResult {
   /** The document as it is now. */
   view: ArticleView;
   /** What changed, against the view that was written to. Empty when nothing did. */
   splices: Splice[];
+  /** Blocks this write took out, for undo. Empty for markdown, whose lines are the whole story. */
+  saved: SavedBlock[];
 }
 
 export interface FormatAdapter {
@@ -69,7 +90,7 @@ export interface FormatAdapter {
    * edit. Refuses with StaleViewError, changing nothing, if the document
    * changed since `view` was read.
    */
-  write(view: ArticleView, newText: string): Promise<WriteResult>;
+  write(view: ArticleView, newText: string, options?: WriteOptions): Promise<WriteResult>;
 }
 
 /** The document changed since its view was read. Nothing was written. */

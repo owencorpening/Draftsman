@@ -465,13 +465,13 @@ The format layer (`src/formats/`)
 
 Tests: `test/formats.test.ts`
 
-Word (reading built; writing comes in a later piece)
+Word (reading and writing built; the tools take a .docx once the door opens)
 
 - A .docx view maps each line to its paragraph, table or image. `analyze` on a .docx fixture matches the same article in markdown. Met by `test/docx.test.ts`: the demo article read from a Word-made and a LibreOffice-saved `.docx` is the markdown demo line for line, and `features.docx` (formatting, links, soft breaks, typed list markers, pictures, a Word caption, nested lists, tracked changes, merged cells, a quote) reads as `features.md`. A picture shows as `![alt](docx:word/media/…)`. Until writing is built, the tools still refuse a .docx.
-- Edits keep every part, style and setting Draftsman doesn't touch. An edit is refused when `word/document.xml` changed since the view was read, and when the file is open in Word (its `~$` lock file is present), with a message saying to close it.
-- Images are media parts with their relationships and content types; a table image links to its sheet. Captions Draftsman adds are Word captions (Caption style, `SEQ Figure` field), and `renumber_figures` updates plain-text captions and the cached number of `SEQ` fields.
-- A .docx Draftsman wrote opens without repair in LibreOffice in CI.
-- Undo restores the original paragraphs, and refuses when the inserted text was edited since.
+- Edits keep every part, style and setting Draftsman doesn't touch. An edit is refused when `word/document.xml` changed since the view was read, and when the file is open in Word (its `~$` lock file is present), with a message saying to close it. Met by `test/docx-write.test.ts`: an edit rebuilds only the blocks whose lines changed (every other part of the zip is byte for byte the same, and so is every other paragraph), a rebuilt paragraph keeps the paragraph and run look of the one it replaces, a section break survives its paragraph being taken out, and a stale view, a Word or LibreOffice lock file or a bad picture is refused with the file unchanged.
+- Images are media parts with their relationships and content types; a table image links to its sheet. Captions Draftsman adds are Word captions (Caption style, `SEQ Figure` field), and `renumber_figures` updates plain-text captions and the cached number of `SEQ` fields. Met by `test/docx-write.test.ts`: pictures are sized to the page's text width, a linked picture carries its link, a missing style, numbering part or content type is added, and renumbering after a new caption gives the Word captions new cached numbers while a typed caption stays typed.
+- A .docx Draftsman wrote opens without repair in LibreOffice in CI. Met by the "Word files open in LibreOffice" CI job, which runs `test/docx-write.test.ts` with LibreOffice installed: the demo after a job's edits is saved again by LibreOffice and reads back the same.
+- Undo restores the original paragraphs, and refuses when the inserted text was edited since. The writer half is built: a write returns the blocks it took out (`saved`), and a later write given them (`restore`) puts a block back exactly as it was. The undo history keeps them when the door opens; refusing when the new text was edited is the history's existing check on the view's lines.
 
 Google Docs (written now, built in later pieces)
 

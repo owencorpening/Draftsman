@@ -1,6 +1,7 @@
-// The adapters, by target. Only markdown is built; a .docx or a Google Doc is
-// refused until its adapter lands. Nothing in the server uses this yet (see
-// SPEC.md, Decision 7: the door opens after 1.0).
+// The adapters, by target. The markdown and Word adapters are built, but
+// adapterFor hands out only markdown: a .docx or a Google Doc is refused until
+// the version 2 door opens after 1.0 (SPEC.md, Decision 7). Nothing in the
+// server uses this yet.
 
 import path from 'node:path';
 
@@ -9,7 +10,9 @@ import { FormatError, type FormatAdapter } from './types.js';
 
 export { analyze, type Analysis } from './analyze.js';
 export { applySplices, lineSplices } from './diff.js';
+export { docxAdapter, imageSize, lockFiles, writeDocx } from './docx-write.js';
 export { docxViewOf, readDocx } from './docx.js';
+export { parseBlocks, parseInline, type Block, type Inline } from './blocks.js';
 export { escapeViewLine, escapeViewText } from './escape.js';
 export { markdownAdapter, markdownView } from './markdown.js';
 export * from './types.js';
