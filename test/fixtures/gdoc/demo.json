@@ -1,0 +1,1592 @@
+{
+  "title": "Who Keeps the Water Running",
+  "body": {
+    "content": [
+      {
+        "endIndex": 1,
+        "sectionBreak": {
+          "sectionStyle": {
+            "columnSeparatorStyle": "NONE",
+            "contentDirection": "LEFT_TO_RIGHT",
+            "sectionType": "CONTINUOUS"
+          }
+        }
+      },
+      {
+        "startIndex": 1,
+        "endIndex": 46,
+        "paragraph": {
+          "elements": [
+            {
+              "startIndex": 1,
+              "endIndex": 46,
+              "textRun": {
+                "content": "Who Keeps the Water Running in a Town of 800\n",
+                "textStyle": {}
+              }
+            }
+          ],
+          "paragraphStyle": {
+            "namedStyleType": "TITLE",
+            "direction": "LEFT_TO_RIGHT"
+          }
+        }
+      },
+      {
+        "startIndex": 46,
+        "endIndex": 239,
+        "paragraph": {
+          "elements": [
+            {
+              "startIndex": 46,
+              "endIndex": 239,
+              "textRun": {
+                "content": "Most people never think about where their tap water comes from until it stops. In a small town, the answer is often one person with a truck, a pager and a binder of notes nobody else has read.\n",
+                "textStyle": {}
+              }
+            }
+          ],
+          "paragraphStyle": {
+            "namedStyleType": "NORMAL_TEXT",
+            "direction": "LEFT_TO_RIGHT"
+          }
+        }
+      },
+      {
+        "startIndex": 239,
+        "endIndex": 297,
+        "paragraph": {
+          "elements": [
+            {
+              "startIndex": 239,
+              "endIndex": 297,
+              "textRun": {
+                "content": "![a small-town water tower at sunrise](draftsman:pending)\n",
+                "textStyle": {}
+              }
+            }
+          ],
+          "paragraphStyle": {
+            "namedStyleType": "NORMAL_TEXT",
+            "direction": "LEFT_TO_RIGHT"
+          }
+        }
+      },
+      {
+        "startIndex": 297,
+        "endIndex": 324,
+        "paragraph": {
+          "elements": [
+            {
+              "startIndex": 297,
+              "endIndex": 324,
+              "textRun": {
+                "content": "The job nobody applies for\n",
+                "textStyle": {}
+              }
+            }
+          ],
+          "paragraphStyle": {
+            "namedStyleType": "HEADING_2",
+            "direction": "LEFT_TO_RIGHT"
+          }
+        }
+      },
+      {
+        "startIndex": 324,
+        "endIndex": 582,
+        "paragraph": {
+          "elements": [
+            {
+              "startIndex": 324,
+              "endIndex": 582,
+              "textRun": {
+                "content": "A town of 800 can't afford a utility department. It has an operator, sometimes part time, who tests the water, fixes the leaks, reads the meters and files the state reports. When that person retires, the town learns how much of the system lived in one head.\n",
+                "textStyle": {}
+              }
+            }
+          ],
+          "paragraphStyle": {
+            "namedStyleType": "NORMAL_TEXT",
+            "direction": "LEFT_TO_RIGHT"
+          }
+        }
+      },
+      {
+        "startIndex": 582,
+        "endIndex": 622,
+        "paragraph": {
+          "elements": [
+            {
+              "startIndex": 582,
+              "endIndex": 622,
+              "textRun": {
+                "content": "The numbers show how thin the bench is:\n",
+                "textStyle": {}
+              }
+            }
+          ],
+          "paragraphStyle": {
+            "namedStyleType": "NORMAL_TEXT",
+            "direction": "LEFT_TO_RIGHT"
+          }
+        }
+      },
+      {
+        "startIndex": 622,
+        "endIndex": 799,
+        "table": {
+          "rows": 4,
+          "columns": 4,
+          "tableRows": [
+            {
+              "startIndex": 623,
+              "endIndex": 713,
+              "tableCells": [
+                {
+                  "startIndex": 624,
+                  "endIndex": 635,
+                  "content": [
+                    {
+                      "startIndex": 625,
+                      "endIndex": 635,
+                      "paragraph": {
+                        "elements": [
+                          {
+                            "startIndex": 625,
+                            "endIndex": 635,
+                            "textRun": {
+                              "content": "Town size\n",
+                              "textStyle": {}
+                            }
+                          }
+                        ],
+                        "paragraphStyle": {
+                          "namedStyleType": "NORMAL_TEXT",
+                          "direction": "LEFT_TO_RIGHT",
+                          "alignment": "START"
+                        }
+                      }
+                    }
+                  ],
+                  "tableCellStyle": {
+                    "rowSpan": 1,
+                    "columnSpan": 1,
+                    "contentAlignment": "TOP"
+                  }
+                },
+                {
+                  "startIndex": 635,
+                  "endIndex": 655,
+                  "content": [
+                    {
+                      "startIndex": 636,
+                      "endIndex": 655,
+                      "paragraph": {
+                        "elements": [
+                          {
+                            "startIndex": 636,
+                            "endIndex": 655,
+                            "textRun": {
+                              "content": "Operators on staff\n",
+                              "textStyle": {}
+                            }
+                          }
+                        ],
+                        "paragraphStyle": {
+                          "namedStyleType": "NORMAL_TEXT",
+                          "direction": "LEFT_TO_RIGHT",
+                          "alignment": "END"
+                        }
+                      }
+                    }
+                  ],
+                  "tableCellStyle": {
+                    "rowSpan": 1,
+                    "columnSpan": 1,
+                    "contentAlignment": "TOP"
+                  }
+                },
+                {
+                  "startIndex": 655,
+                  "endIndex": 681,
+                  "content": [
+                    {
+                      "startIndex": 656,
+                      "endIndex": 681,
+                      "paragraph": {
+                        "elements": [
+                          {
+                            "startIndex": 656,
+                            "endIndex": 681,
+                            "textRun": {
+                              "content": "Average years in the job\n",
+                              "textStyle": {}
+                            }
+                          }
+                        ],
+                        "paragraphStyle": {
+                          "namedStyleType": "NORMAL_TEXT",
+                          "direction": "LEFT_TO_RIGHT",
+                          "alignment": "END"
+                        }
+                      }
+                    }
+                  ],
+                  "tableCellStyle": {
+                    "rowSpan": 1,
+                    "columnSpan": 1,
+                    "contentAlignment": "TOP"
+                  }
+                },
+                {
+                  "startIndex": 681,
+                  "endIndex": 713,
+                  "content": [
+                    {
+                      "startIndex": 682,
+                      "endIndex": 713,
+                      "paragraph": {
+                        "elements": [
+                          {
+                            "startIndex": 682,
+                            "endIndex": 713,
+                            "textRun": {
+                              "content": "Share retiring within 10 years\n",
+                              "textStyle": {}
+                            }
+                          }
+                        ],
+                        "paragraphStyle": {
+                          "namedStyleType": "NORMAL_TEXT",
+                          "direction": "LEFT_TO_RIGHT",
+                          "alignment": "END"
+                        }
+                      }
+                    }
+                  ],
+                  "tableCellStyle": {
+                    "rowSpan": 1,
+                    "columnSpan": 1,
+                    "contentAlignment": "TOP"
+                  }
+                }
+              ],
+              "tableRowStyle": {
+                "minRowHeight": {
+                  "unit": "PT"
+                }
+              }
+            },
+            {
+              "startIndex": 713,
+              "endIndex": 739,
+              "tableCells": [
+                {
+                  "startIndex": 714,
+                  "endIndex": 727,
+                  "content": [
+                    {
+                      "startIndex": 715,
+                      "endIndex": 727,
+                      "paragraph": {
+                        "elements": [
+                          {
+                            "startIndex": 715,
+                            "endIndex": 727,
+                            "textRun": {
+                              "content": "Under 1,000\n",
+                              "textStyle": {}
+                            }
+                          }
+                        ],
+                        "paragraphStyle": {
+                          "namedStyleType": "NORMAL_TEXT",
+                          "direction": "LEFT_TO_RIGHT"
+                        }
+                      }
+                    }
+                  ],
+                  "tableCellStyle": {
+                    "rowSpan": 1,
+                    "columnSpan": 1,
+                    "contentAlignment": "TOP"
+                  }
+                },
+                {
+                  "startIndex": 727,
+                  "endIndex": 730,
+                  "content": [
+                    {
+                      "startIndex": 728,
+                      "endIndex": 730,
+                      "paragraph": {
+                        "elements": [
+                          {
+                            "startIndex": 728,
+                            "endIndex": 730,
+                            "textRun": {
+                              "content": "1\n",
+                              "textStyle": {}
+                            }
+                          }
+                        ],
+                        "paragraphStyle": {
+                          "namedStyleType": "NORMAL_TEXT",
+                          "direction": "LEFT_TO_RIGHT"
+                        }
+                      }
+                    }
+                  ],
+                  "tableCellStyle": {
+                    "rowSpan": 1,
+                    "columnSpan": 1,
+                    "contentAlignment": "TOP"
+                  }
+                },
+                {
+                  "startIndex": 730,
+                  "endIndex": 734,
+                  "content": [
+                    {
+                      "startIndex": 731,
+                      "endIndex": 734,
+                      "paragraph": {
+                        "elements": [
+                          {
+                            "startIndex": 731,
+                            "endIndex": 734,
+                            "textRun": {
+                              "content": "19\n",
+                              "textStyle": {}
+                            }
+                          }
+                        ],
+                        "paragraphStyle": {
+                          "namedStyleType": "NORMAL_TEXT",
+                          "direction": "LEFT_TO_RIGHT"
+                        }
+                      }
+                    }
+                  ],
+                  "tableCellStyle": {
+                    "rowSpan": 1,
+                    "columnSpan": 1,
+                    "contentAlignment": "TOP"
+                  }
+                },
+                {
+                  "startIndex": 734,
+                  "endIndex": 739,
+                  "content": [
+                    {
+                      "startIndex": 735,
+                      "endIndex": 739,
+                      "paragraph": {
+                        "elements": [
+                          {
+                            "startIndex": 735,
+                            "endIndex": 739,
+                            "textRun": {
+                              "content": "48%\n",
+                              "textStyle": {}
+                            }
+                          }
+                        ],
+                        "paragraphStyle": {
+                          "namedStyleType": "NORMAL_TEXT",
+                          "direction": "LEFT_TO_RIGHT"
+                        }
+                      }
+                    }
+                  ],
+                  "tableCellStyle": {
+                    "rowSpan": 1,
+                    "columnSpan": 1,
+                    "contentAlignment": "TOP"
+                  }
+                }
+              ],
+              "tableRowStyle": {
+                "minRowHeight": {
+                  "unit": "PT"
+                }
+              }
+            },
+            {
+              "startIndex": 739,
+              "endIndex": 768,
+              "tableCells": [
+                {
+                  "startIndex": 740,
+                  "endIndex": 756,
+                  "content": [
+                    {
+                      "startIndex": 741,
+                      "endIndex": 756,
+                      "paragraph": {
+                        "elements": [
+                          {
+                            "startIndex": 741,
+                            "endIndex": 756,
+                            "textRun": {
+                              "content": "1,000 to 3,300\n",
+                              "textStyle": {}
+                            }
+                          }
+                        ],
+                        "paragraphStyle": {
+                          "namedStyleType": "NORMAL_TEXT",
+                          "direction": "LEFT_TO_RIGHT"
+                        }
+                      }
+                    }
+                  ],
+                  "tableCellStyle": {
+                    "rowSpan": 1,
+                    "columnSpan": 1,
+                    "contentAlignment": "TOP"
+                  }
+                },
+                {
+                  "startIndex": 756,
+                  "endIndex": 759,
+                  "content": [
+                    {
+                      "startIndex": 757,
+                      "endIndex": 759,
+                      "paragraph": {
+                        "elements": [
+                          {
+                            "startIndex": 757,
+                            "endIndex": 759,
+                            "textRun": {
+                              "content": "2\n",
+                              "textStyle": {}
+                            }
+                          }
+                        ],
+                        "paragraphStyle": {
+                          "namedStyleType": "NORMAL_TEXT",
+                          "direction": "LEFT_TO_RIGHT"
+                        }
+                      }
+                    }
+                  ],
+                  "tableCellStyle": {
+                    "rowSpan": 1,
+                    "columnSpan": 1,
+                    "contentAlignment": "TOP"
+                  }
+                },
+                {
+                  "startIndex": 759,
+                  "endIndex": 763,
+                  "content": [
+                    {
+                      "startIndex": 760,
+                      "endIndex": 763,
+                      "paragraph": {
+                        "elements": [
+                          {
+                            "startIndex": 760,
+                            "endIndex": 763,
+                            "textRun": {
+                              "content": "15\n",
+                              "textStyle": {}
+                            }
+                          }
+                        ],
+                        "paragraphStyle": {
+                          "namedStyleType": "NORMAL_TEXT",
+                          "direction": "LEFT_TO_RIGHT"
+                        }
+                      }
+                    }
+                  ],
+                  "tableCellStyle": {
+                    "rowSpan": 1,
+                    "columnSpan": 1,
+                    "contentAlignment": "TOP"
+                  }
+                },
+                {
+                  "startIndex": 763,
+                  "endIndex": 768,
+                  "content": [
+                    {
+                      "startIndex": 764,
+                      "endIndex": 768,
+                      "paragraph": {
+                        "elements": [
+                          {
+                            "startIndex": 764,
+                            "endIndex": 768,
+                            "textRun": {
+                              "content": "39%\n",
+                              "textStyle": {}
+                            }
+                          }
+                        ],
+                        "paragraphStyle": {
+                          "namedStyleType": "NORMAL_TEXT",
+                          "direction": "LEFT_TO_RIGHT"
+                        }
+                      }
+                    }
+                  ],
+                  "tableCellStyle": {
+                    "rowSpan": 1,
+                    "columnSpan": 1,
+                    "contentAlignment": "TOP"
+                  }
+                }
+              ],
+              "tableRowStyle": {
+                "minRowHeight": {
+                  "unit": "PT"
+                }
+              }
+            },
+            {
+              "startIndex": 768,
+              "endIndex": 798,
+              "tableCells": [
+                {
+                  "startIndex": 769,
+                  "endIndex": 786,
+                  "content": [
+                    {
+                      "startIndex": 770,
+                      "endIndex": 786,
+                      "paragraph": {
+                        "elements": [
+                          {
+                            "startIndex": 770,
+                            "endIndex": 786,
+                            "textRun": {
+                              "content": "3,300 to 10,000\n",
+                              "textStyle": {}
+                            }
+                          }
+                        ],
+                        "paragraphStyle": {
+                          "namedStyleType": "NORMAL_TEXT",
+                          "direction": "LEFT_TO_RIGHT"
+                        }
+                      }
+                    }
+                  ],
+                  "tableCellStyle": {
+                    "rowSpan": 1,
+                    "columnSpan": 1,
+                    "contentAlignment": "TOP"
+                  }
+                },
+                {
+                  "startIndex": 786,
+                  "endIndex": 789,
+                  "content": [
+                    {
+                      "startIndex": 787,
+                      "endIndex": 789,
+                      "paragraph": {
+                        "elements": [
+                          {
+                            "startIndex": 787,
+                            "endIndex": 789,
+                            "textRun": {
+                              "content": "4\n",
+                              "textStyle": {}
+                            }
+                          }
+                        ],
+                        "paragraphStyle": {
+                          "namedStyleType": "NORMAL_TEXT",
+                          "direction": "LEFT_TO_RIGHT"
+                        }
+                      }
+                    }
+                  ],
+                  "tableCellStyle": {
+                    "rowSpan": 1,
+                    "columnSpan": 1,
+                    "contentAlignment": "TOP"
+                  }
+                },
+                {
+                  "startIndex": 789,
+                  "endIndex": 793,
+                  "content": [
+                    {
+                      "startIndex": 790,
+                      "endIndex": 793,
+                      "paragraph": {
+                        "elements": [
+                          {
+                            "startIndex": 790,
+                            "endIndex": 793,
+                            "textRun": {
+                              "content": "12\n",
+                              "textStyle": {}
+                            }
+                          }
+                        ],
+                        "paragraphStyle": {
+                          "namedStyleType": "NORMAL_TEXT",
+                          "direction": "LEFT_TO_RIGHT"
+                        }
+                      }
+                    }
+                  ],
+                  "tableCellStyle": {
+                    "rowSpan": 1,
+                    "columnSpan": 1,
+                    "contentAlignment": "TOP"
+                  }
+                },
+                {
+                  "startIndex": 793,
+                  "endIndex": 798,
+                  "content": [
+                    {
+                      "startIndex": 794,
+                      "endIndex": 798,
+                      "paragraph": {
+                        "elements": [
+                          {
+                            "startIndex": 794,
+                            "endIndex": 798,
+                            "textRun": {
+                              "content": "31%\n",
+                              "textStyle": {}
+                            }
+                          }
+                        ],
+                        "paragraphStyle": {
+                          "namedStyleType": "NORMAL_TEXT",
+                          "direction": "LEFT_TO_RIGHT"
+                        }
+                      }
+                    }
+                  ],
+                  "tableCellStyle": {
+                    "rowSpan": 1,
+                    "columnSpan": 1,
+                    "contentAlignment": "TOP"
+                  }
+                }
+              ],
+              "tableRowStyle": {
+                "minRowHeight": {
+                  "unit": "PT"
+                }
+              }
+            }
+          ],
+          "tableStyle": {}
+        }
+      },
+      {
+        "startIndex": 799,
+        "endIndex": 800,
+        "paragraph": {
+          "elements": [
+            {
+              "startIndex": 799,
+              "endIndex": 800,
+              "textRun": {
+                "content": "\n",
+                "textStyle": {}
+              }
+            }
+          ],
+          "paragraphStyle": {
+            "namedStyleType": "NORMAL_TEXT",
+            "direction": "LEFT_TO_RIGHT"
+          }
+        }
+      },
+      {
+        "startIndex": 800,
+        "endIndex": 915,
+        "paragraph": {
+          "elements": [
+            {
+              "startIndex": 800,
+              "endIndex": 915,
+              "textRun": {
+                "content": "Small systems don't fail because the pipes are old. They fail because nobody is left who knows which valve sticks.\n",
+                "textStyle": {}
+              }
+            }
+          ],
+          "paragraphStyle": {
+            "namedStyleType": "NORMAL_TEXT",
+            "direction": "LEFT_TO_RIGHT"
+          }
+        }
+      },
+      {
+        "startIndex": 915,
+        "endIndex": 979,
+        "paragraph": {
+          "elements": [
+            {
+              "startIndex": 915,
+              "endIndex": 979,
+              "textRun": {
+                "content": "![an operator checking a pump station gauge](draftsman:pending)\n",
+                "textStyle": {}
+              }
+            }
+          ],
+          "paragraphStyle": {
+            "namedStyleType": "NORMAL_TEXT",
+            "direction": "LEFT_TO_RIGHT"
+          }
+        }
+      },
+      {
+        "startIndex": 979,
+        "endIndex": 1000,
+        "paragraph": {
+          "elements": [
+            {
+              "startIndex": 979,
+              "endIndex": 1000,
+              "textRun": {
+                "content": "Where the money goes\n",
+                "textStyle": {}
+              }
+            }
+          ],
+          "paragraphStyle": {
+            "namedStyleType": "HEADING_2",
+            "direction": "LEFT_TO_RIGHT"
+          }
+        }
+      },
+      {
+        "startIndex": 1000,
+        "endIndex": 1142,
+        "paragraph": {
+          "elements": [
+            {
+              "startIndex": 1000,
+              "endIndex": 1142,
+              "textRun": {
+                "content": "The budget is just as thin. A small system spends most of what it collects keeping the lights on, and very little on what's under the street.\n",
+                "textStyle": {}
+              }
+            }
+          ],
+          "paragraphStyle": {
+            "namedStyleType": "NORMAL_TEXT",
+            "direction": "LEFT_TO_RIGHT"
+          }
+        }
+      },
+      {
+        "startIndex": 1142,
+        "endIndex": 1294,
+        "table": {
+          "rows": 6,
+          "columns": 2,
+          "tableRows": [
+            {
+              "startIndex": 1143,
+              "endIndex": 1184,
+              "tableCells": [
+                {
+                  "startIndex": 1144,
+                  "endIndex": 1150,
+                  "content": [
+                    {
+                      "startIndex": 1145,
+                      "endIndex": 1150,
+                      "paragraph": {
+                        "elements": [
+                          {
+                            "startIndex": 1145,
+                            "endIndex": 1150,
+                            "textRun": {
+                              "content": "Cost\n",
+                              "textStyle": {}
+                            }
+                          }
+                        ],
+                        "paragraphStyle": {
+                          "namedStyleType": "NORMAL_TEXT",
+                          "direction": "LEFT_TO_RIGHT",
+                          "alignment": "START"
+                        }
+                      }
+                    }
+                  ],
+                  "tableCellStyle": {
+                    "rowSpan": 1,
+                    "columnSpan": 1,
+                    "contentAlignment": "TOP"
+                  }
+                },
+                {
+                  "startIndex": 1150,
+                  "endIndex": 1184,
+                  "content": [
+                    {
+                      "startIndex": 1151,
+                      "endIndex": 1184,
+                      "paragraph": {
+                        "elements": [
+                          {
+                            "startIndex": 1151,
+                            "endIndex": 1184,
+                            "textRun": {
+                              "content": "Share of a small system's budget\n",
+                              "textStyle": {}
+                            }
+                          }
+                        ],
+                        "paragraphStyle": {
+                          "namedStyleType": "NORMAL_TEXT",
+                          "direction": "LEFT_TO_RIGHT",
+                          "alignment": "END"
+                        }
+                      }
+                    }
+                  ],
+                  "tableCellStyle": {
+                    "rowSpan": 1,
+                    "columnSpan": 1,
+                    "contentAlignment": "TOP"
+                  }
+                }
+              ],
+              "tableRowStyle": {
+                "minRowHeight": {
+                  "unit": "PT"
+                }
+              }
+            },
+            {
+              "startIndex": 1184,
+              "endIndex": 1197,
+              "tableCells": [
+                {
+                  "startIndex": 1185,
+                  "endIndex": 1192,
+                  "content": [
+                    {
+                      "startIndex": 1186,
+                      "endIndex": 1192,
+                      "paragraph": {
+                        "elements": [
+                          {
+                            "startIndex": 1186,
+                            "endIndex": 1192,
+                            "textRun": {
+                              "content": "Staff\n",
+                              "textStyle": {}
+                            }
+                          }
+                        ],
+                        "paragraphStyle": {
+                          "namedStyleType": "NORMAL_TEXT",
+                          "direction": "LEFT_TO_RIGHT"
+                        }
+                      }
+                    }
+                  ],
+                  "tableCellStyle": {
+                    "rowSpan": 1,
+                    "columnSpan": 1,
+                    "contentAlignment": "TOP"
+                  }
+                },
+                {
+                  "startIndex": 1192,
+                  "endIndex": 1197,
+                  "content": [
+                    {
+                      "startIndex": 1193,
+                      "endIndex": 1197,
+                      "paragraph": {
+                        "elements": [
+                          {
+                            "startIndex": 1193,
+                            "endIndex": 1197,
+                            "textRun": {
+                              "content": "41%\n",
+                              "textStyle": {}
+                            }
+                          }
+                        ],
+                        "paragraphStyle": {
+                          "namedStyleType": "NORMAL_TEXT",
+                          "direction": "LEFT_TO_RIGHT"
+                        }
+                      }
+                    }
+                  ],
+                  "tableCellStyle": {
+                    "rowSpan": 1,
+                    "columnSpan": 1,
+                    "contentAlignment": "TOP"
+                  }
+                }
+              ],
+              "tableRowStyle": {
+                "minRowHeight": {
+                  "unit": "PT"
+                }
+              }
+            },
+            {
+              "startIndex": 1197,
+              "endIndex": 1220,
+              "tableCells": [
+                {
+                  "startIndex": 1198,
+                  "endIndex": 1215,
+                  "content": [
+                    {
+                      "startIndex": 1199,
+                      "endIndex": 1215,
+                      "paragraph": {
+                        "elements": [
+                          {
+                            "startIndex": 1199,
+                            "endIndex": 1215,
+                            "textRun": {
+                              "content": "Power for pumps\n",
+                              "textStyle": {}
+                            }
+                          }
+                        ],
+                        "paragraphStyle": {
+                          "namedStyleType": "NORMAL_TEXT",
+                          "direction": "LEFT_TO_RIGHT"
+                        }
+                      }
+                    }
+                  ],
+                  "tableCellStyle": {
+                    "rowSpan": 1,
+                    "columnSpan": 1,
+                    "contentAlignment": "TOP"
+                  }
+                },
+                {
+                  "startIndex": 1215,
+                  "endIndex": 1220,
+                  "content": [
+                    {
+                      "startIndex": 1216,
+                      "endIndex": 1220,
+                      "paragraph": {
+                        "elements": [
+                          {
+                            "startIndex": 1216,
+                            "endIndex": 1220,
+                            "textRun": {
+                              "content": "22%\n",
+                              "textStyle": {}
+                            }
+                          }
+                        ],
+                        "paragraphStyle": {
+                          "namedStyleType": "NORMAL_TEXT",
+                          "direction": "LEFT_TO_RIGHT"
+                        }
+                      }
+                    }
+                  ],
+                  "tableCellStyle": {
+                    "rowSpan": 1,
+                    "columnSpan": 1,
+                    "contentAlignment": "TOP"
+                  }
+                }
+              ],
+              "tableRowStyle": {
+                "minRowHeight": {
+                  "unit": "PT"
+                }
+              }
+            },
+            {
+              "startIndex": 1220,
+              "endIndex": 1249,
+              "tableCells": [
+                {
+                  "startIndex": 1221,
+                  "endIndex": 1244,
+                  "content": [
+                    {
+                      "startIndex": 1222,
+                      "endIndex": 1244,
+                      "paragraph": {
+                        "elements": [
+                          {
+                            "startIndex": 1222,
+                            "endIndex": 1244,
+                            "textRun": {
+                              "content": "Chemicals and testing\n",
+                              "textStyle": {}
+                            }
+                          }
+                        ],
+                        "paragraphStyle": {
+                          "namedStyleType": "NORMAL_TEXT",
+                          "direction": "LEFT_TO_RIGHT"
+                        }
+                      }
+                    }
+                  ],
+                  "tableCellStyle": {
+                    "rowSpan": 1,
+                    "columnSpan": 1,
+                    "contentAlignment": "TOP"
+                  }
+                },
+                {
+                  "startIndex": 1244,
+                  "endIndex": 1249,
+                  "content": [
+                    {
+                      "startIndex": 1245,
+                      "endIndex": 1249,
+                      "paragraph": {
+                        "elements": [
+                          {
+                            "startIndex": 1245,
+                            "endIndex": 1249,
+                            "textRun": {
+                              "content": "14%\n",
+                              "textStyle": {}
+                            }
+                          }
+                        ],
+                        "paragraphStyle": {
+                          "namedStyleType": "NORMAL_TEXT",
+                          "direction": "LEFT_TO_RIGHT"
+                        }
+                      }
+                    }
+                  ],
+                  "tableCellStyle": {
+                    "rowSpan": 1,
+                    "columnSpan": 1,
+                    "contentAlignment": "TOP"
+                  }
+                }
+              ],
+              "tableRowStyle": {
+                "minRowHeight": {
+                  "unit": "PT"
+                }
+              }
+            },
+            {
+              "startIndex": 1249,
+              "endIndex": 1264,
+              "tableCells": [
+                {
+                  "startIndex": 1250,
+                  "endIndex": 1259,
+                  "content": [
+                    {
+                      "startIndex": 1251,
+                      "endIndex": 1259,
+                      "paragraph": {
+                        "elements": [
+                          {
+                            "startIndex": 1251,
+                            "endIndex": 1259,
+                            "textRun": {
+                              "content": "Repairs\n",
+                              "textStyle": {}
+                            }
+                          }
+                        ],
+                        "paragraphStyle": {
+                          "namedStyleType": "NORMAL_TEXT",
+                          "direction": "LEFT_TO_RIGHT"
+                        }
+                      }
+                    }
+                  ],
+                  "tableCellStyle": {
+                    "rowSpan": 1,
+                    "columnSpan": 1,
+                    "contentAlignment": "TOP"
+                  }
+                },
+                {
+                  "startIndex": 1259,
+                  "endIndex": 1264,
+                  "content": [
+                    {
+                      "startIndex": 1260,
+                      "endIndex": 1264,
+                      "paragraph": {
+                        "elements": [
+                          {
+                            "startIndex": 1260,
+                            "endIndex": 1264,
+                            "textRun": {
+                              "content": "15%\n",
+                              "textStyle": {}
+                            }
+                          }
+                        ],
+                        "paragraphStyle": {
+                          "namedStyleType": "NORMAL_TEXT",
+                          "direction": "LEFT_TO_RIGHT"
+                        }
+                      }
+                    }
+                  ],
+                  "tableCellStyle": {
+                    "rowSpan": 1,
+                    "columnSpan": 1,
+                    "contentAlignment": "TOP"
+                  }
+                }
+              ],
+              "tableRowStyle": {
+                "minRowHeight": {
+                  "unit": "PT"
+                }
+              }
+            },
+            {
+              "startIndex": 1264,
+              "endIndex": 1293,
+              "tableCells": [
+                {
+                  "startIndex": 1265,
+                  "endIndex": 1289,
+                  "content": [
+                    {
+                      "startIndex": 1266,
+                      "endIndex": 1289,
+                      "paragraph": {
+                        "elements": [
+                          {
+                            "startIndex": 1266,
+                            "endIndex": 1289,
+                            "textRun": {
+                              "content": "Saving for replacement\n",
+                              "textStyle": {}
+                            }
+                          }
+                        ],
+                        "paragraphStyle": {
+                          "namedStyleType": "NORMAL_TEXT",
+                          "direction": "LEFT_TO_RIGHT"
+                        }
+                      }
+                    }
+                  ],
+                  "tableCellStyle": {
+                    "rowSpan": 1,
+                    "columnSpan": 1,
+                    "contentAlignment": "TOP"
+                  }
+                },
+                {
+                  "startIndex": 1289,
+                  "endIndex": 1293,
+                  "content": [
+                    {
+                      "startIndex": 1290,
+                      "endIndex": 1293,
+                      "paragraph": {
+                        "elements": [
+                          {
+                            "startIndex": 1290,
+                            "endIndex": 1293,
+                            "textRun": {
+                              "content": "8%\n",
+                              "textStyle": {}
+                            }
+                          }
+                        ],
+                        "paragraphStyle": {
+                          "namedStyleType": "NORMAL_TEXT",
+                          "direction": "LEFT_TO_RIGHT"
+                        }
+                      }
+                    }
+                  ],
+                  "tableCellStyle": {
+                    "rowSpan": 1,
+                    "columnSpan": 1,
+                    "contentAlignment": "TOP"
+                  }
+                }
+              ],
+              "tableRowStyle": {
+                "minRowHeight": {
+                  "unit": "PT"
+                }
+              }
+            }
+          ],
+          "tableStyle": {}
+        }
+      },
+      {
+        "startIndex": 1294,
+        "endIndex": 1295,
+        "paragraph": {
+          "elements": [
+            {
+              "startIndex": 1294,
+              "endIndex": 1295,
+              "textRun": {
+                "content": "\n",
+                "textStyle": {}
+              }
+            }
+          ],
+          "paragraphStyle": {
+            "namedStyleType": "NORMAL_TEXT",
+            "direction": "LEFT_TO_RIGHT"
+          }
+        }
+      },
+      {
+        "startIndex": 1295,
+        "endIndex": 1403,
+        "paragraph": {
+          "elements": [
+            {
+              "startIndex": 1295,
+              "endIndex": 1403,
+              "textRun": {
+                "content": "At eight cents of every dollar, a pipe that should last 75 years gets replaced on a schedule closer to 200.\n",
+                "textStyle": {}
+              }
+            }
+          ],
+          "paragraphStyle": {
+            "namedStyleType": "NORMAL_TEXT",
+            "direction": "LEFT_TO_RIGHT"
+          }
+        }
+      },
+      {
+        "startIndex": 1403,
+        "endIndex": 1479,
+        "paragraph": {
+          "elements": [
+            {
+              "startIndex": 1403,
+              "endIndex": 1479,
+              "textRun": {
+                "content": "The cheapest water system is the one where someone wrote down how it works.\n",
+                "textStyle": {}
+              }
+            }
+          ],
+          "paragraphStyle": {
+            "namedStyleType": "HEADING_6",
+            "direction": "LEFT_TO_RIGHT"
+          }
+        }
+      },
+      {
+        "startIndex": 1479,
+        "endIndex": 1516,
+        "paragraph": {
+          "elements": [
+            {
+              "startIndex": 1479,
+              "endIndex": 1516,
+              "textRun": {
+                "content": "— A retired operator, after 31 years\n",
+                "textStyle": {}
+              }
+            }
+          ],
+          "paragraphStyle": {
+            "namedStyleType": "HEADING_6",
+            "direction": "LEFT_TO_RIGHT"
+          }
+        }
+      },
+      {
+        "startIndex": 1516,
+        "endIndex": 1579,
+        "paragraph": {
+          "elements": [
+            {
+              "startIndex": 1516,
+              "endIndex": 1579,
+              "textRun": {
+                "content": "![a hand-drawn map of a town's water lines](draftsman:pending)\n",
+                "textStyle": {}
+              }
+            }
+          ],
+          "paragraphStyle": {
+            "namedStyleType": "NORMAL_TEXT",
+            "direction": "LEFT_TO_RIGHT"
+          }
+        }
+      },
+      {
+        "startIndex": 1579,
+        "endIndex": 1590,
+        "paragraph": {
+          "elements": [
+            {
+              "startIndex": 1579,
+              "endIndex": 1590,
+              "textRun": {
+                "content": "What helps\n",
+                "textStyle": {}
+              }
+            }
+          ],
+          "paragraphStyle": {
+            "namedStyleType": "HEADING_2",
+            "direction": "LEFT_TO_RIGHT"
+          }
+        }
+      },
+      {
+        "startIndex": 1590,
+        "endIndex": 1844,
+        "paragraph": {
+          "elements": [
+            {
+              "startIndex": 1590,
+              "endIndex": 1844,
+              "textRun": {
+                "content": "Towns that get through a retirement well do three things early: they pair the operator with a trainee for a year, they put the binder's contents somewhere others can find them, and they share an operator with the next town over before they're forced to.\n",
+                "textStyle": {}
+              }
+            }
+          ],
+          "paragraphStyle": {
+            "namedStyleType": "NORMAL_TEXT",
+            "direction": "LEFT_TO_RIGHT"
+          }
+        }
+      },
+      {
+        "startIndex": 1844,
+        "endIndex": 1852,
+        "paragraph": {
+          "elements": [
+            {
+              "startIndex": 1844,
+              "endIndex": 1852,
+              "textRun": {
+                "content": "Summary\n",
+                "textStyle": {}
+              }
+            }
+          ],
+          "paragraphStyle": {
+            "namedStyleType": "HEADING_2",
+            "direction": "LEFT_TO_RIGHT"
+          }
+        }
+      },
+      {
+        "startIndex": 1852,
+        "endIndex": 1939,
+        "paragraph": {
+          "elements": [
+            {
+              "startIndex": 1852,
+              "endIndex": 1939,
+              "textRun": {
+                "content": "Small water systems often depend on one operator who carries the system in their head.\n",
+                "textStyle": {}
+              }
+            }
+          ],
+          "paragraphStyle": {
+            "namedStyleType": "NORMAL_TEXT",
+            "direction": "LEFT_TO_RIGHT"
+          },
+          "bullet": {
+            "listId": "kix.summary",
+            "textStyle": {}
+          }
+        }
+      },
+      {
+        "startIndex": 1939,
+        "endIndex": 2010,
+        "paragraph": {
+          "elements": [
+            {
+              "startIndex": 1939,
+              "endIndex": 2010,
+              "textRun": {
+                "content": "Nearly half of operators in towns under 1,000 retire within ten years.\n",
+                "textStyle": {}
+              }
+            }
+          ],
+          "paragraphStyle": {
+            "namedStyleType": "NORMAL_TEXT",
+            "direction": "LEFT_TO_RIGHT"
+          },
+          "bullet": {
+            "listId": "kix.summary",
+            "textStyle": {}
+          }
+        }
+      },
+      {
+        "startIndex": 2010,
+        "endIndex": 2086,
+        "paragraph": {
+          "elements": [
+            {
+              "startIndex": 2010,
+              "endIndex": 2086,
+              "textRun": {
+                "content": "Most of a small system's budget goes to running it, little to replacing it.\n",
+                "textStyle": {}
+              }
+            }
+          ],
+          "paragraphStyle": {
+            "namedStyleType": "NORMAL_TEXT",
+            "direction": "LEFT_TO_RIGHT"
+          },
+          "bullet": {
+            "listId": "kix.summary",
+            "textStyle": {}
+          }
+        }
+      },
+      {
+        "startIndex": 2086,
+        "endIndex": 2158,
+        "paragraph": {
+          "elements": [
+            {
+              "startIndex": 2086,
+              "endIndex": 2158,
+              "textRun": {
+                "content": "Pairing a trainee, writing things down and sharing operators help most.\n",
+                "textStyle": {}
+              }
+            }
+          ],
+          "paragraphStyle": {
+            "namedStyleType": "NORMAL_TEXT",
+            "direction": "LEFT_TO_RIGHT"
+          },
+          "bullet": {
+            "listId": "kix.summary",
+            "textStyle": {}
+          }
+        }
+      }
+    ]
+  },
+  "documentId": "1DemoArticleDocId00000000000000000000000000",
+  "revisionId": "ALBJ4LtR1DemoArticle",
+  "suggestionsViewMode": "SUGGESTIONS_INLINE",
+  "lists": {
+    "kix.summary": {
+      "listProperties": {
+        "nestingLevels": [
+          {
+            "bulletAlignment": "START",
+            "glyphSymbol": "●",
+            "glyphFormat": "%0",
+            "indentFirstLine": {
+              "magnitude": 18,
+              "unit": "PT"
+            }
+          },
+          {
+            "bulletAlignment": "START",
+            "glyphSymbol": "○",
+            "glyphFormat": "%1",
+            "indentFirstLine": {
+              "magnitude": 54,
+              "unit": "PT"
+            }
+          },
+          {
+            "bulletAlignment": "START",
+            "glyphSymbol": "■",
+            "glyphFormat": "%2",
+            "indentFirstLine": {
+              "magnitude": 90,
+              "unit": "PT"
+            }
+          },
+          {
+            "bulletAlignment": "START",
+            "glyphSymbol": "●",
+            "glyphFormat": "%3",
+            "indentFirstLine": {
+              "magnitude": 126,
+              "unit": "PT"
+            }
+          },
+          {
+            "bulletAlignment": "START",
+            "glyphSymbol": "○",
+            "glyphFormat": "%4",
+            "indentFirstLine": {
+              "magnitude": 162,
+              "unit": "PT"
+            }
+          },
+          {
+            "bulletAlignment": "START",
+            "glyphSymbol": "■",
+            "glyphFormat": "%5",
+            "indentFirstLine": {
+              "magnitude": 198,
+              "unit": "PT"
+            }
+          },
+          {
+            "bulletAlignment": "START",
+            "glyphSymbol": "●",
+            "glyphFormat": "%6",
+            "indentFirstLine": {
+              "magnitude": 234,
+              "unit": "PT"
+            }
+          },
+          {
+            "bulletAlignment": "START",
+            "glyphSymbol": "○",
+            "glyphFormat": "%7",
+            "indentFirstLine": {
+              "magnitude": 270,
+              "unit": "PT"
+            }
+          },
+          {
+            "bulletAlignment": "START",
+            "glyphSymbol": "■",
+            "glyphFormat": "%8",
+            "indentFirstLine": {
+              "magnitude": 306,
+              "unit": "PT"
+            }
+          }
+        ]
+      }
+    }
+  },
+  "inlineObjects": {}
+}

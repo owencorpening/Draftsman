@@ -1,0 +1,253 @@
+// Reading a Google Doc as a markdown view.
+//
+// The Docs API's documents.get returns the Doc as JSON: a body of structural
+// elements (paragraphs and tables), each with its start and end index in the
+// Doc, plus the Doc's lists and inline objects (pictures). Each paragraph or
+// table becomes one block of the view, and every view line maps back to the
+// index range it came from, so the writer (a later piece) can send edits for
+// only the blocks a job changed. The view's version is the Doc's revision ID,
+// which an edit sends back so Google refuses it if the Doc changed since.
+//
+// Read only, and nothing calls the API yet: this takes the JSON. adapterFor
+// still refuses Google Docs until the version 2 door opens after 1.0.
+
+import { FormatError, type ArticleView, type GdocSource } from './types.js';
+import { cellText, imageMarkdown, inlineMarkdown, tableMarkdown, ViewBuilder, type Segment, type TableLines } from './view.js';
+
+/** Where a picture in the view points: the Doc's inline object. */
+export const OBJECT_PREFIX = 'gdoc:';
+
+// ---------------------------------------------------------------------------
+// The parts of the Docs API's Document JSON this reads. Google leaves out
+// fields that are zero, false or empty, so nearly everything is optional.
+
+export type NamedStyleType = 'NORMAL_TEXT' | 'TITLE' | 'SUBTITLE' | 'HEADING_1' | 'HEADING_2' | 'HEADING_3' | 'HEADING_4' | 'HEADING_5' | 'HEADING_6';
+
+interface Link {
+  url?: string;
+  headingId?: string;
+  bookmarkId?: string;
+  tabId?: string;
+}
+
+interface TextStyle {
+  bold?: boolean;
+  italic?: boolean;
+  link?: Link;
+}
+
+interface Suggested {
+  suggestedInsertionIds?: string[];
+  suggestedDeletionIds?: string[];
+}
+
+export interface ParagraphElement {
+  startIndex?: number;
+  endIndex?: number;
+  textRun?: Suggested & { content?: string; textStyle?: TextStyle };
+  inlineObjectElement?: Suggested & { inlineObjectId?: string; textStyle?: TextStyle };
+  // Page breaks, horizontal rules, footnote marks, people chips and the like have no place in the view.
+  [other: string]: unknown;
+}
+
+export interface Paragraph {
+  elements?: ParagraphElement[];
+  paragraphStyle?: { namedStyleType?: NamedStyleType; alignment?: 'START' | 'CENTER' | 'END' | 'JUSTIFIED' | 'ALIGNMENT_UNSPECIFIED' };
+  bullet?: { listId?: string; nestingLevel?: number };
+}
+
+export interface TableCell {
+  content?: StructuralElement[];
+  tableCellStyle?: { columnSpan?: number; rowSpan?: number };
+}
+
+export interface Table {
+  rows?: number;
+  columns?: number;
+  tableRows?: { startIndex?: number; endIndex?: number; tableCells?: TableCell[] }[];
+}
+
+export interface StructuralElement {
+  startIndex?: number;
+  endIndex?: number;
+  paragraph?: Paragraph;
+  table?: Table;
+  // A section break, or a table of contents (which Docs writes from the headings), has no place in the view.
+  [other: string]: unknown;
+}
+
+interface NestingLevel {
+  glyphType?: string;
+  glyphSymbol?: string;
+}
+
+interface DocumentTabParts {
+  body?: { content?: StructuralElement[] };
+  lists?: Record<string, { listProperties?: { nestingLevels?: NestingLevel[] } }>;
+  inlineObjects?: Record<string, { inlineObjectProperties?: { embeddedObject?: { title?: string; description?: string } } }>;
+}
+
+interface Tab {
+  tabProperties?: { tabId?: string; title?: string };
+  documentTab?: DocumentTabParts;
+  childTabs?: Tab[];
+}
+
+export interface GoogleDocument extends DocumentTabParts {
+  documentId?: string;
+  title?: string;
+  revisionId?: string;
+  tabs?: Tab[];
+}
+
+export interface GdocOptions {
+  /**
+   * Named styles the writer uses for quotes. Docs has no blockquote, so a
+   * paragraph counts as one only when it's set in a style named here (for
+   * example a heading level they've restyled as their quote).
+   */
+  quoteStyles?: NamedStyleType[];
+  /** Which tab to read, for a Doc fetched with its tabs. The first tab when left out. */
+  tabId?: string;
+}
+
+// ---------------------------------------------------------------------------
+// Doc links and IDs
+
+const LINK = /^https:\/\/docs\.google\.com\/document\/(?:u\/\d+\/)?d\/([A-Za-z0-9_-]{20,})/;
+const BARE_ID = /^[A-Za-z0-9_-]{40,}$/;
+
+/** A Google Doc link (docs.google.com/document/d/<id>) or a bare document ID. */
+export function looksLikeGoogleDoc(target: string): boolean {
+  return LINK.test(target) || BARE_ID.test(target);
+}
+
+/** The document ID in a Doc link, or the ID itself. */
+export function docIdOf(target: string): string {
+  const id = LINK.exec(target)?.[1] ?? (BARE_ID.test(target) ? target : undefined);
+  if (!id) throw new FormatError(`${target} isn't a Google Doc link or document ID.`);
+  return id;
+}
+
+// ---------------------------------------------------------------------------
+// Reading
+
+interface Parts {
+  content: StructuralElement[];
+  lists: NonNullable<DocumentTabParts['lists']>;
+  objects: NonNullable<DocumentTabParts['inlineObjects']>;
+}
+
+function partsOf(doc: GoogleDocument, tabId: string | undefined): Parts {
+  let tab: DocumentTabParts | undefined;
+  if (doc.tabs?.length) {
+    const all: Tab[] = [];
+    const walk = (tabs: Tab[]) => tabs.forEach((t) => (all.push(t), walk(t.childTabs ?? [])));
+    walk(doc.tabs);
+    const found = tabId ? all.find((t) => t.tabProperties?.tabId === tabId) : all[0];
+    if (!found) throw new FormatError(`The Doc has no tab ${tabId}.`);
+    tab = found.documentTab;
+  } else {
+    if (tabId) throw new FormatError(`The Doc was read without its tabs, so tab ${tabId} isn't in it.`);
+    tab = doc;
+  }
+  if (!tab?.body) throw new FormatError("The Docs API's answer has no document body.");
+  return { content: tab.body.content ?? [], lists: tab.lists ?? {}, objects: tab.inlineObjects ?? {} };
+}
+
+const suggestedDeletion = (s: Suggested | undefined) => !!s?.suggestedDeletionIds?.length;
+
+/** Text the link points to on the web; a link to a heading or bookmark in the Doc is left as text. */
+const urlOf = (style: TextStyle | undefined) => style?.link?.url || undefined;
+
+/** A paragraph's text and pictures as segments. Suggested deletions are left out; suggested insertions are kept. */
+function segments(parts: Parts, p: Paragraph): Segment[] {
+  const out: Segment[] = [];
+  for (const el of p.elements ?? []) {
+    const run = el.textRun;
+    if (run) {
+      if (suggestedDeletion(run)) continue;
+      const text = (run.content ?? '').replace(/\n$/, '').replace(/\t/g, ' ');
+      const style = run.textStyle ?? {};
+      // A soft line break (shift+enter) is a vertical tab in the Docs API.
+      text.split('\u000b').forEach((piece, i) => {
+        if (i) out.push({ text: '\n', bold: false, italic: false });
+        if (piece) out.push({ text: piece, bold: !!style.bold, italic: !!style.italic, ...(urlOf(style) ? { link: urlOf(style) } : {}) });
+      });
+      continue;
+    }
+    const object = el.inlineObjectElement;
+    if (object?.inlineObjectId && !suggestedDeletion(object)) {
+      const embedded = parts.objects[object.inlineObjectId]?.inlineObjectProperties?.embeddedObject;
+      const alt = embedded?.description || embedded?.title || '';
+      out.push({ text: imageMarkdown(alt, OBJECT_PREFIX + object.inlineObjectId, urlOf(object.textStyle)), bold: false, italic: false, raw: true });
+    }
+  }
+  return out;
+}
+
+const HEADING: Partial<Record<NamedStyleType, number>> = { TITLE: 1, HEADING_1: 1, HEADING_2: 2, HEADING_3: 3, HEADING_4: 4, HEADING_5: 5, HEADING_6: 6 };
+const ORDERED = /DECIMAL|ALPHA|ROMAN/;
+
+function shapeOf(parts: Parts, p: Paragraph, quoteStyles: NamedStyleType[]) {
+  const style = p.paragraphStyle?.namedStyleType ?? 'NORMAL_TEXT';
+  if (p.bullet?.listId) {
+    const level = p.bullet.nestingLevel ?? 0;
+    const levels = parts.lists[p.bullet.listId]?.listProperties?.nestingLevels ?? [];
+    // A level the list doesn't define looks like its first level.
+    const glyph = levels[level] ?? levels[0];
+    return { quote: false, list: { id: p.bullet.listId, level, ordered: ORDERED.test(glyph?.glyphType ?? '') } };
+  }
+  if (quoteStyles.includes(style)) return { quote: true };
+  return { quote: false, heading: HEADING[style] };
+}
+
+function tableLines(parts: Parts, table: Table): TableLines | undefined {
+  const rows = (table.tableRows ?? []).map((row) => {
+    const cells = row.tableCells ?? [];
+    // Docs keeps the cells a merge covers; they're skipped, and the merged
+    // cell's span leaves their columns empty, as in markdown.
+    const keepsCovered = cells.length >= (table.columns ?? cells.length);
+    let covered = 0;
+    return cells.flatMap((cell) => {
+      if (covered > 0 && keepsCovered) {
+        covered--;
+        return [];
+      }
+      const span = Math.max(1, cell.tableCellStyle?.columnSpan ?? 1);
+      covered = span - 1;
+      const paragraphs = (cell.content ?? []).flatMap((el) => (el.paragraph ? [el.paragraph] : []));
+      const align = paragraphs[0]?.paragraphStyle?.alignment;
+      return [
+        {
+          text: cellText(paragraphs.map((p) => inlineMarkdown(segments(parts, p)))),
+          span,
+          ...(align && align !== 'ALIGNMENT_UNSPECIFIED' && align !== 'JUSTIFIED' ? { align } : {}),
+        },
+      ];
+    });
+  });
+  return tableMarkdown(rows);
+}
+
+/** A Doc's JSON (from documents.get) as a markdown view. */
+export function gdocViewOf(doc: GoogleDocument, options: GdocOptions = {}): ArticleView {
+  if (!doc.documentId) throw new FormatError("The Docs API's answer has no document ID.");
+  if (!doc.revisionId) throw new FormatError(`The Docs API's answer for ${doc.documentId} has no revision ID, so an edit couldn't be checked against it.`);
+  const parts = partsOf(doc, options.tabId);
+  const quoteStyles = options.quoteStyles ?? [];
+  const view = new ViewBuilder<GdocSource>();
+
+  for (const el of parts.content) {
+    const range = { startIndex: el.startIndex ?? 0, endIndex: el.endIndex ?? 0 };
+    if (el.table) {
+      const t = tableLines(parts, el.table);
+      if (t) view.table(t, (row) => ({ kind: 'gdoc', ...range, element: 'table', ...(row === undefined ? {} : { row }) }));
+    } else if (el.paragraph) {
+      view.paragraph(inlineMarkdown(segments(parts, el.paragraph)), shapeOf(parts, el.paragraph, quoteStyles), (part) => ({ kind: 'gdoc', ...range, element: 'paragraph', ...(part ? { part } : {}) }));
+    }
+  }
+
+  const { text, source } = view.build();
+  return { kind: 'gdoc', target: doc.documentId, text, version: doc.revisionId, source };
+}

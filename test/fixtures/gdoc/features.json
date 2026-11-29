@@ -1,0 +1,1152 @@
+{
+  "title": "Features",
+  "body": {
+    "content": [
+      {
+        "endIndex": 1,
+        "sectionBreak": {
+          "sectionStyle": {
+            "columnSeparatorStyle": "NONE",
+            "contentDirection": "LEFT_TO_RIGHT",
+            "sectionType": "CONTINUOUS"
+          }
+        }
+      },
+      {
+        "startIndex": 1,
+        "endIndex": 10,
+        "paragraph": {
+          "elements": [
+            {
+              "startIndex": 1,
+              "endIndex": 10,
+              "textRun": {
+                "content": "Features\n",
+                "textStyle": {}
+              }
+            }
+          ],
+          "paragraphStyle": {
+            "namedStyleType": "HEADING_1",
+            "direction": "LEFT_TO_RIGHT"
+          }
+        }
+      },
+      {
+        "startIndex": 10,
+        "endIndex": 76,
+        "paragraph": {
+          "elements": [
+            {
+              "startIndex": 10,
+              "endIndex": 17,
+              "textRun": {
+                "content": "Plain, ",
+                "textStyle": {}
+              }
+            },
+            {
+              "startIndex": 17,
+              "endIndex": 21,
+              "textRun": {
+                "content": "bold",
+                "textStyle": {
+                  "bold": true
+                }
+              }
+            },
+            {
+              "startIndex": 21,
+              "endIndex": 23,
+              "textRun": {
+                "content": ", ",
+                "textStyle": {}
+              }
+            },
+            {
+              "startIndex": 23,
+              "endIndex": 29,
+              "textRun": {
+                "content": "italic",
+                "textStyle": {
+                  "italic": true
+                }
+              }
+            },
+            {
+              "startIndex": 29,
+              "endIndex": 36,
+              "textRun": {
+                "content": " and a ",
+                "textStyle": {}
+              }
+            },
+            {
+              "startIndex": 36,
+              "endIndex": 40,
+              "textRun": {
+                "content": "link",
+                "textStyle": {
+                  "link": {
+                    "url": "https://example.com/source"
+                  }
+                }
+              }
+            },
+            {
+              "startIndex": 40,
+              "endIndex": 76,
+              "textRun": {
+                "content": ". Stars * and [brackets] stay text.\n",
+                "textStyle": {}
+              }
+            }
+          ],
+          "paragraphStyle": {
+            "namedStyleType": "NORMAL_TEXT",
+            "direction": "LEFT_TO_RIGHT"
+          }
+        }
+      },
+      {
+        "startIndex": 76,
+        "endIndex": 118,
+        "paragraph": {
+          "elements": [
+            {
+              "startIndex": 76,
+              "endIndex": 118,
+              "textRun": {
+                "content": "First line\u000bsecond line after a soft break\n",
+                "textStyle": {}
+              }
+            }
+          ],
+          "paragraphStyle": {
+            "namedStyleType": "NORMAL_TEXT",
+            "direction": "LEFT_TO_RIGHT"
+          }
+        }
+      },
+      {
+        "startIndex": 118,
+        "endIndex": 165,
+        "paragraph": {
+          "elements": [
+            {
+              "startIndex": 118,
+              "endIndex": 165,
+              "textRun": {
+                "content": "1. This starts with a number but isn't a list.\n",
+                "textStyle": {}
+              }
+            }
+          ],
+          "paragraphStyle": {
+            "namedStyleType": "NORMAL_TEXT",
+            "direction": "LEFT_TO_RIGHT"
+          }
+        }
+      },
+      {
+        "startIndex": 165,
+        "endIndex": 188,
+        "paragraph": {
+          "elements": [
+            {
+              "startIndex": 165,
+              "endIndex": 188,
+              "textRun": {
+                "content": "# Not a heading either\n",
+                "textStyle": {}
+              }
+            }
+          ],
+          "paragraphStyle": {
+            "namedStyleType": "NORMAL_TEXT",
+            "direction": "LEFT_TO_RIGHT"
+          }
+        }
+      },
+      {
+        "startIndex": 188,
+        "endIndex": 224,
+        "paragraph": {
+          "elements": [
+            {
+              "startIndex": 188,
+              "endIndex": 192,
+              "textRun": {
+                "content": "See ",
+                "textStyle": {}
+              }
+            },
+            {
+              "startIndex": 192,
+              "endIndex": 203,
+              "textRun": {
+                "content": "the summary",
+                "textStyle": {
+                  "link": {
+                    "headingId": "h.summary"
+                  }
+                }
+              }
+            },
+            {
+              "startIndex": 203,
+              "endIndex": 224,
+              "textRun": {
+                "content": " below,\tafter a tab.\n",
+                "textStyle": {}
+              }
+            }
+          ],
+          "paragraphStyle": {
+            "namedStyleType": "NORMAL_TEXT",
+            "direction": "LEFT_TO_RIGHT"
+          }
+        }
+      },
+      {
+        "startIndex": 224,
+        "endIndex": 226,
+        "paragraph": {
+          "elements": [
+            {
+              "startIndex": 224,
+              "endIndex": 225,
+              "pageBreak": {}
+            },
+            {
+              "startIndex": 225,
+              "endIndex": 226,
+              "textRun": {
+                "content": "\n",
+                "textStyle": {}
+              }
+            }
+          ],
+          "paragraphStyle": {
+            "namedStyleType": "NORMAL_TEXT"
+          }
+        }
+      },
+      {
+        "startIndex": 226,
+        "endIndex": 259,
+        "paragraph": {
+          "elements": [
+            {
+              "startIndex": 226,
+              "endIndex": 259,
+              "textRun": {
+                "content": "A subtitle reads as a paragraph.\n",
+                "textStyle": {}
+              }
+            }
+          ],
+          "paragraphStyle": {
+            "namedStyleType": "SUBTITLE",
+            "direction": "LEFT_TO_RIGHT"
+          }
+        }
+      },
+      {
+        "startIndex": 259,
+        "endIndex": 261,
+        "paragraph": {
+          "elements": [
+            {
+              "startIndex": 259,
+              "endIndex": 260,
+              "inlineObjectElement": {
+                "inlineObjectId": "kix.pixel",
+                "textStyle": {}
+              }
+            },
+            {
+              "startIndex": 260,
+              "endIndex": 261,
+              "textRun": {
+                "content": "\n",
+                "textStyle": {}
+              }
+            }
+          ],
+          "paragraphStyle": {
+            "namedStyleType": "NORMAL_TEXT",
+            "direction": "LEFT_TO_RIGHT"
+          }
+        }
+      },
+      {
+        "startIndex": 261,
+        "endIndex": 263,
+        "paragraph": {
+          "elements": [
+            {
+              "startIndex": 261,
+              "endIndex": 262,
+              "inlineObjectElement": {
+                "inlineObjectId": "kix.linked",
+                "textStyle": {
+                  "link": {
+                    "url": "https://example.com/sheet"
+                  }
+                }
+              }
+            },
+            {
+              "startIndex": 262,
+              "endIndex": 263,
+              "textRun": {
+                "content": "\n",
+                "textStyle": {}
+              }
+            }
+          ],
+          "paragraphStyle": {
+            "namedStyleType": "NORMAL_TEXT",
+            "direction": "LEFT_TO_RIGHT"
+          }
+        }
+      },
+      {
+        "startIndex": 263,
+        "endIndex": 301,
+        "paragraph": {
+          "elements": [
+            {
+              "startIndex": 263,
+              "endIndex": 301,
+              "textRun": {
+                "content": "Figure 1. A caption typed in the Doc.\n",
+                "textStyle": {
+                  "italic": true
+                }
+              }
+            }
+          ],
+          "paragraphStyle": {
+            "namedStyleType": "NORMAL_TEXT",
+            "direction": "LEFT_TO_RIGHT"
+          }
+        }
+      },
+      {
+        "startIndex": 301,
+        "endIndex": 310,
+        "paragraph": {
+          "elements": [
+            {
+              "startIndex": 301,
+              "endIndex": 310,
+              "textRun": {
+                "content": "Top item\n",
+                "textStyle": {}
+              }
+            }
+          ],
+          "paragraphStyle": {
+            "namedStyleType": "NORMAL_TEXT",
+            "direction": "LEFT_TO_RIGHT"
+          },
+          "bullet": {
+            "listId": "kix.bullets",
+            "textStyle": {}
+          }
+        }
+      },
+      {
+        "startIndex": 310,
+        "endIndex": 322,
+        "paragraph": {
+          "elements": [
+            {
+              "startIndex": 310,
+              "endIndex": 322,
+              "textRun": {
+                "content": "Nested item\n",
+                "textStyle": {}
+              }
+            }
+          ],
+          "paragraphStyle": {
+            "namedStyleType": "NORMAL_TEXT",
+            "direction": "LEFT_TO_RIGHT"
+          },
+          "bullet": {
+            "listId": "kix.bullets",
+            "nestingLevel": 1,
+            "textStyle": {}
+          }
+        }
+      },
+      {
+        "startIndex": 322,
+        "endIndex": 338,
+        "paragraph": {
+          "elements": [
+            {
+              "startIndex": 322,
+              "endIndex": 338,
+              "textRun": {
+                "content": "Back at the top\n",
+                "textStyle": {}
+              }
+            }
+          ],
+          "paragraphStyle": {
+            "namedStyleType": "NORMAL_TEXT",
+            "direction": "LEFT_TO_RIGHT"
+          },
+          "bullet": {
+            "listId": "kix.bullets",
+            "textStyle": {}
+          }
+        }
+      },
+      {
+        "startIndex": 338,
+        "endIndex": 357,
+        "paragraph": {
+          "elements": [
+            {
+              "startIndex": 338,
+              "endIndex": 357,
+              "textRun": {
+                "content": "Between the lists.\n",
+                "textStyle": {}
+              }
+            }
+          ],
+          "paragraphStyle": {
+            "namedStyleType": "NORMAL_TEXT",
+            "direction": "LEFT_TO_RIGHT"
+          }
+        }
+      },
+      {
+        "startIndex": 357,
+        "endIndex": 368,
+        "paragraph": {
+          "elements": [
+            {
+              "startIndex": 357,
+              "endIndex": 368,
+              "textRun": {
+                "content": "First step\n",
+                "textStyle": {}
+              }
+            }
+          ],
+          "paragraphStyle": {
+            "namedStyleType": "NORMAL_TEXT",
+            "direction": "LEFT_TO_RIGHT"
+          },
+          "bullet": {
+            "listId": "kix.steps",
+            "textStyle": {}
+          }
+        }
+      },
+      {
+        "startIndex": 368,
+        "endIndex": 380,
+        "paragraph": {
+          "elements": [
+            {
+              "startIndex": 368,
+              "endIndex": 380,
+              "textRun": {
+                "content": "Second step\n",
+                "textStyle": {}
+              }
+            }
+          ],
+          "paragraphStyle": {
+            "namedStyleType": "NORMAL_TEXT",
+            "direction": "LEFT_TO_RIGHT"
+          },
+          "bullet": {
+            "listId": "kix.steps",
+            "textStyle": {}
+          }
+        }
+      },
+      {
+        "startIndex": 380,
+        "endIndex": 417,
+        "paragraph": {
+          "elements": [
+            {
+              "startIndex": 380,
+              "endIndex": 398,
+              "textRun": {
+                "content": "A sentence with a ",
+                "textStyle": {}
+              }
+            },
+            {
+              "startIndex": 398,
+              "endIndex": 406,
+              "textRun": {
+                "content": "deleted ",
+                "textStyle": {},
+                "suggestedDeletionIds": [
+                  "suggest.del1"
+                ]
+              }
+            },
+            {
+              "startIndex": 406,
+              "endIndex": 411,
+              "textRun": {
+                "content": "kept ",
+                "textStyle": {},
+                "suggestedInsertionIds": [
+                  "suggest.ins1"
+                ]
+              }
+            },
+            {
+              "startIndex": 411,
+              "endIndex": 417,
+              "textRun": {
+                "content": "word.\n",
+                "textStyle": {}
+              }
+            }
+          ],
+          "paragraphStyle": {
+            "namedStyleType": "NORMAL_TEXT",
+            "direction": "LEFT_TO_RIGHT"
+          }
+        }
+      },
+      {
+        "startIndex": 417,
+        "endIndex": 419,
+        "paragraph": {
+          "elements": [
+            {
+              "startIndex": 417,
+              "endIndex": 418,
+              "horizontalRule": {}
+            },
+            {
+              "startIndex": 418,
+              "endIndex": 419,
+              "textRun": {
+                "content": "\n",
+                "textStyle": {}
+              }
+            }
+          ],
+          "paragraphStyle": {
+            "namedStyleType": "NORMAL_TEXT"
+          }
+        }
+      },
+      {
+        "startIndex": 419,
+        "endIndex": 476,
+        "table": {
+          "rows": 3,
+          "columns": 3,
+          "tableRows": [
+            {
+              "startIndex": 420,
+              "endIndex": 437,
+              "tableCells": [
+                {
+                  "startIndex": 421,
+                  "endIndex": 429,
+                  "content": [
+                    {
+                      "startIndex": 422,
+                      "endIndex": 429,
+                      "paragraph": {
+                        "elements": [
+                          {
+                            "startIndex": 422,
+                            "endIndex": 429,
+                            "textRun": {
+                              "content": "Region\n",
+                              "textStyle": {}
+                            }
+                          }
+                        ],
+                        "paragraphStyle": {
+                          "namedStyleType": "NORMAL_TEXT",
+                          "direction": "LEFT_TO_RIGHT",
+                          "alignment": "CENTER"
+                        }
+                      }
+                    }
+                  ],
+                  "tableCellStyle": {
+                    "rowSpan": 1,
+                    "columnSpan": 1,
+                    "contentAlignment": "TOP"
+                  }
+                },
+                {
+                  "startIndex": 429,
+                  "endIndex": 433,
+                  "content": [
+                    {
+                      "startIndex": 430,
+                      "endIndex": 433,
+                      "paragraph": {
+                        "elements": [
+                          {
+                            "startIndex": 430,
+                            "endIndex": 433,
+                            "textRun": {
+                              "content": "Q1\n",
+                              "textStyle": {}
+                            }
+                          }
+                        ],
+                        "paragraphStyle": {
+                          "namedStyleType": "NORMAL_TEXT",
+                          "direction": "LEFT_TO_RIGHT",
+                          "alignment": "END"
+                        }
+                      }
+                    }
+                  ],
+                  "tableCellStyle": {
+                    "rowSpan": 1,
+                    "columnSpan": 1,
+                    "contentAlignment": "TOP"
+                  }
+                },
+                {
+                  "startIndex": 433,
+                  "endIndex": 437,
+                  "content": [
+                    {
+                      "startIndex": 434,
+                      "endIndex": 437,
+                      "paragraph": {
+                        "elements": [
+                          {
+                            "startIndex": 434,
+                            "endIndex": 437,
+                            "textRun": {
+                              "content": "Q2\n",
+                              "textStyle": {}
+                            }
+                          }
+                        ],
+                        "paragraphStyle": {
+                          "namedStyleType": "NORMAL_TEXT",
+                          "direction": "LEFT_TO_RIGHT",
+                          "alignment": "END"
+                        }
+                      }
+                    }
+                  ],
+                  "tableCellStyle": {
+                    "rowSpan": 1,
+                    "columnSpan": 1,
+                    "contentAlignment": "TOP"
+                  }
+                }
+              ],
+              "tableRowStyle": {
+                "minRowHeight": {
+                  "unit": "PT"
+                }
+              }
+            },
+            {
+              "startIndex": 437,
+              "endIndex": 453,
+              "tableCells": [
+                {
+                  "startIndex": 438,
+                  "endIndex": 445,
+                  "content": [
+                    {
+                      "startIndex": 439,
+                      "endIndex": 445,
+                      "paragraph": {
+                        "elements": [
+                          {
+                            "startIndex": 439,
+                            "endIndex": 445,
+                            "textRun": {
+                              "content": "North\n",
+                              "textStyle": {}
+                            }
+                          }
+                        ],
+                        "paragraphStyle": {
+                          "namedStyleType": "NORMAL_TEXT",
+                          "direction": "LEFT_TO_RIGHT"
+                        }
+                      }
+                    }
+                  ],
+                  "tableCellStyle": {
+                    "rowSpan": 1,
+                    "columnSpan": 1,
+                    "contentAlignment": "TOP"
+                  }
+                },
+                {
+                  "startIndex": 445,
+                  "endIndex": 449,
+                  "content": [
+                    {
+                      "startIndex": 446,
+                      "endIndex": 449,
+                      "paragraph": {
+                        "elements": [
+                          {
+                            "startIndex": 446,
+                            "endIndex": 449,
+                            "textRun": {
+                              "content": "10\n",
+                              "textStyle": {}
+                            }
+                          }
+                        ],
+                        "paragraphStyle": {
+                          "namedStyleType": "NORMAL_TEXT",
+                          "direction": "LEFT_TO_RIGHT"
+                        }
+                      }
+                    }
+                  ],
+                  "tableCellStyle": {
+                    "rowSpan": 1,
+                    "columnSpan": 1,
+                    "contentAlignment": "TOP"
+                  }
+                },
+                {
+                  "startIndex": 449,
+                  "endIndex": 453,
+                  "content": [
+                    {
+                      "startIndex": 450,
+                      "endIndex": 453,
+                      "paragraph": {
+                        "elements": [
+                          {
+                            "startIndex": 450,
+                            "endIndex": 453,
+                            "textRun": {
+                              "content": "12\n",
+                              "textStyle": {}
+                            }
+                          }
+                        ],
+                        "paragraphStyle": {
+                          "namedStyleType": "NORMAL_TEXT",
+                          "direction": "LEFT_TO_RIGHT"
+                        }
+                      }
+                    }
+                  ],
+                  "tableCellStyle": {
+                    "rowSpan": 1,
+                    "columnSpan": 1,
+                    "contentAlignment": "TOP"
+                  }
+                }
+              ],
+              "tableRowStyle": {
+                "minRowHeight": {
+                  "unit": "PT"
+                }
+              }
+            },
+            {
+              "startIndex": 453,
+              "endIndex": 475,
+              "tableCells": [
+                {
+                  "startIndex": 454,
+                  "endIndex": 469,
+                  "content": [
+                    {
+                      "startIndex": 455,
+                      "endIndex": 469,
+                      "paragraph": {
+                        "elements": [
+                          {
+                            "startIndex": 455,
+                            "endIndex": 469,
+                            "textRun": {
+                              "content": "Both | halves\n",
+                              "textStyle": {}
+                            }
+                          }
+                        ],
+                        "paragraphStyle": {
+                          "namedStyleType": "NORMAL_TEXT",
+                          "direction": "LEFT_TO_RIGHT"
+                        }
+                      }
+                    }
+                  ],
+                  "tableCellStyle": {
+                    "rowSpan": 1,
+                    "columnSpan": 1,
+                    "contentAlignment": "TOP"
+                  }
+                },
+                {
+                  "startIndex": 469,
+                  "endIndex": 473,
+                  "content": [
+                    {
+                      "startIndex": 470,
+                      "endIndex": 473,
+                      "paragraph": {
+                        "elements": [
+                          {
+                            "startIndex": 470,
+                            "endIndex": 473,
+                            "textRun": {
+                              "content": "22\n",
+                              "textStyle": {}
+                            }
+                          }
+                        ],
+                        "paragraphStyle": {
+                          "namedStyleType": "NORMAL_TEXT",
+                          "direction": "LEFT_TO_RIGHT"
+                        }
+                      }
+                    }
+                  ],
+                  "tableCellStyle": {
+                    "rowSpan": 1,
+                    "columnSpan": 2,
+                    "contentAlignment": "TOP"
+                  }
+                },
+                {
+                  "startIndex": 473,
+                  "endIndex": 475,
+                  "content": [
+                    {
+                      "startIndex": 474,
+                      "endIndex": 475,
+                      "paragraph": {
+                        "elements": [
+                          {
+                            "startIndex": 474,
+                            "endIndex": 475,
+                            "textRun": {
+                              "content": "\n",
+                              "textStyle": {}
+                            }
+                          }
+                        ],
+                        "paragraphStyle": {
+                          "namedStyleType": "NORMAL_TEXT",
+                          "direction": "LEFT_TO_RIGHT"
+                        }
+                      }
+                    }
+                  ],
+                  "tableCellStyle": {
+                    "rowSpan": 1,
+                    "columnSpan": 1,
+                    "contentAlignment": "TOP"
+                  }
+                }
+              ],
+              "tableRowStyle": {
+                "minRowHeight": {
+                  "unit": "PT"
+                }
+              }
+            }
+          ],
+          "tableStyle": {}
+        }
+      },
+      {
+        "startIndex": 476,
+        "endIndex": 477,
+        "paragraph": {
+          "elements": [
+            {
+              "startIndex": 476,
+              "endIndex": 477,
+              "textRun": {
+                "content": "\n",
+                "textStyle": {}
+              }
+            }
+          ],
+          "paragraphStyle": {
+            "namedStyleType": "NORMAL_TEXT",
+            "direction": "LEFT_TO_RIGHT"
+          }
+        }
+      },
+      {
+        "startIndex": 477,
+        "endIndex": 516,
+        "paragraph": {
+          "elements": [
+            {
+              "startIndex": 477,
+              "endIndex": 516,
+              "textRun": {
+                "content": "A quote that runs on.\u000bIts second line.\n",
+                "textStyle": {}
+              }
+            }
+          ],
+          "paragraphStyle": {
+            "namedStyleType": "HEADING_6",
+            "direction": "LEFT_TO_RIGHT"
+          }
+        }
+      }
+    ]
+  },
+  "documentId": "1FeaturesDocId0000000000000000000000000000",
+  "revisionId": "ALBJ4LtR1FeaturesDoc",
+  "suggestionsViewMode": "SUGGESTIONS_INLINE",
+  "lists": {
+    "kix.bullets": {
+      "listProperties": {
+        "nestingLevels": [
+          {
+            "bulletAlignment": "START",
+            "glyphSymbol": "●",
+            "glyphFormat": "%0",
+            "indentFirstLine": {
+              "magnitude": 18,
+              "unit": "PT"
+            }
+          },
+          {
+            "bulletAlignment": "START",
+            "glyphSymbol": "○",
+            "glyphFormat": "%1",
+            "indentFirstLine": {
+              "magnitude": 54,
+              "unit": "PT"
+            }
+          },
+          {
+            "bulletAlignment": "START",
+            "glyphSymbol": "■",
+            "glyphFormat": "%2",
+            "indentFirstLine": {
+              "magnitude": 90,
+              "unit": "PT"
+            }
+          },
+          {
+            "bulletAlignment": "START",
+            "glyphSymbol": "●",
+            "glyphFormat": "%3",
+            "indentFirstLine": {
+              "magnitude": 126,
+              "unit": "PT"
+            }
+          },
+          {
+            "bulletAlignment": "START",
+            "glyphSymbol": "○",
+            "glyphFormat": "%4",
+            "indentFirstLine": {
+              "magnitude": 162,
+              "unit": "PT"
+            }
+          },
+          {
+            "bulletAlignment": "START",
+            "glyphSymbol": "■",
+            "glyphFormat": "%5",
+            "indentFirstLine": {
+              "magnitude": 198,
+              "unit": "PT"
+            }
+          },
+          {
+            "bulletAlignment": "START",
+            "glyphSymbol": "●",
+            "glyphFormat": "%6",
+            "indentFirstLine": {
+              "magnitude": 234,
+              "unit": "PT"
+            }
+          },
+          {
+            "bulletAlignment": "START",
+            "glyphSymbol": "○",
+            "glyphFormat": "%7",
+            "indentFirstLine": {
+              "magnitude": 270,
+              "unit": "PT"
+            }
+          },
+          {
+            "bulletAlignment": "START",
+            "glyphSymbol": "■",
+            "glyphFormat": "%8",
+            "indentFirstLine": {
+              "magnitude": 306,
+              "unit": "PT"
+            }
+          }
+        ]
+      }
+    },
+    "kix.steps": {
+      "listProperties": {
+        "nestingLevels": [
+          {
+            "bulletAlignment": "START",
+            "glyphType": "DECIMAL",
+            "glyphFormat": "%0.",
+            "indentFirstLine": {
+              "magnitude": 18,
+              "unit": "PT"
+            },
+            "startNumber": 1
+          },
+          {
+            "bulletAlignment": "START",
+            "glyphType": "DECIMAL",
+            "glyphFormat": "%1.",
+            "indentFirstLine": {
+              "magnitude": 54,
+              "unit": "PT"
+            },
+            "startNumber": 1
+          },
+          {
+            "bulletAlignment": "START",
+            "glyphType": "DECIMAL",
+            "glyphFormat": "%2.",
+            "indentFirstLine": {
+              "magnitude": 90,
+              "unit": "PT"
+            },
+            "startNumber": 1
+          },
+          {
+            "bulletAlignment": "START",
+            "glyphType": "DECIMAL",
+            "glyphFormat": "%3.",
+            "indentFirstLine": {
+              "magnitude": 126,
+              "unit": "PT"
+            },
+            "startNumber": 1
+          },
+          {
+            "bulletAlignment": "START",
+            "glyphType": "DECIMAL",
+            "glyphFormat": "%4.",
+            "indentFirstLine": {
+              "magnitude": 162,
+              "unit": "PT"
+            },
+            "startNumber": 1
+          },
+          {
+            "bulletAlignment": "START",
+            "glyphType": "DECIMAL",
+            "glyphFormat": "%5.",
+            "indentFirstLine": {
+              "magnitude": 198,
+              "unit": "PT"
+            },
+            "startNumber": 1
+          },
+          {
+            "bulletAlignment": "START",
+            "glyphType": "DECIMAL",
+            "glyphFormat": "%6.",
+            "indentFirstLine": {
+              "magnitude": 234,
+              "unit": "PT"
+            },
+            "startNumber": 1
+          },
+          {
+            "bulletAlignment": "START",
+            "glyphType": "DECIMAL",
+            "glyphFormat": "%7.",
+            "indentFirstLine": {
+              "magnitude": 270,
+              "unit": "PT"
+            },
+            "startNumber": 1
+          },
+          {
+            "bulletAlignment": "START",
+            "glyphType": "DECIMAL",
+            "glyphFormat": "%8.",
+            "indentFirstLine": {
+              "magnitude": 306,
+              "unit": "PT"
+            },
+            "startNumber": 1
+          }
+        ]
+      }
+    }
+  },
+  "inlineObjects": {
+    "kix.pixel": {
+      "objectId": "kix.pixel",
+      "inlineObjectProperties": {
+        "embeddedObject": {
+          "description": "a pixel with alt text",
+          "imageProperties": {
+            "contentUri": "https://lh7-rt.googleusercontent.com/docsz/example"
+          },
+          "size": {
+            "height": {
+              "magnitude": 3,
+              "unit": "PT"
+            },
+            "width": {
+              "magnitude": 4,
+              "unit": "PT"
+            }
+          }
+        }
+      }
+    },
+    "kix.linked": {
+      "objectId": "kix.linked",
+      "inlineObjectProperties": {
+        "embeddedObject": {
+          "title": "a linked pixel",
+          "imageProperties": {
+            "contentUri": "https://lh7-rt.googleusercontent.com/docsz/example"
+          },
+          "size": {
+            "height": {
+              "magnitude": 3,
+              "unit": "PT"
+            },
+            "width": {
+              "magnitude": 4,
+              "unit": "PT"
+            }
+          }
+        }
+      }
+    }
+  }
+}

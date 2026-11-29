@@ -16,8 +16,8 @@ import path from 'node:path';
 import { DOMParser, type Document, type Element, type Node } from '@xmldom/xmldom';
 import JSZip from 'jszip';
 
-import { escapeViewLine, escapeViewText } from './escape.js';
 import { FormatError, type ArticleView, type DocxSource } from './types.js';
+import { cellText, imageMarkdown, inlineMarkdown, tableMarkdown, ViewBuilder, type Segment, type TableLines } from './view.js';
 
 export const W = 'http://schemas.openxmlformats.org/wordprocessingml/2006/main';
 export const R = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships';
@@ -31,7 +31,6 @@ export const LINK_REL = 'http://schemas.openxmlformats.org/officeDocument/2006/r
 /** Where an image in the view points: the media part inside the .docx. */
 export const MEDIA_PREFIX = 'docx:';
 
-const PLACEHOLDER = /!\[[^\]\n]*\]\(draftsman:pending\)/g;
 
 // ---------------------------------------------------------------------------
 // XML helpers
@@ -249,20 +248,6 @@ export function paragraphKind(pkg: DocxPackage, p: Element): ParagraphKind {
 // ---------------------------------------------------------------------------
 // Paragraph text with its inline formatting
 
-interface Segment {
-  text: string;
-  bold: boolean;
-  italic: boolean;
-  link?: string;
-  /** Already markdown (an image): never escaped or wrapped. */
-  raw?: boolean;
-}
-
-/** Backslash-escapes characters markdown would read inline, so the text reads back as itself. */
-const escapeInline = (s: string) => s.replace(/[\\`*_[\]<>]/g, '\\$&');
-
-const escapeAlt = (s: string) => s.replace(/[\\[\]]/g, '\\$&').replace(/[\r\n]+/g, ' ');
-
 function segments(pkg: DocxPackage, p: Element): Segment[] {
   const out: Segment[] = [];
   // A complex field (w:fldChar) shows only its result: skip from "begin" to "separate".
@@ -316,160 +301,46 @@ function drawing(pkg: DocxPackage, d: Element, link: string | undefined): string
   const docPr = child(frame, 'docPr', WP);
   const alt = docPr?.getAttribute('descr') || docPr?.getAttribute('title') || '';
   const src = MEDIA_PREFIX + path.posix.normalize(path.posix.join('word', rel.target));
-  const image = `![${escapeAlt(alt)}](${src})`;
   const click = docPr ? child(docPr, 'hlinkClick', A) : undefined;
   const clickRel = click ? pkg.rels.get(click.getAttributeNS(R, 'id') ?? '') : undefined;
-  const url = clickRel?.type === LINK_REL ? clickRel.target : link;
-  return url ? `[${image}](${url})` : image;
-}
-
-/** Segments as one markdown string: emphasis and links kept, text escaped. An image placeholder in the text stays as typed. */
-function inlineMarkdown(segs: Segment[]): string {
-  const plain = segs.map((s) => s.text).join('');
-  if (PLACEHOLDER.test(plain)) {
-    PLACEHOLDER.lastIndex = 0;
-    // Keep the placeholder exactly; escape the text around it; drop formatting.
-    let out = '';
-    let at = 0;
-    for (const m of plain.matchAll(PLACEHOLDER)) {
-      out += escapeInline(plain.slice(at, m.index)) + m[0];
-      at = m.index + m[0].length;
-    }
-    return out + escapeInline(plain.slice(at));
-  }
-  PLACEHOLDER.lastIndex = 0;
-
-  // Neighbours with the same emphasis share one pair of markers, with any
-  // links inside it, as a credit line is written: *Photo: [license](url)*.
-  const out: string[] = [];
-  let i = 0;
-  const plainSeg = (s: Segment | undefined) => !!s && !s.raw && s.text !== '\n';
-  while (i < segs.length) {
-    const s = segs[i]!;
-    if (!plainSeg(s)) {
-      out.push(s.text);
-      i++;
-      continue;
-    }
-    let j = i;
-    while (plainSeg(segs[j]) && segs[j]!.bold === s.bold && segs[j]!.italic === s.italic) j++;
-    let inner = '';
-    for (let k = i; k < j; ) {
-      const link = segs[k]!.link;
-      let text = '';
-      while (k < j && segs[k]!.link === link) text += segs[k++]!.text;
-      if (!link || !text.trim()) {
-        inner += escapeInline(text);
-        continue;
-      }
-      const lead = /^\s*/.exec(text)![0];
-      const trail = /\s*$/.exec(text.slice(lead.length))![0];
-      inner += `${lead}[${escapeInline(text.slice(lead.length, text.length - trail.length))}](${link})${trail}`;
-    }
-    i = j;
-    const lead = /^\s*/.exec(inner)![0];
-    const trail = /\s*$/.exec(inner.slice(lead.length))![0];
-    const core = inner.slice(lead.length, inner.length - trail.length);
-    const mark = s.bold && s.italic ? '***' : s.bold ? '**' : s.italic ? '*' : '';
-    out.push(core && mark ? lead + mark + core + mark + trail : inner);
-  }
-  return out.join('');
+  return imageMarkdown(alt, src, clickRel?.type === LINK_REL ? clickRel.target : link);
 }
 
 // ---------------------------------------------------------------------------
 // Tables
 
-function tableLines(pkg: DocxPackage, tbl: Element): { header: string; delimiter: string; rows: string[] } | undefined {
+function tableLines(pkg: DocxPackage, tbl: Element): TableLines | undefined {
   const rows = kids(tbl, 'tr').map((tr) =>
-    kids(tr, 'tc').flatMap((tc) => {
-      const text = kids(tc, 'p')
-        .map((p) => inlineMarkdown(segments(pkg, p)).replace(/\s*\n\s*/g, ' ').trim())
-        .filter(Boolean)
-        .join(' ')
-        .replace(/\|/g, '\\|');
-      const span = Number(wval(child(child(tc, 'tcPr'), 'gridSpan')) ?? 1);
-      const align = wval(child(child(kids(tc, 'p')[0], 'pPr'), 'jc'));
-      return [{ text, align }, ...Array.from({ length: Math.max(0, span - 1) }, () => ({ text: '', align: undefined as string | undefined }))];
-    }),
+    kids(tr, 'tc').map((tc) => ({
+      text: cellText(kids(tc, 'p').map((p) => inlineMarkdown(segments(pkg, p)))),
+      span: Number(wval(child(child(tc, 'tcPr'), 'gridSpan')) ?? 1),
+      align: wval(child(child(kids(tc, 'p')[0], 'pPr'), 'jc')),
+    })),
   );
-  if (rows.length === 0) return undefined;
-  const width = Math.max(...rows.map((r) => r.length));
-  if (width === 0) return undefined;
-  const pad = (r: { text: string }[]) => [...r.map((c) => c.text), ...Array.from({ length: width - r.length }, () => '')];
-  const line = (cells: string[]) => `| ${cells.map((c) => c || ' ').join(' | ')} |`.replace(/ {2,}\|/g, ' |');
-  const delim = Array.from({ length: width }, (_, i) => {
-    const align = rows[0]![i]?.align;
-    return align === 'center' ? ':---:' : align === 'right' || align === 'end' ? '---:' : align === 'left' || align === 'start' ? ':---' : '---';
-  });
-  return { header: line(pad(rows[0]!)), delimiter: `| ${delim.join(' | ')} |`, rows: rows.slice(1).map((r) => line(pad(r))) };
+  return tableMarkdown(rows);
 }
 
 // ---------------------------------------------------------------------------
 // The view
 
-interface Line {
-  text: string;
-  source?: DocxSource;
-}
-
 /** The markdown view of a .docx package. `file` is its absolute path. */
 export function docxViewOf(file: string, pkg: DocxPackage): ArticleView {
-  const lines: Line[] = [];
-  const blank = () => {
-    if (lines.length && lines[lines.length - 1]!.text !== '') lines.push({ text: '' });
-  };
-  let previous: { list?: string; quote: boolean } = { quote: false };
-
+  const view = new ViewBuilder<DocxSource>();
   bodyBlocks(pkg.body).forEach((el, block) => {
     if (is(el, W, 'tbl')) {
       const t = tableLines(pkg, el);
-      if (!t) return;
-      blank();
-      lines.push({ text: t.header, source: { kind: 'docx', block, element: 'table', row: 0 } });
-      lines.push({ text: t.delimiter, source: { kind: 'docx', block, element: 'table' } });
-      t.rows.forEach((r, i) => lines.push({ text: r, source: { kind: 'docx', block, element: 'table', row: i + 1 } }));
-      previous = { quote: false };
+      if (t) view.table(t, (row) => ({ kind: 'docx', block, element: 'table', ...(row === undefined ? {} : { row }) }));
       return;
     }
-
-    const md = inlineMarkdown(segments(pkg, el));
-    if (md.trim() === '') return; // an empty paragraph is spacing, not a block
     const kind = paragraphKind(pkg, el);
-    const source = (part: number): DocxSource => ({ kind: 'docx', block, element: 'paragraph', ...(part ? { part } : {}) });
-    const oneLine = md.replace(/\s*\n\s*/g, ' ').trim();
-
-    if (kind.heading) {
-      blank();
-      lines.push({ text: `${'#'.repeat(kind.heading)} ${oneLine}`, source: source(0) });
-      previous = { quote: false };
-    } else if (kind.list) {
-      if (previous.list !== kind.list.numId) blank();
-      const marker = kind.list.ordered ? '1.' : '-';
-      lines.push({ text: `${'    '.repeat(kind.list.ilvl)}${marker} ${oneLine}`, source: source(0) });
-      previous = { list: kind.list.numId, quote: false };
-    } else if (kind.quote) {
-      if (previous.quote) lines.push({ text: '>' });
-      else blank();
-      escapeViewText(md).forEach((l, i) => lines.push({ text: `> ${l}`, source: source(i) }));
-      previous = { quote: true };
-    } else {
-      blank();
-      const parts = md.split('\n').map((l) => l.trim()).filter(Boolean);
-      parts.forEach((l, i) => lines.push({ text: /^\[?!\[/.test(l) ? l : escapeViewLine(l), source: source(i) }));
-      previous = { quote: false };
-    }
+    view.paragraph(
+      inlineMarkdown(segments(pkg, el)),
+      { heading: kind.heading, quote: kind.quote, list: kind.list && { id: kind.list.numId, level: kind.list.ilvl, ordered: kind.list.ordered } },
+      (part) => ({ kind: 'docx', block, element: 'paragraph', ...(part ? { part } : {}) }),
+    );
   });
-
-  while (lines.length && lines[lines.length - 1]!.text === '') lines.pop();
-  const text = lines.length ? lines.map((l) => l.text).join('\n') + '\n' : '';
-  const sources = lines.map((l) => l.source);
-  return {
-    kind: 'docx',
-    target: file,
-    text,
-    version: createHash('sha256').update(pkg.documentXml).digest('hex'),
-    source: (line) => sources[line - 1],
-  };
+  const { text, source } = view.build();
+  return { kind: 'docx', target: file, text, version: createHash('sha256').update(pkg.documentXml).digest('hex'), source };
 }
 
 export async function readDocx(target: string, cwd: string): Promise<{ view: ArticleView; pkg: DocxPackage }> {
