@@ -27,8 +27,22 @@ export interface DocxSource {
   part?: number;
 }
 
-/** Where one view line came from. Google Docs adds its own kind. */
-export type SourceRef = MarkdownSource | DocxSource;
+/** A view line from a Google Doc: the paragraph or table it came from, by its index range in the Doc. */
+export interface GdocSource {
+  kind: 'gdoc';
+  /** The element's start index in the Doc (0 for the first, which Google leaves out of its JSON). */
+  startIndex: number;
+  /** One past its last index. */
+  endIndex: number;
+  element: 'paragraph' | 'table';
+  /** For a table, the row (0 is the header); absent on the delimiter line. */
+  row?: number;
+  /** For a paragraph with line breaks, which line of it (absent for the first). */
+  part?: number;
+}
+
+/** Where one view line came from. */
+export type SourceRef = MarkdownSource | DocxSource | GdocSource;
 
 export interface ArticleView {
   readonly kind: FormatKind;
