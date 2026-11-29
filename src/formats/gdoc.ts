@@ -30,10 +30,12 @@ interface Link {
   tabId?: string;
 }
 
-interface TextStyle {
+export interface TextStyle {
   bold?: boolean;
   italic?: boolean;
   link?: Link;
+  // Font, size, colour and the rest: kept as they are when a block is rebuilt or put back.
+  [other: string]: unknown;
 }
 
 interface Suggested {
@@ -52,7 +54,7 @@ export interface ParagraphElement {
 
 export interface Paragraph {
   elements?: ParagraphElement[];
-  paragraphStyle?: { namedStyleType?: NamedStyleType; alignment?: 'START' | 'CENTER' | 'END' | 'JUSTIFIED' | 'ALIGNMENT_UNSPECIFIED' };
+  paragraphStyle?: { namedStyleType?: NamedStyleType; alignment?: 'START' | 'CENTER' | 'END' | 'JUSTIFIED' | 'ALIGNMENT_UNSPECIFIED'; [other: string]: unknown };
   bullet?: { listId?: string; nestingLevel?: number };
 }
 
@@ -76,7 +78,7 @@ export interface StructuralElement {
   [other: string]: unknown;
 }
 
-interface NestingLevel {
+export interface NestingLevel {
   glyphType?: string;
   glyphSymbol?: string;
 }
@@ -84,7 +86,7 @@ interface NestingLevel {
 interface DocumentTabParts {
   body?: { content?: StructuralElement[] };
   lists?: Record<string, { listProperties?: { nestingLevels?: NestingLevel[] } }>;
-  inlineObjects?: Record<string, { inlineObjectProperties?: { embeddedObject?: { title?: string; description?: string } } }>;
+  inlineObjects?: Record<string, { inlineObjectProperties?: { embeddedObject?: { title?: string; description?: string; imageProperties?: { contentUri?: string } } } }>;
 }
 
 interface Tab {
@@ -132,13 +134,14 @@ export function docIdOf(target: string): string {
 // ---------------------------------------------------------------------------
 // Reading
 
-interface Parts {
+export interface Parts {
   content: StructuralElement[];
   lists: NonNullable<DocumentTabParts['lists']>;
   objects: NonNullable<DocumentTabParts['inlineObjects']>;
 }
 
-function partsOf(doc: GoogleDocument, tabId: string | undefined): Parts {
+/** The body, lists and pictures of the tab being read. */
+export function partsOf(doc: GoogleDocument, tabId: string | undefined): Parts {
   let tab: DocumentTabParts | undefined;
   if (doc.tabs?.length) {
     const all: Tab[] = [];

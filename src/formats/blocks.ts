@@ -14,6 +14,8 @@ export type Inline =
 interface Common {
   /** The block's own view lines, as written. */
   lines: string[];
+  /** Where they start in the lines parsed (0-based). */
+  at: number;
 }
 
 export type Block =
@@ -58,7 +60,7 @@ export function parseBlocks(lines: string[]): Block[] {
 
     const heading = HEADING.exec(line);
     if (heading) {
-      out.push({ kind: 'heading', level: heading[1]!.length, inline: parseInline(heading[2] ?? ''), lines: [line] });
+      out.push({ kind: 'heading', level: heading[1]!.length, inline: parseInline(heading[2] ?? ''), lines: [line], at: i });
       i++;
       continue;
     }
@@ -76,6 +78,7 @@ export function parseBlocks(lines: string[]): Block[] {
         header: header.map(parseCell),
         rows: lines.slice(start + 2, i).map((l) => fit(splitRow(l)).map(parseCell)),
         lines: lines.slice(start, i),
+        at: start,
       });
       continue;
     }
@@ -83,13 +86,16 @@ export function parseBlocks(lines: string[]): Block[] {
     if (QUOTE.test(line)) {
       // Consecutive quote lines, split into paragraphs at bare ">" lines.
       let para: string[] = [];
+      let from = i;
       const flush = () => {
-        if (para.length) out.push({ kind: 'quote', inline: joinLines(para.map((l) => QUOTE.exec(l)![1]!)), lines: para });
+        if (para.length) out.push({ kind: 'quote', inline: joinLines(para.map((l) => QUOTE.exec(l)![1]!)), lines: para, at: from });
         para = [];
       };
       while (i < lines.length && QUOTE.test(lines[i]!)) {
-        if (blank(QUOTE.exec(lines[i]!)![1]!)) flush();
-        else para.push(lines[i]!);
+        if (blank(QUOTE.exec(lines[i]!)![1]!)) {
+          flush();
+          from = i + 1;
+        } else para.push(lines[i]!);
         i++;
       }
       flush();
@@ -101,6 +107,7 @@ export function parseBlocks(lines: string[]): Block[] {
       while (indents.length && indent < indents[indents.length - 1]!) indents.pop();
       if (!indents.length || indent > indents[indents.length - 1]!) indents.push(indent);
       const level = indents.length - 1;
+      const at = i;
       const own = [line];
       const text = [item[3] ?? ''];
       i++;
@@ -110,16 +117,17 @@ export function parseBlocks(lines: string[]): Block[] {
         text.push(lines[i]!.trim());
         i++;
       }
-      out.push({ kind: 'list', ordered: /\d/.test(item[2]!), level, inline: parseInline(text.join(' ')), lines: own });
+      out.push({ kind: 'list', ordered: /\d/.test(item[2]!), level, inline: parseInline(text.join(' ')), lines: own, at });
       continue;
     }
 
+    const at = i;
     const own: string[] = [];
     while (i < lines.length && !blank(lines[i]!) && (own.length === 0 || (!HEADING.test(lines[i]!) && !QUOTE.test(lines[i]!) && !ITEM.test(lines[i]!) && !startsTable(lines, i)))) {
       own.push(lines[i]!);
       i++;
     }
-    out.push({ kind: 'paragraph', inline: joinLines(own.map((l) => l.trim())), lines: own });
+    out.push({ kind: 'paragraph', inline: joinLines(own.map((l) => l.trim())), lines: own, at });
   }
   return out;
 }
