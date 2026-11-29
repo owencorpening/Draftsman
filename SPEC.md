@@ -4,7 +4,7 @@ Nov 25, 2026
 
 ## In one line
 
-Draftsman takes a markdown draft to a publish-ready post. You talk to the AI you already use, and Draftsman does the layout work: images found, licensed and credited, tables turned into figures, pull quotes picked and styled, figures numbered, weak lists fixed and a carousel built from the summary. It works with any AI app on your computer that can run MCP tools, such as VS Code, Claude Code, Claude Desktop, Cursor or the ChatGPT desktop app, and it has no model of its own. Web-only chat apps can't reach it, because it works on files on your machine.
+Draftsman takes a markdown or Word draft to a publish-ready post. You talk to the AI you already use, and Draftsman does the layout work: images found, licensed and credited, tables turned into figures, pull quotes picked and styled, figures numbered, weak lists fixed and a carousel built from the summary. It works with any AI app on your computer that can run MCP tools, such as VS Code, Claude Code, Claude Desktop, Cursor or the ChatGPT desktop app, and it has no model of its own. Web-only chat apps can't reach it, because it works on files on your machine.
 
 ## Why a rewrite
 
@@ -16,9 +16,9 @@ Draftsman takes a markdown draft to a publish-ready post. You talk to the AI you
 
 ## Who it's for
 
-- **Main user:** a solo writer who drafts long articles in markdown, in an editor or agent with AI built in (VS Code with Copilot, Claude Code, Cursor, Claude Desktop), and publishes to a newsletter or blog, Substack in particular, which can't show markdown tables.
+- **Main user:** a solo writer who drafts long articles in markdown or Word, in an editor or agent with AI built in (VS Code with Copilot, Claude Code, Cursor, Claude Desktop), and publishes to a newsletter or blog, Substack in particular, which can't show markdown tables.
 - **Also:** people writing docs or reports who want credited images and clean figures without a design tool.
-- **Not for:** image editing, teams that need a shared asset library, or non-markdown formats.
+- **Not for:** image editing, teams that need a shared asset library, or formats other than markdown and Word (Google Docs come later).
 
 ## What else is out there
 
@@ -145,6 +145,7 @@ The image placeholder is a markdown image with a `draftsman:` address, like `![d
 14. CI runs the tests on every push, and a tag publishes to both stores.
 15. Batch mode takes a file pattern or a folder, skips dependency, hidden and code folders, shows a dry run before any change, refuses files with uncommitted git changes, and ends with one summary per file. Auto-accept is off by default, with tables on their own switch, and every change it applies unasked is one edit that `undo_change` reverses.
 16. The author has used it on three real articles and published them.
+17. Every job also works on a Word (.docx) article: the demo article saved from Word goes through every job and reviews clean, undo puts the Word blocks back as they were, and a .docx Draftsman wrote opens without repair in LibreOffice in CI. Shown by `test/word.test.ts`, a recorded run on the demo .docx in Claude Code, and the author opening the result in Word.
 
 ### Any piece of work is done when
 
@@ -168,11 +169,11 @@ Tests: `test/server.test.ts`
 
 ### Image placeholders: `find_slots` and `mark_slot`
 
-- `find_slots` lists every `![description](draftsman:pending)` in a .md or .markdown file, with its line, column and description, the block that holds it, and the blocks before and after.
+- `find_slots` lists every `![description](draftsman:pending)` in a .md, .markdown or .docx file (a Word file through its markdown view), with its line, column and description, the block that holds it, and the blocks before and after.
 - It accepts a title, angle brackets around the link, escaped characters and one level of brackets in the description, and several placeholders on one line.
 - It ignores placeholders in fenced code (including a fence that is never closed) and in inline code, and ignores ordinary images and other `draftsman:` addresses.
 - `mark_slot` puts one placeholder at the given line as its own block, adds blank lines only where needed, and returns it as `find_slots` would.
-- It refuses, and leaves the file unchanged, for: a line that would split a block, a line inside a code block, a line outside the file, an empty or multi-line description, and a file that isn't markdown or doesn't exist.
+- It refuses, and leaves the file unchanged, for: a line that would split a block, a line inside a code block, a line outside the file, an empty or multi-line description, and a file that isn't markdown or Word or doesn't exist.
 - It keeps the file's line endings and whether the file ends with a newline.
 - A description with brackets or backslashes comes back from `find_slots` unchanged.
 
@@ -398,7 +399,7 @@ Tests: `test/carousel.test.ts`, `test/skills.test.ts`
 
 Finding the articles
 
-- `plan_batch` takes a folder or a glob (`*`, `**`, `?`, `{a,b}`), relative to the working folder or absolute, and walks the tree for `.md` and `.markdown` files. A single file is also accepted.
+- `plan_batch` takes a folder or a glob (`*`, `**`, `?`, `{a,b}`), relative to the working folder or absolute, and walks the tree for `.md`, `.markdown` and `.docx` files. A single file is also accepted. Word's lock files (`~$…`, `.~lock.…#`) are skipped, and a .docx that can't be read is listed with the refused files.
 - It skips `node_modules`, every folder whose name starts with a dot, and code folders: `src`, `lib`, `dist`, `build`, `out`, `vendor`, `target`, `coverage`, `__pycache__`, `venv`, `bower_components`. Carousel decks it made (`*-carousel.md`) are skipped too. A skipped folder named in the pattern's fixed part, before any wildcard, is still walked, because the user asked for it.
 - It lists at most 200 articles and says when there were more.
 
@@ -449,9 +450,9 @@ Link checks in tests use recorded responses only, including recorded DNS failure
 
 Tests: `test/review.test.ts`, `test/demo.test.ts`, `test/batch.test.ts`, `test/skills.test.ts`
 
-### Version 2: Google Docs and Word (Decision 7)
+### Word in 1.0, Google Docs after (Decision 7)
 
-Built behind the door: everything here lands on main as code the server doesn't use, with its own tests, and the tools accept a Google Doc or a .docx only after 1.0 is tagged. Nothing below changes how 1.0 behaves.
+Word ships in 1.0: every tool takes a .docx as it takes a markdown file. Google Docs is built behind the door: its code lands on main unused, with its own tests, and the tools accept a Doc only after the Google test (piece 4) settles how Docs are opened. For markdown nothing here changes how 1.0 behaves.
 
 The format layer (`src/formats/`)
 
@@ -461,17 +462,19 @@ The format layer (`src/formats/`)
 - An edit against a document that changed since it was read is refused and changes nothing.
 - The markdown adapter is the identity: its view is the file's text, each view line maps to the same line of the file, its version is the file's hash, and it writes the job's new text byte for byte. Every existing test passes, and running each job's finder through it gives the same result as on the file.
 - Text from a Doc or a .docx that would read as markdown structure where a block starts (a heading, list, blockquote, table, fence or setext marker) is escaped in the view with a backslash, and leading spaces are dropped, so the finders don't see structure that isn't there. An image placeholder is never escaped. Escaping doesn't change what the word-for-word quote check sees.
-- `.md` and `.markdown` go to the markdown adapter. A .docx or a Google Doc link is refused with a message saying it isn't supported yet, until its adapter lands.
+- `.md` and `.markdown` go to the markdown adapter and `.docx` to the Word adapter. A Google Doc link is refused with a message saying Google Docs aren't supported yet. Anything else is refused as not an article.
 
 Tests: `test/formats.test.ts`
 
-Word (reading and writing built; the tools take a .docx once the door opens)
+Word (in 1.0)
 
-- A .docx view maps each line to its paragraph, table or image. `analyze` on a .docx fixture matches the same article in markdown. Met by `test/docx.test.ts`: the demo article read from a Word-made and a LibreOffice-saved `.docx` is the markdown demo line for line, and `features.docx` (formatting, links, soft breaks, typed list markers, pictures, a Word caption, nested lists, tracked changes, merged cells, a quote) reads as `features.md`. A picture shows as `![alt](docx:word/media/…)`. Until writing is built, the tools still refuse a .docx.
+- A .docx view maps each line to its paragraph, table or image. `analyze` on a .docx fixture matches the same article in markdown. Met by `test/docx.test.ts`: the demo article read from a Word-made and a LibreOffice-saved `.docx` is the markdown demo line for line, and `features.docx` (formatting, links, soft breaks, typed list markers, pictures, a Word caption, nested lists, tracked changes, merged cells, a quote) reads as `features.md`. A picture shows as `![alt](docx:word/media/…)`.
 - Edits keep every part, style and setting Draftsman doesn't touch. An edit is refused when `word/document.xml` changed since the view was read, and when the file is open in Word (its `~$` lock file is present), with a message saying to close it. Met by `test/docx-write.test.ts`: an edit rebuilds only the blocks whose lines changed (every other part of the zip is byte for byte the same, and so is every other paragraph), a rebuilt paragraph keeps the paragraph and run look of the one it replaces, a section break survives its paragraph being taken out, and a stale view, a Word or LibreOffice lock file or a bad picture is refused with the file unchanged.
 - Images are media parts with their relationships and content types; a table image links to its sheet. Captions Draftsman adds are Word captions (Caption style, `SEQ Figure` field), and `renumber_figures` updates plain-text captions and the cached number of `SEQ` fields. Met by `test/docx-write.test.ts`: pictures are sized to the page's text width, a linked picture carries its link, a missing style, numbering part or content type is added, and renumbering after a new caption gives the Word captions new cached numbers while a typed caption stays typed.
+- Every tool takes a .docx. Line numbers in results refer to its markdown view. Met by `test/word.test.ts`: the demo article saved from Word goes through every job with the real tools (three images placed from a recorded Pixabay search, both tables made figures, the blockquote styled) and reviews clean with links checked; `apply_change` and a figure made from a table are undone back to the original view; the carousel finds the placed pictures again; `plan_batch` lists a .docx and skips Word's lock file.
+- A Word file holds its pictures, so an image goes in only from a source that downloads; a hotlink source is refused with a message saying so. Pictures must be PNG, JPEG or GIF. Each picture Draftsman puts in is named for its bytes (`word/media/draftsman-<12 hex digits>`), so `review_article` and `build_carousel` trace it back to its file and provenance in the images folder. Placeholders stay literal text in the Word file.
 - A .docx Draftsman wrote opens without repair in LibreOffice in CI. Met by the "Word files open in LibreOffice" CI job, which runs `test/docx-write.test.ts` with LibreOffice installed: the demo after a job's edits is saved again by LibreOffice and reads back the same.
-- Undo restores the original paragraphs, and refuses when the inserted text was edited since. The writer half is built: a write returns the blocks it took out (`saved`), and a later write given them (`restore`) puts a block back exactly as it was. The undo history keeps them when the door opens; refusing when the new text was edited is the history's existing check on the view's lines.
+- Undo restores the original paragraphs, and refuses when the inserted text was edited since. A write returns the blocks it took out (`saved`), the undo history keeps them with the change, and `undo_change` gives them back (`restore`) so each block returns exactly as it was; refusing when the new text was edited is the history's existing check on the view's lines.
 
 Google Docs (reading and writing built on sample Docs; opening, uploading and the tools come in later pieces)
 
@@ -489,7 +492,7 @@ Google Docs (reading and writing built on sample Docs; opening, uploading and th
 - Image editing, or hosting beyond pushing to the user's own repo.
 - Posting to Substack, LinkedIn or anywhere else. It prepares files; the user publishes.
 - A chat window of Draftsman's own.
-- Formats other than markdown. Google Docs and Word come in version 2 (Decision 7): the same tools, driven by the user's AI app, with Draftsman editing a Google Doc through the Docs API and a Word (.docx) file directly on the user's computer. No add-ins and no hosted server.
+- Google Docs. They come after 1.0 (Decision 7): the same tools, driven by the user's AI app, with Draftsman editing a Google Doc through the Docs API. No add-ins and no hosted server. Word is in 1.0.
 
 ## Milestones
 
@@ -513,7 +516,7 @@ The wider scope moves the first release to mid-January.
 4. Image search, the license check and the provenance record are built as a separate open-source library inside the Draftsman repo, with its own folder, public interface, tests and README. Draftsman uses it like any other caller, so other tools can use it too, and it could be sold on its own later. It ships with the January release, and the release date doesn't move.
 5. (Nov 27) Batch mode and auto-accept are in version 1. A new tool takes a glob or a folder, walks the tree and lists the markdown articles it would touch, skipping `node_modules`, dot folders and code folders. Auto-accept is a per-job setting in `.draftsman/config.json` that the skills read, off by default. Pull quotes, figure numbering and list fixes may run unattended, since each is one edit that `undo_change` reverses. Images auto-place only results that pass `check_license`. Tables need their own switch, because each one makes a Google Sheet anyone with the link can open. Every batch run starts with a dry run of the whole plan, refuses files with uncommitted git changes (and says plainly when a folder isn't under git), and ends with one summary of what changed in each file. The Jan 12 date doesn't move.
 6. (Nov 27) Draftsman 1.0 ships with its own Google client built in, so users sign in without a Google Cloud project of their own. The release workflow writes the Draftsman Desktop client's ID and secret into the published package from repository secrets; they are never committed. Google says desktop-app secrets can't be kept confidential, and PKCE protects each sign-in. `DRAFTSMAN_GOOGLE_CLIENT_ID` and `DRAFTSMAN_GOOGLE_CLIENT_SECRET`, or the config, still override the built-in client.
-7. (Nov 29) Version 2 runs every job on a Google Doc and on a Word (.docx) file as well as on markdown, on the same core. Each format gets an adapter that turns the document into a markdown view with a map back to the document; the existing finders run on the view, and the job's edit goes back through the adapter as the format's own edit. Google Docs are edited with the Docs API directly, not through a separate Docs MCP server, because the word-for-word, stale-reading and undo checks have to run on the same reading Draftsman edits. A Doc is opened only after the user picks it in Google's Picker for desktop apps, which works under `drive.file` alone, so the consent screen and Google's verification don't change. Word files are edited on the user's computer as OOXML, with no add-in. The port is built behind the door: adapters land on main as code the server doesn't use, and the tools accept a Doc or a .docx only after 1.0 is tagged. The Jan 12 date doesn't move.
+7. (Nov 29) Version 2 runs every job on a Google Doc and on a Word (.docx) file as well as on markdown, on the same core. Each format gets an adapter that turns the document into a markdown view with a map back to the document; the existing finders run on the view, and the job's edit goes back through the adapter as the format's own edit. Google Docs are edited with the Docs API directly, not through a separate Docs MCP server, because the word-for-word, stale-reading and undo checks have to run on the same reading Draftsman edits. A Doc is opened only after the user picks it in Google's Picker for desktop apps, which works under `drive.file` alone, so the consent screen and Google's verification don't change. Word files are edited on the user's computer as OOXML, with no add-in. The port is built behind the door: adapters land on main as code the server doesn't use, and the tools accept a Doc or a .docx only after 1.0 is tagged. The Jan 12 date doesn't move. Amended Nov 29: Word moves into 1.0. The tools take a .docx from 1.0, because Word needs no Google permission or verification. Google Docs stays behind the door until the Google test (piece 4) settles how a Doc is opened, so it can't move the Jan 12 date.
 
 ## Sources
 

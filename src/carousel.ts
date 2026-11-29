@@ -7,10 +7,12 @@ import path from 'node:path';
 
 import { Marp } from '@marp-team/marp-core';
 
+import { Articles } from './articles.js';
 import { ImageError } from './images.js';
 import { findFences, isBlank, parseDoc } from './markdown.js';
 import { renderPdf, type RenderOptions } from './render/index.js';
 import type { LoadedStyle } from './styles.js';
+import { isWordMedia, sourceOf, wordMediaIndex } from './word-media.js';
 
 export const SLIDE = { width: 1080, height: 1350 };
 export const DEFAULT_SUMMARY_HEADINGS = ['Executive Summary', 'Summary', 'Key takeaways'];
@@ -122,15 +124,25 @@ export interface ArticleImage {
   obligations: string[];
 }
 
-/** Local images in the article, in order: not placeholders, not remote, not tables or pull quotes. */
-export async function articleImages(text: string, articleDir: string): Promise<ArticleImage[]> {
+/**
+ * Local images in the article, in order: not placeholders, not remote, not
+ * tables or pull quotes. In a Word file's view, a picture Draftsman put in is
+ * found as the image file it was made from (`media`, from wordMediaIndex), and
+ * `src` is that file's path relative to the article.
+ */
+export async function articleImages(text: string, articleDir: string, media?: Map<string, string>): Promise<ArticleImage[]> {
   const { lines } = parseDoc(text);
   const { fenceOf } = findFences(lines);
   const out: ArticleImage[] = [];
   for (let i = 0; i < lines.length; i++) {
     if (fenceOf[i]) continue;
     for (const m of lines[i]!.matchAll(/!\[((?:\\.|[^\]\\])*)\]\(\s*<?([^)\s>]+)>?(?:\s+"[^"]*")?\s*\)/g)) {
-      const src = m[2]!;
+      let src = m[2]!;
+      if (media && isWordMedia(src)) {
+        const from = sourceOf(src, media);
+        if (!from) continue; // a picture Draftsman didn't put in has no file beside the article
+        src = encodeURI(path.relative(articleDir, from).split(path.sep).join('/'));
+      }
       if (/^[a-z][a-z0-9+.-]*:/i.test(src)) continue; // draftsman:pending, http(s):, data:
       const file = path.resolve(articleDir, decodeURI(src));
       if (!existsSync(file)) continue;
@@ -266,6 +278,10 @@ export async function deckPdf(deck: string, o: { deckDir: string; themes: string
 
 export interface CarouselOptions {
   cwd: string;
+  /** Opens articles; the server shares one between its jobs. */
+  articles?: Articles;
+  /** Where Draftsman keeps an article's images, beside it; a Word file's pictures are traced back to them. */
+  imagesFolder?: string;
   style: LoadedStyle;
   /** The user's own Marp theme file, relative to the project folder. */
   theme?: string | undefined;
@@ -290,13 +306,11 @@ export class Carousel {
   }
 
   async build(args: { path: string; link?: string; fromArticle?: boolean }) {
-    const full = path.resolve(this.o.cwd, args.path);
-    if (!/\.(md|markdown)$/i.test(full)) throw new ImageError(`${args.path} is not a markdown file (.md or .markdown).`);
-    const text = await readFile(full, 'utf8').catch(() => {
-      throw new ImageError(`${full} does not exist.`);
-    });
+    const article = await (this.o.articles ?? new Articles(this.o.cwd)).open(args.path);
+    const full = article.path;
+    const { text } = article;
     const dir = path.dirname(full);
-    const stem = path.basename(full).replace(/\.(md|markdown)$/i, '').replace(/-post$/, '');
+    const stem = path.basename(full).replace(/\.(md|markdown|docx)$/i, '').replace(/-post$/, '');
     const deckFile = path.join(dir, `${stem}-carousel.md`);
     const pdfFile = path.join(dir, `${stem}-carousel.pdf`);
     const themes = await this.themes();
@@ -313,7 +327,8 @@ export class Carousel {
           `The article has no summary block. Add a heading named ${names.map((n) => `"${n}"`).join(' or ')} with the points as bullets (or "**Label:** text" paragraphs) under it.`,
         );
       }
-      const images = await articleImages(text, dir);
+      const media = article.kind === 'docx' ? await wordMediaIndex(path.join(dir, this.o.imagesFolder ?? 'images')) : undefined;
+      const images = await articleImages(text, dir, media);
       const used = images.slice(0, summary.points.length + 1);
       for (const img of used) for (const ob of img.obligations) warnings.push(`${img.src}: its license asks: ${ob}`);
       if (images.length === 0) warnings.push('The article has no local images, so the slides have none.');

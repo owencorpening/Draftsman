@@ -3,7 +3,6 @@
 // the AI host does the talking and judging, and these tools do the file work.
 
 import { realpathSync } from 'node:fs';
-import { readFile } from 'node:fs/promises';
 import nodePath from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -11,6 +10,7 @@ import { McpServer } from '@modelcontextprotocol/server';
 import { serveStdio } from '@modelcontextprotocol/server/stdio';
 import * as z from 'zod';
 
+import { Articles } from './articles.js';
 import { Batch } from './batch.js';
 import { defaultCacheDir } from './cache.js';
 import { Carousel } from './carousel.js';
@@ -21,6 +21,7 @@ import { liveHttp, type Http } from './http.js';
 import { ImageError, ImageService } from './images.js';
 import { builtinClient, clientSecret, Google, googleClient, keychainStore, NOT_SET_UP, runWithInput, signIn, type BuiltinClient } from './google.js';
 import { keyLookup, scrubKeys, type KeyLookup } from './keys.js';
+import { FormatError, StaleViewError } from './formats/index.js';
 import { findLists } from './lists.js';
 import { PullQuotes } from './pullquotes.js';
 import { FINDING_KINDS, Review } from './review.js';
@@ -46,15 +47,16 @@ const slotShape = z.object({
 type Result = { content: { type: 'text'; text: string }[]; structuredContent?: Record<string, unknown>; isError?: boolean };
 
 /**
- * Runs a tool body. Bad input from the AI (SlotError, ImageError) becomes a
- * tool error it can read and fix. `scrub` removes any key from the result.
+ * Runs a tool body. Bad input from the AI (SlotError, ImageError, an article
+ * it can't open or one that changed since it was read) becomes a tool error it
+ * can read and fix. `scrub` removes any key from the result.
  */
 async function run(body: () => Promise<Record<string, unknown>>, scrub: (s: string) => string = (s) => s): Promise<Result> {
   try {
     const out = JSON.parse(scrub(JSON.stringify(await body()))) as Record<string, unknown>;
     return { content: [{ type: 'text', text: JSON.stringify(out, null, 2) }], structuredContent: out };
   } catch (e) {
-    if (e instanceof SlotError || e instanceof ImageError || e instanceof CriteriaError) return { content: [{ type: 'text', text: scrub(e.message) }], isError: true };
+    if (e instanceof SlotError || e instanceof ImageError || e instanceof CriteriaError || e instanceof FormatError || e instanceof StaleViewError) return { content: [{ type: 'text', text: scrub(e.message) }], isError: true };
     throw e;
   }
 }
@@ -90,7 +92,10 @@ export function createServer(options: ServerOptions = {}): McpServer {
   const http = options.http ?? liveHttp;
   const keys = options.keys ?? keyLookup(env);
   const log = options.log ?? ((m: string) => console.error(`draftsman: ${m}`));
+  // Shared by every job, so the blocks a Word write takes out reach the undo history.
+  const articles = new Articles(cwd);
   const images = new ImageService({
+    articles,
     sources,
     config,
     cwd,
@@ -104,6 +109,7 @@ export function createServer(options: ServerOptions = {}): McpServer {
   const google = new Google({ http, keys, client: googleClient(env, config.google.clientId, builtin), ...(options.now ? { now: () => options.now!().getTime() } : {}) });
   const tables = new TableFigures({
     cwd,
+    articles,
     imagesFolder: config.imagesFolder,
     style,
     google,
@@ -112,9 +118,11 @@ export function createServer(options: ServerOptions = {}): McpServer {
     log: (m) => log(scrubKeys(m, google.secrets)),
     ...(options.now ? { now: options.now } : {}),
   });
-  const changes = new Changes({ cwd, cacheDir: options.cacheDir ?? defaultCacheDir(env), ...(options.now ? { now: options.now } : {}) });
+  const changes = new Changes({ cwd, articles, cacheDir: options.cacheDir ?? defaultCacheDir(env), ...(options.now ? { now: options.now } : {}) });
   const carousel = new Carousel({
     cwd,
+    articles,
+    imagesFolder: config.imagesFolder,
     style,
     theme: config.carousel.theme,
     summaryHeadings: config.carousel.summaryHeadings,
@@ -122,13 +130,14 @@ export function createServer(options: ServerOptions = {}): McpServer {
   });
   const pullquotes = new PullQuotes({
     cwd,
+    articles,
     imagesFolder: config.imagesFolder,
     style,
     ...(options.render ? { render: options.render } : {}),
     ...(options.renderOptions ? { renderOptions: options.renderOptions } : {}),
     ...(options.now ? { now: options.now } : {}),
   });
-  const review = new Review({ cwd, imagesFolder: config.imagesFolder, http });
+  const review = new Review({ cwd, articles, imagesFolder: config.imagesFolder, http });
   const batch = new Batch({
     cwd,
     cacheDir: options.cacheDir ?? defaultCacheDir(env),
@@ -147,11 +156,15 @@ export function createServer(options: ServerOptions = {}): McpServer {
     (tool: ChangeTool, p: string, body: () => Promise<Record<string, unknown>>) =>
     async (): Promise<Record<string, unknown>> => {
       const full = nodePath.resolve(cwd, p);
-      const before = await readFile(full, 'utf8').catch(() => undefined);
+      // The article's markdown view before and after; for a markdown file that is the file's own text.
+      const viewText = async () => (await articles.open(p).catch(() => undefined))?.text;
+      const before = await viewText();
+      articles.takeSaved(full);
       const out = await body();
       if (before === undefined) return out;
-      const after = await readFile(full, 'utf8').catch(() => undefined);
-      const undoable = after === undefined ? null : await changes.record(full, before, after, tool);
+      const after = await viewText();
+      const saved = articles.takeSaved(full);
+      const undoable = after === undefined ? null : await changes.record(full, before, after, tool, saved);
       return undoable === null ? out : { ...out, undoable };
     };
 
@@ -163,17 +176,17 @@ export function createServer(options: ServerOptions = {}): McpServer {
     {
       title: 'Find image spots',
       description:
-        'List the image placeholders in a markdown article: markdown images whose link is draftsman:pending, ' +
+        'List the image placeholders in an article: markdown images whose link is draftsman:pending, ' +
         'like ![drought map of Texas](draftsman:pending). Each comes with its line, its description and the ' +
         'paragraph around it (plus the blocks before and after), so you can judge what image fits. ' +
         'Placeholders inside code are ignored.',
       inputSchema: z.object({
-        path: z.string().describe('The article, a .md or .markdown file; absolute or relative to the working folder'),
+        path: z.string().describe('The article, a markdown (.md or .markdown) or Word (.docx) file; absolute or relative to the working folder'),
       }),
       outputSchema: z.object({ path: z.string(), slots: z.array(slotShape) }),
       annotations: { readOnlyHint: true, openWorldHint: false },
     },
-    ({ path }) => run(() => findSlotsInFile(path, options.cwd)),
+    ({ path }) => run(() => findSlotsInFile(path, cwd, articles)),
   );
 
   server.registerTool(
@@ -185,14 +198,14 @@ export function createServer(options: ServerOptions = {}): McpServer {
         'the line that was there moves down, and blank lines are added only where needed. Use a blank line or the ' +
         'start or end of a block: the tool refuses a line that would split a paragraph or fall inside a code block.',
       inputSchema: z.object({
-        path: z.string().describe('The article, a .md or .markdown file; absolute or relative to the working folder'),
+        path: z.string().describe('The article, a markdown (.md or .markdown) or Word (.docx) file; absolute or relative to the working folder'),
         line: z.number().int().min(1).describe('1-based line where the placeholder goes; one past the last line appends'),
         description: z.string().min(1).describe('One line saying what the image should show; becomes its alt text'),
       }),
       outputSchema: z.object({ path: z.string(), slot: slotShape }),
       annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
     },
-    ({ path, line, description }) => run(() => markSlotInFile(path, line, description, cwd)),
+    ({ path, line, description }) => run(() => markSlotInFile(path, line, description, cwd, articles)),
   );
 
   server.registerTool(
@@ -241,7 +254,7 @@ export function createServer(options: ServerOptions = {}): McpServer {
         'image that hasn’t passed check_license. If any step fails, the article is left unchanged. The edit is one change ' +
         'undo_change can reverse.',
       inputSchema: z.object({
-        path: z.string().describe('The article, a .md or .markdown file; absolute or relative to the working folder'),
+        path: z.string().describe('The article, a markdown (.md or .markdown) or Word (.docx) file; absolute or relative to the working folder'),
         line: z.number().int().min(1).describe('The line of the placeholder, from find_slots'),
         ref: z.string().min(1).describe('A ref from search_images that passed check_license'),
         alt: z.string().optional().describe('Alt text describing the image for readers who can’t see it; default is the placeholder’s description'),
@@ -269,7 +282,7 @@ export function createServer(options: ServerOptions = {}): McpServer {
       description:
         'List the markdown tables in an article: their lines, header, column alignment, rows, and the paragraph before ' +
         'each, so you can write a caption. Tables inside code are ignored.',
-      inputSchema: z.object({ path: z.string().describe('The article, a .md or .markdown file') }),
+      inputSchema: z.object({ path: z.string().describe('The article, a markdown (.md or .markdown) or Word (.docx) file') }),
       outputSchema: z.object({ path: z.string(), tables: z.array(tableShape) }),
       annotations: { readOnlyHint: true, openWorldHint: false },
     },
@@ -288,7 +301,7 @@ export function createServer(options: ServerOptions = {}): McpServer {
         'article are updated. Write a short caption saying what the table shows. The edit is one change undo_change can ' +
         'reverse, but undo can’t delete the sheet.',
       inputSchema: z.object({
-        path: z.string().describe('The article, a .md or .markdown file'),
+        path: z.string().describe('The article, a markdown (.md or .markdown) or Word (.docx) file'),
         line: z.number().int().min(1).describe('Any line of the table, e.g. its startLine from find_tables'),
         caption: z.string().min(1).describe('What the table shows, one line, without "Figure N."'),
         alt: z.string().optional().describe('Alt text; by default it names the table’s columns and row count'),
@@ -308,7 +321,7 @@ export function createServer(options: ServerOptions = {}): McpServer {
         '("Figure 3", "Figures 2 and 3", "Figs. 2–4") so they still point at the same figures. Use after adding, moving or ' +
         'deleting a figure. References to a figure that no longer exists are left alone and listed under problems. The ' +
         'renumbering is one change undo_change can reverse.',
-      inputSchema: z.object({ path: z.string().describe('The article, a .md or .markdown file') }),
+      inputSchema: z.object({ path: z.string().describe('The article, a markdown (.md or .markdown) or Word (.docx) file') }),
       annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
     },
     ({ path }) =>
@@ -344,7 +357,7 @@ export function createServer(options: ServerOptions = {}): McpServer {
         'List the blockquotes (lines starting with >) in an article: their lines, text, and attribution when the last ' +
         'line is like "— Name". Any of them can be turned into a styled image with render_pullquote, given its line. ' +
         'GitHub alerts (> [!NOTE] and the like) are listed with kind "alert" and stay as text. Blockquotes inside code are ignored.',
-      inputSchema: z.object({ path: z.string().describe('The article, a .md or .markdown file') }),
+      inputSchema: z.object({ path: z.string().describe('The article, a markdown (.md or .markdown) or Word (.docx) file') }),
       annotations: { readOnlyHint: true, openWorldHint: false },
     },
     ({ path }) => run(async () => ({ ...(await pullquotes.findBlockquotes(path)) })),
@@ -363,7 +376,7 @@ export function createServer(options: ServerOptions = {}): McpServer {
         'and give the blockquote’s line from find_blockquotes: the blockquote is replaced by its image. The edit is one ' +
         'change undo_change can reverse.',
       inputSchema: z.object({
-        path: z.string().describe('The article, a .md or .markdown file'),
+        path: z.string().describe('The article, a markdown (.md or .markdown) or Word (.docx) file'),
         quote: z.string().min(1).optional().describe('The exact words, copied from one paragraph; leave out to style a blockquote'),
         line: z.number().int().min(1).optional().describe('A line of the source paragraph, or of the blockquote to style'),
       }),
@@ -385,17 +398,13 @@ export function createServer(options: ServerOptions = {}): McpServer {
         'List the bullet and numbered lists in an article: their lines, items (nested items under their parent), the ' +
         'list as written, and the paragraph before and after, so you can judge whether a list is really a table, an ' +
         'argument or a paragraph. Read get_criteria with job "lists" first. Lists inside code and blockquotes are ignored.',
-      inputSchema: z.object({ path: z.string().describe('The article, a .md or .markdown file') }),
+      inputSchema: z.object({ path: z.string().describe('The article, a markdown (.md or .markdown) or Word (.docx) file') }),
       annotations: { readOnlyHint: true, openWorldHint: false },
     },
     ({ path }) =>
       run(async () => {
-        const full = nodePath.resolve(cwd, path);
-        if (!/\.(md|markdown)$/i.test(full)) throw new ImageError(`${path} is not a markdown file (.md or .markdown).`);
-        const text = await readFile(full, 'utf8').catch(() => {
-          throw new ImageError(`${full} does not exist.`);
-        });
-        return { path: full, lists: findLists(text) };
+        const article = await articles.open(path);
+        return { path: article.path, lists: findLists(article.text) };
       }),
   );
 
@@ -408,7 +417,7 @@ export function createServer(options: ServerOptions = {}): McpServer {
         'after the user has accepted the change you showed them. Give the exact current text of those lines as original: ' +
         'if the article no longer reads that way, nothing is changed and the error shows what the lines say now.',
       inputSchema: z.object({
-        path: z.string().describe('The article, a .md or .markdown file'),
+        path: z.string().describe('The article, a markdown (.md or .markdown) or Word (.docx) file'),
         startLine: z.number().int().min(1).describe('First line to replace, 1-based'),
         endLine: z.number().int().min(1).describe('Last line to replace, inclusive'),
         original: z.string().describe('Exactly what those lines say now'),
@@ -428,7 +437,7 @@ export function createServer(options: ServerOptions = {}): McpServer {
         'renumber_figures, putting the original lines back where the new text still stands, ' +
         'even if other parts of the file were edited since. Call it again to undo earlier changes, one at a time. If the ' +
         'new text itself was edited, it refuses and changes nothing.',
-      inputSchema: z.object({ path: z.string().describe('The article, a .md or .markdown file') }),
+      inputSchema: z.object({ path: z.string().describe('The article, a markdown (.md or .markdown) or Word (.docx) file') }),
       annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: false },
     },
     ({ path }) => run(async () => ({ ...(await changes.undo({ path })) })),
@@ -445,7 +454,7 @@ export function createServer(options: ServerOptions = {}): McpServer {
         'the section under a heading like "Executive Summary", "Summary" or "Key takeaways". If the deck already exists, ' +
         'the PDF is built from it as it stands (it may have been edited); pass fromArticle to rebuild the deck from the article.',
       inputSchema: z.object({
-        path: z.string().describe('The article, a .md or .markdown file'),
+        path: z.string().describe('The article, a markdown (.md or .markdown) or Word (.docx) file'),
         link: z.string().optional().describe('The published article’s link, for the closing slide'),
         fromArticle: z.boolean().optional().describe('Rebuild the deck from the article, replacing an existing one'),
       }),
@@ -460,13 +469,13 @@ export function createServer(options: ServerOptions = {}): McpServer {
     {
       title: 'Plan a batch',
       description:
-        'The dry run that starts every batch. Find the markdown articles under a folder or glob (like "posts" or ' +
+        'The dry run that starts every batch. Find the articles (markdown or Word files) under a folder or glob (like "posts" or ' +
         '"posts/**/*.md"), skipping node_modules, dot folders, code folders (src, lib, dist, build …) and carousel decks, and ' +
         'list for each one the work it holds: image spots, tables, lists, blockquotes, figure numbers out of order and ' +
         'whether it has a summary block. Articles with uncommitted git changes, untracked or ignored by git are refused ' +
         'and listed apart. Also returns the user’s auto-accept settings per job and any warnings, such as a folder not ' +
         'under git. Changes nothing. Show the whole plan to the user and wait for them to say go before changing anything.',
-      inputSchema: z.object({ target: z.string().min(1).describe('A folder, a markdown file or a glob, absolute or relative to the working folder') }),
+      inputSchema: z.object({ target: z.string().min(1).describe('A folder, an article file (.md, .markdown or .docx) or a glob, absolute or relative to the working folder') }),
       annotations: { readOnlyHint: true, openWorldHint: false },
     },
     ({ target }) => run(async () => ({ ...(await batch.plan({ target })) })),
@@ -500,7 +509,7 @@ export function createServer(options: ServerOptions = {}): McpServer {
         'checkLinks (on by default), dead http(s) links. A link that times out or answers 5xx is "couldn’t check", not dead. ' +
         'It doesn’t judge bullet lists: do that with find_lists and get_criteria. Ask the user before running any fix.',
       inputSchema: z.object({
-        path: z.string().describe('The article, a .md or .markdown file'),
+        path: z.string().describe('The article, a markdown (.md or .markdown) or Word (.docx) file'),
         checkLinks: z.boolean().optional().describe('Check http(s) links over the network (default true). Off: only relative links are checked.'),
       }),
       outputSchema: z.object({

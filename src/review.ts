@@ -10,13 +10,14 @@ import { existsSync } from 'node:fs';
 import { readdir, readFile } from 'node:fs/promises';
 import path from 'node:path';
 
+import { Articles } from './articles.js';
 import { CAPTION, renumberFigures } from './figures.js';
 import { NetworkError, type Http } from './http.js';
-import { ImageError } from './images.js';
 import { findBlocks, findFences, maskInlineCode, parseDoc } from './markdown.js';
 import { quoteMismatch } from './quotes.js';
 import { findSlots } from './slots.js';
 import { findTables } from './tables.js';
+import { isWordMedia, sourceOf, wordMediaIndex } from './word-media.js';
 
 export const FINDING_KINDS = [
   'placeholder',
@@ -63,6 +64,8 @@ export const LINK_TIMEOUT_MS = 5_000;
 
 export interface ReviewOptions {
   cwd: string;
+  /** Opens articles; the server shares one between its jobs. */
+  articles?: Articles;
   imagesFolder: string;
   http: Http;
 }
@@ -166,11 +169,9 @@ export class Review {
   constructor(private readonly o: ReviewOptions) {}
 
   async review(args: { path: string; checkLinks?: boolean }): Promise<ReviewResult> {
-    const full = path.resolve(this.o.cwd, args.path);
-    if (!/\.(md|markdown)$/i.test(full)) throw new ImageError(`${args.path} is not a markdown file (.md or .markdown).`);
-    const text = await readFile(full, 'utf8').catch(() => {
-      throw new ImageError(`${full} does not exist.`);
-    });
+    const article = await (this.o.articles ?? new Articles(this.o.cwd)).open(args.path);
+    const full = article.path;
+    const { text } = article;
     const checkLinks = args.checkLinks ?? true;
     const dir = path.dirname(full);
     const imagesDir = path.join(dir, this.o.imagesFolder);
@@ -192,6 +193,7 @@ export class Review {
     // Placed images, table figures and pull-quote images.
     const { images, links } = findRefs(text);
     const blocks = findBlocks(lines);
+    let media: Map<string, string> | undefined;
     for (const img of images) {
       if (img.url.startsWith('draftsman:')) continue; // a placeholder, reported above
       if (!img.text.trim()) add(img.line, 'alt-missing', `An image (${short(img.url, 50)}) has no alt text.`, 'apply_change');
@@ -199,6 +201,12 @@ export class Review {
       let prov: Provenance | undefined;
       if (isHttp(img.url)) {
         prov = byHotlink.get(img.url);
+      } else if (isWordMedia(img.url)) {
+        // A picture inside a Word file: the file can't be missing, but one Draftsman put in still has its provenance.
+        media ??= await wordMediaIndex(imagesDir);
+        const file = sourceOf(img.url, media);
+        const provFile = file?.replace(/\.[^./\\]+$/, '') + '.provenance.json';
+        prov = file && existsSync(provFile) ? await readProvenance(provFile) : undefined;
       } else if (!hasScheme(img.url)) {
         const file = path.resolve(dir, localPath(img.url));
         const ours = file.startsWith(imagesDir + path.sep);

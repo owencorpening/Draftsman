@@ -133,7 +133,7 @@ describe('reading a Word file as a markdown view', () => {
     await expect(readDocx('broken.docx', dir)).rejects.toBeInstanceOf(FormatError);
   });
 
-  it('still keeps Word files out of the tools until Word writing is built', () => {
-    expect(() => adapterFor('features.docx')).toThrow(/Word files aren't supported yet/);
+  it('opens Word files to the tools', () => {
+    expect(adapterFor('features.docx').kind).toBe('docx');
   });
 });

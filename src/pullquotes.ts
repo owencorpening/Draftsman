@@ -3,9 +3,10 @@
 
 import { createHash } from 'node:crypto';
 import { existsSync } from 'node:fs';
-import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
+import { mkdir, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 
+import { Articles } from './articles.js';
 import { ImageError } from './images.js';
 import { formatDoc, isBlank, parseDoc } from './markdown.js';
 import { alreadyPlaced, findBlockquotes, locateQuote, QuoteError, quoteText, type Blockquote } from './quotes.js';
@@ -18,6 +19,8 @@ import { VERSION } from './version.js';
 
 export interface PullQuoteOptions {
   cwd: string;
+  /** Opens and saves articles; the server shares one between its jobs. */
+  articles?: Articles;
   imagesFolder: string;
   style: LoadedStyle;
   render?: Render;
@@ -38,23 +41,15 @@ export interface RenderPullQuoteResult {
 }
 
 export class PullQuotes {
-  constructor(private readonly o: PullQuoteOptions) {}
+  private readonly articles: Articles;
 
-  private article(p: string): string {
-    const full = path.resolve(this.o.cwd, p);
-    if (!/\.(md|markdown)$/i.test(full)) throw new ImageError(`${p} is not a markdown file (.md or .markdown).`);
-    return full;
-  }
-
-  private async read(full: string): Promise<string> {
-    return readFile(full, 'utf8').catch(() => {
-      throw new ImageError(`${full} does not exist.`);
-    });
+  constructor(private readonly o: PullQuoteOptions) {
+    this.articles = o.articles ?? new Articles(o.cwd);
   }
 
   async findBlockquotes(p: string): Promise<{ path: string; blockquotes: Blockquote[] }> {
-    const full = this.article(p);
-    return { path: full, blockquotes: findBlockquotes(await this.read(full)) };
+    const a = await this.articles.open(p);
+    return { path: a.path, blockquotes: findBlockquotes(a.text) };
   }
 
   /**
@@ -62,8 +57,9 @@ export class PullQuotes {
    * its paragraph. Without one: the blockquote at `line` is replaced by its image.
    */
   async render(args: { path: string; quote?: string; line?: number }): Promise<RenderPullQuoteResult> {
-    const full = this.article(args.path);
-    const text = await this.read(full);
+    const opened = await this.articles.open(args.path);
+    const full = opened.path;
+    const { text } = opened;
     const max = this.o.style.style.pullquote.maxLength;
 
     let kind: 'pullquote' | 'blockquote';
@@ -149,7 +145,7 @@ export class PullQuotes {
       written.push(provenanceFile);
 
       // The article, last.
-      await writeFile(full, formatDoc(doc));
+      await this.articles.write(opened, formatDoc(doc));
       return { path: full, kind, quote, attribution, source, image: imageFile, alt, provenance: provenanceFile };
     } catch (e) {
       await Promise.all(written.map((f) => rm(f, { force: true })));

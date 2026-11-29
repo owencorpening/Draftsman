@@ -3,9 +3,10 @@
 
 import { createHash } from 'node:crypto';
 import { existsSync } from 'node:fs';
-import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
+import { mkdir, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 
+import { Articles } from './articles.js';
 import { renumberFigures, type Renumbered } from './figures.js';
 import { GoogleError, type Google, type Sheet } from './google.js';
 import { ImageError } from './images.js';
@@ -21,6 +22,8 @@ export type Render = (html: string, options: RenderOptions) => Promise<Buffer>;
 
 export interface TableFigureOptions {
   cwd: string;
+  /** Opens and saves articles; the server shares one between its jobs. */
+  articles?: Articles;
   imagesFolder: string;
   style: LoadedStyle;
   google: Google;
@@ -63,36 +66,28 @@ export function defaultAlt(table: Table, caption: string, linked: boolean): stri
 }
 
 export class TableFigures {
-  constructor(private readonly o: TableFigureOptions) {}
+  private readonly articles: Articles;
 
-  private article(p: string): string {
-    const full = path.resolve(this.o.cwd, p);
-    if (!/\.(md|markdown)$/i.test(full)) throw new ImageError(`${p} is not a markdown file (.md or .markdown).`);
-    return full;
-  }
-
-  private async read(full: string): Promise<string> {
-    return readFile(full, 'utf8').catch(() => {
-      throw new ImageError(`${full} does not exist.`);
-    });
+  constructor(private readonly o: TableFigureOptions) {
+    this.articles = o.articles ?? new Articles(o.cwd);
   }
 
   async find(p: string): Promise<{ path: string; tables: Table[] }> {
-    const full = this.article(p);
-    return { path: full, tables: findTables(await this.read(full)) };
+    const a = await this.articles.open(p);
+    return { path: a.path, tables: findTables(a.text) };
   }
 
   async renumber(p: string): Promise<{ path: string } & Renumbered> {
-    const full = this.article(p);
-    const before = await this.read(full);
-    const r = renumberFigures(before);
-    if (r.text !== before) await writeFile(full, r.text);
-    return { path: full, ...r };
+    const a = await this.articles.open(p);
+    const r = renumberFigures(a.text);
+    if (r.text !== a.text) await this.articles.write(a, r.text);
+    return { path: a.path, ...r };
   }
 
   async render(args: { path: string; line: number; caption: string; alt?: string }): Promise<RenderTableResult> {
-    const full = this.article(args.path);
-    const text = await this.read(full);
+    const opened = await this.articles.open(args.path);
+    const full = opened.path;
+    const { text } = opened;
     const table = findTables(text).find((t) => t.startLine <= args.line && args.line <= t.endLine);
     if (!table) throw new ImageError(`There's no table at line ${args.line} of ${args.path}. Use find_tables to list them.`);
     const caption = args.caption.trim().replace(/\.$/, '');
@@ -174,7 +169,7 @@ export class TableFigures {
       written.push(provenanceFile);
 
       // 5. The article, last.
-      await writeFile(full, renumbered.text);
+      await this.articles.write(opened, renumbered.text);
 
       return {
         path: full,

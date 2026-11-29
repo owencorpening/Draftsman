@@ -1,6 +1,6 @@
 ---
 name: pull-quotes
-description: Suggest pull quotes from a markdown article by the user's own criteria and place the chosen ones as styled images, or style existing blockquotes, using the Draftsman tools. Use when the user asks for pull quotes or wants blockquotes styled.
+description: Suggest pull quotes from a markdown or Word article by the user's own criteria and place the chosen ones as styled images, or style existing blockquotes, using the Draftsman tools. Use when the user asks for pull quotes or wants blockquotes styled.
 ---
 
 # Pull quotes

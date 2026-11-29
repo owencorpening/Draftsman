@@ -1,0 +1,61 @@
+// Opening and saving the article a tool works on, whatever its format.
+//
+// Every job reads the article's markdown view and writes its edit back as the
+// view's new text (SPEC.md, Decision 7). For a markdown file the view is the
+// file's own text and the write is the new text byte for byte, as in every
+// earlier version. For a Word file the view is read from the .docx and the
+// write rebuilds only the blocks whose lines changed.
+//
+// One Articles object is shared by the server's jobs, so the blocks a Word
+// write took out can go into the undo history with the change that took them.
+
+import path from 'node:path';
+
+import { adapterFor, isArticleFile, notAnArticle, FormatError, type ArticleView, type FormatKind, type SavedBlock, type WriteResult } from './formats/index.js';
+
+export interface Article {
+  /** Absolute path. */
+  path: string;
+  kind: FormatKind;
+  /** The view the text came from; a write is refused if the file changed since. */
+  view: ArticleView;
+  /** The article as markdown. Line numbers in tool results refer to this text. */
+  text: string;
+}
+
+export class Articles {
+  private readonly saved = new Map<string, SavedBlock[]>();
+
+  constructor(readonly cwd: string) {}
+
+  /** The article's absolute path, refusing anything but a markdown or Word file. */
+  path(p: string): string {
+    const full = path.resolve(this.cwd, p);
+    if (!isArticleFile(full)) throw new FormatError(notAnArticle(p));
+    return full;
+  }
+
+  async open(p: string): Promise<Article> {
+    const full = this.path(p);
+    const view = await adapterFor(full).read(full, this.cwd);
+    return { path: full, kind: view.kind, view, text: view.text };
+  }
+
+  /**
+   * Writes `text` as the article's new markdown. Refuses, changing nothing, if
+   * the file changed since `article` was read. `restore` puts back blocks an
+   * earlier write took out, for undo.
+   */
+  async write(article: Article, text: string, restore?: SavedBlock[]): Promise<WriteResult> {
+    const result = await adapterFor(article.path).write(article.view, text, restore?.length ? { restore: [...restore] } : {});
+    if (result.saved.length) this.saved.set(article.path, [...(this.saved.get(article.path) ?? []), ...result.saved]);
+    return result;
+  }
+
+  /** The blocks writes have taken out of an article since the last call, for its undo entry. */
+  takeSaved(full: string): SavedBlock[] {
+    const s = this.saved.get(full) ?? [];
+    this.saved.delete(full);
+    return s;
+  }
+}

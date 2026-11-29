@@ -10,6 +10,7 @@ import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+import { Articles } from './articles.js';
 import { SearchCache } from './cache.js';
 import type { Http } from './http.js';
 import { howToAddKey, scrubKeys, type KeyLookup } from './keys.js';
@@ -31,6 +32,8 @@ export interface ImageServiceOptions {
   keys: KeyLookup;
   cacheDir: string;
   cwd: string;
+  /** Opens and saves articles; the server shares one between its jobs. */
+  articles?: Articles;
   /** Where warnings go; every message passes through key scrubbing first. */
   log?: (message: string) => void;
   now?: () => Date;
@@ -67,9 +70,11 @@ export class ImageService {
   private readonly usedKeys = new Set<string>();
   private readonly cache: SearchCache;
   private readonly now: () => Date;
+  private readonly articles: Articles;
 
   constructor(private readonly o: ImageServiceOptions) {
     this.now = o.now ?? (() => new Date());
+    this.articles = o.articles ?? new Articles(o.cwd);
     this.cache = new SearchCache(o.cacheDir, () => this.now().getTime());
   }
 
@@ -183,11 +188,12 @@ export class ImageService {
     if (!loaded) throw new ImageError(`Source ${c.source} is not loaded.`);
     const def = loaded.def;
 
-    const article = path.resolve(this.o.cwd, args.path);
-    if (!/\.(md|markdown)$/i.test(article)) throw new ImageError(`${args.path} is not a markdown file (.md or .markdown).`);
-    const text = await readFile(article, 'utf8').catch(() => {
-      throw new ImageError(`${article} does not exist.`);
-    });
+    const opened = await this.articles.open(args.path);
+    const article = opened.path;
+    const { text } = opened;
+    if (opened.kind === 'docx' && def.use.mode !== 'download') {
+      throw new ImageError(`${def.name} images are linked where they are, not downloaded, and a Word file can only hold pictures saved on this computer. Use an image from a source that downloads.`);
+    }
     const slot = findSlots(text).find((s) => s.line === args.line);
     if (!slot) throw new ImageError(`There's no image placeholder on line ${args.line} of ${args.path}. Use find_slots to list them.`);
 
@@ -279,7 +285,7 @@ export class ImageService {
 
       // 5. The article, last: the placeholder becomes the image, and the credit follows as its own paragraph.
       const updated = placeInArticle(text, slot.line, slot.column, slot.markdown, `![${escapeAlt(alt)}](${markdownUrl(link)})`, `*${credit}*`);
-      await writeFile(article, updated);
+      await this.articles.write(opened, updated);
 
       return {
         path: article,

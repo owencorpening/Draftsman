@@ -119,7 +119,7 @@ describe('plan_batch', () => {
 
   it('errors when nothing is found, without saving a plan', async () => {
     const { dir, cacheDir } = await project({ 'notes.txt': 'x' });
-    await expect(batchFor(dir, cacheDir).batch.plan({ target: '.' })).rejects.toThrow(/No markdown articles found/);
+    await expect(batchFor(dir, cacheDir).batch.plan({ target: '.' })).rejects.toThrow(/No articles \(markdown or Word files\) found/);
   });
 });
 

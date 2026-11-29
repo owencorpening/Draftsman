@@ -1,6 +1,6 @@
 ---
 name: review
-description: Review a markdown article before publishing with the Draftsman tools, listing what's left (image spots, missing credits or alt text, tables not yet figures, figure numbers out of order, pull quotes that no longer match, dead links) and offering the tool that fixes each one, then judging its bullet lists by the user's criteria. Use when the user asks whether a draft is ready, for a pre-publish check, or to review an article.
+description: Review a markdown or Word article before publishing with the Draftsman tools, listing what's left (image spots, missing credits or alt text, tables not yet figures, figure numbers out of order, pull quotes that no longer match, dead links) and offering the tool that fixes each one, then judging its bullet lists by the user's criteria. Use when the user asks whether a draft is ready, for a pre-publish check, or to review an article.
 ---
 
 # Review

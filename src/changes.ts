@@ -8,6 +8,8 @@ import { createHash } from 'node:crypto';
 import { mkdir, readFile, rename, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 
+import { Articles, type Article } from './articles.js';
+import type { SavedBlock } from './formats/index.js';
 import { ImageError } from './images.js';
 import { formatDoc, parseDoc } from './markdown.js';
 
@@ -25,6 +27,8 @@ export interface Entry {
   /** The lines around the change, to find a deletion again. */
   before: string | null;
   after: string | null;
+  /** For a Word file, the blocks the change took out, so undo puts them back with their own look. */
+  saved?: SavedBlock[];
 }
 
 /** Lines of a snippet the AI sent: line endings normalized, one trailing newline dropped. */
@@ -44,12 +48,10 @@ const UNDO_NOTES: Partial<Record<ChangeTool, string>> = {
 };
 
 export class Changes {
-  constructor(private readonly o: { cwd: string; cacheDir: string; now?: () => Date }) {}
+  private readonly articles: Articles;
 
-  private article(p: string): string {
-    const full = path.resolve(this.o.cwd, p);
-    if (!/\.(md|markdown)$/i.test(full)) throw new ImageError(`${p} is not a markdown file (.md or .markdown).`);
-    return full;
+  constructor(private readonly o: { cwd: string; cacheDir: string; articles?: Articles; now?: () => Date }) {
+    this.articles = o.articles ?? new Articles(o.cwd);
   }
 
   private historyFile(full: string): string {
@@ -72,16 +74,11 @@ export class Changes {
     await rename(`${file}.tmp`, file);
   }
 
-  private async read(full: string): Promise<string> {
-    return readFile(full, 'utf8').catch(() => {
-      throw new ImageError(`${full} does not exist.`);
-    });
-  }
-
   /** Replaces lines startLine..endLine, which must still read `original`, with `replacement`. */
   async apply(args: { path: string; startLine: number; endLine: number; original: string; replacement: string }) {
-    const full = this.article(args.path);
-    const doc = parseDoc(await this.read(full));
+    const article = await this.articles.open(args.path);
+    const full = article.path;
+    const doc = parseDoc(article.text);
     const { startLine, endLine } = args;
     if (endLine < startLine || startLine < 1 || endLine > doc.lines.length) {
       throw new ImageError(`Lines ${startLine}–${endLine} aren't in the article, which has ${doc.lines.length} lines.`);
@@ -106,11 +103,21 @@ export class Changes {
     const history = await this.history(full);
     // History first: if writing the article fails, the extra entry is harmless (undo finds nothing to reverse).
     await this.save(full, [...history, entry]);
-    await writeFile(full, formatDoc(doc));
+    const written = await this.articles.write(article, formatDoc(doc));
+    let endAt = startLine + replacement.length - 1;
+    if (article.kind !== 'markdown') {
+      // A Word file may read back a little differently from the markdown written (a picture becomes its media part),
+      // so the entry is what the file now says, with the blocks the write took out.
+      const actual = diffEntry(article.text, written.view.text, 'apply_change', this.now(), this.articles.takeSaved(full));
+      if (actual) {
+        await this.save(full, [...history, actual]);
+        endAt = actual.start + actual.replacement.length;
+      }
+    }
     return {
       path: full,
       startLine,
-      endLine: startLine + replacement.length - 1,
+      endLine: endAt,
       replaced: current.length,
       inserted: replacement.length,
       undoable: history.length + 1,
@@ -127,26 +134,10 @@ export class Changes {
    * differs. Returns how many changes can now be undone, or null if the text
    * didn't change.
    */
-  async record(fullPath: string, beforeText: string, afterText: string, tool: ChangeTool): Promise<number | null> {
-    if (beforeText === afterText) return null;
+  async record(fullPath: string, beforeText: string, afterText: string, tool: ChangeTool, saved: SavedBlock[] = []): Promise<number | null> {
     const full = path.resolve(fullPath);
-    const a = parseDoc(beforeText).lines;
-    const b = parseDoc(afterText).lines;
-    let p = 0;
-    while (p < a.length && p < b.length && a[p] === b[p]) p++;
-    let q = 0;
-    while (q < a.length - p && q < b.length - p && a[a.length - 1 - q] === b[b.length - 1 - q]) q++;
-    // Only the line ending or final newline changed: nothing undo can put back by lines.
-    if (p === a.length && p === b.length) return null;
-    const entry: Entry = {
-      at: this.now(),
-      tool,
-      start: p,
-      original: a.slice(p, a.length - q),
-      replacement: b.slice(p, b.length - q),
-      before: a[p - 1] ?? null,
-      after: a[a.length - q] ?? null,
-    };
+    const entry = diffEntry(beforeText, afterText, tool, this.now(), saved);
+    if (!entry) return null;
     const history = await this.history(full);
     await this.save(full, [...history, entry]);
     return history.length + 1;
@@ -159,11 +150,12 @@ export class Changes {
 
   /** Reverses the last change on the article, where its new text still stands. */
   async undo(args: { path: string }) {
-    const full = this.article(args.path);
+    const full = this.articles.path(args.path);
     const history = await this.history(full);
     const entry = history[history.length - 1];
     if (!entry) throw new ImageError('There is no change to undo in this article.');
-    const doc = parseDoc(await this.read(full));
+    const article: Article = await this.articles.open(args.path);
+    const doc = parseDoc(article.text);
     const { lines } = doc;
     const n = entry.replacement.length;
 
@@ -183,7 +175,8 @@ export class Changes {
     }
     const at = spots.sort((a, b) => Math.abs(a - entry.start) - Math.abs(b - entry.start))[0]!;
     lines.splice(at, n, ...entry.original);
-    await writeFile(full, formatDoc(doc));
+    await this.articles.write(article, formatDoc(doc), entry.saved);
+    this.articles.takeSaved(full);
     await this.save(full, history.slice(0, -1));
     const note = UNDO_NOTES[entry.tool ?? 'apply_change'];
     return {
@@ -196,4 +189,30 @@ export class Changes {
       ...(note ? { note } : {}),
     };
   }
+}
+
+/**
+ * One change from the text before an edit to the text after: the span from the
+ * first to the last line that differs. Null when nothing undo can put back by
+ * lines changed (no change, or only the line ending or final newline).
+ */
+function diffEntry(beforeText: string, afterText: string, tool: ChangeTool, at: string, saved: SavedBlock[]): Entry | null {
+  if (beforeText === afterText) return null;
+  const a = parseDoc(beforeText).lines;
+  const b = parseDoc(afterText).lines;
+  let p = 0;
+  while (p < a.length && p < b.length && a[p] === b[p]) p++;
+  let q = 0;
+  while (q < a.length - p && q < b.length - p && a[a.length - 1 - q] === b[b.length - 1 - q]) q++;
+  if (p === a.length && p === b.length) return null;
+  return {
+    at,
+    tool,
+    start: p,
+    original: a.slice(p, a.length - q),
+    replacement: b.slice(p, b.length - q),
+    before: a[p - 1] ?? null,
+    after: a[a.length - q] ?? null,
+    ...(saved.length ? { saved } : {}),
+  };
 }

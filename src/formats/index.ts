@@ -1,10 +1,9 @@
-// The adapters, by target. The markdown and Word adapters and the Google Docs
-// reader are built, but adapterFor hands out only markdown: a .docx or a Google
-// Doc is refused until the version 2 door opens after 1.0 (SPEC.md, Decision
-// 7). Nothing in the server uses this yet.
+// The adapters, by target. Markdown and Word (.docx) files are open to every
+// tool in 1.0. The Google Docs reader and writer are built, but a Doc is still
+// refused until the Google test settles how Docs are opened (SPEC.md,
+// Decision 7).
 
-import path from 'node:path';
-
+import { docxAdapter } from './docx-write.js';
 import { looksLikeGoogleDoc } from './gdoc.js';
 import { markdownAdapter } from './markdown.js';
 import { FormatError, type FormatAdapter } from './types.js';
@@ -20,12 +19,17 @@ export { escapeViewLine, escapeViewText } from './escape.js';
 export { markdownAdapter, markdownView } from './markdown.js';
 export * from './types.js';
 
-const ADAPTERS: FormatAdapter[] = [markdownAdapter];
+const ADAPTERS: FormatAdapter[] = [markdownAdapter, docxAdapter];
+
+/** Whether a path names a file the tools open: markdown or Word. */
+export const isArticleFile = (target: string): boolean => ADAPTERS.some((a) => a.handles(target));
+
+/** Why a target isn't one the tools open. */
+export const notAnArticle = (target: string): string => `${target} is not a markdown file (.md or .markdown) or a Word file (.docx).`;
 
 export function adapterFor(target: string): FormatAdapter {
   const found = ADAPTERS.find((a) => a.handles(target));
   if (found) return found;
-  if (path.extname(target).toLowerCase() === '.docx') throw new FormatError(`${target} is a Word file. Word files aren't supported yet; they come in version 2.`);
-  if (looksLikeGoogleDoc(target)) throw new FormatError(`${target} looks like a Google Doc. Google Docs aren't supported yet; they come in version 2.`);
-  throw new FormatError(`${target} is not a markdown file (.md or .markdown).`);
+  if (looksLikeGoogleDoc(target)) throw new FormatError(`${target} looks like a Google Doc. Google Docs aren't supported yet; they come in a later version.`);
+  throw new FormatError(notAnArticle(target));
 }
