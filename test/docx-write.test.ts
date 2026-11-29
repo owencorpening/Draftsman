@@ -280,6 +280,9 @@ describe('writing a job’s edit into a Word file', () => {
     const resaved = (await readDocx(path.join(out, 'demo.docx'), dir)).view.text;
     // LibreOffice renames the pictures; everything else reads the same.
     const media = /docx:word\/media\/[^)]+/g;
-    expect(resaved.replace(media, 'media')).toBe(written.view.text.replace(media, 'media'));
+    // On a mismatch, show how this LibreOffice wrote the caption's field.
+    const xml = await (await JSZip.loadAsync(await readFile(path.join(out, 'demo.docx')))).file('word/document.xml')!.async('string');
+    const caption = /<w:p[ >](?:(?!<\/w:p>).)*SEQ(?:(?!<\/w:p>).)*<\/w:p>/s.exec(xml)?.[0];
+    expect(resaved.replace(media, 'media'), caption).toBe(written.view.text.replace(media, 'media'));
   }, 180_000);
 });

@@ -352,7 +352,11 @@ class Editor {
         const m = /^(\s*(?:Figure|Fig\.)\s+)(\d+|\?)(?=[.:])/.exec(text);
         if (m && caption === 'seq') {
           run += textRun(m[1]!, rPr(r.bold, r.italic));
-          run += `<w:fldSimple w:instr=" SEQ Figure \\* ARABIC ">${textRun(m[2]!, rPr(r.bold, r.italic))}</w:fldSimple>`;
+          // A complex field, as Word itself writes one, so every part carries the run's look.
+          const look = rPr(r.bold, r.italic);
+          run +=
+            `<w:r>${look}<w:fldChar w:fldCharType="begin"/></w:r><w:r>${look}<w:instrText xml:space="preserve"> SEQ Figure \\* ARABIC </w:instrText></w:r>` +
+            `<w:r>${look}<w:fldChar w:fldCharType="separate"/></w:r>${textRun(m[2]!, look)}<w:r>${look}<w:fldChar w:fldCharType="end"/></w:r>`;
           text = text.slice(m[0].length);
         }
       }
