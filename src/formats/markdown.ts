@@ -53,6 +53,6 @@ export const markdownAdapter: FormatAdapter = {
     }
     const splices = lineSplices(view.text, newText);
     if (newText !== view.text) await writeFile(view.target, newText, 'utf8');
-    return { view: markdownView(view.target, newText), splices };
+    return { view: markdownView(view.target, newText), splices, saved: [] };
   },
 };

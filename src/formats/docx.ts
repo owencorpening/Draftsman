@@ -21,12 +21,12 @@ import { FormatError, type ArticleView, type DocxSource } from './types.js';
 
 export const W = 'http://schemas.openxmlformats.org/wordprocessingml/2006/main';
 export const R = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships';
-const WP = 'http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing';
-const A = 'http://schemas.openxmlformats.org/drawingml/2006/main';
-const PR = 'http://schemas.openxmlformats.org/package/2006/relationships';
+export const WP = 'http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing';
+export const A = 'http://schemas.openxmlformats.org/drawingml/2006/main';
+export const PR = 'http://schemas.openxmlformats.org/package/2006/relationships';
 
-const IMAGE_REL = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships/image';
-const LINK_REL = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships/hyperlink';
+export const IMAGE_REL = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships/image';
+export const LINK_REL = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships/hyperlink';
 
 /** Where an image in the view points: the media part inside the .docx. */
 export const MEDIA_PREFIX = 'docx:';
@@ -38,22 +38,22 @@ const PLACEHOLDER = /!\[[^\]\n]*\]\(draftsman:pending\)/g;
 
 const ELEMENT = 1;
 
-function elements(node: Node | null | undefined): Element[] {
+export function elements(node: Node | null | undefined): Element[] {
   const out: Element[] = [];
   for (let c = node?.firstChild; c; c = c.nextSibling) if (c.nodeType === ELEMENT) out.push(c as Element);
   return out;
 }
 
-const is = (el: Element, ns: string, local: string) => el.namespaceURI === ns && el.localName === local;
-const child = (el: Element | undefined, local: string, ns = W) => (el ? elements(el).find((c) => is(c, ns, local)) : undefined);
-const kids = (el: Element | undefined, local: string, ns = W) => (el ? elements(el).filter((c) => is(c, ns, local)) : []);
-const wval = (el: Element | undefined) => el?.getAttributeNS(W, 'val') || undefined;
+export const is = (el: Element, ns: string, local: string) => el.namespaceURI === ns && el.localName === local;
+export const child = (el: Element | undefined, local: string, ns = W) => (el ? elements(el).find((c) => is(c, ns, local)) : undefined);
+export const kids = (el: Element | undefined, local: string, ns = W) => (el ? elements(el).filter((c) => is(c, ns, local)) : []);
+export const wval = (el: Element | undefined) => el?.getAttributeNS(W, 'val') || undefined;
 
 /** A w:b or w:i toggle: on unless its val says off. */
 const toggle = (el: Element | undefined) => !!el && !['0', 'false', 'off'].includes((wval(el) ?? '').toLowerCase());
 
 /** The first descendant with this name, depth first. */
-function find(el: Element, ns: string, local: string): Element | undefined {
+export function find(el: Element, ns: string, local: string): Element | undefined {
   for (const c of elements(el)) {
     if (is(c, ns, local)) return c;
     const deeper = find(c, ns, local);
@@ -62,7 +62,7 @@ function find(el: Element, ns: string, local: string): Element | undefined {
   return undefined;
 }
 
-function parseXml(text: string, part: string): Document {
+export function parseXml(text: string, part: string): Document {
   let error: string | undefined;
   let doc: Document | undefined;
   try {
@@ -339,28 +339,41 @@ function inlineMarkdown(segs: Segment[]): string {
   }
   PLACEHOLDER.lastIndex = 0;
 
-  // Merge neighbours with the same look, then wrap each in its markers.
-  const merged: Segment[] = [];
-  for (const s of segs) {
-    const last = merged[merged.length - 1];
-    if (last && !last.raw && !s.raw && last.bold === s.bold && last.italic === s.italic && last.link === s.link && s.text !== '\n' && last.text !== '\n') last.text += s.text;
-    else merged.push({ ...s });
+  // Neighbours with the same emphasis share one pair of markers, with any
+  // links inside it, as a credit line is written: *Photo: [license](url)*.
+  const out: string[] = [];
+  let i = 0;
+  const plainSeg = (s: Segment | undefined) => !!s && !s.raw && s.text !== '\n';
+  while (i < segs.length) {
+    const s = segs[i]!;
+    if (!plainSeg(s)) {
+      out.push(s.text);
+      i++;
+      continue;
+    }
+    let j = i;
+    while (plainSeg(segs[j]) && segs[j]!.bold === s.bold && segs[j]!.italic === s.italic) j++;
+    let inner = '';
+    for (let k = i; k < j; ) {
+      const link = segs[k]!.link;
+      let text = '';
+      while (k < j && segs[k]!.link === link) text += segs[k++]!.text;
+      if (!link || !text.trim()) {
+        inner += escapeInline(text);
+        continue;
+      }
+      const lead = /^\s*/.exec(text)![0];
+      const trail = /\s*$/.exec(text.slice(lead.length))![0];
+      inner += `${lead}[${escapeInline(text.slice(lead.length, text.length - trail.length))}](${link})${trail}`;
+    }
+    i = j;
+    const lead = /^\s*/.exec(inner)![0];
+    const trail = /\s*$/.exec(inner.slice(lead.length))![0];
+    const core = inner.slice(lead.length, inner.length - trail.length);
+    const mark = s.bold && s.italic ? '***' : s.bold ? '**' : s.italic ? '*' : '';
+    out.push(core && mark ? lead + mark + core + mark + trail : inner);
   }
-  return merged
-    .map((s) => {
-      if (s.raw || s.text === '\n') return s.text;
-      const lead = /^\s*/.exec(s.text)![0];
-      const trail = /\s*$/.exec(s.text.slice(lead.length))![0];
-      const core = s.text.slice(lead.length, s.text.length - trail.length);
-      if (!core) return s.text;
-      let md = escapeInline(core);
-      if (s.bold && s.italic) md = `***${md}***`;
-      else if (s.bold) md = `**${md}**`;
-      else if (s.italic) md = `*${md}*`;
-      if (s.link) md = `[${md}](${s.link})`;
-      return lead + md + trail;
-    })
-    .join('');
+  return out.join('');
 }
 
 // ---------------------------------------------------------------------------
