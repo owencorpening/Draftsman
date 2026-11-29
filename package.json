@@ -1,7 +1,7 @@
 {
   "name": "draftsman",
   "version": "0.0.0",
-  "description": "Takes a markdown draft to a publish-ready post, driven by the AI you already use. A local MCP server; calls no model.",
+  "description": "Takes a markdown or Word draft to a publish-ready post, driven by the AI you already use. A local MCP server; calls no model.",
   "license": "MIT",
   "type": "module",
   "engines": {

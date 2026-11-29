@@ -1,6 +1,6 @@
 ---
 name: batch
-description: Run Draftsman's jobs over a whole folder or file pattern of markdown articles, starting with a dry run of the plan and ending with a summary of what changed in each file, honoring the user's per-job auto-accept settings. Use when the user asks to process, prepare or fix many articles at once, a folder, or a glob.
+description: Run Draftsman's jobs over a whole folder or file pattern of markdown or Word articles, starting with a dry run of the plan and ending with a summary of what changed in each file, honoring the user's per-job auto-accept settings. Use when the user asks to process, prepare or fix many articles at once, a folder, or a glob.
 ---
 
 # Batch

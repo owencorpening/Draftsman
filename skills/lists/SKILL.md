@@ -1,6 +1,6 @@
 ---
 name: lists
-description: Find bullet lists in a markdown article that are really a table, an argument or a paragraph, by the user's own criteria, and change only the ones the user accepts, using the Draftsman tools. Use when the user asks to fix, check or tighten the lists in a draft.
+description: Find bullet lists in a markdown or Word article that are really a table, an argument or a paragraph, by the user's own criteria, and change only the ones the user accepts, using the Draftsman tools. Use when the user asks to fix, check or tighten the lists in a draft.
 ---
 
 # Lists

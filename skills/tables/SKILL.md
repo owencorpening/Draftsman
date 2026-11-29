@@ -1,6 +1,6 @@
 ---
 name: tables
-description: Turn the markdown tables in an article into numbered, styled figure images linked to a Google Sheet of the data, using the Draftsman tools. Use when the user wants tables made publish-ready, made into figures, or figure numbers fixed.
+description: Turn the tables in a markdown or Word article into numbered, styled figure images linked to a Google Sheet of the data, using the Draftsman tools. Use when the user wants tables made publish-ready, made into figures, or figure numbers fixed.
 ---
 
 # Tables

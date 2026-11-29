@@ -11,6 +11,7 @@ import path from 'node:path';
 import { DEFAULT_SUMMARY_HEADINGS, findSummary } from './carousel.js';
 import type { Changes, ChangeTool } from './changes.js';
 import { renumberFigures } from './figures.js';
+import { adapterFor, FormatError, notAnArticle } from './formats/index.js';
 import { ImageError } from './images.js';
 import { findLists } from './lists.js';
 import { findBlockquotes } from './quotes.js';
@@ -36,7 +37,9 @@ export const SKIPPED_FOLDERS = new Set([
 
 export const MAX_ARTICLES = 200;
 
-const MARKDOWN = /\.(md|markdown)$/i;
+const ARTICLE = /\.(md|markdown|docx)$/i;
+/** Word's and LibreOffice's lock files beside an open document. */
+const LOCK = /^(~\$|\.~lock\.)/;
 /** Carousel decks build_carousel wrote beside an article. */
 const DECK = /-carousel\.md$/i;
 const GLOB_CHARS = /[*?{[]/;
@@ -90,11 +93,11 @@ async function walk(dir: string, out: string[]): Promise<void> {
     // Symlinks aren't followed, so a link can't loop or lead out of the tree.
     if (e.isDirectory()) {
       if (!skipFolder(e.name)) await walk(full, out);
-    } else if (e.isFile() && MARKDOWN.test(e.name) && !DECK.test(e.name)) out.push(full);
+    } else if (e.isFile() && ARTICLE.test(e.name) && !DECK.test(e.name) && !LOCK.test(e.name)) out.push(full);
   }
 }
 
-/** The markdown articles a folder, file or glob names, sorted by path. */
+/** The articles (markdown and Word files) a folder, file or glob names, sorted by path. */
 export async function findArticles(target: string, cwd: string): Promise<string[]> {
   const found = await findUnsorted(target, cwd);
   return found.sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));
@@ -108,7 +111,7 @@ async function findUnsorted(target: string, cwd: string): Promise<string[]> {
     const s = await stat(full).catch(() => undefined);
     if (!s) throw new ImageError(`${full} does not exist.`);
     if (s.isFile()) {
-      if (!MARKDOWN.test(full)) throw new ImageError(`${t} is not a markdown file (.md or .markdown).`);
+      if (!ARTICLE.test(full)) throw new ImageError(notAnArticle(t));
       return [full];
     }
     const out: string[] = [];
@@ -216,7 +219,7 @@ export class Batch {
   /** The dry run: what each article holds and whether it may be changed. Changes nothing in the project. */
   async plan(args: { target: string }) {
     const files = await findArticles(args.target, this.o.cwd);
-    if (!files.length) throw new ImageError(`No markdown articles found for ${args.target} (node_modules, dot folders and code folders are skipped).`);
+    if (!files.length) throw new ImageError(`No articles (markdown or Word files) found for ${args.target} (node_modules, dot folders and code folders are skipped).`);
     const listed = files.slice(0, MAX_ARTICLES);
     const autoAccept: AutoAccept = autoAcceptSettings(this.o.config);
     const headings = this.o.config.carousel.summaryHeadings ?? DEFAULT_SUMMARY_HEADINGS;
@@ -236,7 +239,14 @@ export class Batch {
       }
       if (state === 'not under git') outsideGit.add(path.dirname(file));
       if (state === 'git not installed') gitMissing = true;
-      const text = await readFile(file, 'utf8');
+      let text: string;
+      try {
+        text = (await adapterFor(file).read(file, this.o.cwd)).text;
+      } catch (e) {
+        if (!(e instanceof FormatError)) throw e;
+        refused.push({ path: file, reason: e.message });
+        continue;
+      }
       articles.push({ path: file, git: state, work: workIn(text, headings) });
       saved.push({ path: file, hash: hash(text), git: state });
     }
@@ -276,7 +286,10 @@ export class Batch {
       });
     const articles = [];
     for (const a of plan.articles) {
-      const text = await readFile(a.path, 'utf8').catch(() => undefined);
+      const text = await adapterFor(a.path)
+        .read(a.path, this.o.cwd)
+        .then((v) => v.text)
+        .catch(() => undefined);
       const entries = (await this.o.changes.list(a.path)).filter((e) => e.at >= plan.createdAt);
       const changes = entries.map((e) => ({
         tool: (e.tool ?? 'apply_change') as ChangeTool,

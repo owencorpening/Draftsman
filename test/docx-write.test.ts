@@ -253,7 +253,7 @@ describe('writing a job’s edit into a Word file', () => {
     expect(await readFile(file)).toEqual(bytes);
   });
 
-  it('is an adapter the tools can use once the door opens, and not before', async () => {
+  it('is the adapter the tools use for a Word file', async () => {
     const { dir } = await copy('features.docx');
     expect(docxAdapter.handles('a/b/Report.DOCX')).toBe(true);
     expect(docxAdapter.handles('notes.md')).toBe(false);
@@ -261,7 +261,7 @@ describe('writing a job’s edit into a Word file', () => {
     const result = await docxAdapter.write(view, view.text.replace('Between the lists.', 'Between the two lists.'));
     expect(result.view.text).toContain('Between the two lists.');
     await expect(docxAdapter.write({ ...view, kind: 'markdown' }, 'x')).rejects.toBeInstanceOf(FormatError);
-    expect(() => adapterFor('features.docx')).toThrow(/Word files aren't supported yet/);
+    expect(adapterFor('features.docx')).toBe(docxAdapter);
   });
 
   it('writes a file LibreOffice opens and reads back the same', async (t) => {

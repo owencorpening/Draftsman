@@ -5,7 +5,7 @@
 
 # Draftsman
 
-Draftsman takes a markdown draft to a publish-ready post. You talk to the AI you already use, and Draftsman does the layout work: images found, licensed and credited, tables turned into figures, pull quotes picked and styled, figures numbered, weak lists fixed and a carousel built from the summary.
+Draftsman takes a markdown or Word draft to a publish-ready post. You talk to the AI you already use, and Draftsman does the layout work: images found, licensed and credited, tables turned into figures, pull quotes picked and styled, figures numbered, weak lists fixed and a carousel built from the summary.
 
 It is a local [MCP](https://modelcontextprotocol.io) server. It works with any AI app on your computer that runs local MCP tools, such as VS Code, Claude Code, Claude Desktop or Cursor. It calls no model of its own.
 
@@ -57,11 +57,23 @@ The slides use your Draftsman style. To use your own Marp theme instead, or othe
 
 Your theme needs a `/* @theme name */` comment and must make slides 1080 by 1350 (for example with `/* @size 1080x1350 1080px 1350px */`).
 
+## Word files
+
+Every tool takes a Word file (.docx) as well as markdown. Draftsman shows your AI the Word file as markdown, line numbers included, and writes each change back into the Word file, rebuilding only the paragraphs and tables that changed, so the rest keeps its look.
+
+- **Close the file in Word first.** While Word has it open, Draftsman refuses to write and says so. It also refuses if the file changed since your AI read it.
+- **Image spots** are typed as plain text in the Word file, like `![a lighthouse at dusk](draftsman:pending)`. The mark-a-spot keystroke is for markdown files.
+- **Images go into the Word file itself**, so they come only from sources that download them, such as Pixabay, and must be PNG, JPEG or GIF. The image file and its provenance stay in the images folder beside the article, where `review_article` and `build_carousel` find them.
+- **Table figures** are Word pictures with a Word caption, and link to their Google Sheet when you're signed in.
+- **`undo_change`** puts the original paragraphs and tables back with their own look.
+
+Google Docs aren't supported yet. They come in a later version.
+
 ## Batches and auto-accept
 
 Ask your AI to run Draftsman over a folder (`posts`) or a file pattern (`posts/**/*.md`). It works in three steps:
 
-1. **A dry run.** `plan_batch` lists every markdown article it found and the work in each (image spots, tables, lists, blockquotes, figures out of order, a summary block), and changes nothing. It skips `node_modules`, folders starting with a dot, code folders (`src`, `lib`, `dist`, `build`, `out`, `vendor`, `target`, `coverage`, `__pycache__`, `venv`, `bower_components`) and the carousel decks Draftsman made. Naming a skipped folder before any wildcard, like `posts/.drafts/*.md`, walks it anyway.
+1. **A dry run.** `plan_batch` lists every article it found (markdown and Word files) and the work in each (image spots, tables, lists, blockquotes, figures out of order, a summary block), and changes nothing. It skips `node_modules`, folders starting with a dot, code folders (`src`, `lib`, `dist`, `build`, `out`, `vendor`, `target`, `coverage`, `__pycache__`, `venv`, `bower_components`) the carousel decks Draftsman made and Word's lock files. Naming a skipped folder before any wildcard, like `posts/.drafts/*.md`, walks it anyway.
 2. **Git check.** An article with uncommitted changes, one git doesn't track yet and one git ignores are refused, so the batch's changes always stand apart from yours. Commit first. A folder that isn't under git is allowed, and the plan says so plainly: `undo_change` is then the only way back.
 3. **A summary.** `summarize_batch` ends the run with one entry per article: each change made, by which tool, or "No changes."
 

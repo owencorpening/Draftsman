@@ -137,11 +137,11 @@ describe('the markdown adapter', () => {
     expect(adapterFor('notes/Post.MARKDOWN')).toBe(markdownAdapter);
   });
 
-  it("refuses Word files and Google Docs as not supported yet, and anything else as not markdown", () => {
-    expect(() => adapterFor('post.docx')).toThrow(FormatError);
-    expect(() => adapterFor('post.docx')).toThrow(/Word files aren't supported yet/);
+  it('takes Word files, refuses Google Docs as not supported yet, and anything else as not an article', () => {
+    expect(adapterFor('post.docx').kind).toBe('docx');
+    expect(() => adapterFor('post.txt')).toThrow(FormatError);
     expect(() => adapterFor('https://docs.google.com/document/d/1AbCdEfGhIjKlMnOpQrStUvWxYz0123456789/edit')).toThrow(/Google Docs aren't supported yet/);
-    expect(() => adapterFor('post.txt')).toThrow(/not a markdown file/);
+    expect(() => adapterFor('post.txt')).toThrow(/not a markdown file \(\.md or \.markdown\) or a Word file \(\.docx\)/);
   });
 
   it('recognises Google Doc links and IDs', () => {

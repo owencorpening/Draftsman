@@ -1,6 +1,6 @@
 ---
 name: carousel
-description: Build a portrait LinkedIn-style carousel (a Marp slide deck and a 1080 by 1350 PDF) from a markdown article's summary block and images, using the Draftsman tools. Use when the user asks for a carousel, slides or a LinkedIn post deck from an article.
+description: Build a portrait LinkedIn-style carousel (a Marp slide deck and a 1080 by 1350 PDF) from a markdown or Word article's summary block and images, using the Draftsman tools. Use when the user asks for a carousel, slides or a LinkedIn post deck from an article.
 ---
 
 # Carousel

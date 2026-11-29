@@ -1,6 +1,6 @@
 ---
 name: images
-description: Fill the image spots in a markdown article with licensed, credited images using the Draftsman tools. Use when the user wants images found, chosen or placed for a draft, or asks to mark where an image should go.
+description: Fill the image spots in a markdown or Word article with licensed, credited images using the Draftsman tools. Use when the user wants images found, chosen or placed for a draft, or asks to mark where an image should go.
 ---
 
 # Images
@@ -23,6 +23,7 @@ Draftsman marks an image spot as a markdown image whose link is `draftsman:pendi
 - If a source is skipped for lack of a key, pass on the message about how to add one.
 - Line numbers change after each placement. Call `find_slots` again before placing the next one.
 - Each placement is one edit that `undo_change` reverses; undo puts the spot back and leaves the downloaded file in the images folder.
+- In a Word file (.docx), the picture goes into the file itself, so only images from a source that downloads them can be placed. If `place_image` refuses a source for that, offer candidates from another one. If it says the file is open in Word, ask the user to close it and try again.
 
 ## In a batch with images on auto-accept
 
