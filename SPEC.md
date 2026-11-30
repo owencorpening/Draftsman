@@ -399,7 +399,7 @@ Tests: `test/carousel.test.ts`, `test/skills.test.ts`
 
 Finding the articles
 
-- `plan_batch` takes a folder or a glob (`*`, `**`, `?`, `{a,b}`), relative to the working folder or absolute, and walks the tree for `.md`, `.markdown` and `.docx` files. A single file is also accepted. Word's lock files (`~$…`, `.~lock.…#`) are skipped, and a .docx that can't be read is listed with the refused files.
+- `plan_batch` takes a folder or a glob (`*`, `**`, `?`, `{a,b}`), relative to the working folder or absolute, and walks the tree for `.md`, `.markdown` and `.docx` files. A single file is also accepted. Word's lock files (`~$…`, `.~lock.…#`) are skipped, and a .docx that can't be read is listed with the refused files, as is one open in Word or LibreOffice (its lock file is beside it), so a batch never starts on a document someone has open. Met by `test/word.test.ts`.
 - It skips `node_modules`, every folder whose name starts with a dot, and code folders: `src`, `lib`, `dist`, `build`, `out`, `vendor`, `target`, `coverage`, `__pycache__`, `venv`, `bower_components`. Carousel decks it made (`*-carousel.md`) are skipped too. A skipped folder named in the pattern's fixed part, before any wildcard, is still walked, because the user asked for it.
 - It lists at most 200 articles and says when there were more.
 

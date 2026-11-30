@@ -74,7 +74,7 @@ Google Docs aren't supported yet. They come in a later version.
 Ask your AI to run Draftsman over a folder (`posts`) or a file pattern (`posts/**/*.md`). It works in three steps:
 
 1. **A dry run.** `plan_batch` lists every article it found (markdown and Word files) and the work in each (image spots, tables, lists, blockquotes, figures out of order, a summary block), and changes nothing. It skips `node_modules`, folders starting with a dot, code folders (`src`, `lib`, `dist`, `build`, `out`, `vendor`, `target`, `coverage`, `__pycache__`, `venv`, `bower_components`) the carousel decks Draftsman made and Word's lock files. Naming a skipped folder before any wildcard, like `posts/.drafts/*.md`, walks it anyway.
-2. **Git check.** An article with uncommitted changes, one git doesn't track yet and one git ignores are refused, so the batch's changes always stand apart from yours. Commit first. A folder that isn't under git is allowed, and the plan says so plainly: `undo_change` is then the only way back.
+2. **Git check.** An article with uncommitted changes, one git doesn't track yet and one git ignores are refused, so the batch's changes always stand apart from yours. Commit first. A Word file that's open in Word or LibreOffice is refused too, until you close it. A folder that isn't under git is allowed, and the plan says so plainly: `undo_change` is then the only way back.
 3. **A summary.** `summarize_batch` ends the run with one entry per article: each change made, by which tool, or "No changes."
 
 Nothing changes until you say go after the dry run. By default the AI still asks you before every change, as it does for one article. To let some jobs run without asking during a batch, turn them on in `.draftsman/config.json`:

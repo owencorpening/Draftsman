@@ -179,15 +179,23 @@ describe('a Word article', () => {
     expect(message).toMatch(/a Word file can only hold pictures saved on this computer/);
   });
 
-  it('is picked up by a batch plan, skipping Word lock files', async () => {
+  it('is picked up by a batch plan, and refused while it is open in Word', async () => {
     const ws = await wordWorkspace({ 'posts/a.md': '# A\n\nText.\n' });
-    await copyFile('test/fixtures/docx/demo.docx', path.join(ws.dir, 'posts', 'b.docx'));
-    await writeFile(path.join(ws.dir, 'posts', '~$b.docx'), 'lock');
+    await copyFile('test/fixtures/docx/demo.docx', path.join(ws.dir, 'posts', 'closed.docx'));
+    await copyFile('test/fixtures/docx/demo.docx', path.join(ws.dir, 'posts', 'article.docx'));
+    // Word names its lock file for a long name like this: ~$ and the name without its first two letters.
+    await writeFile(path.join(ws.dir, 'posts', '~$ticle.docx'), 'lock');
     const { client, call } = await connect({ cwd: ws.dir, cacheDir: ws.cacheDir, http: replayHttp([]).http, keys: fakeKeys({}) });
-    const plan = (await call('plan_batch', { target: 'posts' })) as Record<string, unknown>;
+    const plan = (await call('plan_batch', { target: 'posts' })) as {
+      articles: { path: string }[];
+      refused: { path: string; reason: string }[];
+      found: number;
+    };
     await client.close();
-    const names = JSON.stringify(plan);
-    expect(names).toContain('b.docx');
-    expect(names).not.toContain('~$b.docx');
+    expect(plan.articles.map((a) => path.basename(a.path)).sort()).toEqual(['a.md', 'closed.docx']);
+    expect(plan.refused).toHaveLength(1);
+    expect(path.basename(plan.refused[0]!.path)).toBe('article.docx');
+    expect(plan.refused[0]!.reason).toMatch(/open in Word or LibreOffice \(its lock file ~\$ticle\.docx is beside it\)/);
+    expect(plan.found).toBe(3);
   });
 });
