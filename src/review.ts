@@ -56,6 +56,13 @@ export interface ReviewResult {
   counts: Partial<Record<FindingKind, number>>;
   /** http(s) addresses checked this run. */
   linksChecked: number;
+  /**
+   * Credit links not checked: the links in a placed image's credit, which
+   * Draftsman wrote from the image source's own answer (its provenance). Image
+   * sites often refuse automated requests (Pixabay answers 403), and the
+   * addresses came from the source itself, so checking them adds nothing.
+   */
+  creditLinksSkipped: number;
 }
 
 /** Link checks: at most this many at once, each given this long. */
@@ -194,6 +201,8 @@ export class Review {
     const { images, links } = findRefs(text);
     const blocks = findBlocks(lines);
     let media: Map<string, string> | undefined;
+    // Links in the credits of images Draftsman placed, whose credit is still in the article.
+    const creditLinks = new Set<string>();
     for (const img of images) {
       if (img.url.startsWith('draftsman:')) continue; // a placeholder, reported above
       if (!img.text.trim()) add(img.line, 'alt-missing', `An image (${short(img.url, 50)}) has no alt text.`, 'apply_change');
@@ -221,6 +230,8 @@ export class Review {
 
       if (prov.credit && !text.includes(prov.credit)) {
         add(img.line, 'credit-missing', `The credit ${prov.source?.name ? `${prov.source.name} requires` : 'recorded for this image'} is missing: "${short(prov.credit, 70)}".`, 'apply_change');
+      } else if (prov.credit) {
+        for (const l of findRefs(prov.credit).links) if (isHttp(l.url)) creditLinks.add(l.url);
       }
       if (prov.kind === 'table') {
         // The caption is the next block after the image's block.
@@ -260,14 +271,18 @@ export class Review {
       }
     }
     let linksChecked = 0;
+    let creditLinksSkipped = 0;
     if (checkLinks && http.length) {
-      // Each address once per run, a few at a time.
-      const unique = [...new Set(http.map((l) => l.url))];
+      // Each address once per run, a few at a time. Credit links Draftsman wrote are skipped (see creditLinksSkipped).
+      const all = [...new Set(http.map((l) => l.url))];
+      const unique = all.filter((u) => !creditLinks.has(u));
+      creditLinksSkipped = all.length - unique.length;
       const states = await pool(unique, LINK_CONCURRENCY, (url) => checkLink(this.o.http, url));
       const stateOf = new Map(unique.map((u, i) => [u, states[i]!]));
       linksChecked = unique.length;
       for (const l of http) {
-        const s = stateOf.get(l.url)!;
+        const s = stateOf.get(l.url);
+        if (!s) continue; // a credit link
         if (s.state === 'dead') add(l.line, 'link-dead', `The link ${short(l.url, 70)} is dead: ${s.why}.`, 'apply_change');
         else if (s.state === 'unchecked') add(l.line, 'link-unchecked', `Couldn't check ${short(l.url, 70)}: ${s.why}. Check it by hand.`, null);
       }
@@ -276,7 +291,7 @@ export class Review {
     findings.sort((a, b) => a.line - b.line || FINDING_KINDS.indexOf(a.kind) - FINDING_KINDS.indexOf(b.kind));
     const counts: ReviewResult['counts'] = {};
     for (const f of findings) counts[f.kind] = (counts[f.kind] ?? 0) + 1;
-    return { path: full, checkLinks, findings, counts, linksChecked };
+    return { path: full, checkLinks, findings, counts, linksChecked, creditLinksSkipped };
   }
 }
 

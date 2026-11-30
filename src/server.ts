@@ -507,6 +507,7 @@ export function createServer(options: ServerOptions = {}): McpServer {
         'missing; tables not yet figures; figure captions out of order, duplicated or unnumbered, and references to figures ' +
         'that don’t exist; pull quotes no longer word for word in the article; relative links to missing files; and, with ' +
         'checkLinks (on by default), dead http(s) links. A link that times out or answers 5xx is "couldn’t check", not dead. ' +
+        'Links in the credit of an image Draftsman placed aren’t checked (creditLinksSkipped): they came from the image source itself. ' +
         'It doesn’t judge bullet lists: do that with find_lists and get_criteria. Ask the user before running any fix.',
       inputSchema: z.object({
         path: z.string().describe('The article, a markdown (.md or .markdown) or Word (.docx) file'),
@@ -525,6 +526,7 @@ export function createServer(options: ServerOptions = {}): McpServer {
         ),
         counts: z.record(z.string(), z.number()),
         linksChecked: z.number(),
+        creditLinksSkipped: z.number(),
       }),
       annotations: { readOnlyHint: true, openWorldHint: true },
     },
