@@ -68,6 +68,29 @@ describe('review_article', () => {
     it('a placed image with its file, provenance, alt text and credit is clean', async () => {
       expect(kinds(await review(placed, { files, checkLinks: false }))).toEqual([]);
     });
+    it('doesn’t link-check the credit it wrote (image sites refuse bots), but checks every other link', async () => {
+      // The credit's link would answer 403, as Pixabay does; it is never asked.
+      const other = 'https://pixabay.example.test/elsewhere';
+      const recordings = [answer('HEAD', 'https://pixabay.example.test/p/1', 403), answer('HEAD', other, 403)];
+      const r = await review(placed, { files, recordings });
+      expect(r.findings).toEqual([]);
+      expect(r.creditLinksSkipped).toBe(1);
+      expect(r.linksChecked).toBe(0);
+      expect(r.requests).toEqual([]);
+
+      // The same host outside the credit is still checked.
+      const withOther = await review(`${placed}\nSee [more](${other}).\n`, { files, recordings });
+      expect(withOther.findings.map((f) => [f.line, f.kind])).toEqual([[7, 'link-unchecked']]);
+      expect(withOther.creditLinksSkipped).toBe(1);
+      expect(withOther.requests.map((q) => q.url)).toEqual([other]);
+    });
+    it('checks the links of a credit that no longer matches the provenance', async () => {
+      // An edited credit isn't Draftsman's any more: it's reported missing, and its link is checked like any other.
+      const edited = placed.replace('Image by Ann', 'Photo by Ann');
+      const r = await review(edited, { files, recordings: [answer('HEAD', 'https://pixabay.example.test/p/1', 404)] });
+      expect(kinds(r)).toEqual(['credit-missing', 'link-dead']);
+      expect(r.creditLinksSkipped).toBe(0);
+    });
     it('reports a missing image file, fixed by placing it again', async () => {
       const r = await review(placed, { files: { 'images/a-lighthouse-pixabay-1.provenance.json': prov }, checkLinks: false });
       expect(r.findings).toEqual([{ line: 3, kind: 'image-missing', message: expect.stringContaining('a-lighthouse-pixabay-1.jpg'), fix: 'place_image' }]);
