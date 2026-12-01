@@ -112,10 +112,15 @@ function doc(id: string, title: string, blocks: Block[], lists: Record<string, '
     documentId: id,
     revisionId: `ALBJ4LtR${id.slice(0, 12)}`,
     suggestionsViewMode: 'SUGGESTIONS_INLINE',
-    lists: Object.fromEntries(Object.entries(lists).map(([listId, kind]) => [listId, { listProperties: { nestingLevels: glyphs(kind) } }])),
-    inlineObjects: Object.fromEntries(
-      Object.entries(objects).map(([objectId, o]) => [objectId, { objectId, inlineObjectProperties: { embeddedObject: { ...o, imageProperties: { contentUri: 'https://lh7-rt.googleusercontent.com/docsz/example' }, size: { height: { magnitude: 3, unit: 'PT' }, width: { magnitude: 4, unit: 'PT' } } } } }]),
-    ),
+    // Google leaves out lists and inlineObjects when there are none.
+    ...(Object.keys(lists).length ? { lists: Object.fromEntries(Object.entries(lists).map(([listId, kind]) => [listId, { listProperties: { nestingLevels: glyphs(kind) } }])) } : {}),
+    ...(Object.keys(objects).length
+      ? {
+          inlineObjects: Object.fromEntries(
+            Object.entries(objects).map(([objectId, o]) => [objectId, { objectId, inlineObjectProperties: { embeddedObject: { ...o, imageProperties: { contentUri: 'https://lh7-rt.googleusercontent.com/docsz/example' }, size: { height: { magnitude: 3, unit: 'PT' }, width: { magnitude: 4, unit: 'PT' } } } } }]),
+          ),
+        }
+      : {}),
   };
 }
 

@@ -11,7 +11,8 @@
 // table's start), the last newline of the body and the newline before a table
 // can't be deleted, a new table brings a newline before it, and new list
 // paragraphs get their nesting from leading tabs. Where a rule leaves an empty
-// paragraph behind, it is set back to normal text; the view skips it.
+// paragraph behind, it is set back to normal text; the view skips it. Google
+// also refuses pageBreakBefore on a paragraph in a table, so a cell leaves it out.
 //
 // Nothing here talks to Google: a writer passes a client that fetches the Doc
 // and sends the batch. adapterFor still refuses Google Docs until the door
@@ -56,6 +57,8 @@ const TEXT_FIELDS = ['bold', 'italic', 'underline', 'strikethrough', 'smallCaps'
 /** Paragraph style fields a rebuilt or restored paragraph keeps. Indents are left to the list on list paragraphs. */
 const PARAGRAPH_FIELDS = ['alignment', 'lineSpacing', 'direction', 'spacingMode', 'spaceAbove', 'spaceBelow', 'indentFirstLine', 'indentStart', 'indentEnd', 'keepLinesTogether', 'keepWithNext', 'avoidWidowAndOrphan', 'pageBreakBefore'] as const;
 const LIST_PARAGRAPH_FIELDS = PARAGRAPH_FIELDS.filter((f) => !f.startsWith('indent'));
+/** Google refuses to set or clear pageBreakBefore on a paragraph in a table (found in the Google spike). */
+const CELL_PARAGRAPH_FIELDS = PARAGRAPH_FIELDS.filter((f) => f !== 'pageBreakBefore');
 
 const HEADINGS: NamedStyleType[] = ['HEADING_1', 'HEADING_2', 'HEADING_3', 'HEADING_4', 'HEADING_5', 'HEADING_6'];
 
@@ -210,7 +213,7 @@ class Planner {
   // -- requests --------------------------------------------------------------
 
   /** Writes one paragraph's pieces at `at` (the start of a paragraph); returns where it ends, past its newline. */
-  private writeParagraph(p: NewParagraph, at: number, newline: boolean): number {
+  private writeParagraph(p: NewParagraph, at: number, newline: boolean, inTable = false): number {
     let pos = at;
     const styled: { start: number; end: number; style: Record<string, unknown> }[] = [];
     const tabs = p.list ? '\t'.repeat(p.list.level) : '';
@@ -245,7 +248,7 @@ class Planner {
     for (const s of styled) this.requests.push({ updateTextStyle: { range: range(s.start, s.end), textStyle: s.style, fields: Object.keys(s.style).join(',') } });
     // The same for the paragraph: every field this sets or clears, so nothing of the paragraph it was typed before stays.
     const paragraphStyle = { namedStyleType: p.namedStyleType, ...p.paragraphStyle };
-    const fields = ['namedStyleType', ...(p.list ? LIST_PARAGRAPH_FIELDS : PARAGRAPH_FIELDS)];
+    const fields = ['namedStyleType', ...(p.list ? LIST_PARAGRAPH_FIELDS : inTable ? CELL_PARAGRAPH_FIELDS : PARAGRAPH_FIELDS)];
     this.requests.push({ updateParagraphStyle: { range: range(at, end), paragraphStyle, fields: fields.join(',') } });
     return pos;
   }
@@ -290,7 +293,7 @@ class Planner {
       for (let r = rows.length - 1; r >= 0; r--) {
         for (let c = columns - 1; c >= 0; c--) {
           const at = tableStart + 3 + r * rowLength + 2 * c;
-          added += this.writeParagraph(rows[r]![c]!, at, false) - at;
+          added += this.writeParagraph(rows[r]![c]!, at, false, true) - at;
         }
       }
       this.requests.push({ pinTableHeaderRows: { tableStartLocation: { index: tableStart }, pinnedHeaderRowsCount: 1 } });
@@ -328,11 +331,16 @@ class Planner {
       // An emptied heading or list item still has its look; with nothing to write into it, set it back to plain text.
       if (trim && !blocks.length) this.neutralize(start);
     } else if (keepLast && blocks.length) {
-      // Nothing to delete, and no paragraph here to write before: split the paragraph before.
+      // Nothing to delete, and no paragraph here to write before. An empty
+      // paragraph before (the only one in a new Doc, or one Docs keeps before
+      // a table) is written into; otherwise the paragraph before is split.
       const before = this.elementEndingAt(start);
       if (!before?.paragraph) throw new FormatError('There is no paragraph before this spot in the Doc to write after.');
-      this.requests.push({ insertText: { location: { index: start - 1 }, text: '\n' } });
-      at = start;
+      if (isEmpty(before)) at = before.startIndex ?? start - 1;
+      else {
+        this.requests.push({ insertText: { location: { index: start - 1 }, text: '\n' } });
+        at = start;
+      }
       leftover = true;
     }
     if (blocks.length) this.insertBlocks(blocks, at, leftover);
@@ -401,6 +409,12 @@ class Planner {
       }
     }
   }
+}
+
+/** A paragraph holding nothing but its newline, which the view skips. */
+function isEmpty(el: StructuralElement): boolean {
+  const elements = el.paragraph?.elements ?? [];
+  return elements.length === 1 && elements[0]!.textRun?.content === '\n';
 }
 
 const range0 = (from: number, to: number) => Array.from({ length: Math.max(0, to - from) }, (_, k) => from + k);
@@ -478,6 +492,12 @@ export async function writeGdoc(view: ArticleView, newText: string, client: Docs
   const doc = await client.get(view.target);
   const edit = await planGdocEdit(view, doc, newText, options);
   if (!edit.requests.length) return { view: gdocViewOf(doc, options), splices: edit.splices, saved: [] };
-  await client.batchUpdate(view.target, { requests: edit.requests, writeControl: edit.writeControl });
+  try {
+    await client.batchUpdate(view.target, { requests: edit.requests, writeControl: edit.writeControl });
+  } catch (e) {
+    // Google's answer when someone changed the Doc between the read and the batch.
+    if (/does not match the latest revision/.test((e as Error).message)) throw new StaleViewError(`The Google Doc ${view.target} changed since it was read. Read it again and redo the change.`);
+    throw e;
+  }
   return { view: gdocViewOf(await client.get(view.target), options), splices: edit.splices, saved: edit.saved };
 }
