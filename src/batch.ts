@@ -4,6 +4,7 @@
 // article and one job at a time, with the user's auto-accept settings.
 
 import { execFile } from 'node:child_process';
+import { existsSync } from 'node:fs';
 import { createHash, randomBytes } from 'node:crypto';
 import { mkdir, readdir, readFile, rename, stat, writeFile } from 'node:fs/promises';
 import path from 'node:path';
@@ -11,7 +12,7 @@ import path from 'node:path';
 import { DEFAULT_SUMMARY_HEADINGS, findSummary } from './carousel.js';
 import type { Changes, ChangeTool } from './changes.js';
 import { renumberFigures } from './figures.js';
-import { adapterFor, FormatError, notAnArticle } from './formats/index.js';
+import { adapterFor, FormatError, lockFiles, notAnArticle } from './formats/index.js';
 import { ImageError } from './images.js';
 import { findLists } from './lists.js';
 import { findBlockquotes } from './quotes.js';
@@ -237,6 +238,11 @@ export class Batch {
         refused.push({ path: file, reason });
         continue;
       }
+      const lock = await openLock(file);
+      if (lock) {
+        refused.push({ path: file, reason: `open in Word or LibreOffice (its lock file ${path.basename(lock)} is beside it); close it there and plan again` });
+        continue;
+      }
       if (state === 'not under git') outsideGit.add(path.dirname(file));
       if (state === 'git not installed') gitMissing = true;
       let text: string;
@@ -325,4 +331,11 @@ function countBy(xs: string[]): string {
   const counts = new Map<string, number>();
   for (const x of xs) counts.set(x, (counts.get(x) ?? 0) + 1);
   return [...counts].map(([k, n]) => `${n} × ${k}`).join(', ');
+}
+
+/** A Word or LibreOffice lock file beside a .docx, which means the document is open there. */
+async function openLock(file: string): Promise<string | undefined> {
+  if (!/\.docx$/i.test(file)) return undefined;
+  for (const lock of lockFiles(file)) if (existsSync(lock)) return lock;
+  return undefined;
 }
