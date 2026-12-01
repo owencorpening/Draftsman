@@ -21,6 +21,7 @@ Draftsman marks an image spot as a markdown image whose link is `draftsman:pendi
 
 - No image goes in unless `check_license` passed it in this session. If none pass, say so and suggest a different search; don't lower the bar.
 - If a source is skipped for lack of a key, pass on the message about how to add one.
+- If a search finds nothing because sources are skipped or off, or the user asks what is set up, call `list_setup` and read its summary back. It never shows a key.
 - Line numbers change after each placement. Call `find_slots` again before placing the next one.
 - Each placement is one edit that `undo_change` reverses; undo puts the spot back and leaves the downloaded file in the images folder.
 - In a Word file (.docx), the picture goes into the file itself, so only images from a source that downloads them can be placed. If `place_image` refuses a source for that, offer candidates from another one. If it says the file is open in Word, ask the user to close it and try again.

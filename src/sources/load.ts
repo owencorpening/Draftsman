@@ -156,6 +156,11 @@ export interface LoadedSource {
   folder?: string;
 }
 
+/** How to set the folder, for a folder source that has none. */
+export function howToSetFolder(id: string): string {
+  return `Set the folder in .draftsman/config.json: "sources": { "${id}": { "folder": "~/Pictures" } }`;
+}
+
 /** Loads the presets and any extra definitions, checks them all, and applies the user's on/off settings. */
 export function loadSources(cwd: string, presetsDir = PRESETS_DIR): { sources: LoadedSource[]; config: Config } {
   const { config, file: configFile } = loadConfig(cwd);

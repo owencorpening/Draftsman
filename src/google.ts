@@ -95,6 +95,9 @@ export const NOT_SET_UP =
   'Google isn’t set up: this copy of Draftsman has no built-in Google client, and no OAuth client ID is set ' +
   '(set DRAFTSMAN_GOOGLE_CLIENT_ID, or google.clientId in .draftsman/config.json).';
 
+/** Where the refresh token is looked up: the environment, then the keychain (service "draftsman", account "google"). */
+export const REFRESH_TOKEN_KEY = { id: 'google', env: 'DRAFTSMAN_GOOGLE_REFRESH_TOKEN' };
+
 /** Where the client secret is looked up: the environment, then the keychain. */
 export const CLIENT_SECRET_KEY = { id: 'google-client-secret', env: 'DRAFTSMAN_GOOGLE_CLIENT_SECRET' };
 
@@ -293,7 +296,7 @@ export class Google {
   }
 
   private async refreshToken(): Promise<string | undefined> {
-    const found = await this.o.keys({ id: 'google', env: 'DRAFTSMAN_GOOGLE_REFRESH_TOKEN' });
+    const found = await this.o.keys(REFRESH_TOKEN_KEY);
     if (found) this.secrets.add(found.key);
     return found?.key;
   }

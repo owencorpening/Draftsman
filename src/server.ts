@@ -27,8 +27,9 @@ import { PullQuotes } from './pullquotes.js';
 import { FINDING_KINDS, Review } from './review.js';
 import type { RenderOptions } from './render/index.js';
 import { SlotError } from './slots.js';
-import { DefinitionError, loadConfig, loadSources } from './sources/load.js';
-import { loadStyle } from './styles.js';
+import { listSetup } from './setup.js';
+import { DefinitionError, loadConfig, loadSources, PRESETS_DIR } from './sources/load.js';
+import { loadStyle, STYLES_DIR } from './styles.js';
 import { TableFigures, type Render } from './table-figures.js';
 import { VERSION } from './version.js';
 
@@ -106,7 +107,8 @@ export function createServer(options: ServerOptions = {}): McpServer {
     ...(options.now ? { now: options.now } : {}),
   });
   const builtin = options.builtinGoogleClient === undefined ? builtinClient() : (options.builtinGoogleClient ?? undefined);
-  const google = new Google({ http, keys, client: googleClient(env, config.google.clientId, builtin), ...(options.now ? { now: () => options.now!().getTime() } : {}) });
+  const client = googleClient(env, config.google.clientId, builtin);
+  const google = new Google({ http, keys, client, ...(options.now ? { now: () => options.now!().getTime() } : {}) });
   const tables = new TableFigures({
     cwd,
     articles,
@@ -494,6 +496,66 @@ export function createServer(options: ServerOptions = {}): McpServer {
       annotations: { readOnlyHint: true, openWorldHint: false },
     },
     ({ batch: id }) => run(async () => ({ ...(await batch.summarize({ batch: id })) })),
+  );
+
+  server.registerTool(
+    'list_setup',
+    {
+      title: 'Show the setup',
+      description:
+        'Show which image sources, styles and Google sign-in are set up and working. For each source: on or off, whether it needs a key ' +
+        'and whether one was found (never the key itself), its folder for a local folder source, and for an enabled one that ' +
+        'isn’t working, how to fix it. For styles: the active one, every one available (shipped and the user’s own), and any ' +
+        'style file that fails to parse, with the error. For Google: whether the user is signed in (a refresh token is stored; ' +
+        'never the token), and if not, that tables get no Sheet link and the sign-in command. Local checks only, no network ' +
+        'calls. Use it when a first run ' +
+        'finds no images, a source is skipped, or the user asks what is set up; read the summary back to the user.',
+      inputSchema: z.object({}),
+      outputSchema: z.object({
+        sources: z.array(
+          z.object({
+            id: z.string(),
+            name: z.string(),
+            kind: z.enum(['api', 'folder']),
+            added: z.boolean(),
+            enabled: z.boolean(),
+            needsKey: z.boolean(),
+            keyFound: z.boolean().nullable(),
+            keyFrom: z.enum(['env', 'keychain']).optional(),
+            folder: z.string().optional(),
+            status: z.enum(['working', 'off', 'needs a key', 'needs a folder', 'folder not found']),
+            fix: z.string().optional(),
+          }),
+        ),
+        google: z.object({
+          clientSetUp: z.boolean(),
+          signedIn: z.boolean(),
+          tokenFrom: z.enum(['env', 'keychain']).optional(),
+          status: z.enum(['signed in', 'not signed in', 'not set up']),
+          fix: z.string().optional(),
+        }),
+        styles: z.object({
+          active: z.object({ id: z.string(), name: z.string(), file: z.string() }),
+          available: z.array(
+            z.object({ id: z.string().nullable(), name: z.string().nullable(), file: z.string(), shipped: z.boolean(), active: z.boolean(), error: z.string().optional() }),
+          ),
+        }),
+      }),
+      annotations: { readOnlyHint: true, openWorldHint: false },
+    },
+    async () => {
+      const { summary, ...setup } = await listSetup({
+        sources,
+        keys,
+        presetsDir: options.presetsDir ?? PRESETS_DIR,
+        style,
+        styleChoice: config.style,
+        stylesDir: options.stylesDir ?? STYLES_DIR,
+        cwd,
+        googleClientSetUp: client !== undefined,
+      });
+      return { content: [{ type: 'text' as const, text: summary }], structuredContent: { ...setup } };
+    },
   );
 
   server.registerTool(

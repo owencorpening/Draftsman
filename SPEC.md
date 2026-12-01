@@ -119,7 +119,7 @@ Draftsman works on files on your computer, so it needs an AI app that runs local
 | `build_carousel` | Make the slide deck and PDF from the summary block and the article's images |
 | `plan_batch`, `summarize_batch` | Dry-run a batch over a folder or file pattern, and report what changed in each file afterward |
 | `review_article` | List every problem the jobs above would catch |
-| `list_setup` | Show which sources and styles are set up and working |
+| `list_setup` | Show which sources, styles and Google sign-in are set up and working |
 
 The image placeholder is a markdown image with a `draftsman:` address, like `![drought map of Texas](draftsman:pending)`. It stays plain markdown and shows up as a missing image in any preview, so an unfilled spot is easy to see.
 

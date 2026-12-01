@@ -155,6 +155,15 @@ Draftsman is an agent plugin: the skills in [skills/](skills/) plus the MCP serv
 
 You need Node 22.12 or later, and Chrome or Edge for rendering.
 
+### First run: if something isn't working
+
+Ask your AI to run `list_setup`. It shows each image source (on or off, whether it needs a key and whether one was found, and how to fix one that isn't working) and your styles (the active one, every one available, and any style file that fails to parse, with the error), and whether you're signed in to Google. It never shows a key or token, and it makes no network calls, so it works offline.
+
+- **No images found:** a source that needs a key has none (see [Keys](#keys)), or every source is off (see [Image sources](#image-sources)).
+- **A local folder is skipped:** set its folder in `.draftsman/config.json`, or fix the path `list_setup` says isn't there.
+- **Tables have no Sheet link:** you aren't signed in to Google. Run `npx draftsman google-sign-in` once (see [Google Sheets for tables](#google-sheets-for-tables)).
+- **A style fails to parse:** fix the field the error names. If it's the active style, restart Draftsman afterwards.
+
 ## Try it
 
 You need Node 22.12 or later, and Chrome or Edge for rendering.

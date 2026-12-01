@@ -18,7 +18,7 @@ import { checkLicense, type LicenseVerdict } from './licenses.js';
 import { findBlocks, formatDoc, isBlank, parseDoc } from './markdown.js';
 import { findSlots } from './slots.js';
 import { escapeMarkdown, fillCredit, markdownUrl } from './sources/fields.js';
-import type { Config, LoadedSource } from './sources/load.js';
+import { howToSetFolder, type Config, type LoadedSource } from './sources/load.js';
 import type { ApiSourceDefinition } from './sources/schema.js';
 import { resultsOf, searchFolder, searchUrl, toCandidate, withKey, type Candidate } from './sources/search.js';
 import { VERSION } from './version.js';
@@ -128,7 +128,7 @@ export class ImageService {
     const def = s.def;
     if (def.kind === 'folder') {
       if (!s.folder) {
-        result.skipped.push({ source: def.id, reason: `Set the folder in .draftsman/config.json: "sources": { "${def.id}": { "folder": "~/Pictures" } }` });
+        result.skipped.push({ source: def.id, reason: howToSetFolder(def.id) });
         return [];
       }
       return searchFolder(def, s.folder, query, count);
