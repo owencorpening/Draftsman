@@ -1,0 +1,266 @@
+{
+  "requests": [
+    {
+      "insertText": {
+        "location": {
+          "index": 2083
+        },
+        "text": "\n"
+      }
+    },
+    {
+      "insertTable": {
+        "location": {
+          "index": 2084
+        },
+        "rows": 3,
+        "columns": 2
+      }
+    },
+    {
+      "updateParagraphStyle": {
+        "range": {
+          "startIndex": 2084,
+          "endIndex": 2085
+        },
+        "paragraphStyle": {
+          "namedStyleType": "NORMAL_TEXT"
+        },
+        "fields": "namedStyleType"
+      }
+    },
+    {
+      "deleteParagraphBullets": {
+        "range": {
+          "startIndex": 2084,
+          "endIndex": 2085
+        }
+      }
+    },
+    {
+      "insertText": {
+        "location": {
+          "index": 2100
+        },
+        "text": "2"
+      }
+    },
+    {
+      "updateTextStyle": {
+        "range": {
+          "startIndex": 2100,
+          "endIndex": 2102
+        },
+        "textStyle": {},
+        "fields": "bold,italic,underline,strikethrough,smallCaps,backgroundColor,foregroundColor,fontSize,weightedFontFamily,baselineOffset,link"
+      }
+    },
+    {
+      "updateParagraphStyle": {
+        "range": {
+          "startIndex": 2100,
+          "endIndex": 2102
+        },
+        "paragraphStyle": {
+          "namedStyleType": "NORMAL_TEXT",
+          "alignment": "END"
+        },
+        "fields": "namedStyleType,alignment,lineSpacing,direction,spacingMode,spaceAbove,spaceBelow,indentFirstLine,indentStart,indentEnd,keepLinesTogether,keepWithNext,avoidWidowAndOrphan"
+      }
+    },
+    {
+      "insertText": {
+        "location": {
+          "index": 2098
+        },
+        "text": "Columns"
+      }
+    },
+    {
+      "updateTextStyle": {
+        "range": {
+          "startIndex": 2098,
+          "endIndex": 2106
+        },
+        "textStyle": {},
+        "fields": "bold,italic,underline,strikethrough,smallCaps,backgroundColor,foregroundColor,fontSize,weightedFontFamily,baselineOffset,link"
+      }
+    },
+    {
+      "updateParagraphStyle": {
+        "range": {
+          "startIndex": 2098,
+          "endIndex": 2106
+        },
+        "paragraphStyle": {
+          "namedStyleType": "NORMAL_TEXT",
+          "alignment": "START"
+        },
+        "fields": "namedStyleType,alignment,lineSpacing,direction,spacingMode,spaceAbove,spaceBelow,indentFirstLine,indentStart,indentEnd,keepLinesTogether,keepWithNext,avoidWidowAndOrphan"
+      }
+    },
+    {
+      "insertText": {
+        "location": {
+          "index": 2095
+        },
+        "text": "2"
+      }
+    },
+    {
+      "updateTextStyle": {
+        "range": {
+          "startIndex": 2095,
+          "endIndex": 2097
+        },
+        "textStyle": {},
+        "fields": "bold,italic,underline,strikethrough,smallCaps,backgroundColor,foregroundColor,fontSize,weightedFontFamily,baselineOffset,link"
+      }
+    },
+    {
+      "updateParagraphStyle": {
+        "range": {
+          "startIndex": 2095,
+          "endIndex": 2097
+        },
+        "paragraphStyle": {
+          "namedStyleType": "NORMAL_TEXT",
+          "alignment": "END"
+        },
+        "fields": "namedStyleType,alignment,lineSpacing,direction,spacingMode,spaceAbove,spaceBelow,indentFirstLine,indentStart,indentEnd,keepLinesTogether,keepWithNext,avoidWidowAndOrphan"
+      }
+    },
+    {
+      "insertText": {
+        "location": {
+          "index": 2093
+        },
+        "text": "Rows"
+      }
+    },
+    {
+      "updateTextStyle": {
+        "range": {
+          "startIndex": 2093,
+          "endIndex": 2098
+        },
+        "textStyle": {},
+        "fields": "bold,italic,underline,strikethrough,smallCaps,backgroundColor,foregroundColor,fontSize,weightedFontFamily,baselineOffset,link"
+      }
+    },
+    {
+      "updateParagraphStyle": {
+        "range": {
+          "startIndex": 2093,
+          "endIndex": 2098
+        },
+        "paragraphStyle": {
+          "namedStyleType": "NORMAL_TEXT",
+          "alignment": "START"
+        },
+        "fields": "namedStyleType,alignment,lineSpacing,direction,spacingMode,spaceAbove,spaceBelow,indentFirstLine,indentStart,indentEnd,keepLinesTogether,keepWithNext,avoidWidowAndOrphan"
+      }
+    },
+    {
+      "insertText": {
+        "location": {
+          "index": 2090
+        },
+        "text": "Value"
+      }
+    },
+    {
+      "updateTextStyle": {
+        "range": {
+          "startIndex": 2090,
+          "endIndex": 2096
+        },
+        "textStyle": {},
+        "fields": "bold,italic,underline,strikethrough,smallCaps,backgroundColor,foregroundColor,fontSize,weightedFontFamily,baselineOffset,link"
+      }
+    },
+    {
+      "updateParagraphStyle": {
+        "range": {
+          "startIndex": 2090,
+          "endIndex": 2096
+        },
+        "paragraphStyle": {
+          "namedStyleType": "NORMAL_TEXT",
+          "alignment": "END"
+        },
+        "fields": "namedStyleType,alignment,lineSpacing,direction,spacingMode,spaceAbove,spaceBelow,indentFirstLine,indentStart,indentEnd,keepLinesTogether,keepWithNext,avoidWidowAndOrphan"
+      }
+    },
+    {
+      "insertText": {
+        "location": {
+          "index": 2088
+        },
+        "text": "Spike"
+      }
+    },
+    {
+      "updateTextStyle": {
+        "range": {
+          "startIndex": 2088,
+          "endIndex": 2094
+        },
+        "textStyle": {},
+        "fields": "bold,italic,underline,strikethrough,smallCaps,backgroundColor,foregroundColor,fontSize,weightedFontFamily,baselineOffset,link"
+      }
+    },
+    {
+      "updateParagraphStyle": {
+        "range": {
+          "startIndex": 2088,
+          "endIndex": 2094
+        },
+        "paragraphStyle": {
+          "namedStyleType": "NORMAL_TEXT",
+          "alignment": "START"
+        },
+        "fields": "namedStyleType,alignment,lineSpacing,direction,spacingMode,spaceAbove,spaceBelow,indentFirstLine,indentStart,indentEnd,keepLinesTogether,keepWithNext,avoidWidowAndOrphan"
+      }
+    },
+    {
+      "pinTableHeaderRows": {
+        "tableStartLocation": {
+          "index": 2085
+        },
+        "pinnedHeaderRowsCount": 1
+      }
+    },
+    {
+      "updateParagraphStyle": {
+        "range": {
+          "startIndex": 2125,
+          "endIndex": 2126
+        },
+        "paragraphStyle": {
+          "namedStyleType": "NORMAL_TEXT"
+        },
+        "fields": "namedStyleType"
+      }
+    },
+    {
+      "deleteParagraphBullets": {
+        "range": {
+          "startIndex": 2125,
+          "endIndex": 2126
+        }
+      }
+    },
+    {
+      "deleteParagraphBullets": {
+        "range": {
+          "startIndex": 2084,
+          "endIndex": 2125
+        }
+      }
+    }
+  ],
+  "writeControl": {
+    "requiredRevisionId": "REV-a526052f8940"
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "note": "Each line: path: Google | FakeDocs. List and object IDs renumbered in order of appearance.",
+  "differences": [
+    "$.inlineObjects: undefined | {}"
+  ]
+}

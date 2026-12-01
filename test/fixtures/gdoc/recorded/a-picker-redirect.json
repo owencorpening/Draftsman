@@ -1,0 +1,16 @@
+{
+  "redirectParameters": {
+    "state": "MATCHES",
+    "iss": "https://accounts.google.com",
+    "picked_file_ids": "1zh6QiXBdOXBm4DM21Ju9F0zB4GFpDyJGcC7GKlFixGo",
+    "code": "REDACTED",
+    "scope": "https://www.googleapis.com/auth/drive.file"
+  },
+  "tokenResponse": {
+    "access_token": "REDACTED",
+    "expires_in": 3599,
+    "refresh_token": "REDACTED",
+    "scope": "https://www.googleapis.com/auth/drive.file",
+    "token_type": "REDACTED"
+  }
+}

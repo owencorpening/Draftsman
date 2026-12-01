@@ -1,0 +1,16 @@
+{
+  "status": 200,
+  "answer": {
+    "replies": [
+      {}
+    ],
+    "writeControl": {
+      "requiredRevisionId": "REV-8c1bd1678f0c"
+    },
+    "documentId": "1zh6QiXBdOXBm4DM21Ju9F0zB4GFpDyJGcC7GKlFixGo",
+    "suggestionResponses": [
+      {}
+    ],
+    "commentUpdateState": "NO_UPDATES_REQUESTED"
+  }
+}

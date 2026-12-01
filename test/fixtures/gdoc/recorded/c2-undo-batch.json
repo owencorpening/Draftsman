@@ -1,0 +1,62 @@
+{
+  "requests": [
+    {
+      "deleteContentRange": {
+        "range": {
+          "startIndex": 47,
+          "endIndex": 224
+        }
+      }
+    },
+    {
+      "insertText": {
+        "location": {
+          "index": 47
+        },
+        "text": "Most people never think about where their tap water comes from until it stops. In a small town, the answer is often one person with a truck, a pager and a binder of notes nobody else has read."
+      }
+    },
+    {
+      "insertText": {
+        "location": {
+          "index": 239
+        },
+        "text": "\n"
+      }
+    },
+    {
+      "updateTextStyle": {
+        "range": {
+          "startIndex": 47,
+          "endIndex": 240
+        },
+        "textStyle": {},
+        "fields": "bold,italic,underline,strikethrough,smallCaps,backgroundColor,foregroundColor,fontSize,weightedFontFamily,baselineOffset,link"
+      }
+    },
+    {
+      "updateParagraphStyle": {
+        "range": {
+          "startIndex": 47,
+          "endIndex": 240
+        },
+        "paragraphStyle": {
+          "namedStyleType": "NORMAL_TEXT",
+          "direction": "LEFT_TO_RIGHT"
+        },
+        "fields": "namedStyleType,alignment,lineSpacing,direction,spacingMode,spaceAbove,spaceBelow,indentFirstLine,indentStart,indentEnd,keepLinesTogether,keepWithNext,avoidWidowAndOrphan,pageBreakBefore"
+      }
+    },
+    {
+      "deleteParagraphBullets": {
+        "range": {
+          "startIndex": 47,
+          "endIndex": 240
+        }
+      }
+    }
+  ],
+  "writeControl": {
+    "requiredRevisionId": "REV-b1d06f04fef4"
+  }
+}

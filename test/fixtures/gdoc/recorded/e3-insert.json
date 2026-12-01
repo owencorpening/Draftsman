@@ -1,0 +1,25 @@
+[
+  {
+    "uri": "https://drive.google.com/uc?export=view&id=1hNtZRXTnw9J77M9rYgTrpHDqw-KAGu9X",
+    "status": 200,
+    "answer": {
+      "replies": [
+        {},
+        {
+          "insertInlineImage": {
+            "objectId": "kix.g2wqvgzgd1mv"
+          }
+        }
+      ],
+      "writeControl": {
+        "requiredRevisionId": "REV-2171cd657c28"
+      },
+      "documentId": "1zh6QiXBdOXBm4DM21Ju9F0zB4GFpDyJGcC7GKlFixGo",
+      "suggestionResponses": [
+        {},
+        {}
+      ],
+      "commentUpdateState": "NO_UPDATES_REQUESTED"
+    }
+  }
+]

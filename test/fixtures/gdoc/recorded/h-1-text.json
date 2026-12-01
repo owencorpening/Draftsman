@@ -1,0 +1,24 @@
+{
+  "requests": [
+    {
+      "insertText": {
+        "endOfSegmentLocation": {},
+        "text": "\nSpike one\nSpike two\n\tSpike nested\nSpike three"
+      }
+    }
+  ],
+  "status": 200,
+  "answer": {
+    "replies": [
+      {}
+    ],
+    "writeControl": {
+      "requiredRevisionId": "REV-887807448616"
+    },
+    "documentId": "1zh6QiXBdOXBm4DM21Ju9F0zB4GFpDyJGcC7GKlFixGo",
+    "suggestionResponses": [
+      {}
+    ],
+    "commentUpdateState": "NO_UPDATES_REQUESTED"
+  }
+}
