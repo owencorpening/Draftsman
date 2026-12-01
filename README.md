@@ -69,7 +69,7 @@ Every tool takes a Word file (.docx) as well as markdown. Draftsman shows your A
 - **Table figures** are Word pictures with a Word caption, and link to their Google Sheet when you're signed in.
 - **`undo_change`** puts the original paragraphs and tables back with their own look.
 
-Google Docs aren't supported yet. They come in a later version.
+Google Docs come in 1.0 (Jan 12). Reading, writing and uploading pictures to Drive are built; opening a Doc you pick in Google's file picker is next, and until then Draftsman refuses a Doc link. In a Doc, Google doesn't take alt text for a picture Draftsman inserts, so your AI will list each picture's alt text for you to add by hand. See the [Google Docs guide](docs/getting-started/google-docs.md).
 
 ## Batches and auto-accept
 

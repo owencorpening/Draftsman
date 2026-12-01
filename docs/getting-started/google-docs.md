@@ -1,6 +1,6 @@
-# Getting started: Draftsman with Google Docs (preview)
+# Getting started: Draftsman with Google Docs
 
-> **Status: preview, not switched on yet.** Reading and editing Google Docs is built, but Draftsman won't open a Doc until it has passed a test run against Google itself. Until then it refuses a Doc with a message saying Docs aren't supported yet. There's no date yet. This page says how it's meant to work, so you can see what's coming; details may change after the test run.
+> **Status: coming in 1.0 (Jan 12), not switched on yet.** A test run against Google itself passed, so Google Docs ship in the first release. Reading and editing a Doc and putting pictures into it are built. Opening a Doc you pick in Google's file picker is the last piece; until it's in, Draftsman refuses a Doc with a message saying Docs aren't supported yet. This page says how it will work; small details may still change.
 
 Draftsman takes a draft to a publish-ready post: licensed, credited images, tables turned into figures, styled pull quotes, figures kept in order, weak lists fixed, a carousel and a check before you publish. With Google Docs, you keep writing in Docs, and your AI app has Draftsman do that work on the Doc.
 
@@ -38,7 +38,7 @@ Then look at the Doc in your browser. Each picture is in place with its credit b
 
 Where things go:
 
-- **In your Drive:** a "Draftsman images" folder holds each picture placed in the Doc, and each table's data is a Google Sheet of its own.
+- **In your Drive:** a "Draftsman images" folder holds each picture placed in the Doc, and each table's data is a Google Sheet of its own. Draftsman makes the folder the first time it places a picture.
 - **In your working folder:** `.draftsman/gdocs/` keeps a copy of each picture, a `.provenance.json` file per image recording where it came from and under what license, and the carousel slides and PDF if you ask for one.
 
 ## Writing for Draftsman in Docs
@@ -69,11 +69,11 @@ Ask: **Undo the last Draftsman change.** Each change Draftsman makes to the Doc 
 
 ## Known limits
 
-These come from what Google's Docs interface allows, and the test run will settle them:
+These come from what Google's Docs interface allows. The test run against Google confirmed each one:
 
-- **Alt text:** Google doesn't take alt text for a picture inserted this way, so pictures may arrive without it. The test run is checking for a way round this.
-- **Sharing:** to insert a picture, Google needs a link it can fetch, so each picture in the "Draftsman images" folder is shared by link. Whether that link can be turned off afterward is being checked.
-- **Nested lists:** a list's levels come out all bulleted or all numbered, so a bullet nested under a numbered item may read back numbered.
+- **Alt text:** Google doesn't take alt text for a picture Draftsman inserts, so pictures arrive without it. After placing a picture, your AI tells you the alt text to add: right-click the picture in the Doc and choose **Alt text**.
+- **Sharing:** to insert a picture, Google needs a link it can fetch, so Draftsman shares the picture's copy in the "Draftsman images" folder by link just long enough to insert it, then turns the link off. Google keeps its own copy, so the picture stays in the Doc. If turning the link off fails, the picture is still placed and your AI tells you which file is still shared, so you can turn it off in Drive.
+- **Nested lists:** a list's levels come out all bulleted or all numbered, so a bullet nested under a numbered item reads back numbered.
 
 ## Help
 

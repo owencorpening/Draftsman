@@ -92,6 +92,8 @@ export interface WriteResult {
   splices: Splice[];
   /** Blocks this write took out, for undo. Empty for markdown, whose lines are the whole story. */
   saved: SavedBlock[];
+  /** What the AI must tell the user about this write, such as a picture that needs its alt text added by hand. */
+  notes?: string[];
 }
 
 export interface FormatAdapter {

@@ -15,8 +15,9 @@
 // also refuses pageBreakBefore on a paragraph in a table, so a cell leaves it out.
 //
 // Nothing here talks to Google: a writer passes a client that fetches the Doc
-// and sends the batch. adapterFor still refuses Google Docs until the door
-// opens after 1.0.
+// and sends the batch, and an uploader that gives each new picture an address
+// (src/gdoc-adapter.ts passes both). adapterFor still refuses a Doc until a
+// picked Doc can be opened.
 
 import { type Block, type Inline } from './blocks.js';
 import { lineSplices } from './diff.js';

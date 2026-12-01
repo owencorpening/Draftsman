@@ -4,9 +4,11 @@
 import { USER_AGENT } from './version.js';
 
 export interface HttpRequest {
-  method: 'GET' | 'POST' | 'PUT' | 'HEAD';
+  method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE' | 'HEAD';
   headers: Record<string, string>;
   body?: string;
+  /** Bytes, for an upload; sent instead of body. */
+  bytes?: Uint8Array;
   /** Give up after this long; 30 seconds by default. */
   timeoutMs?: number;
 }
@@ -51,7 +53,7 @@ export const liveHttp: Http = async (url, request) => {
     res = await fetch(url, {
       method: request.method,
       headers: { 'User-Agent': USER_AGENT, ...request.headers },
-      ...(request.body !== undefined ? { body: request.body } : {}),
+      ...(request.bytes !== undefined ? { body: new Uint8Array(request.bytes) } : request.body !== undefined ? { body: request.body } : {}),
       redirect: 'follow',
       signal: AbortSignal.timeout(request.timeoutMs ?? 30_000),
     });
