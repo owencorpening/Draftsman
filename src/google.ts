@@ -1,5 +1,6 @@
-// Google: signing in once from a terminal, and making the sheet behind each
-// table image.
+// Google: signing in once from a terminal, making the sheet behind each table
+// image, and the Drive and Docs calls a Google Doc needs: reading and editing
+// the Doc, and uploading a picture so Docs can fetch it.
 //
 // Sign-in uses Google's flow for desktop apps: the browser opens Google's
 // consent page, Google sends the user back to a one-time address on this
@@ -25,7 +26,8 @@ import { readFileSync } from 'node:fs';
 import { createServer, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 
-import type { Http } from './http.js';
+import type { DocsBatch, DocsClient, GoogleDocument } from './formats/index.js';
+import type { Http, HttpRequest } from './http.js';
 import type { KeyLookup } from './keys.js';
 
 export const SCOPE = 'https://www.googleapis.com/auth/drive.file';
@@ -33,6 +35,11 @@ export const AUTH_URL = 'https://accounts.google.com/o/oauth2/v2/auth';
 export const TOKEN_URL = 'https://oauth2.googleapis.com/token';
 export const SHEETS_URL = 'https://sheets.googleapis.com/v4/spreadsheets';
 export const DRIVE_URL = 'https://www.googleapis.com/drive/v3/files';
+export const DRIVE_UPLOAD_URL = 'https://www.googleapis.com/upload/drive/v3/files';
+export const DOCS_URL = 'https://docs.googleapis.com/v1/documents';
+/** The Drive folder Draftsman's pictures for Google Docs go in. */
+export const IMAGES_FOLDER = 'Draftsman images';
+const FOLDER_TYPE = 'application/vnd.google-apps.folder';
 
 export class GoogleError extends Error {}
 
@@ -317,12 +324,16 @@ export class Google {
     return token;
   }
 
-  private async call(method: 'POST' | 'PUT', url: string, body: unknown): Promise<Record<string, unknown>> {
+  /** One call to a Google API. `body` is sent as JSON, or `raw` as it is (an upload). */
+  private async call(method: HttpRequest['method'], url: string, body?: unknown, raw?: { bytes: Uint8Array; contentType: string }): Promise<Record<string, unknown>> {
     const token = await this.token();
     const res = await this.o.http(url, {
       method,
-      headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
-      body: JSON.stringify(body),
+      headers: {
+        Authorization: `Bearer ${token}`,
+        ...(raw ? { 'Content-Type': raw.contentType } : body !== undefined ? { 'Content-Type': 'application/json' } : {}),
+      },
+      ...(raw ? { bytes: raw.bytes } : body !== undefined ? { body: JSON.stringify(body) } : {}),
     });
     const text = res.body.toString('utf8');
     if (res.status < 200 || res.status > 299) {
@@ -335,6 +346,63 @@ export class Google {
       throw new GoogleError(`Google answered ${res.status}: ${message}`);
     }
     return text ? (JSON.parse(text) as Record<string, unknown>) : {};
+  }
+
+  /** Reads and edits Google Docs with this sign-in. */
+  docs(): DocsClient {
+    return {
+      get: async (documentId: string) => (await this.call('GET', `${DOCS_URL}/${encodeURIComponent(documentId)}`)) as GoogleDocument,
+      batchUpdate: (documentId: string, batch: DocsBatch) => this.call('POST', `${DOCS_URL}/${encodeURIComponent(documentId)}:batchUpdate`, batch),
+    };
+  }
+
+  private folder?: Promise<string>;
+
+  /**
+   * The "Draftsman images" folder in the user's Drive, made the first time.
+   * Under drive.file a search sees only files Draftsman made, so it finds
+   * Draftsman's own folder or none.
+   */
+  private imagesFolder(): Promise<string> {
+    this.folder ??= (async () => {
+      const q = `name = '${IMAGES_FOLDER}' and mimeType = '${FOLDER_TYPE}' and trashed = false`;
+      const found = (await this.call('GET', `${DRIVE_URL}?q=${encodeURIComponent(q)}&fields=files(id)&pageSize=1`))['files'] as { id?: string }[] | undefined;
+      if (found?.[0]?.id) return found[0].id;
+      const made = await this.call('POST', `${DRIVE_URL}?fields=id`, { name: IMAGES_FOLDER, mimeType: FOLDER_TYPE });
+      const id = String(made['id'] ?? '');
+      if (!id) throw new GoogleError(`Google did not return the id of the new "${IMAGES_FOLDER}" folder.`);
+      return id;
+    })();
+    // A failed attempt isn't kept, so the next picture tries again.
+    this.folder.catch(() => (this.folder = undefined));
+    return this.folder;
+  }
+
+  /** Uploads a picture to the "Draftsman images" folder, in one multipart request. */
+  async uploadImage(name: string, bytes: Uint8Array, mimeType: string): Promise<{ id: string }> {
+    const parent = await this.imagesFolder();
+    const boundary = `draftsman-${randomBytes(12).toString('hex')}`;
+    const multipart = Buffer.concat([
+      Buffer.from(`--${boundary}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify({ name, parents: [parent] })}\r\n`),
+      Buffer.from(`--${boundary}\r\nContent-Type: ${mimeType}\r\n\r\n`),
+      Buffer.from(bytes),
+      Buffer.from(`\r\n--${boundary}--\r\n`),
+    ]);
+    const made = await this.call('POST', `${DRIVE_UPLOAD_URL}?uploadType=multipart&fields=id`, undefined, { bytes: multipart, contentType: `multipart/related; boundary=${boundary}` });
+    const id = String(made['id'] ?? '');
+    if (!id) throw new GoogleError('Google did not return the uploaded picture’s id.');
+    return { id };
+  }
+
+  /** Shares a file with anyone who has the link, as a reader. Returns the permission's id, to take it off again. */
+  async shareByLink(fileId: string): Promise<string> {
+    const made = await this.call('POST', `${DRIVE_URL}/${encodeURIComponent(fileId)}/permissions?fields=id`, { type: 'anyone', role: 'reader' });
+    return String(made['id'] ?? 'anyoneWithLink');
+  }
+
+  /** Takes a share off a file. */
+  async unshare(fileId: string, permissionId: string): Promise<void> {
+    await this.call('DELETE', `${DRIVE_URL}/${encodeURIComponent(fileId)}/permissions/${encodeURIComponent(permissionId)}`);
   }
 
   /**

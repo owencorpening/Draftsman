@@ -9,7 +9,7 @@
 // which an edit sends back so Google refuses it if the Doc changed since.
 //
 // Read only, and nothing calls the API yet: this takes the JSON. adapterFor
-// still refuses Google Docs until the version 2 door opens after 1.0.
+// still refuses Google Docs until a picked Doc can be opened (Docs ship in 1.0, Decision 9).
 
 import { FormatError, type ArticleView, type GdocSource } from './types.js';
 import { cellText, imageMarkdown, inlineMarkdown, tableMarkdown, ViewBuilder, type Segment, type TableLines } from './view.js';

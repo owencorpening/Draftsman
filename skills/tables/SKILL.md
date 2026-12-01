@@ -19,6 +19,7 @@ Many platforms can't show a markdown table. Draftsman turns each one into a styl
 
 - Don't write "Figure N." in the caption; Draftsman numbers it.
 - Alt text names the columns and row count by default. Give better alt text when the table's point can be said in a sentence.
+- If a result has `notes`, tell the user each one. In a Google Doc they say which pictures need their alt text added by hand (Google doesn't take it from Draftsman) and whether a picture's copy in Drive is still shared by link.
 - Each `render_table` and each `renumber_figures` is one edit that `undo_change` reverses. Undoing a table puts it back but can't delete its Google Sheet; tell the user it's still in their Drive.
 
 ## In a batch on auto-accept

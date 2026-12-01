@@ -162,7 +162,11 @@ export function createServer(options: ServerOptions = {}): McpServer {
       const viewText = async () => (await articles.open(p).catch(() => undefined))?.text;
       const before = await viewText();
       articles.takeSaved(full);
-      const out = await body();
+      articles.takeNotes(full);
+      const done = await body();
+      // What the user must be told, such as alt text a Google Doc picture needs added by hand.
+      const notes = articles.takeNotes(full);
+      const out = notes.length ? { ...done, notes } : done;
       if (before === undefined) return out;
       const after = await viewText();
       const saved = articles.takeSaved(full);

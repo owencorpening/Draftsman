@@ -11,7 +11,7 @@
 
 import path from 'node:path';
 
-import { adapterFor, isArticleFile, notAnArticle, FormatError, type ArticleView, type FormatKind, type SavedBlock, type WriteResult } from './formats/index.js';
+import { adapterFor, isArticleFile, notAnArticle, FormatError, type ArticleView, type FormatAdapter, type FormatKind, type SavedBlock, type WriteResult } from './formats/index.js';
 
 export interface Article {
   /** Absolute path. */
@@ -25,11 +25,21 @@ export interface Article {
 
 export class Articles {
   private readonly saved = new Map<string, SavedBlock[]>();
+  private readonly notes = new Map<string, string[]>();
 
-  constructor(readonly cwd: string) {}
+  /** `adapters` are tried before the built-in ones (tests hand the Google Docs adapter in this way). */
+  constructor(
+    readonly cwd: string,
+    private readonly adapters: FormatAdapter[] = [],
+  ) {}
 
-  /** The article's absolute path, refusing anything but a markdown or Word file. */
+  private adapter(target: string): FormatAdapter {
+    return this.adapters.find((a) => a.handles(target)) ?? adapterFor(target);
+  }
+
+  /** The article's absolute path (or a Google Doc's link, for an adapter that takes one), refusing anything else. */
   path(p: string): string {
+    if (this.adapters.some((a) => a.handles(p))) return p;
     const full = path.resolve(this.cwd, p);
     if (!isArticleFile(full)) throw new FormatError(notAnArticle(p));
     return full;
@@ -37,7 +47,7 @@ export class Articles {
 
   async open(p: string): Promise<Article> {
     const full = this.path(p);
-    const view = await adapterFor(full).read(full, this.cwd);
+    const view = await this.adapter(full).read(full, this.cwd);
     return { path: full, kind: view.kind, view, text: view.text };
   }
 
@@ -47,8 +57,9 @@ export class Articles {
    * earlier write took out, for undo.
    */
   async write(article: Article, text: string, restore?: SavedBlock[]): Promise<WriteResult> {
-    const result = await adapterFor(article.path).write(article.view, text, restore?.length ? { restore: [...restore] } : {});
+    const result = await this.adapter(article.path).write(article.view, text, restore?.length ? { restore: [...restore] } : {});
     if (result.saved.length) this.saved.set(article.path, [...(this.saved.get(article.path) ?? []), ...result.saved]);
+    if (result.notes?.length) this.notes.set(article.path, [...(this.notes.get(article.path) ?? []), ...result.notes]);
     return result;
   }
 
@@ -57,5 +68,15 @@ export class Articles {
     const s = this.saved.get(full) ?? [];
     this.saved.delete(full);
     return s;
+  }
+
+  /**
+   * What writes to an article since the last call need the AI to tell the
+   * user, such as a picture in a Google Doc that needs its alt text added by hand.
+   */
+  takeNotes(full: string): string[] {
+    const n = this.notes.get(full) ?? [];
+    this.notes.delete(full);
+    return n;
   }
 }

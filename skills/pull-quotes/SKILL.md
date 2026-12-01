@@ -25,6 +25,7 @@ A pull quote is a sentence from the article, set large as an image beside where 
 - The quote's alt text is the quote itself, so it must read well on its own.
 - Line numbers change after each placement. Read the article again before the next one.
 - Each placement is one edit that `undo_change` reverses; tell the user so.
+- If a result has `notes`, tell the user each one. In a Google Doc they say which pictures need their alt text added by hand (Google doesn't take it from Draftsman) and whether a picture's copy in Drive is still shared by link.
 
 ## In a batch with pull quotes on auto-accept
 
