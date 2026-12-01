@@ -5,9 +5,10 @@
 // and table end. It applies the requests the writer sends, refusing the ones
 // Google documents as invalid (text outside a paragraph, a table's start,
 // the body's last newline, the newline before a table, half a table), and
-// gives the Doc back as documents.get JSON. It is checked against the
-// hand-made fixtures, not against Google: recorded runs replace it as the
-// measure once the Google spike has them.
+// gives the Doc back as documents.get JSON, with the defaults Google fills
+// in (paragraph direction, heading IDs, table cell padding, list indents).
+// test/gdoc-recorded.test.ts replays every batch the Google spike sent and
+// checks the result against what Google gave back.
 
 import type { DocsBatch, DocsClient, DocsRequest, GoogleDocument } from '../src/formats/index.js';
 
@@ -24,6 +25,18 @@ type Char =
   | { t: 'te' };
 
 const clone = <T>(v: T): T => structuredClone(v);
+
+/** A new table cell's style, as Google gives it. */
+const CELL_STYLE = {
+  rowSpan: 1,
+  columnSpan: 1,
+  backgroundColor: {},
+  paddingLeft: { magnitude: 5, unit: 'PT' },
+  paddingRight: { magnitude: 5, unit: 'PT' },
+  paddingTop: { magnitude: 5, unit: 'PT' },
+  paddingBottom: { magnitude: 5, unit: 'PT' },
+  contentAlignment: 'TOP',
+};
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
 
 export class FakeDocs implements DocsClient {
@@ -86,12 +99,14 @@ export class FakeDocs implements DocsClient {
       body.push(el);
       i = next;
     }
+    const { lists: _l, inlineObjects: _o, ...rest } = clone(this.base);
+    // Google leaves out lists and inlineObjects when there are none.
     return {
-      ...clone(this.base),
+      ...rest,
       body: { content: body as never },
       revisionId: this.revision ? `${this.base.revisionId}-${this.revision}` : this.base.revisionId,
-      lists: clone(this.lists) as never,
-      inlineObjects: clone(this.objects) as never,
+      ...(Object.keys(this.lists).length ? { lists: clone(this.lists) as never } : {}),
+      ...(Object.keys(this.objects).length ? { inlineObjects: clone(this.objects) as never } : {}),
     } as GoogleDocument;
   }
 
@@ -173,7 +188,8 @@ export class FakeDocs implements DocsClient {
   async batchUpdate(documentId: string, batch: DocsBatch): Promise<unknown> {
     if (documentId !== this.base.documentId) throw new Error(`no Doc ${documentId}`);
     const current = this.document().revisionId;
-    if (batch.writeControl.requiredRevisionId !== current) throw new Error(`The document revision ${batch.writeControl.requiredRevisionId} doesn't match ${current}.`);
+    // Google's words for a stale revision (a 400 INVALID_ARGUMENT).
+    if (batch.writeControl.requiredRevisionId !== current) throw new Error(`The required revision ID '${batch.writeControl.requiredRevisionId}' does not match the latest revision.`);
     // Google applies a batch whole or not at all.
     const before = clone({ chars: this.chars, lists: this.lists, objects: this.objects, made: this.made });
     try {
@@ -189,8 +205,11 @@ export class FakeDocs implements DocsClient {
 
   // -- requests -----------------------------------------------------------------
 
+  /** The request being applied, for Google's wording of a refusal. */
+  private current = '';
+
   private fail(n: number, why: string): never {
-    throw new Error(`Invalid requests[${n}]: ${why}`);
+    throw new Error(`Invalid requests[${n}].${this.current}: ${why}`);
   }
 
   /** The paragraph (first index and newline index) holding index i, or undefined if i isn't inside one. */
@@ -214,6 +233,17 @@ export class FakeDocs implements DocsClient {
     return out;
   }
 
+  /** Whether index i is inside a table. */
+  private inTable(i: number): boolean {
+    let depth = 0;
+    for (let k = 0; k < i; k++) {
+      const t = this.chars[k]!.t;
+      if (t === 'ts') depth++;
+      else if (t === 'te') depth--;
+    }
+    return depth > 0;
+  }
+
   private insertAt(n: number, index: number, chars: Char[]): void {
     if (index < 1 || index >= this.chars.length) this.fail(n, `index ${index} is outside the body`);
     if (!this.paragraphAt(index)) this.fail(n, `index ${index} isn't inside a paragraph`);
@@ -229,6 +259,7 @@ export class FakeDocs implements DocsClient {
 
   private apply(r: DocsRequest, n: number): void {
     const [name, body] = Object.entries(r)[0] as [string, Record<string, unknown>];
+    this.current = name;
     const rng = body.range as { startIndex: number; endIndex: number } | undefined;
     switch (name) {
       case 'insertText': {
@@ -254,10 +285,11 @@ export class FakeDocs implements DocsClient {
         const p = this.paragraphAt(index);
         if (!p) this.fail(n, `a table can't go at ${index}`);
         const para = (this.chars[p.nl] as { para: Style }).para;
-        const chars: Char[] = [{ t: 'nl', style: {}, para: clone(para) }, { t: 'ts', extra: { tableStyle: {} } }];
+        const columns = body.columns as number;
+        const chars: Char[] = [{ t: 'nl', style: {}, para: clone(para) }, { t: 'ts', extra: { tableStyle: { tableColumnProperties: Array.from({ length: columns }, () => ({ widthType: 'EVENLY_DISTRIBUTED' })) } } }];
         for (let row = 0; row < (body.rows as number); row++) {
-          chars.push({ t: 'rs', extra: { tableRowStyle: {} } });
-          for (let col = 0; col < (body.columns as number); col++) chars.push({ t: 'cs', extra: { tableCellStyle: { rowSpan: 1, columnSpan: 1 } } }, { t: 'nl', style: {}, para: { paragraphStyle: { namedStyleType: 'NORMAL_TEXT', direction: 'LEFT_TO_RIGHT' } } });
+          chars.push({ t: 'rs', extra: { tableRowStyle: { minRowHeight: { unit: 'PT' } } } });
+          for (let col = 0; col < columns; col++) chars.push({ t: 'cs', extra: { tableCellStyle: clone(CELL_STYLE) } }, { t: 'nl', style: {}, para: { paragraphStyle: { namedStyleType: 'NORMAL_TEXT', direction: 'LEFT_TO_RIGHT' } } });
         }
         chars.push({ t: 'te' });
         this.insertAt(n, index, chars);
@@ -291,34 +323,68 @@ export class FakeDocs implements DocsClient {
       case 'updateParagraphStyle': {
         const fields = (body.fields as string).split(',');
         const style = body.paragraphStyle as Style;
-        for (const p of this.paragraphsIn(rng!.startIndex, rng!.endIndex)) {
+        const paragraphs = this.paragraphsIn(rng!.startIndex, rng!.endIndex);
+        if (fields.includes('pageBreakBefore') && paragraphs.some((p) => this.inTable(p.start))) this.fail(n, 'Cannot update page-break-before when the range contains paragraphs in a table.');
+        for (const p of paragraphs) {
           const nl = this.chars[p.nl] as { para: { paragraphStyle?: Style } };
           const ps = (nl.para.paragraphStyle ??= {});
           for (const f of fields) {
-            if (style[f] === undefined) delete ps[f];
-            else ps[f] = clone(style[f]);
+            // A cleared field goes back to Google's default; direction's shows.
+            if (style[f] === undefined) {
+              if (f === 'direction') ps[f] = 'LEFT_TO_RIGHT';
+              else delete ps[f];
+            } else ps[f] = clone(style[f]);
           }
+          // Google gives every heading an ID for links to it, and takes it away when the paragraph stops being one.
+          const heading = /^HEADING_[1-6]$/.test(String(ps['namedStyleType']));
+          if (heading && !ps['headingId']) ps['headingId'] = `h.made${++this.made}`;
+          else if (!heading) delete ps['headingId'];
         }
         return;
       }
       case 'deleteParagraphBullets': {
-        for (const p of this.paragraphsIn(rng!.startIndex, rng!.endIndex)) delete (this.chars[p.nl] as { para: Style }).para.bullet;
+        // Google takes the list's indents off the paragraph with its bullet.
+        for (const p of this.paragraphsIn(rng!.startIndex, rng!.endIndex)) {
+          const para = (this.chars[p.nl] as { para: { bullet?: Style; paragraphStyle?: Style } }).para;
+          if (!para.bullet) continue;
+          delete para.bullet;
+          delete para.paragraphStyle?.['indentFirstLine'];
+          delete para.paragraphStyle?.['indentStart'];
+        }
         return;
       }
       case 'createParagraphBullets': {
         const listId = `kix.list${++this.made}`;
         const ordered = (body.bulletPreset as string).startsWith('NUMBERED');
         const glyphs = ['DECIMAL', 'ALPHA', 'ROMAN'];
-        this.lists[listId] = {
-          listProperties: { nestingLevels: Array.from({ length: 9 }, (_, l) => (ordered ? { glyphType: glyphs[l % 3], glyphFormat: `%${l}.` } : { glyphSymbol: ['●', '○', '■'][l % 3], glyphFormat: `%${l}` })) },
-        };
-        // From the last paragraph back, so taking out a paragraph's leading tabs doesn't move the ones before it.
-        for (const p of this.paragraphsIn(rng!.startIndex, rng!.endIndex).reverse()) {
+        const paragraphs = this.paragraphsIn(rng!.startIndex, rng!.endIndex);
+        const tabsOf = (p: { start: number }) => {
           let tabs = 0;
           while (this.chars[p.start + tabs]?.t === 'text' && (this.chars[p.start + tabs] as { c: string }).c === '\t') tabs++;
+          return tabs;
+        };
+        // Google counts nesting from the least-indented paragraph; tabs every paragraph shares move the whole list in instead.
+        const shift = Math.min(...paragraphs.map(tabsOf));
+        const indent = (l: number) => ({ indentFirstLine: { magnitude: 36 * (l + shift) + 18, unit: 'PT' }, indentStart: { magnitude: 36 * (l + shift + 1), unit: 'PT' } });
+        this.lists[listId] = {
+          listProperties: {
+            nestingLevels: Array.from({ length: 9 }, (_, l) => ({
+              bulletAlignment: 'START',
+              ...(ordered ? { glyphType: glyphs[l % 3], glyphFormat: `%${l}.` } : { glyphSymbol: ['●', '○', '■'][l % 3], glyphFormat: `%${l}` }),
+              ...indent(l),
+              textStyle: { underline: false },
+              startNumber: 1,
+            })),
+          },
+        };
+        // From the last paragraph back, so taking out a paragraph's leading tabs doesn't move the ones before it.
+        for (const p of paragraphs.reverse()) {
+          const tabs = tabsOf(p);
           this.chars.splice(p.start, tabs);
-          const nl = this.chars[p.nl - tabs] as { para: Style };
-          nl.para.bullet = { listId, ...(tabs ? { nestingLevel: tabs } : {}), textStyle: {} };
+          const nl = this.chars[p.nl - tabs] as { para: { paragraphStyle?: Style; bullet?: Style } };
+          const level = tabs - shift;
+          nl.para.bullet = { listId, ...(level ? { nestingLevel: level } : {}), textStyle: { underline: false } };
+          nl.para.paragraphStyle = { ...nl.para.paragraphStyle, ...indent(level) };
         }
         return;
       }
