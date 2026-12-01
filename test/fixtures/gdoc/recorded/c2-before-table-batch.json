@@ -1,0 +1,15 @@
+{
+  "requests": [
+    {
+      "deleteContentRange": {
+        "range": {
+          "startIndex": 567,
+          "endIndex": 607
+        }
+      }
+    }
+  ],
+  "writeControl": {
+    "requiredRevisionId": "REV-2e5b4a3facea"
+  }
+}

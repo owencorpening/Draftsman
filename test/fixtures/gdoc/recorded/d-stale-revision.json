@@ -1,0 +1,11 @@
+{
+  "sentRevision": "the revision read before the fill",
+  "status": 400,
+  "answer": {
+    "error": {
+      "code": 400,
+      "message": "The required revision ID 'REV-ddf65ef45f2b' does not match the latest revision.",
+      "status": "INVALID_ARGUMENT"
+    }
+  }
+}

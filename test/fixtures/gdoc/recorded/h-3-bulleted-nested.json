@@ -1,0 +1,47 @@
+{
+  "requests": [
+    {
+      "deleteParagraphBullets": {
+        "range": {
+          "startIndex": 2164,
+          "endIndex": 2177
+        }
+      }
+    },
+    {
+      "insertText": {
+        "location": {
+          "index": 2164
+        },
+        "text": "\t"
+      }
+    },
+    {
+      "createParagraphBullets": {
+        "range": {
+          "startIndex": 2164,
+          "endIndex": 2178
+        },
+        "bulletPreset": "BULLET_DISC_CIRCLE_SQUARE"
+      }
+    }
+  ],
+  "status": 200,
+  "answer": {
+    "replies": [
+      {},
+      {},
+      {}
+    ],
+    "writeControl": {
+      "requiredRevisionId": "REV-72aa0121686d"
+    },
+    "documentId": "1zh6QiXBdOXBm4DM21Ju9F0zB4GFpDyJGcC7GKlFixGo",
+    "suggestionResponses": [
+      {},
+      {},
+      {}
+    ],
+    "commentUpdateState": "NO_UPDATES_REQUESTED"
+  }
+}

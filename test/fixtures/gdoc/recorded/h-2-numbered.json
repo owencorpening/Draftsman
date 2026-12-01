@@ -1,0 +1,27 @@
+{
+  "requests": [
+    {
+      "createParagraphBullets": {
+        "range": {
+          "startIndex": 2144,
+          "endIndex": 2190
+        },
+        "bulletPreset": "NUMBERED_DECIMAL_ALPHA_ROMAN"
+      }
+    }
+  ],
+  "status": 200,
+  "answer": {
+    "replies": [
+      {}
+    ],
+    "writeControl": {
+      "requiredRevisionId": "REV-ee6c5088ca7e"
+    },
+    "documentId": "1zh6QiXBdOXBm4DM21Ju9F0zB4GFpDyJGcC7GKlFixGo",
+    "suggestionResponses": [
+      {}
+    ],
+    "commentUpdateState": "NO_UPDATES_REQUESTED"
+  }
+}

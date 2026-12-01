@@ -1,0 +1,180 @@
+{
+  "requests": [
+    {
+      "deleteContentRange": {
+        "range": {
+          "startIndex": 1837,
+          "endIndex": 2142
+        }
+      }
+    },
+    {
+      "insertText": {
+        "location": {
+          "index": 1837
+        },
+        "text": "Small water systems often depend on one operator who carries the system in their head."
+      }
+    },
+    {
+      "insertText": {
+        "location": {
+          "index": 1923
+        },
+        "text": "\n"
+      }
+    },
+    {
+      "updateTextStyle": {
+        "range": {
+          "startIndex": 1837,
+          "endIndex": 1924
+        },
+        "textStyle": {},
+        "fields": "bold,italic,underline,strikethrough,smallCaps,backgroundColor,foregroundColor,fontSize,weightedFontFamily,baselineOffset,link"
+      }
+    },
+    {
+      "updateParagraphStyle": {
+        "range": {
+          "startIndex": 1837,
+          "endIndex": 1924
+        },
+        "paragraphStyle": {
+          "namedStyleType": "NORMAL_TEXT",
+          "direction": "LEFT_TO_RIGHT"
+        },
+        "fields": "namedStyleType,alignment,lineSpacing,direction,spacingMode,spaceAbove,spaceBelow,keepLinesTogether,keepWithNext,avoidWidowAndOrphan,pageBreakBefore"
+      }
+    },
+    {
+      "insertText": {
+        "location": {
+          "index": 1924
+        },
+        "text": "Nearly half of operators in towns under 1,000 retire within ten years."
+      }
+    },
+    {
+      "insertText": {
+        "location": {
+          "index": 1994
+        },
+        "text": "\n"
+      }
+    },
+    {
+      "updateTextStyle": {
+        "range": {
+          "startIndex": 1924,
+          "endIndex": 1995
+        },
+        "textStyle": {},
+        "fields": "bold,italic,underline,strikethrough,smallCaps,backgroundColor,foregroundColor,fontSize,weightedFontFamily,baselineOffset,link"
+      }
+    },
+    {
+      "updateParagraphStyle": {
+        "range": {
+          "startIndex": 1924,
+          "endIndex": 1995
+        },
+        "paragraphStyle": {
+          "namedStyleType": "NORMAL_TEXT",
+          "direction": "LEFT_TO_RIGHT"
+        },
+        "fields": "namedStyleType,alignment,lineSpacing,direction,spacingMode,spaceAbove,spaceBelow,keepLinesTogether,keepWithNext,avoidWidowAndOrphan,pageBreakBefore"
+      }
+    },
+    {
+      "insertText": {
+        "location": {
+          "index": 1995
+        },
+        "text": "Most of a small system's budget goes to running it, little to replacing it."
+      }
+    },
+    {
+      "insertText": {
+        "location": {
+          "index": 2070
+        },
+        "text": "\n"
+      }
+    },
+    {
+      "updateTextStyle": {
+        "range": {
+          "startIndex": 1995,
+          "endIndex": 2071
+        },
+        "textStyle": {},
+        "fields": "bold,italic,underline,strikethrough,smallCaps,backgroundColor,foregroundColor,fontSize,weightedFontFamily,baselineOffset,link"
+      }
+    },
+    {
+      "updateParagraphStyle": {
+        "range": {
+          "startIndex": 1995,
+          "endIndex": 2071
+        },
+        "paragraphStyle": {
+          "namedStyleType": "NORMAL_TEXT",
+          "direction": "LEFT_TO_RIGHT"
+        },
+        "fields": "namedStyleType,alignment,lineSpacing,direction,spacingMode,spaceAbove,spaceBelow,keepLinesTogether,keepWithNext,avoidWidowAndOrphan,pageBreakBefore"
+      }
+    },
+    {
+      "insertText": {
+        "location": {
+          "index": 2071
+        },
+        "text": "Pairing a trainee and writing things down help most."
+      }
+    },
+    {
+      "updateTextStyle": {
+        "range": {
+          "startIndex": 2071,
+          "endIndex": 2124
+        },
+        "textStyle": {},
+        "fields": "bold,italic,underline,strikethrough,smallCaps,backgroundColor,foregroundColor,fontSize,weightedFontFamily,baselineOffset,link"
+      }
+    },
+    {
+      "updateParagraphStyle": {
+        "range": {
+          "startIndex": 2071,
+          "endIndex": 2124
+        },
+        "paragraphStyle": {
+          "namedStyleType": "NORMAL_TEXT",
+          "direction": "LEFT_TO_RIGHT"
+        },
+        "fields": "namedStyleType,alignment,lineSpacing,direction,spacingMode,spaceAbove,spaceBelow,keepLinesTogether,keepWithNext,avoidWidowAndOrphan,pageBreakBefore"
+      }
+    },
+    {
+      "deleteParagraphBullets": {
+        "range": {
+          "startIndex": 1837,
+          "endIndex": 2124
+        }
+      }
+    },
+    {
+      "createParagraphBullets": {
+        "range": {
+          "startIndex": 1837,
+          "endIndex": 2124
+        },
+        "bulletPreset": "BULLET_DISC_CIRCLE_SQUARE"
+      }
+    }
+  ],
+  "writeControl": {
+    "requiredRevisionId": "REV-d3cde08f8117"
+  }
+}
