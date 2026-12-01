@@ -119,7 +119,7 @@ Draftsman works on files on your computer, so it needs an AI app that runs local
 | `build_carousel` | Make the slide deck and PDF from the summary block and the article's images |
 | `plan_batch`, `summarize_batch` | Dry-run a batch over a folder or file pattern, and report what changed in each file afterward |
 | `review_article` | List every problem the jobs above would catch |
-| `list_setup` | Show which sources and styles are set up and working |
+| `list_setup` | Show which sources, styles and Google sign-in are set up and ready |
 
 The image placeholder is a markdown image with a `draftsman:` address, like `![drought map of Texas](draftsman:pending)`. It stays plain markdown and shows up as a missing image in any preview, so an unfilled spot is easy to see.
 
@@ -499,7 +499,7 @@ Planned after 1.0 (Decision 8). These are the design notes as written for 1.0, k
 
 - **Image generators.** When stock fails, the AI writes a prompt in the user's style (the style file's `promptStyle`) and Draftsman generates the image if the user has set up a generator. Generators use the same generic approach as image sources, starting with OpenAI-style image endpoints, always on the user's own key.
 - **Git destination.** Images go to a folder in the writer's project by default. An optional destination pushes images to a git repo the user owns and uses its public file links, for platforms that take image links.
-- **Tools.** `style_prompt` writes a generation prompt in the chosen style, and `generate_image` generates through a generator the user has set up. `list_setup` also shows which generators and destinations are set up and working.
+- **Tools.** `style_prompt` writes a generation prompt in the chosen style, and `generate_image` generates through a generator the user has set up. `list_setup` also shows which generators and destinations are set up and ready.
 - **Google Docs** (Decision 7) also come after 1.0.
 
 ## Milestones

@@ -18,6 +18,7 @@ const TOOLS = [
   'find_slots',
   'find_tables',
   'get_criteria',
+  'list_setup',
   'mark_slot',
   'place_image',
   'plan_batch',
