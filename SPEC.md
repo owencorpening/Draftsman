@@ -45,12 +45,12 @@ No tool found does the whole pass. Each piece exists on its own (checked Nov 25,
 | Works with any AI | Yes | Claude only | No | No | No | No |
 | Stock image search | Yes | No | Yes, Unsplash | Yes, 8 sources | Yes, 3 sources | No |
 | License checked and recorded | Yes | No | Not stated | Yes | Not stated | No |
-| AI image generation | Yes, your own key | No | Yes, per one writer's report | Yes, paid credits | No | No |
+| AI image generation | Version 2, your own key | No | Yes, per one writer's report | Yes, paid credits | No | No |
 | Tables as images | Yes, clickable, linked to a new Google Sheet | Yes | No | No | No | Yes, by hand |
 | Figure numbering | Yes | Not stated | No | No | No | No |
 | Pull quotes picked and styled | Yes | Not stated | Not stated | No | No | No |
 | Carousel from the summary | Yes | No | No | No | No | No |
-| Images pushed to your own repo | Optional | Not stated | No | No | Not stated | No |
+| Images pushed to your own repo | Version 2, optional | Not stated | No | No | Not stated | No |
 | Price | Free | Not stated | Free | Free, AI credits from $5 | Free | Free |
 
 Draftsman's case is the whole pass in one place, with licenses checked and recorded, driven by any AI. The risk to watch: if Substack adds tables of its own, turning tables into images matters less there. This wasn't confirmed either way.
@@ -58,7 +58,7 @@ Draftsman's case is the whole pass in one place, with licenses checked and recor
 ## What a user can do
 
 1. **Mark image spots while writing.** One keystroke drops a placeholder with a short description, so writing never stops for a picture hunt.
-2. **Fill the images.** The AI reads the article, offers two or three candidates per spot with their license, the user picks, and Draftsman places each with its credit. When stock fails, it writes a prompt in the user's style, and generates the image if the user has set up a generator.
+2. **Fill the images.** The AI reads the article, offers two or three candidates per spot with their license, the user picks, and Draftsman places each with its credit. (Generating an image when stock fails comes in version 2.)
 3. **Turn tables into figures.** Each markdown table becomes a styled, clickable image with a numbered caption. Clicking it opens a new Google Sheet with the full data, so the table shows on platforms that can't render tables and readers can still use the numbers.
 4. **Add pull quotes.** The AI suggests sentences that stand on their own, using the user's criteria. Each one the user accepts becomes a styled image placed by its source. Existing blockquotes can be styled the same way.
 5. **Keep figures numbered.** Captions stay in order after any figure is added, moved or removed.
@@ -95,14 +95,13 @@ Draftsman works on files on your computer, so it needs an AI app that runs local
 - **Skill files:** plain instructions for the AI, one per job: images, tables, pull quotes, lists, carousel and review. They say when to ask the user, and they never let the AI place anything that fails a check.
 - **Criteria files:** the rules for choosing pull quotes and judging lists, kept as editable text the user can replace with their own. Samples ship with it.
 - **Renderer:** HTML templates turned into PNGs by a local headless browser. It uses an installed Chrome or Edge when there is one, and otherwise downloads one only after asking.
-- **Styles:** one style file sets colors, fonts and an optional watermark for every image it renders, plus the wording style for generation prompts. Neutral by default, with a sample brand style and room for the user's own.
+- **Styles:** one style file sets colors, fonts and an optional watermark for every image it renders, plus the wording style for generation prompts (read by image generators in version 2). Neutral by default, with a sample brand style and room for the user's own.
 - **Packaging:** the server is an npm package. The repo is an agent plugin (skills plus the MCP server), installed from the repo in VS Code and Claude Code; VS Code agent plugins are their own format, not extensions, and aren't listed on the Marketplace. The same server and skills also install in other MCP clients. The one editor command ships as a small VS Code extension on the Marketplace and Open VSX.
 - **One editor command without AI:** the mark-a-spot keystroke, because opening a chat to mark a spot would break the flow of writing.
 - **Picking:** an image grid through MCP Apps where the host shows one (experimental in VS Code). Otherwise a plain list in the chat with links. Forms through MCP elicitation where the host supports it.
 - **Image sources:** generic source definitions in JSON (search URL, auth, field map, license map and rules such as download or hotlink, credit format, cache time and the URL to call when a photo is picked). Pixabay is the default source. Openverse, Wikimedia Commons and a local folder are ready-made presets, off until the user turns them on. Pexels is a preset only for people who already have a Pexels key, because Pexels paused new API keys in November 2026 with no date to resume. Users add their own keys, kept in the OS keychain or an environment variable and never shipped.
-- **Image generators:** the same generic approach, starting with OpenAI-style image endpoints, always on the user's own key.
 - **Table data:** each table image links to a new Google Sheet made in the user's own Google account, viewable by anyone with the link. It asks only for Google's narrowest Drive permission, `drive.file`, which covers files the app creates. Google rates it non-sensitive, so the full verification for sensitive scopes doesn't apply, but `drive.file` still needs Google's basic (brand) verification for the consent screen to show Draftsman's name: a home page on a domain the author owns, a privacy policy, and the consent screen set up to match. That verification blocks the first release (see Milestones). A live run on Nov 25 confirmed this permission also lets it share the new sheet. People who don't sign in to Google get the styled image alone, with no link.
-- **Where files go:** a folder in the writer's project by default. An optional destination pushes images to a git repo the user owns and uses its public file links, for platforms that take image links.
+- **Where files go:** a folder in the writer's project. (A git destination comes in version 2.)
 
 ### Tools the server offers
 
@@ -111,7 +110,6 @@ Draftsman works on files on your computer, so it needs an AI app that runs local
 | `find_slots`, `mark_slot` | List or add image placeholders |
 | `search_images`, `check_license` | Search the enabled sources, and pass only images where commercial use and changes are both clearly allowed |
 | `place_image` | Download or hotlink as the source requires, write the credit and alt text, save provenance, call the on-pick URL |
-| `style_prompt`, `generate_image` | Write a generation prompt in the chosen style, and generate through a generator the user has set up |
 | `find_tables`, `render_table` | List tables, and turn one into a clickable styled image with a caption, linked to a new Google Sheet of its data |
 | `render_pullquote` | Turn a quote into a styled image placed by its source, refusing any text not found word for word in the article |
 | `find_blockquotes` | List blockquotes so they can be styled the same way |
@@ -121,7 +119,7 @@ Draftsman works on files on your computer, so it needs an AI app that runs local
 | `build_carousel` | Make the slide deck and PDF from the summary block and the article's images |
 | `plan_batch`, `summarize_batch` | Dry-run a batch over a folder or file pattern, and report what changed in each file afterward |
 | `review_article` | List every problem the jobs above would catch |
-| `list_setup` | Show which sources, generators, styles and destinations are set up and working |
+| `list_setup` | Show which sources and styles are set up and working |
 
 The image placeholder is a markdown image with a `draftsman:` address, like `![drought map of Texas](draftsman:pending)`. It stays plain markdown and shows up as a missing image in any preview, so an unfilled spot is easy to see.
 
@@ -489,10 +487,20 @@ Google Docs (reading and writing built on sample Docs; opening, uploading and th
 
 - A paid tier.
 - Unsplash. Its terms rule out downloading and need app approval.
-- Image editing, or hosting beyond pushing to the user's own repo.
+- Image editing, or hosting images anywhere.
+- Image generators and the git destination. They come in version 2 (Decision 8); see [Version 2](#version-2).
 - Posting to Substack, LinkedIn or anywhere else. It prepares files; the user publishes.
 - A chat window of Draftsman's own.
 - Google Docs. They come after 1.0 (Decision 7): the same tools, driven by the user's AI app, with Draftsman editing a Google Doc through the Docs API. No add-ins and no hosted server. Word is in 1.0.
+
+## Version 2
+
+Planned after 1.0 (Decision 8). These are the design notes as written for 1.0, kept for when the work starts. Nothing here is built.
+
+- **Image generators.** When stock fails, the AI writes a prompt in the user's style (the style file's `promptStyle`) and Draftsman generates the image if the user has set up a generator. Generators use the same generic approach as image sources, starting with OpenAI-style image endpoints, always on the user's own key.
+- **Git destination.** Images go to a folder in the writer's project by default. An optional destination pushes images to a git repo the user owns and uses its public file links, for platforms that take image links.
+- **Tools.** `style_prompt` writes a generation prompt in the chosen style, and `generate_image` generates through a generator the user has set up. `list_setup` also shows which generators and destinations are set up and working.
+- **Google Docs** (Decision 7) also come after 1.0.
 
 ## Milestones
 
@@ -505,7 +513,7 @@ The wider scope moves the first release to mid-January.
 | Dec 15 | Tables as clickable figures linked to new Google Sheets, and figure numbering |
 | Dec 22 | Pull quotes and blockquotes, skills and plugin packaging, working in VS Code and Claude Code |
 | Dec 29 | Lists and the carousel |
-| Jan 5 | Review, batch mode and auto-accept, optional destinations and generators, use on three real articles |
+| Jan 5 | Review, batch mode and auto-accept, use on three real articles |
 | Jan 12 | Listing and first release. Release blocker: Google's basic (brand) verification of the Draftsman OAuth client has passed, with its home page, privacy policy and consent screen. LinkedIn post after. |
 
 ## Decisions (Nov 25)
@@ -517,6 +525,8 @@ The wider scope moves the first release to mid-January.
 5. (Nov 27) Batch mode and auto-accept are in version 1. A new tool takes a glob or a folder, walks the tree and lists the markdown articles it would touch, skipping `node_modules`, dot folders and code folders. Auto-accept is a per-job setting in `.draftsman/config.json` that the skills read, off by default. Pull quotes, figure numbering and list fixes may run unattended, since each is one edit that `undo_change` reverses. Images auto-place only results that pass `check_license`. Tables need their own switch, because each one makes a Google Sheet anyone with the link can open. Every batch run starts with a dry run of the whole plan, refuses files with uncommitted git changes (and says plainly when a folder isn't under git), and ends with one summary of what changed in each file. The Jan 12 date doesn't move.
 6. (Nov 27) Draftsman 1.0 ships with its own Google client built in, so users sign in without a Google Cloud project of their own. The release workflow writes the Draftsman Desktop client's ID and secret into the published package from repository secrets; they are never committed. Google says desktop-app secrets can't be kept confidential, and PKCE protects each sign-in. `DRAFTSMAN_GOOGLE_CLIENT_ID` and `DRAFTSMAN_GOOGLE_CLIENT_SECRET`, or the config, still override the built-in client.
 7. (Nov 29) Version 2 runs every job on a Google Doc and on a Word (.docx) file as well as on markdown, on the same core. Each format gets an adapter that turns the document into a markdown view with a map back to the document; the existing finders run on the view, and the job's edit goes back through the adapter as the format's own edit. Google Docs are edited with the Docs API directly, not through a separate Docs MCP server, because the word-for-word, stale-reading and undo checks have to run on the same reading Draftsman edits. A Doc is opened only after the user picks it in Google's Picker for desktop apps, which works under `drive.file` alone, so the consent screen and Google's verification don't change. Word files are edited on the user's computer as OOXML, with no add-in. The port is built behind the door: adapters land on main as code the server doesn't use, and the tools accept a Doc or a .docx only after 1.0 is tagged. The Jan 12 date doesn't move. Amended Nov 29: Word moves into 1.0. The tools take a .docx from 1.0, because Word needs no Google permission or verification. Google Docs stays behind the door until the Google test (piece 4) settles how a Doc is opened, so it can't move the Jan 12 date.
+
+8. (Nov 30) Image generators and the git destination (pushing output to a git repo the user owns) move from 1.0 to version 2. Their design notes stay in [Version 2](#version-2). Word stays in 1.0. The Jan 12 date doesn't move.
 
 ## Sources
 

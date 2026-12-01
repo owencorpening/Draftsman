@@ -67,7 +67,7 @@ export const Style = z.strictObject({
       position: z.enum(['bottom-right', 'bottom-left']),
     })
     .optional(),
-  /** How generation prompts should be worded (used by a later milestone). */
+  /** How generation prompts should be worded (read by image generators in version 2). */
   promptStyle: z.string().optional(),
 });
 export type Style = z.infer<typeof Style>;
