@@ -157,7 +157,7 @@ You need Node 22.12 or later, and Chrome or Edge for rendering.
 
 ### First run: if something isn't working
 
-Ask your AI to run `list_setup`. It shows each image source (on or off, whether it needs a key and whether one was found, and how to fix one that isn't working) and your styles (the active one, every one available, and any style file that fails to parse, with the error), and whether you're signed in to Google. It never shows a key or token, and it makes no network calls, so it works offline.
+Ask your AI to run `list_setup`. It shows each image source (on or off, whether it needs a key and whether one was found, and how to fix one that isn't ready) and your styles (the active one, every one available, and any style file that fails to parse, with the error), and whether you're signed in to Google. It never shows a key or token, and it makes no network calls, so it works offline.
 
 - **No images found:** a source that needs a key has none (see [Keys](#keys)), or every source is off (see [Image sources](#image-sources)).
 - **A local folder is skipped:** set its folder in `.draftsman/config.json`, or fix the path `list_setup` says isn't there.

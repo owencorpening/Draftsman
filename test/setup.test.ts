@@ -1,4 +1,4 @@
-// list_setup: which sources and styles are set up and working, from local
+// list_setup: which sources, styles and Google sign-in are set up and ready, from local
 // checks only, and never a key or any part of one.
 
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
@@ -63,15 +63,15 @@ const myStyle = (id = 'mine') =>
   });
 
 describe('list_setup', () => {
-  it('a key present: the source is working, and says where the key was found', async () => {
+  it('a key present: the source is ready, and says where the key was found', async () => {
     const ws = await workspace({ config: { sources: { pexels: true } } });
     // Pixabay's key from the environment, Pexels' from the (stand-in) Linux keychain.
     const keys = keychain({ DRAFTSMAN_PIXABAY_KEY: ENV_KEY }, { pexels: KEYCHAIN_KEY });
     const { setup, text } = await (await listSetup(ws, keys))();
-    expect(source(setup, 'pixabay')).toEqual({ id: 'pixabay', name: 'Pixabay', kind: 'api', added: false, enabled: true, needsKey: true, keyFound: true, keyFrom: 'env', status: 'working' });
-    expect(source(setup, 'pexels')).toMatchObject({ enabled: true, keyFound: true, keyFrom: 'keychain', status: 'working' });
-    expect(text).toContain('- Pixabay (pixabay): on, key found (environment variable), working');
-    expect(text).toContain('- Pexels (pexels): on, key found (keychain), working');
+    expect(source(setup, 'pixabay')).toEqual({ id: 'pixabay', name: 'Pixabay', kind: 'api', added: false, enabled: true, needsKey: true, keyFound: true, keyFrom: 'env', status: 'ready' });
+    expect(source(setup, 'pexels')).toMatchObject({ enabled: true, keyFound: true, keyFrom: 'keychain', status: 'ready' });
+    expect(text).toContain('- Pixabay (pixabay): on, key found (environment variable), ready');
+    expect(text).toContain('- Pexels (pexels): on, key found (keychain), ready');
   });
 
   it('a key missing: the enabled source needs a key, with how to add one', async () => {
@@ -81,7 +81,7 @@ describe('list_setup', () => {
     expect(source(setup, 'pixabay')).toMatchObject({ enabled: true, needsKey: true, keyFound: false, status: 'needs a key', fix });
     expect(source(setup, 'pixabay').keyFrom).toBeUndefined();
     expect(text).toContain(`- Pixabay (pixabay): on, needs a key. ${fix}`);
-    expect(text).toContain('No source is working');
+    expect(text).toContain('No source is ready');
   });
 
   it('a source off: reported off, with no fix, whether or not it has a key', async () => {
@@ -90,9 +90,9 @@ describe('list_setup', () => {
     expect(source(setup, 'pixabay')).toMatchObject({ enabled: false, keyFound: false, status: 'off' });
     expect(source(setup, 'pixabay').fix).toBeUndefined();
     expect(source(setup, 'pexels')).toMatchObject({ enabled: false, status: 'off' }); // off by default
-    expect(source(setup, 'openverse')).toMatchObject({ enabled: true, needsKey: false, keyFound: null, status: 'working' });
+    expect(source(setup, 'openverse')).toMatchObject({ enabled: true, needsKey: false, keyFound: null, status: 'ready' });
     expect(text).toContain('- Pixabay (pixabay): off; no key');
-    expect(text).toContain('- Openverse (openverse): on, no key needed, working');
+    expect(text).toContain('- Openverse (openverse): on, no key needed, ready');
   });
 
   it('a local folder: needs one set, then the folder must exist; a source the user added is marked as theirs', async () => {
@@ -104,10 +104,10 @@ describe('list_setup', () => {
     const run = await listSetup(ws, fakeKeys({}));
     const first = await run();
     expect(source(first.setup, 'local')).toMatchObject({ enabled: true, added: false, status: 'folder not found', folder: path.join(ws.dir, 'pictures') });
-    expect(source(first.setup, 'my-library')).toMatchObject({ added: true, enabled: true, status: 'working' });
-    expect(first.text).toContain('- My library (my-library, yours): on, no key needed, working');
+    expect(source(first.setup, 'my-library')).toMatchObject({ added: true, enabled: true, status: 'ready' });
+    expect(first.text).toContain('- My library (my-library, yours): on, no key needed, ready');
     await mkdir(path.join(ws.dir, 'pictures'));
-    expect(source((await run()).setup, 'local')).toMatchObject({ status: 'working' });
+    expect(source((await run()).setup, 'local')).toMatchObject({ status: 'ready' });
 
     const unset = await workspace({ config: { sources: { local: true } } });
     expect(source((await (await listSetup(unset, fakeKeys({})))()).setup, 'local')).toMatchObject({ status: 'needs a folder', fix: expect.stringContaining('"local": { "folder"') });

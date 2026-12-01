@@ -503,9 +503,9 @@ export function createServer(options: ServerOptions = {}): McpServer {
     {
       title: 'Show the setup',
       description:
-        'Show which image sources, styles and Google sign-in are set up and working. For each source: on or off, whether it needs a key ' +
+        'Show which image sources, styles and Google sign-in are set up and ready. For each source: on or off, whether it needs a key ' +
         'and whether one was found (never the key itself), its folder for a local folder source, and for an enabled one that ' +
-        'isn’t working, how to fix it. For styles: the active one, every one available (shipped and the user’s own), and any ' +
+        'isn’t ready, how to fix it. For styles: the active one, every one available (shipped and the user’s own), and any ' +
         'style file that fails to parse, with the error. For Google: whether the user is signed in (a refresh token is stored; ' +
         'never the token), and if not, that tables get no Sheet link and the sign-in command. Local checks only, no network ' +
         'calls. Use it when a first run ' +
@@ -523,7 +523,7 @@ export function createServer(options: ServerOptions = {}): McpServer {
             keyFound: z.boolean().nullable(),
             keyFrom: z.enum(['env', 'keychain']).optional(),
             folder: z.string().optional(),
-            status: z.enum(['working', 'off', 'needs a key', 'needs a folder', 'folder not found']),
+            status: z.enum(['ready', 'off', 'needs a key', 'needs a folder', 'folder not found']),
             fix: z.string().optional(),
           }),
         ),

@@ -12,7 +12,7 @@ import { howToAddKey, scrubKeys, type KeyLookup } from './keys.js';
 import { howToSetFolder, type LoadedSource } from './sources/load.js';
 import { parseStyle, type LoadedStyle } from './styles.js';
 
-export type SourceStatus = 'working' | 'off' | 'needs a key' | 'needs a folder' | 'folder not found';
+export type SourceStatus = 'ready' | 'off' | 'needs a key' | 'needs a folder' | 'folder not found';
 
 export interface SourceSetup {
   id: string;
@@ -28,7 +28,7 @@ export interface SourceSetup {
   keyFrom?: 'env' | 'keychain';
   folder?: string;
   status: SourceStatus;
-  /** What to do, for an enabled source that isn't working. */
+  /** What to do, for an enabled source that isn't ready. */
   fix?: string;
 }
 
@@ -85,14 +85,14 @@ async function sourceSetup(s: LoadedSource, keys: KeyLookup, presetsDir: string,
   const base = { id: def.id, name: def.name, kind: def.kind, added: path.resolve(path.dirname(s.file)) !== path.resolve(presetsDir), enabled: s.enabled };
   if (def.kind === 'folder') {
     const folderFound = !!s.folder && existsSync(s.folder) && statSync(s.folder).isDirectory();
-    const status: SourceStatus = !s.enabled ? 'off' : !s.folder ? 'needs a folder' : folderFound ? 'working' : 'folder not found';
+    const status: SourceStatus = !s.enabled ? 'off' : !s.folder ? 'needs a folder' : folderFound ? 'ready' : 'folder not found';
     const fix = status === 'needs a folder' ? howToSetFolder(def.id) : status === 'folder not found' ? `The folder ${s.folder} doesn't exist. ${howToSetFolder(def.id)}` : undefined;
     return { ...base, needsKey: false, keyFound: null, ...(s.folder ? { folder: s.folder } : {}), status, ...(fix ? { fix } : {}) };
   }
-  if (def.auth.type === 'none') return { ...base, needsKey: false, keyFound: null, status: s.enabled ? 'working' : 'off' };
+  if (def.auth.type === 'none') return { ...base, needsKey: false, keyFound: null, status: s.enabled ? 'ready' : 'off' };
   const key = await keys({ id: def.id, env: def.auth.env });
   if (key) found.push(key.key);
-  const status: SourceStatus = !s.enabled ? 'off' : key ? 'working' : 'needs a key';
+  const status: SourceStatus = !s.enabled ? 'off' : key ? 'ready' : 'needs a key';
   return {
     ...base,
     needsKey: true,
@@ -127,10 +127,10 @@ function summarize(sources: SourceSetup[], styles: Setup['styles'], google: Goog
   const lines = ['Image sources:'];
   for (const s of sources) {
     const key = s.needsKey ? (s.keyFound ? `key found (${s.keyFrom === 'env' ? 'environment variable' : 'keychain'})` : 'no key') : 'no key needed';
-    const what = s.status === 'off' ? `off; ${key}` : s.status === 'working' ? `on, ${key}, working` : `on, ${s.status}. ${s.fix}`;
+    const what = s.status === 'off' ? `off; ${key}` : s.status === 'ready' ? `on, ${key}, ready` : `on, ${s.status}. ${s.fix}`;
     lines.push(`- ${s.name} (${s.id}${s.added ? ', yours' : ''}): ${what}`);
   }
-  if (!sources.some((s) => s.status === 'working')) lines.push('No source is working, so image search will find nothing until one is.');
+  if (!sources.some((s) => s.status === 'ready')) lines.push('No source is ready, so image search will find nothing until one is.');
   lines.push('', `Active style: ${styles.active.name} (${styles.active.id}).`, 'Styles available:');
   for (const s of styles.available) {
     const where = s.shipped ? 'shipped' : `yours, ${s.file}`;
