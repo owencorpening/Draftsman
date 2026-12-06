@@ -100,8 +100,8 @@ export class FakeDocs implements DocsClient {
       i = next;
     }
     const { lists: _l, inlineObjects: _o, ...rest } = clone(this.base);
-    // Only the pictures still in the body, as the writer expects of Google. (Not yet seen in a
-    // recording: the spike never deleted a picture. The demo run on a real Doc checks it.)
+    // Only the pictures still in the body, as Google does: seen in the recorded demo run
+    // (demo/runs/claude-code-gdocs.md, "Checks outside the session").
     const inBody = new Set(this.chars.flatMap((c) => (c.t === 'obj' ? [c.id] : [])));
     const objects = Object.fromEntries(Object.entries(this.objects).filter(([id]) => inBody.has(id)));
     // Google leaves out lists and inlineObjects when there are none.
