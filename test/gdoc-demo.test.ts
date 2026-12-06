@@ -1,0 +1,185 @@
+// Google Docs in 1.0, end to end: the demo article as a Doc goes through every
+// job with the real tools and reviews clean once its alt text is added by hand,
+// and undo puts an edit back. It's the Doc twin of test/word.test.ts. Google is
+// the stand-in test/fake-docs.ts plus a few lines for the token and Drive;
+// Pixabay and Sheets answer from recordings. No test reaches the network.
+
+import { readFileSync } from 'node:fs';
+import { mkdtemp, readdir } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+
+import { Client } from '@modelcontextprotocol/client';
+import { InMemoryTransport } from '@modelcontextprotocol/server';
+import { afterEach, describe, expect, it } from 'vitest';
+
+import { gdocViewOf, type GoogleDocument } from '../src/formats/index.js';
+import type { HttpRequest, HttpResponse } from '../src/http.js';
+import { DOCS_URL, DRIVE_UPLOAD_URL, DRIVE_URL, TOKEN_URL, type BuiltinClient } from '../src/google.js';
+import { createServer } from '../src/server.js';
+import { FakeDocs } from './fake-docs.js';
+import { fakeKeys } from './helpers.js';
+import { loadRecording, replayHttp, type Recording } from './recordings.js';
+
+const DEMO = JSON.parse(readFileSync(path.join(import.meta.dirname, 'fixtures', 'gdoc', 'demo.json'), 'utf8')) as GoogleDocument;
+const ID = DEMO.documentId!;
+const LINK = `https://docs.google.com/document/d/${ID}/edit`;
+const KEY = ['48151623', 'abcdef0123456789abcdef0123456789'].join('-');
+const png = loadRecording('pixabay', 'image-lighthouse-820431');
+const PNG = Buffer.from(png.response.bodyBase64!, 'base64');
+const CLIENT: BuiltinClient = { clientId: 'test-client.apps.googleusercontent.com', clientSecret: 'test-client-secret' };
+/** The data Sheet render_table makes, as the recorded Sheets answer names it. */
+const SHEET = 'https://docs.google.com/spreadsheets/d/1SampleSheetIdForDraftsmanTests/edit';
+
+const json = (status: number, body: unknown): HttpResponse => ({ status, contentType: 'application/json', body: Buffer.from(JSON.stringify(body)) });
+
+const search = loadRecording('pixabay', 'search-lighthouse').response.body as {
+  hits: { id: number; user: string; user_id: number; pageURL: string; largeImageURL: string }[];
+};
+const hits = search.hits.slice(0, 3);
+// Made for this test, not live: each download answers the recorded PNG, and each credit link and the data Sheet's link answer 200.
+const extra: Recording[] = [
+  ...hits.map((h) => ({ ...png, request: { method: 'GET' as const, url: h.largeImageURL } })),
+  ...[...hits.flatMap((h) => [h.pageURL, `https://pixabay.com/users/${h.user}-${h.user_id}/`, 'https://pixabay.com/']), SHEET].map((url) => ({
+    recordedAt: '2026-12-06',
+    note: 'Made for the Doc test, not a live response: the link answers 200.',
+    request: { method: 'HEAD' as const, url },
+    response: { status: 200, contentType: 'text/html', body: '' },
+  })),
+];
+
+/** Google as far as the jobs reach it: a token, the Doc, and Drive's upload and sharing calls. Everything else answers from recordings. */
+function standIn() {
+  const docs = new FakeDocs(DEMO);
+  const calls: string[] = [];
+  const recorded = replayHttp([KEY], extra).http;
+  let files = 0;
+  const http = async (url: string, req: HttpRequest): Promise<HttpResponse> => {
+    const u = url.split('?')[0]!;
+    calls.push(`${req.method} ${u}`);
+    if (u === TOKEN_URL) return json(200, { access_token: 'test-access-token', expires_in: 3600, token_type: 'Bearer' });
+    if (u === `${DOCS_URL}/${ID}` && req.method === 'GET') return json(200, docs.document());
+    if (u === `${DOCS_URL}/${ID}:batchUpdate`) {
+      try {
+        return json(200, await docs.batchUpdate(ID, JSON.parse(req.body!)));
+      } catch (e) {
+        return json(400, { error: { code: 400, message: (e as Error).message, status: 'INVALID_ARGUMENT' } });
+      }
+    }
+    if (u === DRIVE_URL && req.method === 'GET') return json(200, { files: [{ id: 'folder1' }] });
+    if (u === DRIVE_UPLOAD_URL) return json(200, { id: `file${++files}` });
+    if (u.startsWith(`${DRIVE_URL}/`) && u.endsWith('/permissions')) return json(200, { id: 'anyoneWithLink' });
+    if (u.startsWith(`${DRIVE_URL}/`) && u.includes('/permissions/') && req.method === 'DELETE') return { status: 204, contentType: '', body: Buffer.alloc(0) };
+    return recorded(url, req);
+  };
+  return { docs, http, calls };
+}
+
+const clients: Client[] = [];
+afterEach(async () => {
+  await Promise.all(clients.splice(0).map((c) => c.close()));
+});
+
+async function connect() {
+  const cwd = await mkdtemp(path.join(tmpdir(), 'draftsman-gdoc-demo-'));
+  const google = standIn();
+  const [clientSide, serverSide] = InMemoryTransport.createLinkedPair();
+  await createServer({
+    cwd,
+    cacheDir: await mkdtemp(path.join(tmpdir(), 'draftsman-cache-')),
+    http: google.http,
+    keys: fakeKeys({ DRAFTSMAN_GOOGLE_REFRESH_TOKEN: 'test-refresh-token', DRAFTSMAN_PIXABAY_KEY: KEY }),
+    env: {},
+    builtinGoogleClient: CLIENT,
+    render: async () => PNG,
+  }).connect(serverSide);
+  const client = new Client({ name: 'test', version: '0.0.0' });
+  await client.connect(clientSide);
+  clients.push(client);
+  const call = async (name: string, args: Record<string, unknown>) => {
+    const r = (await client.callTool({ name, arguments: args })) as { isError?: boolean; content: { text: string }[]; structuredContent?: Record<string, unknown> };
+    if (r.isError) throw new Error(`${name}: ${r.content.map((c) => c.text).join('\n')}`);
+    return r.structuredContent ?? (JSON.parse(r.content[0]!.text) as Record<string, unknown>);
+  };
+  return { cwd, google, call, folder: path.join(cwd, '.draftsman', 'gdocs', ID) };
+}
+
+const viewOf = (docs: FakeDocs) => gdocViewOf(docs.document()).text;
+
+interface Finding {
+  kind: string;
+  line: number;
+  message: string;
+}
+
+type Objects = Record<string, { inlineObjectProperties: { embeddedObject: { description?: string } } }>;
+
+describe('the demo article as a Google Doc', () => {
+  it('goes through every job and reviews clean once the alt text is in, links checked', { timeout: 60_000 }, async () => {
+    const { google, call, folder, cwd } = await connect();
+
+    const before = (await call('review_article', { path: LINK, checkLinks: false })) as { counts: Record<string, number> };
+    expect(before.counts).toEqual({ placeholder: 3, 'table-not-figure': 2 });
+
+    await call('search_images', { query: 'lighthouse', count: 5 });
+    for (const h of hits) {
+      const { slots } = (await call('find_slots', { path: LINK })) as { slots: { line: number }[] };
+      await call('check_license', { ref: `pixabay:${h.id}` });
+      await call('place_image', { path: LINK, line: slots[0]!.line, ref: `pixabay:${h.id}` });
+    }
+    for (const caption of ['Operators by town size', 'Where a small system’s budget goes']) {
+      const { tables } = (await call('find_tables', { path: LINK })) as { tables: { startLine: number }[] };
+      await call('render_table', { path: LINK, line: tables[0]!.startLine, caption });
+    }
+    // No quote style can be set for a Doc yet (#28), so the demo's blockquote reads as a
+    // heading; the pull quote is taken from a paragraph instead, as in the recorded run.
+    const quote = "Small systems don't fail because the pipes are old. They fail because nobody is left who knows which valve sticks.";
+    await call('render_pullquote', { path: LINK, quote });
+
+    // Docs takes no alt text through its API, so review asks for each picture's by hand, and finds nothing else.
+    const missing = (await call('review_article', { path: LINK })) as { findings: Finding[] };
+    const alts = missing.findings.filter((f) => f.kind === 'alt-missing');
+    expect(alts).toHaveLength(6);
+    expect(missing.findings.filter((f) => f.kind !== 'alt-missing')).toEqual([]);
+
+    // The user pastes each quoted alt text into Docs, which keeps it as the picture's description.
+    const objects = (google.docs as unknown as { objects: Objects }).objects;
+    for (const f of alts) {
+      const id = /\(gdoc:([^)]+)\)/.exec(f.message)![1]!;
+      objects[id]!.inlineObjectProperties.embeddedObject.description = /paste: "(.*)"\.$/.exec(f.message)![1]!;
+    }
+    const after = (await call('review_article', { path: LINK })) as { findings: Finding[]; linksChecked: number };
+    expect(after.findings).toEqual([]);
+    expect(after.linksChecked).toBeGreaterThan(0);
+
+    const text = viewOf(google.docs);
+    expect(text).not.toContain('draftsman:pending');
+    expect(text).toMatch(/Figure 1\. Operators by town size/);
+    expect(text).toMatch(/Figure 2\. Where a small system’s budget goes/);
+    expect(text.match(/\(gdoc:/g)).toHaveLength(6);
+
+    // Every file went into the Doc's own folder, and every picture shared by link for the upload was unshared.
+    expect(await readdir(cwd)).toEqual(['.draftsman']);
+    expect((await readdir(path.join(folder, 'images'))).filter((f) => f.endsWith('.png'))).toHaveLength(6);
+    const pictures = (method: string) => google.calls.filter((c) => c.startsWith(`${method} ${DRIVE_URL}/file`) && c.includes('/permissions')).length;
+    expect(pictures('POST')).toBe(6);
+    expect(pictures('DELETE')).toBe(6);
+
+    // The carousel goes in the Doc's folder and finds the pictures again by their files.
+    const deck = (await call('build_carousel', { path: LINK })) as { deck: string; warnings?: string[] };
+    expect(path.dirname(deck.deck)).toBe(folder);
+    expect(deck.warnings ?? []).not.toContain('The article has no local images, so the slides have none.');
+  });
+
+  it('undoes an edit and puts the Doc back as it was', async () => {
+    const { google, call } = await connect();
+    const original = viewOf(google.docs);
+    const lines = original.split('\n');
+    const line = lines.findIndex((l) => l.startsWith('Most people never think')) + 1;
+    const changed = await call('apply_change', { path: LINK, startLine: line, endLine: line, original: lines[line - 1]!, replacement: 'Nobody thinks about tap water.' });
+    expect(changed.undoable).toBeTruthy();
+    expect(viewOf(google.docs)).toContain('Nobody thinks about tap water.');
+    await call('undo_change', { path: LINK });
+    expect(viewOf(google.docs)).toBe(original);
+  });
+});
