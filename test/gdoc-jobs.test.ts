@@ -1,11 +1,12 @@
-// Every job on a Google Doc (#22, part A): where a Doc's own files go, the key
-// its undo history and notes go by, and plan_batch taking a Doc. The server
+// Every job on a Google Doc (#22): where a Doc's own files go, the key its
+// undo history and notes go by, plan_batch taking a Doc (part A), and each
+// picture traced back to its file by the ID Google gives it (part B). The server
 // talks to a stand-in for Google: documents.get and batchUpdate are answered
 // by FakeDocs (test/fake-docs.ts), and Drive's upload and sharing calls by a
 // few lines here. No test reaches Google.
 
 import { existsSync, readFileSync } from 'node:fs';
-import { mkdtemp, readFile, readdir } from 'node:fs/promises';
+import { mkdir, mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 
@@ -15,7 +16,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 
 import { Articles } from '../src/articles.js';
 import { Carousel } from '../src/carousel.js';
-import { gdocViewOf, type GoogleDocument } from '../src/formats/index.js';
+import { gdocViewOf, insertedPictures, type GoogleDocument } from '../src/formats/index.js';
 import { gdocAdapter, gdocFolder } from '../src/gdoc-adapter.js';
 import type { HttpRequest, HttpResponse } from '../src/http.js';
 import { DOCS_URL, DRIVE_UPLOAD_URL, DRIVE_URL, TOKEN_URL, type BuiltinClient } from '../src/google.js';
@@ -191,5 +192,97 @@ describe('build_carousel on a Doc', () => {
     expect(res.pdf).toBe(path.join(folder, 'draftsman-spike-carousel.pdf'));
     expect(existsSync(res.deck) && existsSync(res.pdf)).toBe(true);
     expect(await readdir(cwd)).toEqual(['.draftsman']);
+  });
+});
+
+// Part B: each picture Draftsman puts in a Doc is traced by the ID Google gives it.
+
+/** The `gdoc:` IDs of the pictures in the Doc's view now. */
+const pictureIds = (docs: FakeDocs) => [...viewOf(docs).matchAll(/\(gdoc:([^)]+)\)/g)].map((m) => m[1]!);
+
+const QUOTE = 'Water finds a way when people stop arguing about it.';
+
+async function withPullQuote() {
+  const s = await connect();
+  await append(s.call, s.google.docs, `${QUOTE} The rest is plumbing.`);
+  const res = await s.call('render_pullquote', { path: LINK, quote: QUOTE });
+  const provenance = res.provenance as string;
+  const ids = () => (JSON.parse(readFileSync(provenance, 'utf8')) as { image: { gdocObjectIds?: string[] } }).image.gdocObjectIds;
+  return { ...s, provenance, ids };
+}
+
+describe('tracing a Doc’s pictures', () => {
+  it('reads the new picture’s ID from Google’s recorded batchUpdate answer', () => {
+    const tries = JSON.parse(readFileSync(path.join(recorded, 'e3-insert.json'), 'utf8')) as { answer: unknown }[];
+    // The spike's batch: an insertText, then the insertInlineImage.
+    expect(insertedPictures({ pictures: [{ request: 1, src: 'images/light.png' }] }, tries[0]!.answer)).toEqual([{ src: 'images/light.png', objectId: 'kix.g2wqvgzgd1mv' }]);
+    expect(insertedPictures({ pictures: [{ request: 1, src: 'images/light.png' }] }, {})).toEqual([]);
+  });
+
+  it('records the ID Google gave a picture in its provenance file', async () => {
+    const { google, ids } = await withPullQuote();
+    expect(pictureIds(google.docs)).toHaveLength(1);
+    expect(ids()).toEqual(pictureIds(google.docs));
+  });
+
+  it('review_article finds a Doc picture’s provenance, and says when its pull quote no longer matches', async () => {
+    const { google, call } = await withPullQuote();
+    const clean = (await call('review_article', { path: LINK, checkLinks: false })) as { findings: { kind: string }[] };
+    expect(clean.findings.map((f) => f.kind)).not.toContain('pullquote-changed');
+
+    const lines = viewOf(google.docs).split('\n');
+    const at = lines.findIndex((l) => l.startsWith(QUOTE)) + 1;
+    await call('apply_change', { path: LINK, startLine: at, endLine: at, original: lines[at - 1]!, replacement: 'Water finds its way when people stop arguing. The rest is plumbing.' });
+    const after = (await call('review_article', { path: LINK, checkLinks: false })) as { findings: { kind: string; line: number }[] };
+    const picture = viewOf(google.docs).split('\n').findIndex((l) => l.includes('(gdoc:')) + 1;
+    expect(after.findings).toContainEqual(expect.objectContaining({ kind: 'pullquote-changed', line: picture }));
+  });
+
+  it('undo puts a removed picture back from its file, and records the new ID beside the old', async () => {
+    const { google, call, ids } = await withPullQuote();
+    const [first] = pictureIds(google.docs);
+    const lines = viewOf(google.docs).split('\n');
+    const at = lines.findIndex((l) => l.includes(`(gdoc:${first})`)) + 1;
+    await call('apply_change', { path: LINK, startLine: at, endLine: at, original: lines[at - 1]!, replacement: '' });
+    expect(pictureIds(google.docs)).toEqual([]);
+
+    await call('undo_change', { path: LINK });
+    const [second] = pictureIds(google.docs);
+    expect(second).toBeDefined();
+    expect(second).not.toBe(first);
+    // Uploaded again from the Doc's folder: Google's copy of the first is gone with it.
+    expect(google.calls.filter((c) => c === `POST ${DRIVE_UPLOAD_URL}`)).toHaveLength(2);
+    expect(ids()).toEqual([first, second]);
+  });
+
+  it('a picture Draftsman has no file for can’t be put back, and says so', async () => {
+    const { google, call, provenance } = await withPullQuote();
+    const [first] = pictureIds(google.docs);
+    await rm(provenance);
+    const lines = viewOf(google.docs).split('\n');
+    const at = lines.findIndex((l) => l.includes(`(gdoc:${first})`)) + 1;
+    await call('apply_change', { path: LINK, startLine: at, endLine: at, original: lines[at - 1]!, replacement: '' });
+    await expect(call('undo_change', { path: LINK })).rejects.toThrow(`The picture gdoc:${first} isn't in the Doc any more, and Draftsman has no file it was made from, so it can't be put back.`);
+  });
+
+  it('build_carousel finds a Doc’s placed photo again as its file', async () => {
+    const cwd = await mkdtemp(path.join(tmpdir(), 'draftsman-gdoc-carousel-'));
+    const folder = path.join(cwd, '.draftsman', 'gdocs', ID);
+    await mkdir(path.join(folder, 'images'), { recursive: true });
+    await writeFile(path.join(folder, 'images', 'lighthouse.png'), PNG);
+    await writeFile(path.join(folder, 'images', 'lighthouse.provenance.json'), JSON.stringify({ kind: 'image', image: { file: 'lighthouse.png', alt: 'a lighthouse' }, credit: 'Photo: A. Keeper', license: { obligations: ['credit the photographer'] } }));
+    const drive = { uploadImage: async () => ({ id: 'file1' }), shareByLink: async () => 'anyoneWithLink', unshare: async () => {} };
+    const docs = new FakeDocs(DOC);
+    const articles = new Articles(cwd, [gdocAdapter({ docs, drive, folder: gdocFolder(cwd) })]);
+    const a = await articles.open(ID);
+    await articles.write(a, `${a.text}\n![a lighthouse](images/lighthouse.png)\n\n## Summary\n\n- Water is a security question.\n- Basins cross borders.\n`);
+    expect(viewOf(docs)).not.toContain('images/lighthouse.png');
+
+    let deck = '';
+    const carousel = new Carousel({ cwd, articles, style: loadStyle('default', cwd), pdf: async (d) => ((deck = d), { pdf: Buffer.from('%PDF-1.7'), pages: 4 }) });
+    const res = await carousel.build({ path: LINK });
+    expect(deck).toContain('](images/lighthouse.png)');
+    // Its provenance came with it.
+    expect(res.warnings).toContain('images/lighthouse.png: its license asks: credit the photographer');
   });
 });

@@ -17,6 +17,8 @@ import { findBlocks, findFences, maskInlineCode, parseDoc } from './markdown.js'
 import { quoteMismatch } from './quotes.js';
 import { findSlots } from './slots.js';
 import { findTables } from './tables.js';
+import { OBJECT_PREFIX } from './formats/index.js';
+import { pictureIndex, type PictureRecord } from './gdoc-pictures.js';
 import { isWordMedia, sourceOf, wordMediaIndex } from './word-media.js';
 
 export const FINDING_KINDS = [
@@ -201,6 +203,7 @@ export class Review {
     const { images, links } = findRefs(text);
     const blocks = findBlocks(lines);
     let media: Map<string, string> | undefined;
+    let traced: Map<string, PictureRecord> | undefined;
     // Links in the credits of images Draftsman placed, whose credit is still in the article.
     const creditLinks = new Set<string>();
     for (const img of images) {
@@ -216,6 +219,11 @@ export class Review {
         const file = sourceOf(img.url, media);
         const provFile = file?.replace(/\.[^./\\]+$/, '') + '.provenance.json';
         prov = file && existsSync(provFile) ? await readProvenance(provFile) : undefined;
+      } else if (article.kind === 'gdoc' && img.url.startsWith(OBJECT_PREFIX)) {
+        // A picture in a Google Doc: one Draftsman put in is traced by the ID Google gave it.
+        traced ??= await pictureIndex(dir);
+        const record = traced.get(img.url.slice(OBJECT_PREFIX.length));
+        prov = record ? await readProvenance(record.provenance) : undefined;
       } else if (!hasScheme(img.url)) {
         const file = path.resolve(dir, localPath(img.url));
         const ours = file.startsWith(imagesDir + path.sep);

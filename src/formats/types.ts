@@ -96,6 +96,8 @@ export interface WriteResult {
   saved: SavedBlock[];
   /** What the AI must tell the user about this write, such as a picture that needs its alt text added by hand. */
   notes?: string[];
+  /** For a Google Doc, each picture the write inserted and the ID Google gave it, so it can be traced back to its file. */
+  pictures?: { src: string; objectId: string }[];
 }
 
 export interface FormatAdapter {
