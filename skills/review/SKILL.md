@@ -17,7 +17,7 @@ The last check before publishing. Draftsman finds what it can check for itself; 
    - `render_table` for tables, and `renumber_figures` for figure numbers: use the tables skill.
    - `render_pullquote` for a pull quote that no longer matches: offer to re-render it from the article's current text, or to remove it.
    - `apply_change` for alt text, a missing credit, a caption, a reference or a link: show the line as it is and as it would be, and apply only the version the user accepts.
-   - No tool (`fix` is null): tell the user what to check by hand.
+   - No tool (`fix` is null): tell the user what to check or do by hand. For a picture in a Google Doc with no alt text, that's adding it in Docs (right-click the picture, Alt text), using the alt text the finding quotes. Don't try `apply_change` for it: Google Docs doesn't take alt text from Draftsman, and the edit would put the picture in again, still without.
 5. Call `get_criteria` with job `lists`, then `find_lists` on the article, and judge each list by the criteria, as the lists skill does. Show only the lists worth changing, each as it is and as proposed, with one line on why.
 6. After any fix, call `review_article` again and show what's left. Each change Draftsman makes is one edit that `undo_change` reverses.
 

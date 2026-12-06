@@ -208,7 +208,9 @@ export class Review {
     const creditLinks = new Set<string>();
     for (const img of images) {
       if (img.url.startsWith('draftsman:')) continue; // a placeholder, reported above
-      if (!img.text.trim()) add(img.line, 'alt-missing', `An image (${short(img.url, 50)}) has no alt text.`, 'apply_change');
+      // A picture in a Google Doc takes alt text only by hand: an edit to its markdown would put it in again, still without.
+      const inDoc = article.kind === 'gdoc' && img.url.startsWith(OBJECT_PREFIX);
+      if (!img.text.trim() && !inDoc) add(img.line, 'alt-missing', `An image (${short(img.url, 50)}) has no alt text.`, 'apply_change');
 
       let prov: Provenance | undefined;
       if (isHttp(img.url)) {
@@ -224,6 +226,16 @@ export class Review {
         traced ??= await pictureIndex(dir);
         const record = traced.get(img.url.slice(OBJECT_PREFIX.length));
         prov = record ? await readProvenance(record.provenance) : undefined;
+        if (!img.text.trim()) {
+          const alt = prov?.image?.alt?.trim();
+          add(
+            img.line,
+            'alt-missing',
+            `A picture in the Doc (${short(img.url, 50)}) has no alt text. Google Docs doesn't take alt text from Draftsman, so add it by hand ` +
+              `in Docs: right-click the picture and choose Alt text${alt ? `, then paste: "${alt}"` : ''}.`,
+            null,
+          );
+        }
       } else if (!hasScheme(img.url)) {
         const file = path.resolve(dir, localPath(img.url));
         const ours = file.startsWith(imagesDir + path.sep);
