@@ -88,6 +88,10 @@ export function gdocAdapter(o: GdocAdapterOptions): FormatAdapter {
         // The batch wasn't sent, or Google refused it: take the shares off, and say so if one stays on.
         const report = await session?.finish();
         if (report?.leftoverShares.length && e instanceof Error) e.message += `\n${report.leftoverShares.map(leftoverShareNote).join('\n')}`;
+        if (e instanceof Error) {
+          const note = unansweredNote(e);
+          if (note) e.message += `\n${note}`;
+        }
         throw e;
       }
       const report = session ? await session.finish() : { uploaded: [], leftoverShares: [] };
@@ -100,6 +104,20 @@ export function gdocAdapter(o: GdocAdapterOptions): FormatAdapter {
       return notes.length ? { ...result, notes } : result;
     },
   };
+}
+
+/**
+ * What to say when a write failed because Google sent no full answer: the
+ * edit itself may have gone in, but anything before it changed nothing in the Doc.
+ */
+function unansweredNote(e: Error): string | undefined {
+  const g = e instanceof GoogleError ? e : e.cause instanceof GoogleError ? e.cause : undefined;
+  if (!g?.unanswered) return undefined;
+  if (g.unanswered.edit) {
+    return 'Google may have made the edit before the connection closed. Read the Doc again (find_slots or review_article) to see whether it went in before trying again: if it did, undo_change has no record of it.';
+  }
+  const upload = g.unanswered.call === 'the picture upload to Drive' ? ' A copy of the picture may be left, unshared, in the "Draftsman images" folder in your Drive.' : '';
+  return `${/wasn't changed/.test(e.message) ? "It's" : "The Doc wasn't changed, so it's"} safe to try again.${upload}`;
 }
 
 /** What a tool says about a Doc Google won't show Draftsman: it wasn't picked. */
@@ -125,7 +143,7 @@ export function pickedDocs(google: Pick<Google, 'docs' | 'unavailable'>): DocsCl
     } catch (e) {
       if (!(e instanceof GoogleError)) throw e;
       if (reading && (e.status === 404 || (e.status === 403 && !API_OFF.test(e.message)))) throw new FormatError(notPicked(target));
-      throw new FormatError(e.message);
+      throw new FormatError(e.message, { cause: e });
     }
   };
   return {

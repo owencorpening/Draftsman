@@ -12,7 +12,7 @@ import { fileURLToPath } from 'node:url';
 
 import { Articles, articleRef } from './articles.js';
 import { SearchCache } from './cache.js';
-import type { Http } from './http.js';
+import { NetworkError, type Http, type HttpResponse } from './http.js';
 import { howToAddKey, scrubKeys, type KeyLookup } from './keys.js';
 import { checkLicense, type LicenseVerdict } from './licenses.js';
 import { findBlocks, formatDoc, isBlank, parseDoc } from './markdown.js';
@@ -204,6 +204,8 @@ export class ImageService {
     const imagesDir = path.join(dir, this.o.config.imagesFolder);
     const base = `${slug(alt)}-${def.id}-${slug(c.id).slice(0, 40)}`;
     const written: string[] = [];
+    // Once the article is being written, a failure may have changed it (a Doc's edit can go in unanswered).
+    let writing = false;
 
     try {
       // 1. The image: downloaded beside the article, or linked where it is.
@@ -285,6 +287,7 @@ export class ImageService {
 
       // 5. The article, last: the placeholder becomes the image, and the credit follows as its own paragraph.
       const updated = placeInArticle(text, slot.line, slot.column, slot.markdown, `![${escapeAlt(alt)}](${markdownUrl(link)})`, `*${credit}*`);
+      writing = true;
       await this.articles.write(opened, updated);
 
       return {
@@ -298,7 +301,9 @@ export class ImageService {
     } catch (e) {
       // Leave nothing half done: the article hasn't been touched, so remove what was written.
       await Promise.all(written.map((f) => rm(f, { force: true })));
-      throw e instanceof ImageError ? e : new ImageError(this.scrub((e as Error).message));
+      if (e instanceof ImageError) throw e;
+      const message = this.scrub((e as Error).message);
+      throw new ImageError(writing ? message : `${message} Nothing was changed, so it's safe to try again.`);
     }
   }
 
@@ -308,7 +313,13 @@ export class ImageService {
       const ext = path.extname(file).slice(1).toLowerCase();
       return { body: await readFile(file), contentType: ext === 'jpg' ? 'image/jpeg' : `image/${ext}` };
     }
-    const res = await this.o.http(url, { method: 'GET', headers: {} });
+    let res: HttpResponse;
+    try {
+      res = await this.o.http(url, { method: 'GET', headers: {} });
+    } catch (e) {
+      if (!(e instanceof NetworkError)) throw e;
+      throw new Error(`Downloading the image from ${new URL(url).host} failed: ${e.message}.`, { cause: e });
+    }
     if (res.status !== 200) throw new ImageError(`Downloading the image failed: HTTP ${res.status}.`);
     return { body: res.body, contentType: res.contentType.split(';')[0]!.trim().toLowerCase() };
   }
