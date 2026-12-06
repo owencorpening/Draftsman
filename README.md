@@ -101,6 +101,8 @@ You don't need a Google Cloud project or a client ID. The published package has 
 
 To use your own OAuth client instead (a Desktop app client), or when running from source, set `DRAFTSMAN_GOOGLE_CLIENT_ID`, or put the ID in the config as `"google": { "clientId": "…" }`; it isn't secret. The environment variable wins over the config, and either wins over the built-in client. Google also requires your client's secret, even with PKCE: set `DRAFTSMAN_GOOGLE_CLIENT_SECRET`, or store it in the keychain (`secret-tool store --label="Draftsman Google client secret" service draftsman account google-client-secret`). Your secret never goes in the config or any file. With no client at all, tables still render, and the result says Google isn't set up.
 
+Docs has no blockquote, so if you set quotes in a Doc in a paragraph style of your own (say Heading 6), name it in the config as `"google": { "quoteStyle": "Heading 6" }`. See the [Google Docs guide](docs/getting-started/google-docs.md#writing-for-draftsman-in-docs).
+
 ## Image sources
 
 | Source | On by default | Needs a key |

@@ -23,6 +23,16 @@ export const OBJECT_PREFIX = 'gdoc:';
 
 export type NamedStyleType = 'NORMAL_TEXT' | 'TITLE' | 'SUBTITLE' | 'HEADING_1' | 'HEADING_2' | 'HEADING_3' | 'HEADING_4' | 'HEADING_5' | 'HEADING_6';
 
+/** The styles a Doc's quotes can be set in, by the names Docs shows. Normal text can't be one: every paragraph would be a quote. */
+export const QUOTE_STYLES = ['Title', 'Subtitle', 'Heading 1', 'Heading 2', 'Heading 3', 'Heading 4', 'Heading 5', 'Heading 6'] as const;
+
+/** The named style for a quote style given as Docs shows it ("Heading 6") or as the API names it ("HEADING_6"), case aside. */
+export function quoteStyleOf(name: string): NamedStyleType | undefined {
+  const key = name.trim().replace(/[_\s]+/g, ' ').toLowerCase();
+  const found = QUOTE_STYLES.find((s) => s.toLowerCase() === key);
+  return found ? (found.toUpperCase().replace(' ', '_') as NamedStyleType) : undefined;
+}
+
 interface Link {
   url?: string;
   headingId?: string;

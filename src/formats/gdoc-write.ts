@@ -179,7 +179,9 @@ class Planner {
       const was = like?.paragraph?.paragraphStyle?.namedStyleType;
       namedStyleType = block.level === 1 && was === 'TITLE' ? 'TITLE' : HEADINGS[Math.min(6, block.level) - 1]!;
     } else if (block.kind === 'quote') {
-      if (!this.quoteStyle) throw new FormatError('Google Docs has no blockquote, and no quote style is named, so the quote has nowhere to go.');
+      if (!this.quoteStyle) throw new FormatError(
+          'Google Docs has no blockquote, and no quote style is named, so the quote has nowhere to go. Name the paragraph style you set quotes in, in .draftsman/config.json: { "google": { "quoteStyle": "Heading 6" } }.',
+        );
       namedStyleType = this.quoteStyle;
     }
     return {
