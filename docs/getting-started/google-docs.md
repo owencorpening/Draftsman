@@ -1,6 +1,6 @@
 # Getting started: Draftsman with Google Docs
 
-> **Status: coming in 1.0 (Jan 12).** A test run against Google itself passed, so Google Docs ship in the first release. Opening a Doc you pick in Google's file picker, reading and editing it, and putting pictures into it are built. Running every job on a Doc is the last piece, being finished and checked against Google now. This page says how it will work; small details may still change.
+> **Status: coming in 1.0 (Jan 12).** A test run against Google itself passed, so Google Docs ship in the first release. Opening a Doc you pick in Google's file picker, reading and editing it, and putting pictures into it are built. Every job now runs on a Doc; the last piece, tracing a Doc's pictures back to their files and licenses for review and the carousel, is being finished and checked against Google now. This page says how it will work; small details may still change.
 
 Draftsman takes a draft to a publish-ready post: licensed, credited images, tables turned into figures, styled pull quotes, figures kept in order, weak lists fixed, a carousel and a check before you publish. With Google Docs, you keep writing in Docs, and your AI app has Draftsman do that work on the Doc.
 
@@ -53,7 +53,7 @@ Then look at the Doc in your browser. Each picture is in place with its credit b
 Where things go:
 
 - **In your Drive:** a "Draftsman images" folder holds each picture placed in the Doc, and each table's data is a Google Sheet of its own. Draftsman makes the folder the first time it places a picture.
-- **In your working folder:** `.draftsman/gdocs/` keeps a copy of each picture, a `.provenance.json` file per image recording where it came from and under what license, and the carousel slides and PDF if you ask for one.
+- **In your working folder:** `.draftsman/gdocs/<document ID>/` keeps a copy of each picture (in its `images` folder), a `.provenance.json` file per image recording where it came from and under what license, and the carousel slides and PDF if you ask for one.
 
 ## Writing for Draftsman in Docs
 
@@ -71,7 +71,7 @@ Where things go:
 - **Lists:** flags bullet lists that read better as a table, an argument or a paragraph, and changes only the ones you accept.
 - **Carousel:** builds slides and a PDF from the summary and the Doc's pictures.
 - **Review:** lists what's left before you publish, and changes nothing.
-- **Batch:** runs the jobs over several Docs you pick together, after showing you a dry run first.
+- **Batch:** runs the jobs over several Docs, each picked in the file picker, after showing you a dry run first. Git has no copy of a Doc, so `undo_change` (or the Doc's own version history) is the way back.
 
 ## If you edit the Doc while Draftsman works
 

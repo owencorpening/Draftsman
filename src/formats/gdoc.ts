@@ -120,6 +120,9 @@ const LINK = /^https:\/\/docs\.google\.com\/document\/(?:u\/\d+\/)?d\/([A-Za-z0-
 const BARE_ID = /^[A-Za-z0-9_-]{40,}$/;
 
 /** A Google Doc link (docs.google.com/document/d/<id>) or a bare document ID. */
+/** A Doc's one link: the form Draftsman keys it by, whatever link or ID it was given as. */
+export const gdocLink = (documentId: string) => `https://docs.google.com/document/d/${documentId}/edit`;
+
 export function looksLikeGoogleDoc(target: string): boolean {
   return LINK.test(target) || BARE_ID.test(target);
 }
@@ -252,5 +255,5 @@ export function gdocViewOf(doc: GoogleDocument, options: GdocOptions = {}): Arti
   }
 
   const { text, source } = view.build();
-  return { kind: 'gdoc', target: doc.documentId, text, version: doc.revisionId, source };
+  return { kind: 'gdoc', target: doc.documentId, text, version: doc.revisionId, source, ...(doc.title ? { title: doc.title } : {}) };
 }

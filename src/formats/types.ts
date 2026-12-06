@@ -54,6 +54,8 @@ export interface ArticleView {
   readonly version: string;
   /** Where 1-based view line `line` came from, or undefined for a line the adapter added (such as a blank between blocks). */
   source(line: number): SourceRef | undefined;
+  /** The document's own title, for a format that has one apart from its file name (a Google Doc). */
+  readonly title?: string;
 }
 
 /** One change to a view: lines removed at `start`, lines inserted in their place. */
@@ -107,6 +109,10 @@ export interface FormatAdapter {
    * changed since `view` was read.
    */
   write(view: ArticleView, newText: string, options?: WriteOptions): Promise<WriteResult>;
+  /** The one name a target goes by, so every way of writing it (a Doc's links, its bare ID) keys the same undo history. Default: the target as given. */
+  key?(target: string): string;
+  /** The folder on this computer the document's own files (pictures, provenance, carousel) go in. Default: the folder the file is in. */
+  folder?(view: ArticleView): string;
 }
 
 /** The document changed since its view was read. Nothing was written. */

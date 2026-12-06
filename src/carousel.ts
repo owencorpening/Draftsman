@@ -2,7 +2,7 @@
 // from the article's summary block and its images.
 
 import { existsSync } from 'node:fs';
-import { readFile, rm, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 
 import { Marp } from '@marp-team/marp-core';
@@ -12,6 +12,7 @@ import { ImageError } from './images.js';
 import { findFences, isBlank, parseDoc } from './markdown.js';
 import { renderPdf, type RenderOptions } from './render/index.js';
 import type { LoadedStyle } from './styles.js';
+import { slug } from './table-figures.js';
 import { isWordMedia, sourceOf, wordMediaIndex } from './word-media.js';
 
 export const SLIDE = { width: 1080, height: 1350 };
@@ -309,8 +310,12 @@ export class Carousel {
     const article = await (this.o.articles ?? new Articles(this.o.cwd)).open(args.path);
     const full = article.path;
     const { text } = article;
-    const dir = path.dirname(full);
-    const stem = path.basename(full).replace(/\.(md|markdown|docx)$/i, '').replace(/-post$/, '');
+    const dir = article.dir;
+    // A Google Doc's deck is named from its title, as a file's is from its name.
+    const stem =
+      article.kind === 'gdoc'
+        ? slug(article.view.title ?? '') || article.view.target
+        : path.basename(full).replace(/\.(md|markdown|docx)$/i, '').replace(/-post$/, '');
     const deckFile = path.join(dir, `${stem}-carousel.md`);
     const pdfFile = path.join(dir, `${stem}-carousel.pdf`);
     const themes = await this.themes();
@@ -349,6 +354,7 @@ export class Carousel {
     const { pdf, pages } = await (this.o.pdf ?? deckPdf)(deck, { deckDir: dir, themes: themes.css, style: this.o.style, ...(this.o.renderOptions ? { renderOptions: this.o.renderOptions } : {}) });
     const written: string[] = [];
     try {
+      await mkdir(dir, { recursive: true });
       if (fromArticle) {
         await writeFile(deckFile, deck);
         written.push(deckFile);

@@ -6,7 +6,7 @@ import { existsSync } from 'node:fs';
 import { mkdir, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 
-import { Articles } from './articles.js';
+import { Articles, articleRef } from './articles.js';
 import { renumberFigures, type Renumbered } from './figures.js';
 import { GoogleError, type Google, type Sheet } from './google.js';
 import { ImageError } from './images.js';
@@ -93,7 +93,7 @@ export class TableFigures {
     const caption = args.caption.trim().replace(/\.$/, '');
     if (!caption || /[\r\n]/.test(caption)) throw new ImageError('The caption must be one line of text.');
 
-    const dir = path.dirname(full);
+    const dir = opened.dir;
     const imagesDir = path.join(dir, this.o.imagesFolder);
     let base = `${slug(caption)}-table`;
     for (let n = 2; existsSync(path.join(imagesDir, `${base}.png`)); n++) base = `${slug(caption)}-table-${n}`;
@@ -157,7 +157,7 @@ export class TableFigures {
         draftsman: VERSION,
         kind: 'table',
         renderedAt: (this.o.now ?? (() => new Date()))().toISOString(),
-        article: { file: path.relative(imagesDir, full).split(path.sep).join('/'), lines: [table.startLine, table.endLine] },
+        article: { file: articleRef(opened, imagesDir), lines: [table.startLine, table.endLine] },
         image: { file: path.basename(imageFile), sha256: createHash('sha256').update(png).digest('hex'), bytes: png.length, alt },
         figure: { number, caption },
         style: { id: this.o.style.style.id, name: this.o.style.style.name },

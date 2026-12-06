@@ -17,6 +17,7 @@ import { GoogleError } from './google.js';
 import { altTextNote, leftoverShareNote, pictureSession, type PictureDrive, type PictureReport } from './drive-pictures.js';
 import {
   docIdOf,
+  gdocLink,
   gdocViewOf,
   looksLikeGoogleDoc,
   OBJECT_PREFIX,
@@ -64,6 +65,8 @@ export function gdocAdapter(o: GdocAdapterOptions): FormatAdapter {
   return {
     kind: 'gdoc',
     handles: looksLikeGoogleDoc,
+    key: (target) => gdocLink(docIdOf(target)),
+    folder: (view) => folder(view.target),
     async read(target: string): Promise<ArticleView> {
       return gdocViewOf(await docs.get(docIdOf(target)), options);
     },
