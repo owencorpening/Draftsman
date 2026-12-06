@@ -15,6 +15,12 @@
 // keychain (account "google-client-secret") or DRAFTSMAN_GOOGLE_CLIENT_SECRET.
 // Neither is ever written to a file, logged, or returned in a tool result.
 //
+// Opening a Google Doc uses the same sign-in with Google's Picker for desktop
+// apps switched on (trigger_onepick=true): the consent page lets the user pick
+// a Doc, and its ID comes back on the redirect as picked_file_ids beside the
+// code. Under drive.file that pick is what lets Draftsman read and edit the
+// Doc; a Doc that wasn't picked answers 403 or 404.
+//
 // The OAuth client comes from DRAFTSMAN_GOOGLE_CLIENT_ID, then the config's
 // google.clientId, then the client built into the published package
 // (google-client.json at the package root, written by the release workflow from
@@ -37,11 +43,21 @@ export const SHEETS_URL = 'https://sheets.googleapis.com/v4/spreadsheets';
 export const DRIVE_URL = 'https://www.googleapis.com/drive/v3/files';
 export const DRIVE_UPLOAD_URL = 'https://www.googleapis.com/upload/drive/v3/files';
 export const DOCS_URL = 'https://docs.googleapis.com/v1/documents';
+/** The only file type the Picker offers: Google Docs. */
+export const DOC_TYPE = 'application/vnd.google-apps.document';
 /** The Drive folder Draftsman's pictures for Google Docs go in. */
 export const IMAGES_FOLDER = 'Draftsman images';
 const FOLDER_TYPE = 'application/vnd.google-apps.folder';
 
-export class GoogleError extends Error {}
+export class GoogleError extends Error {
+  /** The HTTP status Google answered with, when the error is an API answer. */
+  constructor(
+    message: string,
+    readonly status?: number,
+  ) {
+    super(message);
+  }
+}
 
 /** Draftsman's own OAuth client, as the release workflow writes it into the package. */
 export interface BuiltinClient {
@@ -128,7 +144,13 @@ export function pkce(): { verifier: string; challenge: string } {
   return { verifier, challenge: base64url(createHash('sha256').update(verifier).digest()) };
 }
 
-export function authorizationUrl(o: { clientId: string; redirectUri: string; challenge: string; state: string }): string {
+/**
+ * Google's consent page. With `pick`, it also opens the Picker for desktop
+ * apps, offering only Google Docs, and the picked Doc's ID comes back on the
+ * redirect. `prompt=consent` is what makes the Picker appear for a user who
+ * already signed in.
+ */
+export function authorizationUrl(o: { clientId: string; redirectUri: string; challenge: string; state: string; pick?: boolean }): string {
   const u = new URL(AUTH_URL);
   u.search = new URLSearchParams({
     client_id: o.clientId,
@@ -141,6 +163,7 @@ export function authorizationUrl(o: { clientId: string; redirectUri: string; cha
     // Ask again each time, so Google always returns a refresh token.
     prompt: 'consent',
     access_type: 'offline',
+    ...(o.pick ? { trigger_onepick: 'true', mimetypes: DOC_TYPE } : {}),
   }).toString();
   return u.toString();
 }
@@ -165,14 +188,20 @@ async function tokenRequest(http: Http, values: Record<string, string>): Promise
   return json;
 }
 
+/** What Google's redirect brought back: the code, and the IDs of any files picked in the Picker. */
+export interface Reply {
+  code: string;
+  picked: string[];
+}
+
 /**
  * Listens on a free port on 127.0.0.1 for Google to send the browser back
  * with a code. Only a reply carrying this sign-in's `state` is accepted.
  */
-export async function waitForCode(state: string, timeoutMs = 5 * 60_000): Promise<{ redirectUri: string; code: Promise<string>; close: () => void }> {
-  let done!: (code: string) => void;
+export async function waitForCode(state: string, timeoutMs = 5 * 60_000): Promise<{ redirectUri: string; code: Promise<Reply>; close: () => void }> {
+  let done!: (reply: Reply) => void;
   let fail!: (e: Error) => void;
-  const code = new Promise<string>((resolve, reject) => {
+  const code = new Promise<Reply>((resolve, reject) => {
     done = resolve;
     fail = reject;
   });
@@ -189,7 +218,7 @@ export async function waitForCode(state: string, timeoutMs = 5 * 60_000): Promis
     const ok = url.searchParams.get('state') === state && !!url.searchParams.get('code');
     res.writeHead(ok ? 200 : 400, { 'Content-Type': 'text/plain; charset=utf-8' });
     res.end(ok ? 'Draftsman is signed in to Google. You can close this tab.' : 'Sign-in did not complete. Go back to the terminal.');
-    if (ok) done(url.searchParams.get('code')!);
+    if (ok) done({ code: url.searchParams.get('code')!, picked: (url.searchParams.get('picked_file_ids') ?? '').split(',').filter(Boolean) });
     else fail(new GoogleError(`Google sign-in was not completed: ${url.searchParams.get('error') ?? 'the reply did not match this sign-in'}`));
   });
   await new Promise<void>((resolve, reject) => {
@@ -217,18 +246,23 @@ export interface SignInDeps {
   /** Saves the refresh token; by default the OS keychain. */
   store: (refreshToken: string) => Promise<void>;
   say?: (message: string) => void;
+  /** Also open Google's Picker, so the user picks a Google Doc. */
+  pick?: boolean;
 }
 
-/** The one-time sign-in. Returns once the refresh token is stored. */
-export async function signIn(deps: SignInDeps): Promise<void> {
+/**
+ * The sign-in. Returns once the refresh token is stored, with the IDs of the
+ * files picked when `pick` is set (empty otherwise).
+ */
+export async function signIn(deps: SignInDeps): Promise<{ picked: string[] }> {
   const { verifier, challenge } = pkce();
   const state = base64url(randomBytes(16));
   const wait = await waitForCode(state);
-  const url = authorizationUrl({ clientId: deps.clientId, redirectUri: wait.redirectUri, challenge, state });
-  deps.say?.(`Opening Google sign-in in your browser. If it doesn't open, visit:\n${url}`);
+  const url = authorizationUrl({ clientId: deps.clientId, redirectUri: wait.redirectUri, challenge, state, pick: !!deps.pick });
+  deps.say?.(`Opening Google ${deps.pick ? 'sign-in and file picker' : 'sign-in'} in your browser. If it doesn't open, visit:\n${url}`);
   (deps.open ?? openBrowser)(url);
   try {
-    const code = await wait.code;
+    const { code, picked } = await wait.code;
     const tokens = await tokenRequest(
       deps.http,
       withSecret({ client_id: deps.clientId, code, code_verifier: verifier, grant_type: 'authorization_code', redirect_uri: wait.redirectUri }, deps.clientSecret),
@@ -238,6 +272,7 @@ export async function signIn(deps: SignInDeps): Promise<void> {
     const granted = String(tokens['scope'] ?? '');
     if (granted && !granted.split(' ').includes(SCOPE)) throw new GoogleError(`Google granted "${granted}", not the Drive file permission Draftsman asked for.`);
     await deps.store(refresh);
+    return { picked: deps.pick ? picked : [] };
   } finally {
     wait.close();
   }
@@ -276,6 +311,17 @@ export function runWithInput(cmd: string, args: string[], input?: string): Promi
     else child.stdin?.end();
   });
 }
+
+/** A Doc picked in Google's Picker. */
+export interface PickedDoc {
+  documentId: string;
+  /** The Doc's link, to pass to the tools as an article's path. */
+  link: string;
+  title: string;
+}
+
+/** A Doc's link, from its document ID. */
+export const docLink = (documentId: string) => `https://docs.google.com/document/d/${documentId}/edit`;
 
 export interface Sheet {
   id: string;
@@ -343,9 +389,37 @@ export class Google {
       } catch {
         // not JSON; keep the text
       }
-      throw new GoogleError(`Google answered ${res.status}: ${message}`);
+      throw new GoogleError(`Google answered ${res.status}: ${message}`, res.status);
     }
     return text ? (JSON.parse(text) as Record<string, unknown>) : {};
+  }
+
+  /**
+   * Opens Google's Picker in the browser through the loopback sign-in, waits
+   * for the user to pick a Doc, stores the new refresh token as a sign-in
+   * does, and returns the Doc's link and title. The pick is what lets
+   * Draftsman open that Doc under drive.file.
+   */
+  async pickDoc(o: { store: (refreshToken: string) => Promise<void>; open?: (url: string) => void; say?: (message: string) => void }): Promise<PickedDoc> {
+    const client = this.o.client;
+    if (!client) throw new GoogleError(NOT_SET_UP);
+    const secret = await clientSecret(client, this.o.keys);
+    if (secret) this.secrets.add(secret);
+    const { picked } = await signIn({
+      http: this.o.http,
+      clientId: client.id,
+      clientSecret: secret,
+      store: o.store,
+      pick: true,
+      ...(o.open ? { open: o.open } : {}),
+      ...(o.say ? { say: o.say } : {}),
+    });
+    const id = picked[0];
+    if (!id) throw new GoogleError('No Google Doc was picked. Run pick_google_doc again and choose a Doc in the picker.');
+    // The next call fetches a fresh access token from the refresh token just stored.
+    delete this.access;
+    const doc = await this.docs().get(id);
+    return { documentId: id, link: docLink(id), title: String(doc.title ?? '') };
   }
 
   /** Reads and edits Google Docs with this sign-in. */

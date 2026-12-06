@@ -150,6 +150,6 @@ describe('reading a Google Doc as a markdown view', () => {
     expect(docIdOf(`https://docs.google.com/document/u/1/d/${id}/edit`)).toBe(id);
     expect(docIdOf(id)).toBe(id);
     expect(() => docIdOf('https://docs.google.com/spreadsheets/d/abc/edit')).toThrow(FormatError);
-    expect(() => adapterFor(`https://docs.google.com/document/d/${id}/edit`)).toThrow(/Google Docs aren't supported yet/);
+    expect(() => adapterFor(`https://docs.google.com/document/d/${id}/edit`)).toThrow(/looks like a Google Doc, and Google Docs can't be opened here/);
   });
 });

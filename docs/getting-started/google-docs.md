@@ -1,6 +1,6 @@
 # Getting started: Draftsman with Google Docs
 
-> **Status: coming in 1.0 (Jan 12), not switched on yet.** A test run against Google itself passed, so Google Docs ship in the first release. Reading and editing a Doc and putting pictures into it are built. Opening a Doc you pick in Google's file picker is the last piece; until it's in, Draftsman refuses a Doc with a message saying Docs aren't supported yet. This page says how it will work; small details may still change.
+> **Status: coming in 1.0 (Jan 12).** A test run against Google itself passed, so Google Docs ship in the first release. Opening a Doc you pick in Google's file picker, reading and editing it, and putting pictures into it are built. Running every job on a Doc is the last piece, being finished and checked against Google now. This page says how it will work; small details may still change.
 
 Draftsman takes a draft to a publish-ready post: licensed, credited images, tables turned into figures, styled pull quotes, figures kept in order, weak lists fixed, a carousel and a check before you publish. With Google Docs, you keep writing in Docs, and your AI app has Draftsman do that work on the Doc.
 
@@ -26,12 +26,26 @@ Follow these sections of the [VS Code guide](vscode.md):
 
 Draftsman asks Google only to manage the files it creates or that you pick for it, nothing else in your Drive. So it never browses your Docs. You hand it each Doc by picking it in Google's own file picker, in your browser. A Doc you haven't picked is refused, with a message saying how to pick it.
 
+## Picking a Doc
+
+Ask your AI to work on your Doc. It calls Draftsman's `pick_google_doc` tool, which opens Google's sign-in and file picker in your browser. Sign in if asked, pick the Doc, and go back to your AI app: it now has the Doc's link and title and passes the link to the other tools. The picker offers only Google Docs. Picking also signs you in, so you don't need to run `google-sign-in` first.
+
+If your AI app can't open a browser on your computer, run this in a terminal instead:
+
+```sh
+npx draftsman google-sign-in --pick
+```
+
+It opens the same picker, and when you've picked the Doc it prints the Doc's link. Paste that link into the chat.
+
+Pick a Doc again whenever you want Draftsman to open a different one. Once picked, a Doc stays open to Draftsman until you remove Draftsman's access in your Google account settings.
+
 ## How a first run will go
 
 1. Make a Doc to try it on. The easiest way is the demo article: download [demo/article.docx](../../demo/article.docx), upload it to Google Drive, open it with Google Docs and choose **File > Save as Google Docs**.
 2. Open a working folder in your AI app, for example a new `draftsman-demo` folder opened in VS Code. Draftsman keeps its records for the Doc there.
 3. Ask: **Use Draftsman to get my Google Doc "Who Keeps the Water Running" ready to publish.**
-4. Your browser opens Google's file picker. Pick the Doc.
+4. Your browser opens Google's file picker. Pick the Doc and go back to your AI app.
 5. The AI tells you what it found and works through it with you, asking before it places anything. You pick a photo for each spot, it turns the tables into numbered figures, and it suggests pull quotes for you to pick.
 
 Then look at the Doc in your browser. Each picture is in place with its credit below it, and each table is now a picture with a "Figure" caption that links to a Google Sheet of its data.
