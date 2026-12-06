@@ -21,7 +21,7 @@ import { ImageError, ImageService } from './images.js';
 import { googleDocsAdapter } from './gdoc-adapter.js';
 import { builtinClient, clientSecret, Google, GoogleError, googleClient, keychainStore, NOT_SET_UP, runWithInput, signIn, type BuiltinClient } from './google.js';
 import { keyLookup, scrubKeys, type KeyLookup } from './keys.js';
-import { FormatError, StaleViewError } from './formats/index.js';
+import { FormatError, quoteStyleOf, StaleViewError } from './formats/index.js';
 import { findLists } from './lists.js';
 import { PullQuotes } from './pullquotes.js';
 import { FINDING_KINDS, Review } from './review.js';
@@ -104,7 +104,8 @@ export function createServer(options: ServerOptions = {}): McpServer {
   const google = new Google({ http, keys, client, ...(options.now ? { now: () => options.now!().getTime() } : {}) });
   // Shared by every job, so the blocks a Word write takes out reach the undo
   // history. A Google Doc opens through this sign-in once the user has picked it.
-  const articles = new Articles(cwd, [googleDocsAdapter(google, cwd)]);
+  const quoteStyle = config.google.quoteStyle ? quoteStyleOf(config.google.quoteStyle) : undefined;
+  const articles = new Articles(cwd, [googleDocsAdapter(google, cwd, quoteStyle ? { quoteStyles: [quoteStyle] } : {})]);
   const images = new ImageService({
     articles,
     sources,

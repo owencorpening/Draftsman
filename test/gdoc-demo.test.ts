@@ -5,7 +5,7 @@
 // Pixabay and Sheets answer from recordings. No test reaches the network.
 
 import { readFileSync } from 'node:fs';
-import { mkdtemp, readdir } from 'node:fs/promises';
+import { mkdir, mkdtemp, readdir, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 
@@ -13,10 +13,11 @@ import { Client } from '@modelcontextprotocol/client';
 import { InMemoryTransport } from '@modelcontextprotocol/server';
 import { afterEach, describe, expect, it } from 'vitest';
 
-import { gdocViewOf, type GoogleDocument } from '../src/formats/index.js';
+import { gdocViewOf, quoteStyleOf, type GoogleDocument } from '../src/formats/index.js';
 import type { HttpRequest, HttpResponse } from '../src/http.js';
 import { DOCS_URL, DRIVE_UPLOAD_URL, DRIVE_URL, TOKEN_URL, type BuiltinClient } from '../src/google.js';
 import { createServer } from '../src/server.js';
+import { loadConfig } from '../src/sources/load.js';
 import { FakeDocs } from './fake-docs.js';
 import { fakeKeys } from './helpers.js';
 import { loadRecording, replayHttp, type Recording } from './recordings.js';
@@ -80,8 +81,13 @@ afterEach(async () => {
   await Promise.all(clients.splice(0).map((c) => c.close()));
 });
 
-async function connect() {
+/** The server in a fresh working folder, with `config` as its .draftsman/config.json. */
+async function connect(config?: object) {
   const cwd = await mkdtemp(path.join(tmpdir(), 'draftsman-gdoc-demo-'));
+  if (config) {
+    await mkdir(path.join(cwd, '.draftsman'));
+    await writeFile(path.join(cwd, '.draftsman', 'config.json'), JSON.stringify(config));
+  }
   const google = standIn();
   const [clientSide, serverSide] = InMemoryTransport.createLinkedPair();
   await createServer({
@@ -116,7 +122,8 @@ type Objects = Record<string, { inlineObjectProperties: { embeddedObject: { desc
 
 describe('the demo article as a Google Doc', () => {
   it('goes through every job and reviews clean once the alt text is in, links checked', { timeout: 60_000 }, async () => {
-    const { google, call, folder, cwd } = await connect();
+    // The demo Doc sets its quote in Heading 6.
+    const { google, call, folder, cwd } = await connect({ google: { quoteStyle: 'Heading 6' } });
 
     const before = (await call('review_article', { path: LINK, checkLinks: false })) as { counts: Record<string, number> };
     expect(before.counts).toEqual({ placeholder: 3, 'table-not-figure': 2 });
@@ -131,10 +138,9 @@ describe('the demo article as a Google Doc', () => {
       const { tables } = (await call('find_tables', { path: LINK })) as { tables: { startLine: number }[] };
       await call('render_table', { path: LINK, line: tables[0]!.startLine, caption });
     }
-    // No quote style can be set for a Doc yet (#28), so the demo's blockquote reads as a
-    // heading; the pull quote is taken from a paragraph instead, as in the recorded run.
-    const quote = "Small systems don't fail because the pipes are old. They fail because nobody is left who knows which valve sticks.";
-    await call('render_pullquote', { path: LINK, quote });
+    const { blockquotes } = (await call('find_blockquotes', { path: LINK })) as { blockquotes: { startLine: number }[] };
+    expect(blockquotes).toHaveLength(1);
+    await call('render_pullquote', { path: LINK, line: blockquotes[0]!.startLine });
 
     // Docs takes no alt text through its API, so review asks for each picture's by hand, and finds nothing else.
     const missing = (await call('review_article', { path: LINK })) as { findings: Finding[] };
@@ -181,5 +187,43 @@ describe('the demo article as a Google Doc', () => {
     expect(viewOf(google.docs)).toContain('Nobody thinks about tap water.');
     await call('undo_change', { path: LINK });
     expect(viewOf(google.docs)).toBe(original);
+  });
+});
+
+describe('the quote style for a Doc (#28)', () => {
+  it('is set as Docs names it, or as the API does, and never as normal text', () => {
+    expect(['Heading 6', 'heading 6', 'HEADING_6', ' Heading  6 '].map(quoteStyleOf)).toEqual(Array(4).fill('HEADING_6'));
+    expect(quoteStyleOf('Subtitle')).toBe('SUBTITLE');
+    for (const name of ['Normal text', 'NORMAL_TEXT', 'Heading 7', 'Quote', '']) expect(quoteStyleOf(name)).toBeUndefined();
+  });
+
+  it('is checked when the config is read, naming the styles it can be', async () => {
+    const cwd = await mkdtemp(path.join(tmpdir(), 'draftsman-gdoc-config-'));
+    await mkdir(path.join(cwd, '.draftsman'));
+    await writeFile(path.join(cwd, '.draftsman', 'config.json'), JSON.stringify({ google: { quoteStyle: 'Normal text' } }));
+    expect(() => loadConfig(cwd)).toThrow(/google\.quoteStyle: must be one of "Title", "Subtitle", "Heading 1", .*"Heading 6"\. Normal text can't be the quote style\./);
+  });
+
+  it('without one, the demo’s quote is a heading, nothing in the Doc is a blockquote, and writing one is refused', async () => {
+    const { google, call } = await connect();
+    const { blockquotes } = (await call('find_blockquotes', { path: LINK })) as { blockquotes: unknown[] };
+    expect(blockquotes).toEqual([]);
+    // A quote written in is refused, saying how to name the style.
+    const lines = viewOf(google.docs).split('\n');
+    const line = lines.findIndex((l) => l.startsWith('Most people never think')) + 1;
+    await expect(call('apply_change', { path: LINK, startLine: line, endLine: line, original: lines[line - 1]!, replacement: '> Nobody thinks about tap water.' })).rejects.toThrow(
+      'no quote style is named, so the quote has nowhere to go. Name the paragraph style you set quotes in, in .draftsman/config.json: { "google": { "quoteStyle": "Heading 6" } }.',
+    );
+  });
+
+  it('with one, the quote reads as a blockquote, and an edit to it keeps the quote style', async () => {
+    const { google, call } = await connect({ google: { quoteStyle: 'HEADING_6' } });
+    const lines = gdocViewOf(google.docs.document(), { quoteStyles: ['HEADING_6'] }).text.split('\n');
+    const line = lines.findIndex((l) => l.startsWith('> The cheapest water system')) + 1;
+    expect(line).toBeGreaterThan(0);
+    await call('apply_change', { path: LINK, startLine: line, endLine: line, original: lines[line - 1]!, replacement: '> The cheapest water system is one someone wrote down.' });
+    const doc = google.docs.document() as { body: { content: { paragraph?: { paragraphStyle?: { namedStyleType?: string }; elements?: { textRun?: { content?: string } }[] } }[] } };
+    const edited = doc.body.content.find((el) => el.paragraph?.elements?.[0]?.textRun?.content?.startsWith('The cheapest water system is one'));
+    expect(edited?.paragraph?.paragraphStyle?.namedStyleType).toBe('HEADING_6');
   });
 });

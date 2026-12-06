@@ -59,7 +59,13 @@ Where things go:
 
 - **Mark an image spot** by typing a paragraph of its own like `![a lighthouse at dusk](draftsman:pending)`. The words in the square brackets describe the picture you want. Or ask your AI to suggest spots and mark the ones you agree to.
 - **Tables** are ordinary Docs tables.
-- **Quotes:** Docs has no quote style of its own, so you tell Draftsman which paragraph style you use for quotes. Without one, it treats nothing as a quote, though pull quotes picked from your text still work.
+- **Quotes:** Docs has no quote style of its own, so pick a paragraph style you don't otherwise use, such as Heading 6, set your quotes in it, and tell Draftsman in `.draftsman/config.json` in your working folder:
+
+  ```json
+  { "google": { "quoteStyle": "Heading 6" } }
+  ```
+
+  Use the name Docs shows in its style menu: Title, Subtitle, or Heading 1 to Heading 6. Normal text can't be the quote style. Paragraphs in that style then count as quotes, so Draftsman can make one a pull quote, and a quote it writes goes in that style. Without the setting, nothing in a Doc counts as a quote, though you can still make a pull quote from any sentence in your text.
 - **The summary** for a carousel is the section under a heading named "Summary", "Executive Summary" or "Key takeaways". Its bullets become slides.
 
 ## What each job does

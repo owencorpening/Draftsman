@@ -9,6 +9,7 @@ import { fileURLToPath } from 'node:url';
 
 import * as z from 'zod';
 
+import { QUOTE_STYLES, quoteStyleOf } from '../formats/gdoc.js';
 import { LICENSES } from '../licenses.js';
 import { SourceDefinition } from './schema.js';
 
@@ -84,8 +85,20 @@ export const Config = z.strictObject({
   imagesFolder: z.string().min(1).default('images'),
   /** The style for rendered images: a shipped style's id, or a path to your own style file. */
   style: z.string().min(1).default('default'),
-  /** Google sign-in. The client ID isn't secret; DRAFTSMAN_GOOGLE_CLIENT_ID overrides it. */
-  google: z.strictObject({ clientId: z.string().min(1).optional() }).default({}),
+  /**
+   * Google. The client ID isn't secret; DRAFTSMAN_GOOGLE_CLIENT_ID overrides it.
+   * quoteStyle is the paragraph style a Doc's quotes are set in, as Docs names it
+   * ("Heading 6"): Docs has no blockquote, so without it nothing in a Doc is a quote.
+   */
+  google: z
+    .strictObject({
+      clientId: z.string().min(1).optional(),
+      quoteStyle: z
+        .string()
+        .refine((s) => quoteStyleOf(s) !== undefined, { message: `must be one of ${QUOTE_STYLES.map((s) => `"${s}"`).join(', ')}. Normal text can't be the quote style.` })
+        .optional(),
+    })
+    .default({}),
   /** Your own criteria files by job, relative to the project folder. */
   criteria: z.strictObject({ pullquotes: z.string().min(1).optional(), lists: z.string().min(1).optional() }).default({}),
   /** The carousel: your own Marp theme file, and other names for the summary heading. */

@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Google Docs: name the paragraph style you set quotes in, in `.draftsman/config.json` as `"google": { "quoteStyle": "Heading 6" }` (Title, Subtitle or Heading 1–6, as Docs names them). Paragraphs in that style count as quotes, so a Doc's quote can be made a pull quote, and a quote Draftsman writes goes in that style. Before, nothing could set it, so no Doc had quotes.
 - On a Google Doc, `review_article` reports a picture with no alt text as something to add by hand in Docs (right-click the picture, Alt text), quoting the alt text Draftsman recorded for it, and no longer suggests `apply_change`, which can't set alt text in a Doc.
 - A recorded run on a real Google Doc in Claude Code (`demo/runs/claude-code-gdocs.md`): every job on the demo article as a Doc, undo bringing back a deleted picture, `plan_batch` over two Docs, and no picture left shared by link.
 - Every job runs on a Google Doc, by its link. A Doc's own files (picture copies, provenance, the carousel deck and PDF, named from the Doc's title) go in `.draftsman/gdocs/<document ID>/` in your working folder. Undo history and notes go by one name per Doc, so `undo_change` works whichever form of its link you give. `plan_batch` takes Doc links, separated by spaces or commas; git has no copy of a Doc, so the plan says `undo_change` is the only way back for it. Fixed: an edit made by a tool other than `apply_change` on a Doc was filed under the wrong undo history, so it couldn't be undone and the batch summary missed it.
