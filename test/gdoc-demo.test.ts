@@ -28,7 +28,7 @@ const LINK = `https://docs.google.com/document/d/${ID}/edit`;
 const KEY = ['48151623', 'abcdef0123456789abcdef0123456789'].join('-');
 const png = loadRecording('pixabay', 'image-lighthouse-820431');
 const PNG = Buffer.from(png.response.bodyBase64!, 'base64');
-const CLIENT: BuiltinClient = { clientId: 'test-client.apps.googleusercontent.com', clientSecret: 'test-client-secret' };
+const CLIENT: BuiltinClient = { clientId: '123456789012-test0client.apps.googleusercontent.com', clientSecret: 'test-client-secret' };
 /** The data Sheet render_table makes, as the recorded Sheets answer names it. */
 const SHEET = 'https://docs.google.com/spreadsheets/d/1SampleSheetIdForDraftsmanTests/edit';
 

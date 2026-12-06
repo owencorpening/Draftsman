@@ -19,7 +19,7 @@ import { findSlotsInFile, markSlotInFile } from './files.js';
 import { liveHttp, type Http } from './http.js';
 import { ImageError, ImageService } from './images.js';
 import { googleDocsAdapter } from './gdoc-adapter.js';
-import { builtinClient, clientSecret, Google, GoogleError, googleClient, keychainStore, NOT_SET_UP, runWithInput, signIn, type BuiltinClient } from './google.js';
+import { builtinClient, clientIdProblem, clientSecret, Google, GoogleError, googleClient, keychainStore, NOT_SET_UP, runWithInput, signIn, type BuiltinClient } from './google.js';
 import { keyLookup, scrubKeys, type KeyLookup } from './keys.js';
 import { FormatError, quoteStyleOf, StaleViewError } from './formats/index.js';
 import { findLists } from './lists.js';
@@ -605,6 +605,7 @@ export function createServer(options: ServerOptions = {}): McpServer {
         stylesDir: options.stylesDir ?? STYLES_DIR,
         cwd,
         googleClientSetUp: client !== undefined,
+        ...(clientIdProblem(client) ? { googleClientProblem: clientIdProblem(client)! } : {}),
       });
       return { content: [{ type: 'text' as const, text: summary }], structuredContent: { ...setup } };
     },
@@ -660,6 +661,11 @@ async function googleSignInCommand(pick: boolean): Promise<void> {
   const client = googleClient(process.env, config.google.clientId, builtinClient());
   if (!client) {
     console.error(`draftsman: ${NOT_SET_UP}`);
+    process.exit(1);
+  }
+  const problem = clientIdProblem(client);
+  if (problem) {
+    console.error(`draftsman: ${problem}`);
     process.exit(1);
   }
   const store = keychainStore(runWithInput);

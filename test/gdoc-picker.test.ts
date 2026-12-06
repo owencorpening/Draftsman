@@ -31,7 +31,7 @@ const PICKED_ID = PICKER.redirectParameters['picked_file_ids']!;
 const DOC = load<{ status: number; document: GoogleDocument }>('b-get').document;
 const LINK = `https://docs.google.com/document/d/${PICKED_ID}/edit`;
 
-const CLIENT: BuiltinClient = { clientId: 'test-client.apps.googleusercontent.com', clientSecret: 'test-client-secret' };
+const CLIENT: BuiltinClient = { clientId: '123456789012-test0client.apps.googleusercontent.com', clientSecret: 'test-client-secret' };
 const REFRESH = 'test-picker-refresh-token';
 const ACCESS = 'test-picker-access-token';
 const CODE = 'test-picker-code';

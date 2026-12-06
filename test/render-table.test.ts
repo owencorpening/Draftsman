@@ -117,7 +117,7 @@ async function setup(o: { google?: boolean; extra?: Recording[]; article?: strin
   const ws = await workspace({ article });
   const keys: Record<string, string> = o.google ? { DRAFTSMAN_GOOGLE_REFRESH_TOKEN: 'test-refresh-token' } : {};
   const replay = replayHttp(Object.values(keys), o.extra ?? []);
-  const google = new Google({ http: replay.http, keys: fakeKeys(keys), client: o.google ? { id: 'test-client.apps.googleusercontent.com', from: 'config' } : undefined });
+  const google = new Google({ http: replay.http, keys: fakeKeys(keys), client: o.google ? { id: '123456789012-test0client.apps.googleusercontent.com', from: 'config' } : undefined });
   const logs: string[] = [];
   const tables = new TableFigures({
     cwd: ws.dir,
@@ -166,7 +166,7 @@ describe('render_table', () => {
       ['POST', `https://www.googleapis.com/drive/v3/files/${SHEET_ID}/permissions`],
     ]);
     const token = new URLSearchParams(replay.requests[0]!.request.body);
-    expect(Object.fromEntries(token)).toEqual({ client_id: 'test-client.apps.googleusercontent.com', refresh_token: 'test-refresh-token', grant_type: 'refresh_token' });
+    expect(Object.fromEntries(token)).toEqual({ client_id: '123456789012-test0client.apps.googleusercontent.com', refresh_token: 'test-refresh-token', grant_type: 'refresh_token' });
     expect(replay.requests[1]!.request.headers['Authorization']).toBe('Bearer test-access-token');
     expect(JSON.parse(replay.requests[2]!.request.body!).values).toEqual([
       ['Region', 'Storage (acre-ft)', 'Change', 'Note'],

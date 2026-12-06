@@ -30,7 +30,7 @@ const DOC = JSON.parse(readFileSync(path.join(recorded, 'c2-paragraph-before.jso
 const ID = DOC.documentId!;
 const LINK = `https://docs.google.com/document/d/${ID}/edit`;
 const PNG = Buffer.from('89504e470d0a1a0a0000000d49484452000000010000000108060000001f15c4890000000d4944415478da63f8ffff3f0005fe02fea7d6a4c50000000049454e44ae426082', 'hex');
-const CLIENT: BuiltinClient = { clientId: 'test-client.apps.googleusercontent.com', clientSecret: 'test-client-secret' };
+const CLIENT: BuiltinClient = { clientId: '123456789012-test0client.apps.googleusercontent.com', clientSecret: 'test-client-secret' };
 
 const json = (status: number, body: unknown): HttpResponse => ({ status, contentType: 'application/json', body: Buffer.from(JSON.stringify(body)) });
 

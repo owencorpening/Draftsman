@@ -114,6 +114,21 @@ export function googleClient(env: NodeJS.ProcessEnv, configured: string | undefi
   return undefined;
 }
 
+/**
+ * Why a client ID from the environment or the config can't be right, or
+ * undefined. Checked before any sign-in, so a typo gets this rather than
+ * Google's "OAuth client was not found" page. The ID itself isn't repeated,
+ * in case something else was pasted there.
+ */
+export function clientIdProblem(client: GoogleClient | undefined): string | undefined {
+  if (!client || client.from === 'builtin' || CLIENT_ID_SHAPE.test(client.id)) return undefined;
+  const where = client.from === 'env' ? 'DRAFTSMAN_GOOGLE_CLIENT_ID' : 'google.clientId in .draftsman/config.json';
+  return (
+    `The Google client ID in ${where} isn't shaped like one (<digits>-<letters and digits>.apps.googleusercontent.com), so Google would refuse it with "OAuth client was not found". ` +
+    'Copy the Client ID of a Desktop app client from the Google Cloud console (APIs & Services, Credentials). A Web application client gets "redirect_uri_mismatch".'
+  );
+}
+
 export const NOT_SET_UP =
   'Google isn’t set up: this copy of Draftsman has no built-in Google client, and no OAuth client ID is set ' +
   '(set DRAFTSMAN_GOOGLE_CLIENT_ID, or google.clientId in .draftsman/config.json).';
@@ -344,6 +359,8 @@ export class Google {
   /** Why tables can't get a sheet right now, or undefined if they can. */
   async unavailable(): Promise<string | undefined> {
     if (!this.o.client) return NOT_SET_UP;
+    const problem = clientIdProblem(this.o.client);
+    if (problem) return problem;
     if (!(await this.refreshToken())) return 'Not signed in to Google. Run `draftsman google-sign-in` in a terminal once.';
     return undefined;
   }
@@ -359,7 +376,7 @@ export class Google {
     if (this.access && this.access.expires > now + 60_000) return this.access.token;
     const refresh = await this.refreshToken();
     const client = this.o.client;
-    if (!refresh || !client) throw new GoogleError((await this.unavailable()) ?? 'Google is not available.');
+    if (!refresh || !client || clientIdProblem(client)) throw new GoogleError((await this.unavailable()) ?? 'Google is not available.');
     const secret = await clientSecret(client, this.o.keys);
     if (secret) this.secrets.add(secret);
     const json = await tokenRequest(this.o.http, withSecret({ client_id: client.id, refresh_token: refresh, grant_type: 'refresh_token' }, secret));
@@ -403,6 +420,8 @@ export class Google {
   async pickDoc(o: { store: (refreshToken: string) => Promise<void>; open?: (url: string) => void; say?: (message: string) => void }): Promise<PickedDoc> {
     const client = this.o.client;
     if (!client) throw new GoogleError(NOT_SET_UP);
+    const problem = clientIdProblem(client);
+    if (problem) throw new GoogleError(problem);
     const secret = await clientSecret(client, this.o.keys);
     if (secret) this.secrets.add(secret);
     const { picked } = await signIn({
