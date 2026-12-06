@@ -4,7 +4,7 @@
 // the stand-in test/fake-docs.ts plus a few lines for the token and Drive;
 // Pixabay and Sheets answer from recordings. No test reaches the network.
 
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { mkdir, mkdtemp, readdir, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
@@ -14,7 +14,7 @@ import { InMemoryTransport } from '@modelcontextprotocol/server';
 import { afterEach, describe, expect, it } from 'vitest';
 
 import { gdocViewOf, quoteStyleOf, type GoogleDocument } from '../src/formats/index.js';
-import type { HttpRequest, HttpResponse } from '../src/http.js';
+import { NetworkError, type HttpRequest, type HttpResponse } from '../src/http.js';
 import { DOCS_URL, DRIVE_UPLOAD_URL, DRIVE_URL, TOKEN_URL, type BuiltinClient } from '../src/google.js';
 import { createServer } from '../src/server.js';
 import { loadConfig } from '../src/sources/load.js';
@@ -49,8 +49,14 @@ const extra: Recording[] = [
   })),
 ];
 
-/** Google as far as the jobs reach it: a token, the Doc, and Drive's upload and sharing calls. Everything else answers from recordings. */
-function standIn() {
+/** What liveHttp throws when a connection closes mid-answer. */
+const CUT = () => new NetworkError('the connection closed before the whole answer arrived (terminated)', 'other');
+
+/**
+ * Google as far as the jobs reach it: a token, the Doc, and Drive's upload and sharing calls. Everything else answers from recordings.
+ * `cut` names a request whose connection closes before its answer arrives; a cut batchUpdate is applied first, as Google may have.
+ */
+function standIn(cut?: (method: string, url: string) => boolean) {
   const docs = new FakeDocs(DEMO);
   const calls: string[] = [];
   const recorded = replayHttp([KEY], extra).http;
@@ -58,6 +64,10 @@ function standIn() {
   const http = async (url: string, req: HttpRequest): Promise<HttpResponse> => {
     const u = url.split('?')[0]!;
     calls.push(`${req.method} ${u}`);
+    if (cut?.(req.method, u)) {
+      if (u === `${DOCS_URL}/${ID}:batchUpdate`) await docs.batchUpdate(ID, JSON.parse(req.body!));
+      throw CUT();
+    }
     if (u === TOKEN_URL) return json(200, { access_token: 'test-access-token', expires_in: 3600, token_type: 'Bearer' });
     if (u === `${DOCS_URL}/${ID}` && req.method === 'GET') return json(200, docs.document());
     if (u === `${DOCS_URL}/${ID}:batchUpdate`) {
@@ -82,13 +92,13 @@ afterEach(async () => {
 });
 
 /** The server in a fresh working folder, with `config` as its .draftsman/config.json. */
-async function connect(config?: object) {
+async function connect(config?: object, cut?: (method: string, url: string) => boolean) {
   const cwd = await mkdtemp(path.join(tmpdir(), 'draftsman-gdoc-demo-'));
   if (config) {
     await mkdir(path.join(cwd, '.draftsman'));
     await writeFile(path.join(cwd, '.draftsman', 'config.json'), JSON.stringify(config));
   }
-  const google = standIn();
+  const google = standIn(cut);
   const [clientSide, serverSide] = InMemoryTransport.createLinkedPair();
   await createServer({
     cwd,
@@ -225,5 +235,47 @@ describe('the quote style for a Doc (#28)', () => {
     const doc = google.docs.document() as { body: { content: { paragraph?: { paragraphStyle?: { namedStyleType?: string }; elements?: { textRun?: { content?: string } }[] } }[] } };
     const edited = doc.body.content.find((el) => el.paragraph?.elements?.[0]?.textRun?.content?.startsWith('The cheapest water system is one'));
     expect(edited?.paragraph?.paragraphStyle?.namedStyleType).toBe('HEADING_6');
+  });
+});
+
+describe('a connection that closes mid-answer while placing a picture in a Doc (#30)', () => {
+  /** Searches, checks and places the first hit in the first slot; returns the error place_image gave. */
+  async function placeFirst(cut: (method: string, url: string) => boolean) {
+    const s = await connect(undefined, cut);
+    await s.call('search_images', { query: 'lighthouse', count: 5 });
+    const { slots } = (await s.call('find_slots', { path: LINK })) as { slots: { line: number }[] };
+    await s.call('check_license', { ref: `pixabay:${hits[0]!.id}` });
+    const before = viewOf(s.google.docs);
+    const error = await s.call('place_image', { path: LINK, line: slots[0]!.line, ref: `pixabay:${hits[0]!.id}` }).then(
+      () => '',
+      (e: Error) => e.message,
+    );
+    return { ...s, before, error };
+  }
+
+  it('in the download: says which host, and that nothing changed', async () => {
+    const host = new URL(hits[0]!.largeImageURL).host;
+    const { google, before, error, folder } = await placeFirst((m, u) => m === 'GET' && u === hits[0]!.largeImageURL);
+    expect(error).toBe(`place_image: Downloading the image from ${host} failed: the connection closed before the whole answer arrived (terminated). Nothing was changed, so it's safe to try again.`);
+    expect(viewOf(google.docs)).toBe(before);
+    expect(google.calls).not.toContain(`POST ${DRIVE_UPLOAD_URL}`);
+    expect(existsSync(path.join(folder, 'images'))).toBe(false);
+  });
+
+  it('in the Drive upload: the Doc wasn’t changed, and a copy may be left in Drive', async () => {
+    const { google, before, error } = await placeFirst((m, u) => u === DRIVE_UPLOAD_URL);
+    expect(error).toMatch(/^place_image: Couldn't upload the picture images\/[^ ]+\.png to Google Drive, so the Doc wasn't changed: Google sent no full answer to the picture upload to Drive: the connection closed before the whole answer arrived \(terminated\)\.\nIt's safe to try again\. A copy of the picture may be left, unshared, in the "Draftsman images" folder in your Drive\.$/);
+    expect(error).not.toContain('Nothing was changed');
+    expect(viewOf(google.docs)).toBe(before);
+  });
+
+  it('in the Doc’s edit: says Google may have made it, and to read the Doc before trying again', async () => {
+    const { google, before, error } = await placeFirst((m, u) => u === `${DOCS_URL}/${ID}:batchUpdate`);
+    expect(error).toContain('Google sent no full answer to the edit to the Doc: the connection closed before the whole answer arrived (terminated).');
+    expect(error).toContain('Google may have made the edit before the connection closed. Read the Doc again (find_slots or review_article) to see whether it went in before trying again');
+    expect(error).not.toMatch(/Nothing was changed|wasn't changed/);
+    // Here it did go in, and the share made for it was still taken off.
+    expect(viewOf(google.docs)).not.toBe(before);
+    expect(google.calls.filter((c) => c.startsWith('DELETE ') && c.includes('/permissions/'))).toHaveLength(1);
   });
 });

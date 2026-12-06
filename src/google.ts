@@ -33,7 +33,7 @@ import { createServer, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 
 import { gdocLink, type DocsBatch, type DocsClient, type GoogleDocument } from './formats/index.js';
-import type { Http, HttpRequest } from './http.js';
+import { NetworkError, type Http, type HttpRequest, type HttpResponse } from './http.js';
 import type { KeyLookup } from './keys.js';
 
 export const SCOPE = 'https://www.googleapis.com/auth/drive.file';
@@ -54,9 +54,23 @@ export class GoogleError extends Error {
   constructor(
     message: string,
     readonly status?: number,
+    /** Set when Google sent no full answer, so the call may or may not have taken effect. */
+    readonly unanswered?: { call: string; edit: boolean },
   ) {
     super(message);
   }
+}
+
+/** What a call to Google was for, in words, and whether it edits a Doc. */
+export function googleCall(method: string, url: string): { call: string; edit: boolean } {
+  const u = url.split('?')[0]!;
+  if (u.startsWith(DOCS_URL) && u.endsWith(':batchUpdate')) return { call: 'the edit to the Doc', edit: true };
+  if (u.startsWith(DOCS_URL)) return { call: 'reading the Doc', edit: false };
+  if (u.startsWith(DRIVE_UPLOAD_URL)) return { call: 'the picture upload to Drive', edit: false };
+  if (u.includes('/permissions')) return { call: method === 'DELETE' ? 'taking a share off in Drive' : 'sharing by link in Drive', edit: false };
+  if (u.startsWith(DRIVE_URL)) return { call: 'a Drive call', edit: false };
+  if (u.startsWith(SHEETS_URL)) return { call: 'making the data Sheet', edit: false };
+  return { call: 'a call to Google', edit: false };
 }
 
 /** Draftsman's own OAuth client, as the release workflow writes it into the package. */
@@ -390,14 +404,21 @@ export class Google {
   /** One call to a Google API. `body` is sent as JSON, or `raw` as it is (an upload). */
   private async call(method: HttpRequest['method'], url: string, body?: unknown, raw?: { bytes: Uint8Array; contentType: string }): Promise<Record<string, unknown>> {
     const token = await this.token();
-    const res = await this.o.http(url, {
-      method,
-      headers: {
-        Authorization: `Bearer ${token}`,
-        ...(raw ? { 'Content-Type': raw.contentType } : body !== undefined ? { 'Content-Type': 'application/json' } : {}),
-      },
-      ...(raw ? { bytes: raw.bytes } : body !== undefined ? { body: JSON.stringify(body) } : {}),
-    });
+    let res: HttpResponse;
+    try {
+      res = await this.o.http(url, {
+        method,
+        headers: {
+          Authorization: `Bearer ${token}`,
+          ...(raw ? { 'Content-Type': raw.contentType } : body !== undefined ? { 'Content-Type': 'application/json' } : {}),
+        },
+        ...(raw ? { bytes: raw.bytes } : body !== undefined ? { body: JSON.stringify(body) } : {}),
+      });
+    } catch (e) {
+      if (!(e instanceof NetworkError)) throw e;
+      const what = googleCall(method, url);
+      throw new GoogleError(`Google sent no full answer to ${what.call}: ${e.message}.`, undefined, what);
+    }
     const text = res.body.toString('utf8');
     if (res.status < 200 || res.status > 299) {
       let message = text.slice(0, 300);

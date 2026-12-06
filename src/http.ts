@@ -62,7 +62,14 @@ export const liveHttp: Http = async (url, request) => {
   }
   const length = Number(res.headers.get('content-length') ?? 0);
   if (length > MAX_BYTES) throw new Error(`response too large (${length} bytes)`);
-  const body = Buffer.from(await res.arrayBuffer());
+  let body: Buffer;
+  try {
+    body = Buffer.from(await res.arrayBuffer());
+  } catch (e) {
+    // undici says only "terminated" when the connection closes mid-answer.
+    const n = networkError(e);
+    throw n.kind === 'timeout' ? n : new NetworkError(`the connection closed before the whole answer arrived (${n.message})`, 'other');
+  }
   if (body.length > MAX_BYTES) throw new Error(`response too large (${body.length} bytes)`);
   return { status: res.status, contentType: res.headers.get('content-type') ?? '', body };
 };

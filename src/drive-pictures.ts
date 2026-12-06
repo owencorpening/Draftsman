@@ -87,14 +87,14 @@ export function pictureSession(drive: PictureDrive, base: string): PictureSessio
       try {
         fileId = (await drive.uploadImage(path.basename(file), bytes, type)).id;
       } catch (e) {
-        throw new FormatError(`Couldn't upload the picture ${src} to Google Drive, so the Doc wasn't changed: ${(e as Error).message}`);
+        throw new FormatError(`Couldn't upload the picture ${src} to Google Drive, so the Doc wasn't changed: ${(e as Error).message}`, { cause: e });
       }
       uploaded.push({ src, fileId });
       let permissionId: string;
       try {
         permissionId = await drive.shareByLink(fileId);
       } catch (e) {
-        throw new FormatError(`Uploaded the picture ${src} to Google Drive, but couldn't share it so Docs can fetch it, so the Doc wasn't changed: ${(e as Error).message}`);
+        throw new FormatError(`Uploaded the picture ${src} to Google Drive, but couldn't share it so Docs can fetch it, so the Doc wasn't changed: ${(e as Error).message}`, { cause: e });
       }
       shared.push({ src, fileId, permissionId });
       return viewUrl(fileId);
