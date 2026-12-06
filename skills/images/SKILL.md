@@ -1,6 +1,6 @@
 ---
 name: images
-description: Fill the image spots in a markdown or Word article with licensed, credited images using the Draftsman tools. Use when the user wants images found, chosen or placed for a draft, or asks to mark where an image should go.
+description: Fill the image spots in a markdown, Word or Google Docs article with licensed, credited images using the Draftsman tools. Use when the user wants images found, chosen or placed for a draft, or asks to mark where an image should go.
 ---
 
 # Images
@@ -22,6 +22,7 @@ Draftsman marks an image spot as a markdown image whose link is `draftsman:pendi
 - No image goes in unless `check_license` passed it in this session. If none pass, say so and suggest a different search; don't lower the bar.
 - If a source is skipped for lack of a key, pass on the message about how to add one.
 - If a search finds nothing because sources are skipped or off, or the user asks what is set up, call `list_setup` and read its summary back. It never shows a key.
+- For a Google Doc, call `pick_google_doc` first: tell the user a browser window is opening where they pick the Doc, then pass the link it returns as the path. Draftsman can open only a Doc the user picked this way; if a tool says to pick it first, do the same. If no browser can open, ask the user to run `npx draftsman google-sign-in --pick` in a terminal and paste the link it prints.
 - If a result has `notes`, tell the user each one. In a Google Doc they say which pictures need their alt text added by hand (Google doesn't take it from Draftsman) and whether a picture's copy in Drive is still shared by link.
 - Line numbers change after each placement. Call `find_slots` again before placing the next one.
 - Each placement is one edit that `undo_change` reverses; undo puts the spot back and leaves the downloaded file in the images folder.

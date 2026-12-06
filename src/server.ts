@@ -19,7 +19,8 @@ import { CRITERIA_JOBS, CriteriaError, getCriteria } from './criteria.js';
 import { findSlotsInFile, markSlotInFile } from './files.js';
 import { liveHttp, type Http } from './http.js';
 import { ImageError, ImageService } from './images.js';
-import { builtinClient, clientSecret, Google, googleClient, keychainStore, NOT_SET_UP, runWithInput, signIn, type BuiltinClient } from './google.js';
+import { googleDocsAdapter } from './gdoc-adapter.js';
+import { builtinClient, clientSecret, Google, GoogleError, googleClient, keychainStore, NOT_SET_UP, runWithInput, signIn, type BuiltinClient } from './google.js';
 import { keyLookup, scrubKeys, type KeyLookup } from './keys.js';
 import { FormatError, StaleViewError } from './formats/index.js';
 import { findLists } from './lists.js';
@@ -57,7 +58,7 @@ async function run(body: () => Promise<Record<string, unknown>>, scrub: (s: stri
     const out = JSON.parse(scrub(JSON.stringify(await body()))) as Record<string, unknown>;
     return { content: [{ type: 'text', text: JSON.stringify(out, null, 2) }], structuredContent: out };
   } catch (e) {
-    if (e instanceof SlotError || e instanceof ImageError || e instanceof CriteriaError || e instanceof FormatError || e instanceof StaleViewError) return { content: [{ type: 'text', text: scrub(e.message) }], isError: true };
+    if (e instanceof SlotError || e instanceof ImageError || e instanceof CriteriaError || e instanceof FormatError || e instanceof StaleViewError || e instanceof GoogleError) return { content: [{ type: 'text', text: scrub(e.message) }], isError: true };
     throw e;
   }
 }
@@ -79,6 +80,8 @@ export interface ServerOptions {
   now?: () => Date;
   /** The built-in Google client; by default read from google-client.json. Tests pass one, or null for none. */
   builtinGoogleClient?: BuiltinClient | null;
+  /** How pick_google_doc opens the browser and keeps the refresh token; by default the system browser and the OS keychain. Tests play both. */
+  googleSignIn?: { open?: (url: string) => void; store?: (refreshToken: string) => Promise<void> };
 }
 
 /**
@@ -93,8 +96,12 @@ export function createServer(options: ServerOptions = {}): McpServer {
   const http = options.http ?? liveHttp;
   const keys = options.keys ?? keyLookup(env);
   const log = options.log ?? ((m: string) => console.error(`draftsman: ${m}`));
-  // Shared by every job, so the blocks a Word write takes out reach the undo history.
-  const articles = new Articles(cwd);
+  const builtin = options.builtinGoogleClient === undefined ? builtinClient() : (options.builtinGoogleClient ?? undefined);
+  const client = googleClient(env, config.google.clientId, builtin);
+  const google = new Google({ http, keys, client, ...(options.now ? { now: () => options.now!().getTime() } : {}) });
+  // Shared by every job, so the blocks a Word write takes out reach the undo
+  // history. A Google Doc opens through this sign-in once the user has picked it.
+  const articles = new Articles(cwd, [googleDocsAdapter(google, cwd)]);
   const images = new ImageService({
     articles,
     sources,
@@ -106,9 +113,6 @@ export function createServer(options: ServerOptions = {}): McpServer {
     log,
     ...(options.now ? { now: options.now } : {}),
   });
-  const builtin = options.builtinGoogleClient === undefined ? builtinClient() : (options.builtinGoogleClient ?? undefined);
-  const client = googleClient(env, config.google.clientId, builtin);
-  const google = new Google({ http, keys, client, ...(options.now ? { now: () => options.now!().getTime() } : {}) });
   const tables = new TableFigures({
     cwd,
     articles,
@@ -178,6 +182,34 @@ export function createServer(options: ServerOptions = {}): McpServer {
   const scrub = (s: string) => images.scrub(scrubKeys(s, google.secrets));
 
   server.registerTool(
+    'pick_google_doc',
+    {
+      title: 'Pick a Google Doc',
+      description:
+        'Open a Google Doc so the other tools can work on it. Opens Google’s sign-in and file picker in the user’s ' +
+        'browser on this computer, waits (up to 5 minutes) for them to pick a Doc, and returns its link and title. ' +
+        'Draftsman can only open a Doc the user picked this way: it asks Google only for files the user chooses. ' +
+        'Tell the user a browser window is opening and to pick the Doc there. Pass the returned link as the path to ' +
+        'the other tools. If no browser can open here, ask the user to run `npx draftsman google-sign-in --pick` in a ' +
+        'terminal and paste the link it prints.',
+      inputSchema: z.object({}),
+      outputSchema: z.object({ documentId: z.string(), link: z.string(), title: z.string() }),
+      annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: true },
+    },
+    () =>
+      run(
+        async () => ({
+          ...(await google.pickDoc({
+            store: options.googleSignIn?.store ?? keychainStore(runWithInput),
+            ...(options.googleSignIn?.open ? { open: options.googleSignIn.open } : {}),
+            say: (m) => log(scrubKeys(m, google.secrets)),
+          })),
+        }),
+        scrub,
+      ),
+  );
+
+  server.registerTool(
     'find_slots',
     {
       title: 'Find image spots',
@@ -185,9 +217,11 @@ export function createServer(options: ServerOptions = {}): McpServer {
         'List the image placeholders in an article: markdown images whose link is draftsman:pending, ' +
         'like ![drought map of Texas](draftsman:pending). Each comes with its line, its description and the ' +
         'paragraph around it (plus the blocks before and after), so you can judge what image fits. ' +
-        'Placeholders inside code are ignored.',
+        'Placeholders inside code are ignored. Takes a Google Doc by the link pick_google_doc returned.',
       inputSchema: z.object({
-        path: z.string().describe('The article, a markdown (.md or .markdown) or Word (.docx) file; absolute or relative to the working folder'),
+        path: z
+          .string()
+          .describe('The article: a markdown (.md or .markdown) or Word (.docx) file, absolute or relative to the working folder, or a Google Doc link from pick_google_doc'),
       }),
       outputSchema: z.object({ path: z.string(), slots: z.array(slotShape) }),
       annotations: { readOnlyHint: true, openWorldHint: false },
@@ -602,24 +636,43 @@ export function createServer(options: ServerOptions = {}): McpServer {
   return server;
 }
 
-/** `draftsman google-sign-in`: the one-time Google sign-in, run in a terminal. */
-async function googleSignInCommand(): Promise<void> {
+/**
+ * `draftsman google-sign-in`: the one-time Google sign-in, run in a terminal.
+ * With --pick it also opens Google's Picker and prints the picked Doc's link,
+ * as pick_google_doc does, for an AI app that can't open a browser.
+ */
+async function googleSignInCommand(pick: boolean): Promise<void> {
   const { config } = loadConfig(process.cwd());
   const client = googleClient(process.env, config.google.clientId, builtinClient());
   if (!client) {
     console.error(`draftsman: ${NOT_SET_UP}`);
     process.exit(1);
   }
+  const store = keychainStore(runWithInput);
+  if (pick) {
+    const google = new Google({ http: liveHttp, keys: keyLookup(process.env), client });
+    const doc = await google.pickDoc({ store, say: (m) => console.error(m) });
+    console.error(`Signed in to Google and picked "${doc.title}". Give your AI this link:`);
+    // The link alone on stdout, so it can be copied or piped.
+    console.log(doc.link);
+    return;
+  }
   const secret = await clientSecret(client, keyLookup(process.env));
-  await signIn({ http: liveHttp, clientId: client.id, clientSecret: secret, store: keychainStore(runWithInput), say: (m) => console.error(m) });
-  console.error('Signed in to Google. Tables will now link to new sheets in your Drive.');
+  await signIn({ http: liveHttp, clientId: client.id, clientSecret: secret, store, say: (m) => console.error(m) });
+  console.error('Signed in to Google. Tables will now link to new sheets in your Drive. To open a Google Doc, run this again with --pick.');
 }
 
 // Start serving when run as a program, not when imported by tests.
 const entry = process.argv[1];
 if (entry && realpathSync(entry) === realpathSync(fileURLToPath(import.meta.url))) {
   if (process.argv[2] === 'google-sign-in') {
-    googleSignInCommand().catch((e: Error) => {
+    const args = process.argv.slice(3);
+    const unknown = args.filter((a) => a !== '--pick');
+    if (unknown.length) {
+      console.error(`draftsman: google-sign-in takes only --pick, not ${unknown.join(' ')}`);
+      process.exit(1);
+    }
+    googleSignInCommand(args.includes('--pick')).catch((e: Error) => {
       console.error(`draftsman: ${e.message}`);
       process.exit(1);
     });

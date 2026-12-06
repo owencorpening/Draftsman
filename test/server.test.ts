@@ -20,6 +20,7 @@ const TOOLS = [
   'get_criteria',
   'list_setup',
   'mark_slot',
+  'pick_google_doc',
   'place_image',
   'plan_batch',
   'render_pullquote',

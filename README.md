@@ -69,7 +69,7 @@ Every tool takes a Word file (.docx) as well as markdown. Draftsman shows your A
 - **Table figures** are Word pictures with a Word caption, and link to their Google Sheet when you're signed in.
 - **`undo_change`** puts the original paragraphs and tables back with their own look.
 
-Google Docs come in 1.0 (Jan 12). Reading, writing and uploading pictures to Drive are built; opening a Doc you pick in Google's file picker is next, and until then Draftsman refuses a Doc link. In a Doc, Google doesn't take alt text for a picture Draftsman inserts, so your AI will list each picture's alt text for you to add by hand. See the [Google Docs guide](docs/getting-started/google-docs.md).
+Google Docs come in 1.0 (Jan 12). To work on a Doc, ask your AI to open it: it calls `pick_google_doc`, your browser opens Google's file picker, you pick the Doc, and the AI gets its link. Draftsman can open only a Doc you picked this way. If your AI app can't open a browser, run `npx draftsman google-sign-in --pick` in a terminal and give your AI the link it prints. Reading, writing and uploading pictures to Drive are built; running every job on a Doc is being finished. In a Doc, Google doesn't take alt text for a picture Draftsman inserts, so your AI will list each picture's alt text for you to add by hand. See the [Google Docs guide](docs/getting-started/google-docs.md).
 
 ## Batches and auto-accept
 
@@ -95,7 +95,7 @@ To link table images to sheets, sign in once from a terminal:
 npx draftsman google-sign-in
 ```
 
-It opens Google's consent page in your browser and asks only for permission to manage the files Draftsman creates (`drive.file`), nothing else in your Drive. The sign-in is kept in your system keychain. On Ubuntu that needs `secret-tool` (`sudo apt install libsecret-tools`). You can also set `DRAFTSMAN_GOOGLE_REFRESH_TOKEN` yourself.
+It opens Google's consent page in your browser and asks only for permission to manage the files Draftsman creates or you pick for it (`drive.file`), nothing else in your Drive. With `--pick` it also opens Google's file picker, for opening a Google Doc (see [Word files](#word-files)). The sign-in is kept in your system keychain. On Ubuntu that needs `secret-tool` (`sudo apt install libsecret-tools`). You can also set `DRAFTSMAN_GOOGLE_REFRESH_TOKEN` yourself.
 
 You don't need a Google Cloud project or a client ID. The published package has Draftsman's own Google client built in, so `google-sign-in` works as soon as it's installed. Google says a desktop app's client secret can't be kept confidential, and PKCE protects each sign-in. The client's ID and secret are written into the package when it's released and are never in this repo, so running from source has no built-in client.
 

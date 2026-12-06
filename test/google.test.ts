@@ -153,7 +153,7 @@ describe('Google availability', () => {
   it('reports Google’s own error message', async () => {
     const broken = { ...loadRecording('google', 'sheets-create'), response: { status: 429, contentType: 'application/json', body: { error: { message: 'Quota exceeded' } } } };
     const google = new Google({ http: replayHttp([], [broken]).http, keys: fakeKeys({ DRAFTSMAN_GOOGLE_REFRESH_TOKEN: 'r' }), client: CONFIGURED });
-    await expect(google.createSheet('a', [['x']])).rejects.toThrow(new GoogleError('Google answered 429: Quota exceeded'));
+    await expect(google.createSheet('a', [['x']])).rejects.toThrow(new GoogleError('Google answered 429: Quota exceeded', 429));
   });
 });
 

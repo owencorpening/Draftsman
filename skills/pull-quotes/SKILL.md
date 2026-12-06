@@ -1,6 +1,6 @@
 ---
 name: pull-quotes
-description: Suggest pull quotes from a markdown or Word article by the user's own criteria and place the chosen ones as styled images, or style existing blockquotes, using the Draftsman tools. Use when the user asks for pull quotes or wants blockquotes styled.
+description: Suggest pull quotes from a markdown, Word or Google Docs article by the user's own criteria and place the chosen ones as styled images, or style existing blockquotes, using the Draftsman tools. Use when the user asks for pull quotes or wants blockquotes styled.
 ---
 
 # Pull quotes
@@ -25,6 +25,7 @@ A pull quote is a sentence from the article, set large as an image beside where 
 - The quote's alt text is the quote itself, so it must read well on its own.
 - Line numbers change after each placement. Read the article again before the next one.
 - Each placement is one edit that `undo_change` reverses; tell the user so.
+- For a Google Doc, call `pick_google_doc` first: tell the user a browser window is opening where they pick the Doc, then pass the link it returns as the path. Draftsman can open only a Doc the user picked this way; if a tool says to pick it first, do the same. If no browser can open, ask the user to run `npx draftsman google-sign-in --pick` in a terminal and paste the link it prints.
 - If a result has `notes`, tell the user each one. In a Google Doc they say which pictures need their alt text added by hand (Google doesn't take it from Draftsman) and whether a picture's copy in Drive is still shared by link.
 
 ## In a batch with pull quotes on auto-accept

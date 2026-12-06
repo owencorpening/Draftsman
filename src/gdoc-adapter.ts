@@ -4,12 +4,16 @@
 // render_table, render_pullquote) writes through an adapter, so this is the one
 // place a Doc's pictures are handled.
 //
-// adapterFor doesn't hand this out yet: a Doc is opened only after the user
-// picks it in Google's Picker, and the jobs don't yet know where a Doc's local
-// files go. Both come in the next piece (SPEC.md, Google Docs).
+// The server registers it (googleDocsAdapter) with the Google client's docs()
+// and the Google class as its PictureDrive. A Doc opens only after the user
+// picks it in Google's Picker (pick_google_doc, or `draftsman google-sign-in
+// --pick`): under drive.file, Google answers 403 or 404 for any other Doc, and
+// that becomes an error saying to pick it first.
 
 import path from 'node:path';
 
+import type { Google } from './google.js';
+import { GoogleError } from './google.js';
 import { altTextNote, leftoverShareNote, pictureSession, type PictureDrive, type PictureReport } from './drive-pictures.js';
 import {
   docIdOf,
@@ -18,6 +22,7 @@ import {
   OBJECT_PREFIX,
   writeGdoc,
   type ArticleView,
+  FormatError,
   type DocsClient,
   type FormatAdapter,
   type GdocOptions,
@@ -78,4 +83,41 @@ export function gdocAdapter(o: GdocAdapterOptions): FormatAdapter {
       return notes.length ? { ...result, notes } : result;
     },
   };
+}
+
+/** What a tool says about a Doc Google won't show Draftsman: it wasn't picked. */
+export const notPicked = (target: string) =>
+  `Draftsman can't open ${target}: it can only open a Google Doc you picked in Google's Picker. ` +
+  'Pick it with pick_google_doc first (or run `npx draftsman google-sign-in --pick` in a terminal), then try again with the link it returns.';
+
+/** A 403 that says the API is switched off in the Cloud project, not that the Doc wasn't picked. */
+const API_OFF = /has not been used in project|is disabled|SERVICE_DISABLED/i;
+
+/**
+ * The Docs calls a tool makes, with Google's refusals turned into errors the
+ * AI can read: not signed in gets the sign-in message, and a Doc Google
+ * answers 403 or 404 for on reading gets "pick it first".
+ */
+export function pickedDocs(google: Pick<Google, 'docs' | 'unavailable'>): DocsClient {
+  const docs = google.docs();
+  const guard = async <T>(target: string, reading: boolean, call: () => Promise<T>): Promise<T> => {
+    const why = await google.unavailable();
+    if (why) throw new FormatError(why);
+    try {
+      return await call();
+    } catch (e) {
+      if (!(e instanceof GoogleError)) throw e;
+      if (reading && (e.status === 404 || (e.status === 403 && !API_OFF.test(e.message)))) throw new FormatError(notPicked(target));
+      throw new FormatError(e.message);
+    }
+  };
+  return {
+    get: (documentId) => guard(documentId, true, () => docs.get(documentId)),
+    batchUpdate: (documentId, batch) => guard(documentId, false, () => docs.batchUpdate(documentId, batch)),
+  };
+}
+
+/** The Google Docs adapter the tools use: this sign-in's Docs calls, and the Google class uploading pictures. */
+export function googleDocsAdapter(google: Google, cwd: string, options: GdocOptions = {}): FormatAdapter {
+  return gdocAdapter({ ...options, docs: pickedDocs(google), drive: google, folder: gdocFolder(cwd) });
 }

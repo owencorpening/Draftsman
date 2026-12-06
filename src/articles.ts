@@ -27,14 +27,14 @@ export class Articles {
   private readonly saved = new Map<string, SavedBlock[]>();
   private readonly notes = new Map<string, string[]>();
 
-  /** `adapters` are tried before the built-in ones (tests hand the Google Docs adapter in this way). */
+  /** `adapters` are handed to adapterFor beside the built-in ones: the server's Google Docs adapter, or a test's. */
   constructor(
     readonly cwd: string,
     private readonly adapters: FormatAdapter[] = [],
   ) {}
 
   private adapter(target: string): FormatAdapter {
-    return this.adapters.find((a) => a.handles(target)) ?? adapterFor(target);
+    return adapterFor(target, this.adapters.find((a) => a.handles(target)));
   }
 
   /** The article's absolute path (or a Google Doc's link, for an adapter that takes one), refusing anything else. */
