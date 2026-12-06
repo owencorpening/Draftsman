@@ -12,7 +12,8 @@ import path from 'node:path';
 import { DEFAULT_SUMMARY_HEADINGS, findSummary } from './carousel.js';
 import type { Changes, ChangeTool } from './changes.js';
 import { renumberFigures } from './figures.js';
-import { adapterFor, FormatError, lockFiles, notAnArticle } from './formats/index.js';
+import { Articles } from './articles.js';
+import { FormatError, lockFiles, looksLikeGoogleDoc, notAnArticle } from './formats/index.js';
 import { ImageError } from './images.js';
 import { findLists } from './lists.js';
 import { findBlockquotes } from './quotes.js';
@@ -139,7 +140,8 @@ const liveGit: Git = (args, cwd) =>
     });
   });
 
-export type GitState = 'clean' | 'modified' | 'untracked' | 'ignored' | 'not under git' | 'git not installed';
+/** Git's view of an article; a Google Doc has no git copy at all. */
+export type GitState = 'clean' | 'modified' | 'untracked' | 'ignored' | 'not under git' | 'git not installed' | 'google doc';
 
 /** Whether git has an article committed exactly as it stands. */
 export async function gitState(file: string, git: Git = liveGit): Promise<GitState> {
@@ -203,6 +205,8 @@ export interface BatchOptions {
   cacheDir: string;
   config: Pick<Config, 'autoAccept' | 'carousel'>;
   changes: Changes;
+  /** Opens each article, a Google Doc included; without one, files only. */
+  articles?: Articles;
   /** How many review_article findings an article has (without link checks); its count goes in the summary. */
   findings?: (path: string) => Promise<number>;
   git?: Git;
@@ -210,7 +214,11 @@ export interface BatchOptions {
 }
 
 export class Batch {
-  constructor(private readonly o: BatchOptions) {}
+  private readonly articles: Articles;
+
+  constructor(private readonly o: BatchOptions) {
+    this.articles = o.articles ?? new Articles(o.cwd);
+  }
 
   private planFile(id: string): string {
     if (!/^[a-f0-9]{12}$/.test(id)) throw new ImageError(`${id} isn’t a batch id from plan_batch.`);
@@ -219,7 +227,10 @@ export class Batch {
 
   /** The dry run: what each article holds and whether it may be changed. Changes nothing in the project. */
   async plan(args: { target: string }) {
-    const files = await findArticles(args.target, this.o.cwd);
+    // Google Docs are named one by one, by link: they have no folder to look in.
+    const links = args.target.trim().split(/[\s,]+/);
+    const doc = links.every(looksLikeGoogleDoc);
+    const files = doc ? [...new Set(links.map((l) => this.articles.path(l)))] : await findArticles(args.target, this.o.cwd);
     if (!files.length) throw new ImageError(`No articles (markdown or Word files) found for ${args.target} (node_modules, dot folders and code folders are skipped).`);
     const listed = files.slice(0, MAX_ARTICLES);
     const autoAccept: AutoAccept = autoAcceptSettings(this.o.config);
@@ -231,8 +242,10 @@ export class Batch {
     const outsideGit = new Set<string>();
     let gitMissing = false;
 
+    const docs: string[] = [];
+
     for (const file of listed) {
-      const state = await gitState(file, this.o.git);
+      const state: GitState = doc ? 'google doc' : await gitState(file, this.o.git);
       const reason = REFUSALS[state];
       if (reason) {
         refused.push({ path: file, reason });
@@ -245,9 +258,10 @@ export class Batch {
       }
       if (state === 'not under git') outsideGit.add(path.dirname(file));
       if (state === 'git not installed') gitMissing = true;
+      if (state === 'google doc') docs.push(file);
       let text: string;
       try {
-        text = (await adapterFor(file).read(file, this.o.cwd)).text;
+        text = (await this.articles.open(file)).text;
       } catch (e) {
         if (!(e instanceof FormatError)) throw e;
         refused.push({ path: file, reason: e.message });
@@ -260,6 +274,7 @@ export class Batch {
     const warnings: string[] = [];
     if (gitMissing) warnings.push('Git isn’t installed, so nothing could be checked for uncommitted changes. undo_change is the only way back for every article.');
     for (const dir of outsideGit) warnings.push(`${dir} isn’t under git. undo_change is the only way back for its articles.`);
+    for (const d of docs) warnings.push(`${d} is a Google Doc, so git has no copy of it to go back to. undo_change is the only way back for it.`);
     if (files.length > listed.length) warnings.push(`Found ${files.length} articles; only the first ${MAX_ARTICLES} are in this batch. Narrow the pattern to reach the rest.`);
     if (autoAccept.tables) warnings.push('Tables are on auto-accept: every table becomes a new Google Sheet that anyone with the link can open.');
 
@@ -292,8 +307,8 @@ export class Batch {
       });
     const articles = [];
     for (const a of plan.articles) {
-      const text = await adapterFor(a.path)
-        .read(a.path, this.o.cwd)
+      const text = await this.articles
+        .open(a.path)
         .then((v) => v.text)
         .catch(() => undefined);
       const entries = (await this.o.changes.list(a.path)).filter((e) => e.at >= plan.createdAt);
@@ -305,7 +320,7 @@ export class Batch {
         linesAfter: e.replacement.length,
       }));
       let note: string | undefined;
-      if (text === undefined) note = 'The file is gone.';
+      if (text === undefined) note = a.git === 'google doc' ? 'The Doc can’t be opened.' : 'The file is gone.';
       else if (!changes.length && hash(text) !== a.hash) note = 'Changed since the plan, but not through a Draftsman tool, so undo_change can’t reverse it.';
       const findings = text !== undefined && this.o.findings ? await this.o.findings(a.path).catch(() => undefined) : undefined;
       articles.push({

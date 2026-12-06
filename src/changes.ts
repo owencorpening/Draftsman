@@ -135,7 +135,7 @@ export class Changes {
    * didn't change.
    */
   async record(fullPath: string, beforeText: string, afterText: string, tool: ChangeTool, saved: SavedBlock[] = []): Promise<number | null> {
-    const full = path.resolve(fullPath);
+    const full = articleKey(fullPath);
     const entry = diffEntry(beforeText, afterText, tool, this.now(), saved);
     if (!entry) return null;
     const history = await this.history(full);
@@ -145,7 +145,7 @@ export class Changes {
 
   /** The changes still in an article's history, oldest first. */
   async list(fullPath: string): Promise<Entry[]> {
-    return this.history(path.resolve(fullPath));
+    return this.history(articleKey(fullPath));
   }
 
   /** Reverses the last change on the article, where its new text still stands. */
@@ -196,6 +196,9 @@ export class Changes {
  * first to the last line that differs. Null when nothing undo can put back by
  * lines changed (no change, or only the line ending or final newline).
  */
+/** The key an article's history is kept under: a file's absolute path, or a Google Doc's link as it is. */
+const articleKey = (p: string) => (/^https?:\/\//i.test(p) ? p : path.resolve(p));
+
 function diffEntry(beforeText: string, afterText: string, tool: ChangeTool, at: string, saved: SavedBlock[]): Entry | null {
   if (beforeText === afterText) return null;
   const a = parseDoc(beforeText).lines;

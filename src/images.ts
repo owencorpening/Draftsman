@@ -10,7 +10,7 @@ import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { Articles } from './articles.js';
+import { Articles, articleRef } from './articles.js';
 import { SearchCache } from './cache.js';
 import type { Http } from './http.js';
 import { howToAddKey, scrubKeys, type KeyLookup } from './keys.js';
@@ -200,7 +200,7 @@ export class ImageService {
     const alt = (args.alt ?? slot.description).trim() || c.title || 'image';
     if (/[\r\n]/.test(alt)) throw new ImageError('The alt text must be one line.');
 
-    const dir = path.dirname(article);
+    const dir = opened.dir;
     const imagesDir = path.join(dir, this.o.config.imagesFolder);
     const base = `${slug(alt)}-${def.id}-${slug(c.id).slice(0, 40)}`;
     const written: string[] = [];
@@ -249,7 +249,7 @@ export class ImageService {
       const provenance = {
         draftsman: VERSION,
         placedAt: this.now().toISOString(),
-        article: { file: path.relative(imagesDir, article).split(path.sep).join('/'), line: args.line },
+        article: { file: articleRef(opened, imagesDir), line: args.line },
         image: {
           ...(file ? { file: path.basename(file), ...fileInfo } : { hotlink: link }),
           alt,

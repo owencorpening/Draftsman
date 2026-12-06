@@ -180,7 +180,7 @@ export class Review {
     const full = article.path;
     const { text } = article;
     const checkLinks = args.checkLinks ?? true;
-    const dir = path.dirname(full);
+    const dir = article.dir;
     const imagesDir = path.join(dir, this.o.imagesFolder);
     const { lines } = parseDoc(text);
     const findings: Finding[] = [];

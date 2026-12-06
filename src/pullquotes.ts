@@ -6,7 +6,7 @@ import { existsSync } from 'node:fs';
 import { mkdir, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 
-import { Articles } from './articles.js';
+import { Articles, articleRef } from './articles.js';
 import { ImageError } from './images.js';
 import { formatDoc, isBlank, parseDoc } from './markdown.js';
 import { alreadyPlaced, findBlockquotes, locateQuote, QuoteError, quoteText, type Blockquote } from './quotes.js';
@@ -93,7 +93,7 @@ export class PullQuotes {
     }
 
     const alt = (attribution ? `${quote} \u2014 ${attribution}` : quote).replace(/\s*\n\s*/g, ' ');
-    const dir = path.dirname(full);
+    const dir = opened.dir;
     const imagesDir = path.join(dir, this.o.imagesFolder);
     const stem = slug(quote.split(/\s+/).slice(0, 8).join(' '));
     let base = `${stem}-pullquote`;
@@ -135,7 +135,7 @@ export class PullQuotes {
         draftsman: VERSION,
         kind,
         renderedAt: (this.o.now ?? (() => new Date()))().toISOString(),
-        article: { file: path.relative(imagesDir, full).split(path.sep).join('/'), lines: source },
+        article: { file: articleRef(opened, imagesDir), lines: source },
         image: { file: path.basename(imageFile), sha256: createHash('sha256').update(png).digest('hex'), bytes: png.length, alt },
         quote,
         attribution,

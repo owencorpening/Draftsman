@@ -1,6 +1,6 @@
 ---
 name: carousel
-description: Build a portrait LinkedIn-style carousel (a Marp slide deck and a 1080 by 1350 PDF) from a markdown or Word article's summary block and images, using the Draftsman tools. Use when the user asks for a carousel, slides or a LinkedIn post deck from an article.
+description: Build a portrait LinkedIn-style carousel (a Marp slide deck and a 1080 by 1350 PDF) from a markdown, Word or Google Docs article's summary block and images, using the Draftsman tools. Use when the user asks for a carousel, slides or a LinkedIn post deck from an article.
 ---
 
 # Carousel
@@ -17,6 +17,6 @@ Draftsman builds the carousel from the article's summary block: the section unde
 
 ## Editing
 
-- The deck is Marp markdown beside the article. The user can edit it and open it in their own Marp tools.
+- The deck is Marp markdown beside the article (for a Google Doc, in `.draftsman/gdocs/<document ID>/` in the working folder, named from the Doc's title). The user can edit it and open it in their own Marp tools.
 - After the user edits the deck, call `build_carousel` again: the PDF is rebuilt from the edited deck, and the deck is left alone.
 - To start over from the article, call `build_carousel` with `fromArticle`, but only after telling the user it replaces their edits to the deck.

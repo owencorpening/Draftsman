@@ -21,6 +21,16 @@ export interface Article {
   view: ArticleView;
   /** The article as markdown. Line numbers in tool results refer to this text. */
   text: string;
+  /**
+   * The folder its own files (pictures, provenance, carousel) go in and are
+   * found relative to: beside a file, or .draftsman/gdocs/<document ID> for a Google Doc.
+   */
+  dir: string;
+}
+
+/** How a provenance file in `from` names its article: a path relative to it, or a Google Doc's link. */
+export function articleRef(article: Pick<Article, 'path' | 'kind'>, from: string): string {
+  return article.kind === 'gdoc' ? article.path : path.relative(from, article.path).split(path.sep).join('/');
 }
 
 export class Articles {
@@ -37,9 +47,13 @@ export class Articles {
     return adapterFor(target, this.adapters.find((a) => a.handles(target)));
   }
 
-  /** The article's absolute path (or a Google Doc's link, for an adapter that takes one), refusing anything else. */
+  /**
+   * The article's absolute path, or for a Google Doc its one link (however it
+   * was given), refusing anything else. Undo history and notes are keyed by it.
+   */
   path(p: string): string {
-    if (this.adapters.some((a) => a.handles(p))) return p;
+    const doc = this.adapters.find((a) => a.handles(p));
+    if (doc) return doc.key?.(p) ?? p;
     const full = path.resolve(this.cwd, p);
     if (!isArticleFile(full)) throw new FormatError(notAnArticle(p));
     return full;
@@ -47,8 +61,9 @@ export class Articles {
 
   async open(p: string): Promise<Article> {
     const full = this.path(p);
-    const view = await this.adapter(full).read(full, this.cwd);
-    return { path: full, kind: view.kind, view, text: view.text };
+    const adapter = this.adapter(full);
+    const view = await adapter.read(full, this.cwd);
+    return { path: full, kind: view.kind, view, text: view.text, dir: adapter.folder?.(view) ?? path.dirname(full) };
   }
 
   /**

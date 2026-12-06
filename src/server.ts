@@ -3,7 +3,6 @@
 // the AI host does the talking and judging, and these tools do the file work.
 
 import { realpathSync } from 'node:fs';
-import nodePath from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { McpServer } from '@modelcontextprotocol/server';
@@ -62,6 +61,10 @@ async function run(body: () => Promise<Record<string, unknown>>, scrub: (s: stri
     throw e;
   }
 }
+
+/** What every tool's article path takes. */
+const ARTICLE_PATH =
+  'The article: a markdown (.md or .markdown) or Word (.docx) file, absolute or relative to the working folder, or a Google Doc link from pick_google_doc';
 
 export interface ServerOptions {
   /** The working folder: articles and .draftsman/config.json are found from here. */
@@ -149,6 +152,7 @@ export function createServer(options: ServerOptions = {}): McpServer {
     cacheDir: options.cacheDir ?? defaultCacheDir(env),
     config,
     changes,
+    articles,
     // A batch summary counts findings without link checks, so it makes no network calls.
     findings: async (p) => (await review.review({ path: p, checkLinks: false })).findings.length,
     ...(options.now ? { now: options.now } : {}),
@@ -161,7 +165,13 @@ export function createServer(options: ServerOptions = {}): McpServer {
   const recorded =
     (tool: ChangeTool, p: string, body: () => Promise<Record<string, unknown>>) =>
     async (): Promise<Record<string, unknown>> => {
-      const full = nodePath.resolve(cwd, p);
+      // The key its undo history and notes go by: the file's absolute path, or a Google Doc's one link.
+      let full: string;
+      try {
+        full = articles.path(p);
+      } catch {
+        return body(); // not an article: the job refuses it itself
+      }
       // The article's markdown view before and after; for a markdown file that is the file's own text.
       const viewText = async () => (await articles.open(p).catch(() => undefined))?.text;
       const before = await viewText();
@@ -221,7 +231,7 @@ export function createServer(options: ServerOptions = {}): McpServer {
       inputSchema: z.object({
         path: z
           .string()
-          .describe('The article: a markdown (.md or .markdown) or Word (.docx) file, absolute or relative to the working folder, or a Google Doc link from pick_google_doc'),
+          .describe(ARTICLE_PATH),
       }),
       outputSchema: z.object({ path: z.string(), slots: z.array(slotShape) }),
       annotations: { readOnlyHint: true, openWorldHint: false },
@@ -238,7 +248,7 @@ export function createServer(options: ServerOptions = {}): McpServer {
         'the line that was there moves down, and blank lines are added only where needed. Use a blank line or the ' +
         'start or end of a block: the tool refuses a line that would split a paragraph or fall inside a code block.',
       inputSchema: z.object({
-        path: z.string().describe('The article, a markdown (.md or .markdown) or Word (.docx) file; absolute or relative to the working folder'),
+        path: z.string().describe(ARTICLE_PATH),
         line: z.number().int().min(1).describe('1-based line where the placeholder goes; one past the last line appends'),
         description: z.string().min(1).describe('One line saying what the image should show; becomes its alt text'),
       }),
@@ -290,11 +300,12 @@ export function createServer(options: ServerOptions = {}): McpServer {
       description:
         'Fill an image spot with an image that passed check_license: download it (or link it, if the source requires) ' +
         'into an images folder beside the article, replace the placeholder on the given line with the image and its alt ' +
-        'text, add the credit in the source’s format below it, and save a provenance file beside the image. Refuses any ' +
+        'text, add the credit in the source’s format below it, and save a provenance file beside the image. For a Google Doc ' +
+        'the images folder is in .draftsman/gdocs/<document ID>/ in the working folder. Refuses any ' +
         'image that hasn’t passed check_license. If any step fails, the article is left unchanged. The edit is one change ' +
         'undo_change can reverse.',
       inputSchema: z.object({
-        path: z.string().describe('The article, a markdown (.md or .markdown) or Word (.docx) file; absolute or relative to the working folder'),
+        path: z.string().describe(ARTICLE_PATH),
         line: z.number().int().min(1).describe('The line of the placeholder, from find_slots'),
         ref: z.string().min(1).describe('A ref from search_images that passed check_license'),
         alt: z.string().optional().describe('Alt text describing the image for readers who can’t see it; default is the placeholder’s description'),
@@ -322,7 +333,7 @@ export function createServer(options: ServerOptions = {}): McpServer {
       description:
         'List the markdown tables in an article: their lines, header, column alignment, rows, and the paragraph before ' +
         'each, so you can write a caption. Tables inside code are ignored.',
-      inputSchema: z.object({ path: z.string().describe('The article, a markdown (.md or .markdown) or Word (.docx) file') }),
+      inputSchema: z.object({ path: z.string().describe(ARTICLE_PATH) }),
       outputSchema: z.object({ path: z.string(), tables: z.array(tableShape) }),
       annotations: { readOnlyHint: true, openWorldHint: false },
     },
@@ -341,7 +352,7 @@ export function createServer(options: ServerOptions = {}): McpServer {
         'article are updated. Write a short caption saying what the table shows. The edit is one change undo_change can ' +
         'reverse, but undo can’t delete the sheet.',
       inputSchema: z.object({
-        path: z.string().describe('The article, a markdown (.md or .markdown) or Word (.docx) file'),
+        path: z.string().describe(ARTICLE_PATH),
         line: z.number().int().min(1).describe('Any line of the table, e.g. its startLine from find_tables'),
         caption: z.string().min(1).describe('What the table shows, one line, without "Figure N."'),
         alt: z.string().optional().describe('Alt text; by default it names the table’s columns and row count'),
@@ -361,7 +372,7 @@ export function createServer(options: ServerOptions = {}): McpServer {
         '("Figure 3", "Figures 2 and 3", "Figs. 2–4") so they still point at the same figures. Use after adding, moving or ' +
         'deleting a figure. References to a figure that no longer exists are left alone and listed under problems. The ' +
         'renumbering is one change undo_change can reverse.',
-      inputSchema: z.object({ path: z.string().describe('The article, a markdown (.md or .markdown) or Word (.docx) file') }),
+      inputSchema: z.object({ path: z.string().describe(ARTICLE_PATH) }),
       annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
     },
     ({ path }) =>
@@ -397,7 +408,7 @@ export function createServer(options: ServerOptions = {}): McpServer {
         'List the blockquotes (lines starting with >) in an article: their lines, text, and attribution when the last ' +
         'line is like "— Name". Any of them can be turned into a styled image with render_pullquote, given its line. ' +
         'GitHub alerts (> [!NOTE] and the like) are listed with kind "alert" and stay as text. Blockquotes inside code are ignored.',
-      inputSchema: z.object({ path: z.string().describe('The article, a markdown (.md or .markdown) or Word (.docx) file') }),
+      inputSchema: z.object({ path: z.string().describe(ARTICLE_PATH) }),
       annotations: { readOnlyHint: true, openWorldHint: false },
     },
     ({ path }) => run(async () => ({ ...(await pullquotes.findBlockquotes(path)) })),
@@ -416,7 +427,7 @@ export function createServer(options: ServerOptions = {}): McpServer {
         'and give the blockquote’s line from find_blockquotes: the blockquote is replaced by its image. The edit is one ' +
         'change undo_change can reverse.',
       inputSchema: z.object({
-        path: z.string().describe('The article, a markdown (.md or .markdown) or Word (.docx) file'),
+        path: z.string().describe(ARTICLE_PATH),
         quote: z.string().min(1).optional().describe('The exact words, copied from one paragraph; leave out to style a blockquote'),
         line: z.number().int().min(1).optional().describe('A line of the source paragraph, or of the blockquote to style'),
       }),
@@ -438,7 +449,7 @@ export function createServer(options: ServerOptions = {}): McpServer {
         'List the bullet and numbered lists in an article: their lines, items (nested items under their parent), the ' +
         'list as written, and the paragraph before and after, so you can judge whether a list is really a table, an ' +
         'argument or a paragraph. Read get_criteria with job "lists" first. Lists inside code and blockquotes are ignored.',
-      inputSchema: z.object({ path: z.string().describe('The article, a markdown (.md or .markdown) or Word (.docx) file') }),
+      inputSchema: z.object({ path: z.string().describe(ARTICLE_PATH) }),
       annotations: { readOnlyHint: true, openWorldHint: false },
     },
     ({ path }) =>
@@ -457,7 +468,7 @@ export function createServer(options: ServerOptions = {}): McpServer {
         'after the user has accepted the change you showed them. Give the exact current text of those lines as original: ' +
         'if the article no longer reads that way, nothing is changed and the error shows what the lines say now.',
       inputSchema: z.object({
-        path: z.string().describe('The article, a markdown (.md or .markdown) or Word (.docx) file'),
+        path: z.string().describe(ARTICLE_PATH),
         startLine: z.number().int().min(1).describe('First line to replace, 1-based'),
         endLine: z.number().int().min(1).describe('Last line to replace, inclusive'),
         original: z.string().describe('Exactly what those lines say now'),
@@ -477,7 +488,7 @@ export function createServer(options: ServerOptions = {}): McpServer {
         'renumber_figures, putting the original lines back where the new text still stands, ' +
         'even if other parts of the file were edited since. Call it again to undo earlier changes, one at a time. If the ' +
         'new text itself was edited, it refuses and changes nothing.',
-      inputSchema: z.object({ path: z.string().describe('The article, a markdown (.md or .markdown) or Word (.docx) file') }),
+      inputSchema: z.object({ path: z.string().describe(ARTICLE_PATH) }),
       annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: false },
     },
     ({ path }) => run(async () => ({ ...(await changes.undo({ path })) })),
@@ -492,9 +503,10 @@ export function createServer(options: ServerOptions = {}): McpServer {
         'pixels a page, the size LinkedIn carousels use) beside the article, from its summary block and its images: a ' +
         'title slide, one slide per summary point, and a closing slide with the link when you give one. The summary is ' +
         'the section under a heading like "Executive Summary", "Summary" or "Key takeaways". If the deck already exists, ' +
-        'the PDF is built from it as it stands (it may have been edited); pass fromArticle to rebuild the deck from the article.',
+        'the PDF is built from it as it stands (it may have been edited); pass fromArticle to rebuild the deck from the article. ' +
+        'For a Google Doc both files go in .draftsman/gdocs/<document ID>/ in the working folder, named from the Doc’s title.',
       inputSchema: z.object({
-        path: z.string().describe('The article, a markdown (.md or .markdown) or Word (.docx) file'),
+        path: z.string().describe(ARTICLE_PATH),
         link: z.string().optional().describe('The published article’s link, for the closing slide'),
         fromArticle: z.boolean().optional().describe('Rebuild the deck from the article, replacing an existing one'),
       }),
@@ -510,12 +522,13 @@ export function createServer(options: ServerOptions = {}): McpServer {
       title: 'Plan a batch',
       description:
         'The dry run that starts every batch. Find the articles (markdown or Word files) under a folder or glob (like "posts" or ' +
-        '"posts/**/*.md"), skipping node_modules, dot folders, code folders (src, lib, dist, build …) and carousel decks, and ' +
+        '"posts/**/*.md"), skipping node_modules, dot folders, code folders (src, lib, dist, build …) and carousel decks, or ' +
+        'take Google Docs by their links (from pick_google_doc), separated by spaces or commas, and ' +
         'list for each one the work it holds: image spots, tables, lists, blockquotes, figure numbers out of order and ' +
         'whether it has a summary block. Articles with uncommitted git changes, untracked or ignored by git are refused ' +
         'and listed apart. Also returns the user’s auto-accept settings per job and any warnings, such as a folder not ' +
-        'under git. Changes nothing. Show the whole plan to the user and wait for them to say go before changing anything.',
-      inputSchema: z.object({ target: z.string().min(1).describe('A folder, an article file (.md, .markdown or .docx) or a glob, absolute or relative to the working folder') }),
+        'under git or a Google Doc (git has no copy of one, so undo_change is the only way back). Changes nothing. Show the whole plan to the user and wait for them to say go before changing anything.',
+      inputSchema: z.object({ target: z.string().min(1).describe('A folder, an article file (.md, .markdown or .docx) or a glob, absolute or relative to the working folder; or Google Doc links from pick_google_doc, separated by spaces or commas') }),
       annotations: { readOnlyHint: true, openWorldHint: false },
     },
     ({ target }) => run(async () => ({ ...(await batch.plan({ target })) })),
@@ -610,7 +623,7 @@ export function createServer(options: ServerOptions = {}): McpServer {
         'Links in the credit of an image Draftsman placed aren’t checked (creditLinksSkipped): they came from the image source itself. ' +
         'It doesn’t judge bullet lists: do that with find_lists and get_criteria. Ask the user before running any fix.',
       inputSchema: z.object({
-        path: z.string().describe('The article, a markdown (.md or .markdown) or Word (.docx) file'),
+        path: z.string().describe(ARTICLE_PATH),
         checkLinks: z.boolean().optional().describe('Check http(s) links over the network (default true). Off: only relative links are checked.'),
       }),
       outputSchema: z.object({

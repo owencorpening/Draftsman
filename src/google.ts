@@ -32,7 +32,7 @@ import { readFileSync } from 'node:fs';
 import { createServer, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 
-import type { DocsBatch, DocsClient, GoogleDocument } from './formats/index.js';
+import { gdocLink, type DocsBatch, type DocsClient, type GoogleDocument } from './formats/index.js';
 import type { Http, HttpRequest } from './http.js';
 import type { KeyLookup } from './keys.js';
 
@@ -321,7 +321,7 @@ export interface PickedDoc {
 }
 
 /** A Doc's link, from its document ID. */
-export const docLink = (documentId: string) => `https://docs.google.com/document/d/${documentId}/edit`;
+export const docLink = (documentId: string) => gdocLink(documentId);
 
 export interface Sheet {
   id: string;
