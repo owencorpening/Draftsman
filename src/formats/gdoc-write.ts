@@ -46,11 +46,24 @@ export interface GdocWriteOptions extends WriteOptions, GdocOptions {
    * caller's job. A picture already in the Doc (gdoc:<id>) needs none.
    */
   imageUri?: (src: string) => Promise<string>;
+  /**
+   * For a picture that was in the Doc but isn't any more (one an undo puts
+   * back), the src it was made from, so it can go in again through imageUri.
+   */
+  pictureSource?: (objectId: string) => string | undefined;
+}
+
+/** A picture a write inserted: the src it came from (a file, a web address, or gdoc:<id> it was copied from) and the ID Google gave it. */
+export interface InsertedPicture {
+  src: string;
+  objectId: string;
 }
 
 export interface GdocEdit extends DocsBatch {
   splices: Splice[];
   saved: SavedBlock[];
+  /** Each insertInlineImage request, by its place in `requests`, and the src it came from. */
+  pictures: { request: number; src: string }[];
 }
 
 /** Text style fields a request may set; the rest (such as a link's heading) can't be. */
@@ -73,7 +86,7 @@ interface Saved {
 }
 
 /** A piece of a paragraph to write: text with its look, a line break or a picture. */
-type Piece = { text: string; style: Record<string, unknown> } | { image: string; link?: string };
+type Piece = { text: string; style: Record<string, unknown> } | { image: string; src: string; link?: string };
 
 /** One paragraph to write. */
 interface NewParagraph {
@@ -89,6 +102,7 @@ type NewBlock = { paragraph: NewParagraph } | { table: { rows: NewParagraph[][];
 
 class Planner {
   readonly requests: DocsRequest[] = [];
+  readonly pictures: { request: number; src: string }[] = [];
   readonly saved: SavedBlock[] = [];
   private readonly restoreLeft: SavedBlock[];
   private readonly quoteStyle?: NamedStyleType;
@@ -116,7 +130,7 @@ class Planner {
     const out: Piece[] = [];
     for (const r of inline) {
       if (r.type === 'break') out.push({ text: '\u000b', style: {} });
-      else if (r.type === 'image') out.push({ image: await this.imageUri(r.src), ...(r.link ? { link: r.link } : {}) });
+      else if (r.type === 'image') out.push({ ...(await this.picture(r.src)), ...(r.link ? { link: r.link } : {}) });
       else {
         const style: Record<string, unknown> = {};
         if (r.bold) style.bold = true;
@@ -129,14 +143,23 @@ class Planner {
     return out;
   }
 
-  private async imageUri(src: string): Promise<string> {
+  /**
+   * The address to insert a picture from, and the src it stands for. A
+   * picture still in the Doc is copied from Google's own address for it; one
+   * that has gone (an undo putting it back) goes in again from the file it
+   * was made from, when that is known.
+   */
+  private async picture(src: string): Promise<{ image: string; src: string }> {
     if (src.startsWith(OBJECT_PREFIX)) {
-      const uri = this.parts.objects[src.slice(OBJECT_PREFIX.length)]?.inlineObjectProperties?.embeddedObject?.imageProperties?.contentUri;
-      if (!uri) throw new FormatError(`The picture ${src} isn't in the Doc any more, so it can't be put back.`);
-      return uri;
+      const id = src.slice(OBJECT_PREFIX.length);
+      const uri = this.parts.objects[id]?.inlineObjectProperties?.embeddedObject?.imageProperties?.contentUri;
+      if (uri) return { image: uri, src };
+      const from = this.options.pictureSource?.(id);
+      if (!from) throw new FormatError(`The picture ${src} isn't in the Doc any more, and Draftsman has no file it was made from, so it can't be put back.`);
+      return this.picture(from);
     }
     if (!this.options.imageUri) throw new FormatError(`The picture ${src} has to be uploaded before it can go in a Google Doc, and no uploader was given.`);
-    return this.options.imageUri(src);
+    return { image: await this.options.imageUri(src), src };
   }
 
   /** The look a rebuilt block takes from the one it replaces. */
@@ -180,7 +203,7 @@ class Planner {
       const id = el.inlineObjectElement?.inlineObjectId;
       if (id) {
         const link = el.inlineObjectElement?.textStyle?.link?.url;
-        pieces.push({ image: await this.imageUri(OBJECT_PREFIX + id), ...(link ? { link } : {}) });
+        pieces.push({ ...(await this.picture(OBJECT_PREFIX + id)), ...(link ? { link } : {}) });
       }
     }
     const list = p.bullet?.listId ? { level: p.bullet.nestingLevel ?? 0, ordered: !!ordered } : undefined;
@@ -224,6 +247,7 @@ class Planner {
     }
     for (const piece of p.pieces) {
       if ('image' in piece) {
+        this.pictures.push({ request: this.requests.length, src: piece.src });
         this.requests.push({ insertInlineImage: { location: { index: pos }, uri: piece.image } });
         if (piece.link) styled.push({ start: pos, end: pos + 1, style: { link: { url: piece.link } } });
         pos += 1;
@@ -467,7 +491,7 @@ export async function planGdocEdit(view: ArticleView, doc: GoogleDocument, newTe
   }
   const writeControl = { requiredRevisionId: doc.revisionId! };
   const splices = lineSplices(view.text, newText);
-  if (!splices.length) return { requests: [], writeControl, splices, saved: [] };
+  if (!splices.length) return { requests: [], writeControl, splices, saved: [], pictures: [] };
 
   const parts = partsOf(doc, options.tabId);
   const planner = new Planner(parts, options);
@@ -485,7 +509,7 @@ export async function planGdocEdit(view: ArticleView, doc: GoogleDocument, newTe
     }
     await planner.region(region.units, region.fresh, new Map(region.kept), insertAt);
   }
-  return { requests: planner.requests, writeControl, splices, saved: planner.saved };
+  return { requests: planner.requests, writeControl, splices, saved: planner.saved, pictures: planner.pictures };
 }
 
 /** Writes a job's edit into the Doc: reads it fresh, checks the view isn't stale, sends one batch, reads it back. */
@@ -493,12 +517,23 @@ export async function writeGdoc(view: ArticleView, newText: string, client: Docs
   const doc = await client.get(view.target);
   const edit = await planGdocEdit(view, doc, newText, options);
   if (!edit.requests.length) return { view: gdocViewOf(doc, options), splices: edit.splices, saved: [] };
+  let reply: unknown;
   try {
-    await client.batchUpdate(view.target, { requests: edit.requests, writeControl: edit.writeControl });
+    reply = await client.batchUpdate(view.target, { requests: edit.requests, writeControl: edit.writeControl });
   } catch (e) {
     // Google's answer when someone changed the Doc between the read and the batch.
     if (/does not match the latest revision/.test((e as Error).message)) throw new StaleViewError(`The Google Doc ${view.target} changed since it was read. Read it again and redo the change.`);
     throw e;
   }
-  return { view: gdocViewOf(await client.get(view.target), options), splices: edit.splices, saved: edit.saved };
+  const pictures = insertedPictures(edit, reply);
+  return { view: gdocViewOf(await client.get(view.target), options), splices: edit.splices, saved: edit.saved, ...(pictures.length ? { pictures } : {}) };
+}
+
+/** The ID Google gave each inserted picture, from batchUpdate's replies (one per request, in order). */
+export function insertedPictures(edit: Pick<GdocEdit, 'pictures'>, reply: unknown): InsertedPicture[] {
+  const replies = (reply as { replies?: { insertInlineImage?: { objectId?: unknown } }[] } | undefined)?.replies ?? [];
+  return edit.pictures.flatMap(({ request, src }) => {
+    const objectId = replies[request]?.insertInlineImage?.objectId;
+    return typeof objectId === 'string' ? [{ src, objectId }] : [];
+  });
 }

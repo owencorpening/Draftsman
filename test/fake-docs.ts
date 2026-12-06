@@ -100,13 +100,17 @@ export class FakeDocs implements DocsClient {
       i = next;
     }
     const { lists: _l, inlineObjects: _o, ...rest } = clone(this.base);
+    // Only the pictures still in the body, as the writer expects of Google. (Not yet seen in a
+    // recording: the spike never deleted a picture. The demo run on a real Doc checks it.)
+    const inBody = new Set(this.chars.flatMap((c) => (c.t === 'obj' ? [c.id] : [])));
+    const objects = Object.fromEntries(Object.entries(this.objects).filter(([id]) => inBody.has(id)));
     // Google leaves out lists and inlineObjects when there are none.
     return {
       ...rest,
       body: { content: body as never },
       revisionId: this.revision ? `${this.base.revisionId}-${this.revision}` : this.base.revisionId,
       ...(Object.keys(this.lists).length ? { lists: clone(this.lists) as never } : {}),
-      ...(Object.keys(this.objects).length ? { inlineObjects: clone(this.objects) as never } : {}),
+      ...(Object.keys(objects).length ? { inlineObjects: clone(objects) as never } : {}),
     } as GoogleDocument;
   }
 
@@ -192,15 +196,18 @@ export class FakeDocs implements DocsClient {
     if (batch.writeControl.requiredRevisionId !== current) throw new Error(`The required revision ID '${batch.writeControl.requiredRevisionId}' does not match the latest revision.`);
     // Google applies a batch whole or not at all.
     const before = clone({ chars: this.chars, lists: this.lists, objects: this.objects, made: this.made });
+    let replies: Record<string, unknown>[];
     try {
-      batch.requests.forEach((r, n) => this.apply(r, n));
+      replies = batch.requests.map((r, n) => this.apply(r, n) ?? {});
     } catch (e) {
       Object.assign(this, before);
       throw e;
     }
     this.revision++;
     this.batches.push(clone(batch));
-    return { replies: batch.requests.map(() => ({})) };
+    // Google's answer: one reply per request, with the new picture's ID for an insertInlineImage
+    // (as recorded in test/fixtures/gdoc/recorded/e3-insert.json).
+    return { replies, writeControl: { requiredRevisionId: this.document().revisionId }, documentId: this.base.documentId };
   }
 
   // -- requests -----------------------------------------------------------------
@@ -257,7 +264,7 @@ export class FakeDocs implements DocsClient {
     return at && 'style' in at ? clone(at.style) : {};
   }
 
-  private apply(r: DocsRequest, n: number): void {
+  private apply(r: DocsRequest, n: number): Record<string, unknown> | void {
     const [name, body] = Object.entries(r)[0] as [string, Record<string, unknown>];
     this.current = name;
     const rng = body.range as { startIndex: number; endIndex: number } | undefined;
@@ -278,7 +285,7 @@ export class FakeDocs implements DocsClient {
         this.insertAt(n, index, [{ t: 'obj', id, style: this.textStyleNear(index) }]);
         // The API takes no alt text, so a new picture has none.
         this.objects[id] = { objectId: id, inlineObjectProperties: { embeddedObject: { imageProperties: { contentUri: body.uri, sourceUri: body.uri } } } };
-        return;
+        return { insertInlineImage: { objectId: id } };
       }
       case 'insertTable': {
         const index = (body.location as { index: number }).index;

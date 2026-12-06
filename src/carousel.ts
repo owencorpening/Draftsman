@@ -13,7 +13,12 @@ import { findFences, isBlank, parseDoc } from './markdown.js';
 import { renderPdf, type RenderOptions } from './render/index.js';
 import type { LoadedStyle } from './styles.js';
 import { slug } from './table-figures.js';
+import { OBJECT_PREFIX } from './formats/index.js';
+import { pictureIndex, type PictureRecord } from './gdoc-pictures.js';
 import { isWordMedia, sourceOf, wordMediaIndex } from './word-media.js';
+
+/** A Google Doc picture's file, from the IDs Google gave Draftsman's pictures. */
+const gdocTrace = (index: Map<string, PictureRecord>) => (src: string) => (src.startsWith(OBJECT_PREFIX) ? index.get(src.slice(OBJECT_PREFIX.length))?.file : undefined);
 
 export const SLIDE = { width: 1080, height: 1350 };
 export const DEFAULT_SUMMARY_HEADINGS = ['Executive Summary', 'Summary', 'Key takeaways'];
@@ -131,7 +136,8 @@ export interface ArticleImage {
  * found as the image file it was made from (`media`, from wordMediaIndex), and
  * `src` is that file's path relative to the article.
  */
-export async function articleImages(text: string, articleDir: string, media?: Map<string, string>): Promise<ArticleImage[]> {
+export async function articleImages(text: string, articleDir: string, media?: Map<string, string> | ((src: string) => string | undefined)): Promise<ArticleImage[]> {
+  const traceBack = typeof media === 'function' ? media : media ? (src: string) => (isWordMedia(src) ? sourceOf(src, media) : undefined) : undefined;
   const { lines } = parseDoc(text);
   const { fenceOf } = findFences(lines);
   const out: ArticleImage[] = [];
@@ -139,11 +145,10 @@ export async function articleImages(text: string, articleDir: string, media?: Ma
     if (fenceOf[i]) continue;
     for (const m of lines[i]!.matchAll(/!\[((?:\\.|[^\]\\])*)\]\(\s*<?([^)\s>]+)>?(?:\s+"[^"]*")?\s*\)/g)) {
       let src = m[2]!;
-      if (media && isWordMedia(src)) {
-        const from = sourceOf(src, media);
-        if (!from) continue; // a picture Draftsman didn't put in has no file beside the article
-        src = encodeURI(path.relative(articleDir, from).split(path.sep).join('/'));
-      }
+      // A picture inside a Word file or a Google Doc, found as the image file Draftsman made it from.
+      // One Draftsman didn't put in has no file, and is skipped below as a link with a scheme.
+      const from = traceBack?.(src);
+      if (from) src = encodeURI(path.relative(articleDir, from).split(path.sep).join('/'));
       if (/^[a-z][a-z0-9+.-]*:/i.test(src)) continue; // draftsman:pending, http(s):, data:
       const file = path.resolve(articleDir, decodeURI(src));
       if (!existsSync(file)) continue;
@@ -332,7 +337,12 @@ export class Carousel {
           `The article has no summary block. Add a heading named ${names.map((n) => `"${n}"`).join(' or ')} with the points as bullets (or "**Label:** text" paragraphs) under it.`,
         );
       }
-      const media = article.kind === 'docx' ? await wordMediaIndex(path.join(dir, this.o.imagesFolder ?? 'images')) : undefined;
+      const media =
+        article.kind === 'docx'
+          ? await wordMediaIndex(path.join(dir, this.o.imagesFolder ?? 'images'))
+          : article.kind === 'gdoc'
+            ? gdocTrace(await pictureIndex(dir))
+            : undefined;
       const images = await articleImages(text, dir, media);
       const used = images.slice(0, summary.points.length + 1);
       for (const img of used) for (const ob of img.obligations) warnings.push(`${img.src}: its license asks: ${ob}`);

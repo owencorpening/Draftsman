@@ -14,6 +14,7 @@ import path from 'node:path';
 
 import type { Google } from './google.js';
 import { GoogleError } from './google.js';
+import { pictureIndex, recordPictureIds } from './gdoc-pictures.js';
 import { altTextNote, leftoverShareNote, pictureSession, type PictureDrive, type PictureReport } from './drive-pictures.js';
 import {
   docIdOf,
@@ -71,10 +72,18 @@ export function gdocAdapter(o: GdocAdapterOptions): FormatAdapter {
       return gdocViewOf(await docs.get(docIdOf(target)), options);
     },
     async write(view: ArticleView, newText: string, writeOptions: WriteOptions = {}): Promise<WriteResult> {
-      const session = drive ? pictureSession(drive, folder(view.target)) : undefined;
+      const dir = folder(view.target);
+      const session = drive ? pictureSession(drive, dir) : undefined;
+      // A picture an undo puts back goes in again from its file, found by the ID it had.
+      const traced = await pictureIndex(dir);
       let result: WriteResult;
       try {
-        result = await writeGdoc(view, newText, docs, { ...options, ...writeOptions, ...(session ? { imageUri: (src) => session.imageUri(src) } : {}) });
+        result = await writeGdoc(view, newText, docs, {
+          ...options,
+          ...writeOptions,
+          pictureSource: (id) => traced.get(id)?.src,
+          ...(session ? { imageUri: (src) => session.imageUri(src) } : {}),
+        });
       } catch (e) {
         // The batch wasn't sent, or Google refused it: take the shares off, and say so if one stays on.
         const report = await session?.finish();
@@ -83,6 +92,11 @@ export function gdocAdapter(o: GdocAdapterOptions): FormatAdapter {
       }
       const report = session ? await session.finish() : { uploaded: [], leftoverShares: [] };
       const notes = pictureNotes(result.splices, report);
+      try {
+        await recordPictureIds(dir, result.pictures ?? []);
+      } catch (e) {
+        notes.push(`The Doc was changed, but the IDs Google gave its new pictures couldn't be saved in ${dir}, so review won't find their provenance: ${(e as Error).message}`);
+      }
       return notes.length ? { ...result, notes } : result;
     },
   };
