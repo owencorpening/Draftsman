@@ -4,7 +4,7 @@ The Definition of done item 18 run ([#22](https://github.com/owencorpening/Draft
 
 The two Docs, "Draftsman demo" and "Draftsman demo 2", were made beforehand by uploading [../article.docx](../article.docx) to Google Drive as Google Docs. The author picked each Doc in Google's Picker when `pick_google_doc` opened it. The first pick returned "Draftsman demo 2" by mistake, so the session kept that link for the batch step and opened the Picker again. The other choices in the User turns (which images, which pull quote) were made by Claude Code writing those turns for the author.
 
-Keys, tokens and the OAuth client ID are replaced with REDACTED, as are personal names and email addresses; home-folder paths are shortened to `~`. Document and Sheet IDs are left in: they open nothing without access. Thinking is left out; tool results longer than 2,500 characters are shortened. Checks made outside the session, straight against Google, are at the end.
+Keys, tokens and the OAuth client ID are replaced with REDACTED, as are personal names and email addresses; home-folder paths are shortened to `~`. Document and Sheet IDs are left in: they open nothing without access. Thinking is left out; tool results longer than 2,500 characters are shortened. Checks made outside the session, straight against Google, are at the end. The last two User turns were added later the same day, after the review fix for alt text in a Doc: the author added the six alt texts by hand in Google Docs, and the session was resumed for the final review.
 
 ---
 
@@ -1743,6 +1743,81 @@ Batch ID: `a5b2cc77502c`. **Every job is off for auto-accept** (pull quotes, fig
 
 The 6 earlier edits to "Draftsman demo" came before this batch started, so the summary doesn't list them. They can still be undone with `undo_change`, newest first.
 
+
+---
+
+## User
+
+I've added the alt text to all six pictures by hand in Google Docs, using the texts you gave me. Run review_article on "Draftsman demo" once more and tell me what it reports.
+
+
+**Tool call: `review_article`**
+
+```json
+{
+  "path": "https://docs.google.com/document/d/1m7uCijgVquhsT--GMMl7iFaeXi_HI7xkwYRiIsaDhAk/edit"
+}
+```
+
+<details><summary>Result</summary>
+
+```
+{"path":"https://docs.google.com/document/d/1m7uCijgVquhsT--GMMl7iFaeXi_HI7xkwYRiIsaDhAk/edit","checkLinks":true,"findings":[{"line":7,"kind":"link-unchecked","message":"Couldn't check https://pixabay.com/users/TomasHa73-20895442/: answers 403. Check it by hand.","fix":null},{"line":7,"kind":"link-unchecked","message":"Couldn't check https://pixabay.com/photos/city-buildings-dawn-panorama-fog-6342765/: answers 403. Check it by hand.","fix":null},{"line":25,"kind":"link-unchecked","message":"Couldn't check https://pixabay.com/users/Tobias_Zw-5301527/: answers 403. Check it by hand.","fix":null},{"line":25,"kind":"link-unchecked","message":"Couldn't check https://pixabay.com/photos/manometer-gauge-pressure-water-2292979/: answers 403. Check it by hand.","fix":null},{"line":43,"kind":"link-unchecked","message":"Couldn't check https://pixabay.com/users/arielmore-3094479/: answers 403. Check it by hand.","fix":null},{"line":43,"kind":"link-unchecked","message":"Couldn't check https://pixabay.com/photos/ancient-map-nautical-figure-2684068/: answers 403. Check it by hand.","fix":null}],"counts":{"link-unchecked":6},"linksChecked":8,"creditLinksSkipped":0}
+```
+
+</details>
+
+
+### Claude
+
+**No alt text is missing any more:** review_article no longer flags any of the 6 pictures. Nothing else is left to fix: no image spots, tables, figure-number problems, pull-quote mismatches or dead links.
+
+It does list **6 links it couldn't check**. These are the credit links under the 3 photos, and you can check them by hand:
+
+| Line | Credit | Links |
+|---|---|---|
+| 7 | Town at dawn | [TomasHa73](https://pixabay.com/users/TomasHa73-20895442/), [photo page](https://pixabay.com/photos/city-buildings-dawn-panorama-fog-6342765/) |
+| 25 | Pressure gauge | [Tobias_Zw](https://pixabay.com/users/Tobias_Zw-5301527/), [photo page](https://pixabay.com/photos/manometer-gauge-pressure-water-2292979/) |
+| 43 | Map | [arielmore](https://pixabay.com/users/arielmore-3094479/), [photo page](https://pixabay.com/photos/ancient-map-nautical-figure-2684068/) |
+
+Pixabay answered every check with **403**, meaning it refused the request. That usually means the site blocks automated checks, not that the pages are gone. Draftsman counts a 403 as "couldn't check," not as a dead link. These are the same links Pixabay itself returned in the search results, so they should open fine in a browser.
+
+**This review behaved differently from the earlier ones.** Until now, Draftsman skipped credit links under images it had placed itself, and the last review skipped 6. This time it skipped none and checked all 8 links, the 6 credits plus the 2 links in the article. So after your hand edits, it no longer recognises these credits as ones it placed. I haven't confirmed why. The likely cause is that the Doc's pictures changed after placement: the alt text you added, and the gauge picture's new ID from the undo.
+
+So the review reports nothing to fix, and the only open item is clicking those 6 credit links to confirm they open.
+
+
+---
+
+## User
+
+The credit links are skipped only when Draftsman has the pictures' provenance files in the working folder, and those were deleted after the first part of this recording, so that's why they were checked this time. Run review_article once more with checkLinks set to false, so we can see whether anything other than those links is left.
+
+
+**Tool call: `review_article`**
+
+```json
+{
+  "path": "https://docs.google.com/document/d/1m7uCijgVquhsT--GMMl7iFaeXi_HI7xkwYRiIsaDhAk/edit",
+  "checkLinks": false
+}
+```
+
+<details><summary>Result</summary>
+
+```
+{"path":"https://docs.google.com/document/d/1m7uCijgVquhsT--GMMl7iFaeXi_HI7xkwYRiIsaDhAk/edit","checkLinks":false,"findings":[],"counts":{},"linksChecked":0,"creditLinksSkipped":0}
+```
+
+</details>
+
+
+### Claude
+
+With link checks off, **review_article finds nothing to fix in "Draftsman demo"**. No image spots, alt text, credits, tables, figure numbers, pull quotes or relative links are flagged. The only items left are the 6 Pixabay credit links from the last run, which need checking by hand.
+
+Thanks for explaining the provenance files; that accounts for the change I couldn't explain. It also means this review couldn't flag those files as missing. Without them, Draftsman no longer knows it placed those pictures, so it didn't expect any provenance files.
+
 ---
 
 ## Checks outside the session
@@ -1773,6 +1848,8 @@ So the stand-in in `test/fake-docs.ts`, which drops a deleted picture from `inli
 **3. `plan_batch` over two Docs:** in the session above (batch `a5b2cc77502c`). Both Docs were listed with git state `google doc` and the warning that `undo_change` is the only way back; nothing was refused.
 
 **4. No picture is left shared by link.** Drive's "Draftsman images" folder held seven pictures after the run: the three photos, the gauge's second upload, the two table figures and the pull quote. All seven were private. The only files from the run that anyone with the link can open are the two table Sheets, which Draftsman shares on purpose so readers can open the data.
+
+**5. The final review.** After the author added the alt text by hand, review reported no missing alt text: Docs keeps it as the picture's description, which Draftsman reads. That review checked the six Pixabay credit links instead of skipping them, because the Doc's local folder (`.draftsman/gdocs/<document ID>/`, with the provenance files) had been deleted after the first part of the recording, and Pixabay refuses automated checks (403), so they came back as "couldn't check". Before that deletion, the review in the turn after the undo skipped all six as Draftsman's own credits (`creditLinksSkipped: 6`) and its other links checked fine. With link checks off, the final review reports nothing.
 
 **Seen in the session, worth noting:**
 - Each `claude -p` step starts a new server, so search results from one step are gone in the next; the session searched again before placing.

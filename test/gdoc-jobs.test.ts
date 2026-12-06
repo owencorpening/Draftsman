@@ -238,6 +238,27 @@ describe('tracing a Doc’s pictures', () => {
     expect(after.findings).toContainEqual(expect.objectContaining({ kind: 'pullquote-changed', line: picture }));
   });
 
+  it('review_article asks for a Doc picture’s alt text to be added by hand, quoting it, and offers no tool', async () => {
+    const { google, call } = await withPullQuote();
+    const [id] = pictureIds(google.docs);
+    const line = viewOf(google.docs).split('\n').findIndex((l) => l.includes(`(gdoc:${id})`)) + 1;
+    const before = (await call('review_article', { path: LINK, checkLinks: false })) as { findings: { kind: string; line: number; message: string; fix: string | null }[] };
+    expect(before.findings.filter((f) => f.kind === 'alt-missing')).toEqual([
+      {
+        line,
+        kind: 'alt-missing',
+        message: `A picture in the Doc (gdoc:${id}) has no alt text. Google Docs doesn't take alt text from Draftsman, so add it by hand in Docs: right-click the picture and choose Alt text, then paste: "${QUOTE}".`,
+        fix: null,
+      },
+    ]);
+
+    // The user adds it in Docs, which keeps it as the picture's description.
+    const objects = (google.docs as unknown as { objects: Record<string, { inlineObjectProperties: { embeddedObject: { description?: string } } }> }).objects;
+    objects[id!]!.inlineObjectProperties.embeddedObject.description = QUOTE;
+    const after = (await call('review_article', { path: LINK, checkLinks: false })) as { findings: { kind: string }[] };
+    expect(after.findings.map((f) => f.kind)).not.toContain('alt-missing');
+  });
+
   it('undo puts a removed picture back from its file, and records the new ID beside the old', async () => {
     const { google, call, ids } = await withPullQuote();
     const [first] = pictureIds(google.docs);
