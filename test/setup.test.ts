@@ -153,6 +153,10 @@ describe('list_setup', () => {
     expect(setup.google).toEqual({ clientSetUp: true, signedIn: false, status: 'not signed in', fix });
     expect(text).toContain(`Google: not signed in. ${fix}`);
 
+    // A client ID that isn't shaped like one counts as no client, and says what's wrong (#29).
+    const typo = await (await listSetup(await workspace({ config: { google: { clientId: 'oops' } } }), keychain({}, {})))();
+    expect(typo.setup.google).toMatchObject({ clientSetUp: false, status: 'not set up', fix: expect.stringContaining("The Google client ID in google.clientId in .draftsman/config.json isn't shaped like one") });
+
     // A copy with no Google client at all says so instead.
     const none = await (await listSetup(await workspace(), keychain({}, {})))();
     expect(none.setup.google).toMatchObject({ clientSetUp: false, signedIn: false, status: 'not set up', fix: expect.stringContaining('no built-in Google client') });

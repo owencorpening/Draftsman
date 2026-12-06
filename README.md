@@ -163,6 +163,7 @@ Ask your AI to run `list_setup`. It shows each image source (on or off, whether 
 
 - **No images found:** a source that needs a key has none (see [Keys](#keys)), or every source is off (see [Image sources](#image-sources)).
 - **A local folder is skipped:** set its folder in `.draftsman/config.json`, or fix the path `list_setup` says isn't there.
+- **Google says "OAuth client was not found" or "redirect_uri_mismatch":** only with your own client. Draftsman checks that your client ID looks like one before signing in, but Google still has to know it: copy the Client ID of a **Desktop app** client from the Google Cloud console (APIs & Services, Credentials). A Web application client gets `redirect_uri_mismatch`.
 - **Tables have no Sheet link:** you aren't signed in to Google. Run `npx draftsman google-sign-in` once (see [Google Sheets for tables](#google-sheets-for-tables)).
 - **A style fails to parse:** fix the field the error names. If it's the active style, restart Draftsman afterwards.
 

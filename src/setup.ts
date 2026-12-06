@@ -78,6 +78,8 @@ export interface SetupOptions {
   stylesDir: string;
   cwd: string;
   googleClientSetUp: boolean;
+  /** Why the client ID set in the environment or config can't be right, if it can't. */
+  googleClientProblem?: string;
 }
 
 async function sourceSetup(s: LoadedSource, keys: KeyLookup, presetsDir: string, found: string[]): Promise<SourceSetup> {
@@ -114,12 +116,13 @@ function styleSetup(file: string, shipped: boolean, activeFile: string): StyleSe
   }
 }
 
-async function googleSetup(clientSetUp: boolean, keys: KeyLookup, found: string[]): Promise<GoogleSetup> {
+async function googleSetup(clientSetUp: boolean, keys: KeyLookup, found: string[], clientProblem?: string): Promise<GoogleSetup> {
   const token = await keys(REFRESH_TOKEN_KEY);
   if (token) found.push(token.key);
   const signedIn = !!token;
   const base = { clientSetUp, signedIn, ...(token ? { tokenFrom: token.from } : {}) };
   if (!clientSetUp) return { ...base, status: 'not set up', fix: `${NO_SHEETS} ${NOT_SET_UP}` };
+  if (clientProblem) return { ...base, clientSetUp: false, status: 'not set up', fix: `${NO_SHEETS} ${clientProblem}` };
   return signedIn ? { ...base, status: 'signed in' } : { ...base, status: 'not signed in', fix: `${NO_SHEETS} ${SIGN_IN}` };
 }
 
@@ -164,7 +167,7 @@ export async function listSetup(o: SetupOptions): Promise<Setup> {
   };
 
   // Nothing above copies a key, but a parse error quotes file text; scrub it all the same.
-  const google = await googleSetup(o.googleClientSetUp, o.keys, found);
+  const google = await googleSetup(o.googleClientSetUp, o.keys, found, o.googleClientProblem);
   const out: Setup = { sources, google, styles, summary: summarize(sources, styles, google) };
   return JSON.parse(scrubKeys(JSON.stringify(out), found)) as Setup;
 }

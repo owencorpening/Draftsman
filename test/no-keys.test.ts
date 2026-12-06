@@ -122,7 +122,7 @@ describe('keys never leak', () => {
       response: { status: 401, contentType: 'application/json', body: { error: { message: `Bad credentials: Bearer ${ACCESS}` } } },
     };
     const table = '| a | b |\n|---|---|\n| 1 | 2 |\n';
-    const ws = await workspace({ article: table, config: { google: { clientId: 'test-client.apps.googleusercontent.com' } } });
+    const ws = await workspace({ article: table, config: { google: { clientId: '123456789012-test0client.apps.googleusercontent.com' } } });
     const logs: string[] = [];
     const server = createServer({
       cwd: ws.dir,

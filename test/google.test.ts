@@ -7,11 +7,11 @@ import { fileURLToPath } from 'node:url';
 
 import { describe, expect, it } from 'vitest';
 
-import { authorizationUrl, BUILTIN_CLIENT_FILE, builtinClient, Google, GoogleError, googleClient, keychainStore, NOT_SET_UP, pkce, SCOPE, signIn, type GoogleClient } from '../src/google.js';
+import { authorizationUrl, BUILTIN_CLIENT_FILE, builtinClient, clientIdProblem, Google, GoogleError, googleClient, keychainStore, NOT_SET_UP, pkce, SCOPE, signIn, type GoogleClient } from '../src/google.js';
 import { fakeKeys } from './helpers.js';
 import { loadRecording, replayHttp, type Recording } from './recordings.js';
 
-const CLIENT = 'test-client.apps.googleusercontent.com';
+const CLIENT = '123456789012-test0client.apps.googleusercontent.com';
 const CONFIGURED: GoogleClient = { id: CLIENT, from: 'config' };
 
 /** The token endpoint's answer to a code exchange: a refresh token as well as an access token. */
@@ -174,6 +174,23 @@ describe('Which Google client (Decision 6)', () => {
     expect(await google.unavailable()).toBe(NOT_SET_UP);
     expect(NOT_SET_UP).toMatch(/isn’t set up.*no built-in Google client.*DRAFTSMAN_GOOGLE_CLIENT_ID.*google\.clientId in \.draftsman\/config\.json/);
     await expect(google.createSheet('a', [['x']])).rejects.toThrow(NOT_SET_UP);
+  });
+
+  it('a client ID from the environment or config that isn’t shaped like one is refused before Google is asked, without repeating it (#29)', async () => {
+    const typo = '12345678901-abc.apps.googleusercontent.co';
+    const env = clientIdProblem(googleClient({ DRAFTSMAN_GOOGLE_CLIENT_ID: typo }, undefined, BUILTIN));
+    expect(env).toMatch(/^The Google client ID in DRAFTSMAN_GOOGLE_CLIENT_ID isn't shaped like one .*"OAuth client was not found"\. Copy the Client ID of a Desktop app client .*"redirect_uri_mismatch"\.$/);
+    expect(env).not.toContain(typo);
+    expect(clientIdProblem(googleClient({}, 'not-a-client-id', BUILTIN))).toMatch(/client ID in google\.clientId in \.draftsman\/config\.json isn't shaped like one/);
+    for (const ok of [googleClient({ DRAFTSMAN_GOOGLE_CLIENT_ID: CLIENT }, undefined, undefined), googleClient({}, undefined, BUILTIN), undefined]) expect(clientIdProblem(ok)).toBeUndefined();
+
+    // Every way in stops on it: no browser opens and nothing reaches Google.
+    const google = new Google({ http: replayHttp([], []).http, keys: fakeKeys({ DRAFTSMAN_GOOGLE_REFRESH_TOKEN: 'r' }), client: googleClient({ DRAFTSMAN_GOOGLE_CLIENT_ID: typo }, undefined, undefined) });
+    expect(await google.unavailable()).toBe(env);
+    let opened = false;
+    await expect(google.pickDoc({ store: async () => undefined, open: () => void (opened = true) })).rejects.toThrow(env!);
+    expect(opened).toBe(false);
+    await expect(google.createSheet('a', [['x']])).rejects.toThrow(env!);
   });
 
   it('the built-in client sends its own secret, even with DRAFTSMAN_GOOGLE_CLIENT_SECRET set', async () => {

@@ -164,7 +164,7 @@ describe('Google’s Drive and Docs calls', () => {
       if (!a) throw new Error(`unexpected ${request.method} ${url}`);
       return { status: a.status, contentType: 'application/json', body: Buffer.from(JSON.stringify(a.body)) };
     };
-    const google = new Google({ http, keys: fakeKeys({ DRAFTSMAN_GOOGLE_REFRESH_TOKEN: REFRESH }), client: { id: 'test-client.apps.googleusercontent.com', from: 'config' } });
+    const google = new Google({ http, keys: fakeKeys({ DRAFTSMAN_GOOGLE_REFRESH_TOKEN: REFRESH }), client: { id: '123456789012-test0client.apps.googleusercontent.com', from: 'config' } });
     return { google, requests };
   }
   const ACCESS = 'ya29.test-access-' + 'a'.repeat(20);

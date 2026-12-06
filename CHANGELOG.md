@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- A Google client ID you set yourself (`DRAFTSMAN_GOOGLE_CLIENT_ID` or `google.clientId`) is checked before signing in. One that isn't shaped like a Google client ID stops with a message saying where it was set and that it must be a Desktop app client's, instead of Google's "OAuth client was not found" page; `list_setup` shows the same.
 - Google Docs: name the paragraph style you set quotes in, in `.draftsman/config.json` as `"google": { "quoteStyle": "Heading 6" }` (Title, Subtitle or Heading 1–6, as Docs names them). Paragraphs in that style count as quotes, so a Doc's quote can be made a pull quote, and a quote Draftsman writes goes in that style. Before, nothing could set it, so no Doc had quotes.
 - On a Google Doc, `review_article` reports a picture with no alt text as something to add by hand in Docs (right-click the picture, Alt text), quoting the alt text Draftsman recorded for it, and no longer suggests `apply_change`, which can't set alt text in a Doc.
 - A recorded run on a real Google Doc in Claude Code (`demo/runs/claude-code-gdocs.md`): every job on the demo article as a Doc, undo bringing back a deleted picture, `plan_batch` over two Docs, and no picture left shared by link.
