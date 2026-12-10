@@ -4,7 +4,7 @@ Draftsman takes a draft to a publish-ready post: licensed, credited images, tabl
 
 There's no Word add-in. Draftsman runs on your computer, and the AI app you already use drives it: VS Code with GitHub Copilot in agent mode, or Claude Code. Draftsman has no AI of its own.
 
-> **Status:** Word support is being built for version 1, and Draftsman isn't released yet. Until the release that includes it, Draftsman refuses a `.docx` with a message saying Word isn't supported yet. This guide describes how it works in that release.
+> **Status: in 1.0 (Jan 12).** Word support is built and in version 1.0. Draftsman isn't released yet, so the install steps below work from the Jan 12 release.
 
 ## What you need
 
@@ -73,7 +73,7 @@ Styles, your own rules for pull quotes and lists, and image sources work the sam
 
 ## Video script
 
-A 2 to 3 minute walkthrough of the first run with Word and VS Code side by side. Record it from the clean demo setup in [Recording the walkthroughs](../recording.md), with the key and Google sign-in already done off camera. Record it only once a release with Word support is out.
+A 2 to 3 minute walkthrough of the first run with Word and VS Code side by side. Record it from the clean demo setup in [Recording the walkthroughs](../recording.md), with the key and Google sign-in already done off camera. Record it once 1.0 is released.
 
 | # | Time | On screen | What to do | Narration |
 | --- | --- | --- | --- | --- |
