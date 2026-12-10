@@ -5,8 +5,8 @@ Each getting-started guide ends with a video script: [VS Code](getting-started/v
 ## When to record
 
 - **VS Code:** once Draftsman is released, so the install shown on screen is the real one.
-- **Word:** once a release with Word support is out.
-- **Google Docs:** only after Docs support is switched on in a release. Check every scene against the real thing first; the script was written ahead of it.
+- **Word:** once 1.0 is released, so the install shown on screen is the real one.
+- **Google Docs:** once 1.0 is released, so the install shown on screen is the real one.
 
 ## Tools and settings
 

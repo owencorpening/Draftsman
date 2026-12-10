@@ -1,6 +1,6 @@
 # Getting started: Draftsman with Google Docs
 
-> **Status: coming in 1.0 (Jan 12).** A test run against Google itself passed, so Google Docs ship in the first release. Opening a Doc you pick in Google's file picker, reading and editing it, and putting pictures into it are built. Every job now runs on a Doc. The last step is a recorded run on a real Doc, checked against Google. This page says how it will work; small details may still change.
+> **Status: in 1.0 (Jan 12).** Google Docs support is built and in version 1.0. Every job runs on a Doc you pick in Google's file picker, and a recorded run on a real Doc, checked against Google, is done. Draftsman isn't released yet, so the install steps below work from the Jan 12 release.
 
 Draftsman takes a draft to a publish-ready post: licensed, credited images, tables turned into figures, styled pull quotes, figures kept in order, weak lists fixed, a carousel and a check before you publish. With Google Docs, you keep writing in Docs, and your AI app has Draftsman do that work on the Doc.
 
@@ -40,7 +40,7 @@ It opens the same picker, and when you've picked the Doc it prints the Doc's lin
 
 Pick a Doc again whenever you want Draftsman to open a different one. Once picked, a Doc stays open to Draftsman until you remove Draftsman's access in your Google account settings.
 
-## How a first run will go
+## Your first run
 
 1. Make a Doc to try it on. The easiest way is the demo article: download [demo/article.docx](../../demo/article.docx), upload it to Google Drive, open it with Google Docs and choose **File > Save as Google Docs**.
 2. Open a working folder in your AI app, for example a new `draftsman-demo` folder opened in VS Code. Draftsman keeps its records for the Doc there.
@@ -102,7 +102,7 @@ These come from what Google's Docs interface allows. The test run against Google
 
 ## Video script
 
-A 2 to 3 minute walkthrough of the first run with Google Docs. **Record it only after Docs support is switched on in a release**, and check each scene against what Draftsman actually does then; the picker and the results may look different from what's written here. Record from the clean demo setup in [Recording the walkthroughs](../recording.md), with the key and Google sign-in done off camera.
+A 2 to 3 minute walkthrough of the first run with Google Docs. **Record it once 1.0 is released**, and check each scene against what Draftsman actually does then. Record from the clean demo setup in [Recording the walkthroughs](../recording.md), with the key and Google sign-in done off camera.
 
 | # | Time | On screen | What to do | Narration |
 | --- | --- | --- | --- | --- |
