@@ -180,6 +180,14 @@ npm run build
 
 To try it in an MCP client, point the client at `node /path/to/Draftsman/dist/server.js` over stdio. To render with a browser in a non-standard place, set `DRAFTSMAN_BROWSER` to its path.
 
+## Alternatives
+
+- If you write in Substack and only need images, its editor has Unsplash search built in.
+- If you publish with WordPress, StockPack searches stock images and keeps each one's license.
+- If you only need tables as images, Table Exporter (Obsidian) or a Datawrapper embed may be quicker.
+
+See [docs/competitors.md](docs/competitors.md) for a sourced comparison.
+
 ## Development
 
 - `npm run lint`, `npm run typecheck`, `npm test`

@@ -22,39 +22,7 @@ Draftsman takes a markdown or Word draft to a publish-ready post. You talk to th
 
 ## What else is out there
 
-No tool found does the whole pass. Each piece exists on its own (checked Nov 25, 2026):
-
-| Tool | Where | What overlaps | What's missing |
-| --- | --- | --- | --- |
-| [Substack Draft Publisher](https://mcpmarket.com/tools/skills/substack-draft-publisher) | Claude Code skill | Pastes a markdown draft into Substack and turns its tables into styled images | Works only with Claude; no licensed image search, pull quotes or carousel |
-| [Substack editor](https://on.substack.com/p/product-news-dashboard-updates) | Substack | Unsplash search in the editor, and AI images per one writer's report | Inside Substack only; no table figures |
-| [StockPack](https://wordpress.org/plugins/stockpack/) | WordPress | Eight stock sources, AI generation, license history per image | WordPress only |
-| [Image Inserter](https://community.obsidian.md/plugins/insert-unsplash-image) | Obsidian | Unsplash, Pexels and Pixabay search | Images only |
-| DevStock, [Kavel](https://marketplace.visualstudio.com/items?itemName=kavel.kavel) | VS Code | Stock search; AI image generation | Images only, with few or no users |
-| [Table Exporter](https://forum.obsidian.md/t/table-exporter-export-rendered-markdown-tables-to-png-csv-excel-and-pdf/115162) | Obsidian | Tables to PNG, CSV, Excel or PDF | Tables only, one at a time by hand |
-| [GitHub Image Uploader](https://community.obsidian.md/plugins/github-image-uploader), [PicList](https://github.com/Kuingsmile/PicList) | Obsidian, VS Code | Push images to your own GitHub repo and swap in the links | Hosting only |
-| [Datawrapper](https://nsokolsky.substack.com/p/how-to-insert-a-table-in-substack) | Web | The usual way to get a table into Substack, as an embed | Manual, and every change means republishing |
-
-### Feature comparison
-
-"No" means the tool's own page doesn't offer it. "Not stated" means its page doesn't say.
-
-| Feature | Draftsman | Substack Draft Publisher | Substack editor | StockPack | Image Inserter | Table Exporter |
-| --- | --- | --- | --- | --- | --- | --- |
-| Runs in | VS Code, Claude Code, any MCP client | Claude Code | Substack | WordPress | Obsidian | Obsidian |
-| Works with any AI | Yes | Claude only | No | No | No | No |
-| Stock image search | Yes | No | Yes, Unsplash | Yes, 8 sources | Yes, 3 sources | No |
-| License checked and recorded | Yes | No | Not stated | Yes | Not stated | No |
-| AI image generation | Version 2, your own key | No | Yes, per one writer's report | Yes, paid credits | No | No |
-| Tables as images | Yes, clickable, linked to a new Google Sheet | Yes | No | No | No | Yes, by hand |
-| Figure numbering | Yes | Not stated | No | No | No | No |
-| Pull quotes picked and styled | Yes | Not stated | Not stated | No | No | No |
-| Carousel from the summary | Yes | No | No | No | No | No |
-| Works on Word and Google Docs drafts | Yes | No | Not stated | No | No | No |
-| Images pushed to your own repo | Version 2, optional | Not stated | No | No | Not stated | No |
-| Price | Free | Not stated | Free | Free, AI credits from $5 | Free | Free |
-
-Draftsman's case is the whole pass in one place, with licenses checked and recorded, driven by any AI. The risk to watch: if Substack adds tables of its own, turning tables into images matters less there. This wasn't confirmed either way.
+See [docs/competitors.md](docs/competitors.md): no tool found does the whole pass, and each piece exists on its own (checked Nov 25, 2026).
 
 ## What a user can do
 
