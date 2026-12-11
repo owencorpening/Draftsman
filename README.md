@@ -5,6 +5,8 @@
 
 # Draftsman
 
+[![tests](https://img.shields.io/github/actions/workflow/status/owencorpening/Draftsman/ci.yml?label=tests)](https://github.com/owencorpening/Draftsman/actions/workflows/ci.yml) [![license](https://img.shields.io/github/license/owencorpening/Draftsman)](LICENSE) [![status](https://img.shields.io/badge/status-early-lightgrey)](https://github.com/owencorpening/Draftsman)
+
 Draftsman takes a markdown or Word draft to a publish-ready post. You talk to the AI you already use, and Draftsman does the layout work: images found, licensed and credited, tables turned into figures, pull quotes picked and styled, figures numbered, weak lists fixed and a carousel built from the summary.
 
 It is a local [MCP](https://modelcontextprotocol.io) server. It works with any AI app on your computer that runs local MCP tools, such as VS Code, Claude Code, Claude Desktop or Cursor. It calls no model of its own.
