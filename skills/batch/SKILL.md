@@ -20,7 +20,7 @@ A batch runs the same jobs over many articles. It always starts with a dry run t
 
 - The settings come from `plan_batch`, which reads `autoAccept` in `.draftsman/config.json`. Everything is off unless the user turned it on. Never treat a job as auto-accepted because the user's request sounded hurried; only the config turns it on.
 - Pull quotes, figure numbering and list fixes may run without asking when their job is on: each is one edit that `undo_change` reverses.
-- Images auto-place only results that passed `check_license`. If none pass, skip the spot and list it in your report; never lower the bar.
+- Images auto-place only results that passed `check_license`. If none pass, skip the spot and list it in your report; never lower the bar. An image whose license is unknown is never auto-placed: `allowUnknownLicense` is for one image the user said yes to, never for a batch.
 - Tables run without asking only when `tables` is on by name, because each table makes a Google Sheet anyone with the link can open. `autoAccept: true` never turns it on.
 - A job that's off still runs the normal way: propose, wait for the user, then act.
 

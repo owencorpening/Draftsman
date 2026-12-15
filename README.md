@@ -136,13 +136,19 @@ Draftsman reads a key from an environment variable, or else from your system key
 
 ### A local folder of images
 
+You don't need to set anything up first. The first time your AI searches for images and no folder is set, it asks you where your image folder is, or whether you have one, and saves your answer in `.draftsman/config.json` (the `set_image_folder` tool). Say you have none and it won't ask again.
+
 Draftsman can't tell an image's license from the file, so each image in your folder needs a sidecar file with the same name and `.json` in place of the image extension. An image without one fails the license check.
 
 ```json
-{ "license": "own", "title": "Harbor light at dusk", "creator": "Your Name", "creatorUrl": "https://example.com" }
+{ "license": "unsplash", "title": "Harbor light at dusk", "creator": "Ann Lee", "creatorUrl": "https://unsplash.com/@annlee", "sourceUrl": "https://unsplash.com/photos/harbor-light-abc123" }
 ```
 
-`license` can be `own`, `cc0`, `public domain`, `cc-by` or `cc-by-sa`.
+`license` can be `own`, `cc0`, `public domain`, `cc-by`, `cc-by-sa`, `unsplash`, `pexels` or `unknown`.
+
+- **Unsplash and Pexels** photos pass, since both licenses allow commercial use and changes. The credit reads "Photo by Ann Lee on Unsplash" (or "on Pexels"), linking the creator's `creatorUrl` and, if you give it, `sourceUrl`, the page the photo came from. The provenance file records that page and the license page ([unsplash.com/license](https://unsplash.com/license), [pexels.com/license](https://www.pexels.com/license/)).
+- **`unknown`**, or a sidecar with no `license`, always fails the license check. Your AI may still offer the image, saying its license is unknown, and place it only if you say yes to that one image. It's never placed automatically, not even in a batch with images on auto-accept. Its provenance file records "license unknown, placed on user's say-so" with the date, and `review_article` lists it every time until you find its real license, put it in the sidecar and place it again, or replace it.
+- `sourceUrl` is optional; `pageUrl` still works for the same thing.
 
 Openverse: image search through Openverse is made using the [Openverse API](https://openverse.org). Draftsman is not endorsed or certified by Openverse.
 
@@ -159,12 +165,12 @@ Draftsman is an agent plugin: the skills in [skills/](skills/) plus the MCP serv
 
 You need Node 22.12 or later, and Chrome or Edge for rendering.
 
-### First run: if something isn't working
+### If something isn't working
 
-Ask your AI to run `list_setup`. It shows each image source (on or off, whether it needs a key and whether one was found, and how to fix one that isn't ready) and your styles (the active one, every one available, and any style file that fails to parse, with the error), and whether you're signed in to Google. It never shows a key or token, and it makes no network calls, so it works offline.
+You don't need to run anything before you start. If images don't turn up, ask your AI to run `list_setup`. It shows each image source (on or off, whether it needs a key and whether one was found, and how to fix one that isn't ready) and your styles (the active one, every one available, and any style file that fails to parse, with the error), and whether you're signed in to Google. It never shows a key or token, and it makes no network calls, so it works offline.
 
 - **No images found:** a source that needs a key has none (see [Keys](#keys)), or every source is off (see [Image sources](#image-sources)).
-- **A local folder is skipped:** set its folder in `.draftsman/config.json`, or fix the path `list_setup` says isn't there.
+- **A local folder is skipped:** tell your AI where the folder is and it saves it, or fix the path `list_setup` says isn't there.
 - **Google says "OAuth client was not found" or "redirect_uri_mismatch":** only with your own client. Draftsman checks that your client ID looks like one before signing in, but Google still has to know it: copy the Client ID of a **Desktop app** client from the Google Cloud console (APIs & Services, Credentials). A Web application client gets `redirect_uri_mismatch`.
 - **Tables have no Sheet link:** you aren't signed in to Google. Run `npx draftsman google-sign-in` once (see [Google Sheets for tables](#google-sheets-for-tables)).
 - **A style fails to parse:** fix the field the error names. If it's the active style, restart Draftsman afterwards.

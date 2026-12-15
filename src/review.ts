@@ -27,6 +27,7 @@ export const FINDING_KINDS = [
   'provenance-missing',
   'alt-missing',
   'credit-missing',
+  'license-unknown',
   'table-not-figure',
   'figure-order',
   'figure-duplicate',
@@ -85,6 +86,7 @@ interface Provenance {
   credit?: string;
   quote?: string;
   source?: { name?: string };
+  license?: { id?: string | null; unknown?: { placedAt?: string } };
 }
 
 /** A markdown image or link in the article, outside code. */
@@ -247,6 +249,18 @@ export class Review {
         if (ours && !prov) add(img.line, 'provenance-missing', `${short(path.relative(dir, file), 50)} has no provenance file beside it.`, remakeTool(file, undefined));
       }
       if (!prov) continue;
+
+      // Placed on the user's say-so with its license unknown: listed every time, until it is placed again with a real license.
+      if (prov.license?.id === 'unknown') {
+        const when = prov.license.unknown?.placedAt?.slice(0, 10);
+        add(
+          img.line,
+          'license-unknown',
+          `${short(prov.image?.file ?? img.url, 50)} was placed with its license unknown${when ? ` on ${when}` : ''}, on your say-so. ` +
+            'Find its real license, put it in the image’s sidecar and place it again, or replace the image.',
+          null,
+        );
+      }
 
       if (prov.credit && !text.includes(prov.credit)) {
         add(img.line, 'credit-missing', `The credit ${prov.source?.name ? `${prov.source.name} requires` : 'recorded for this image'} is missing: "${short(prov.credit, 70)}".`, 'apply_change');

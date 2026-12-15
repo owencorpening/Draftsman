@@ -12,6 +12,11 @@ export interface License {
   shareAlike?: boolean;
   /** Why a license that fails, fails. */
   why?: string;
+  /**
+   * For an image from a local folder: the site the license belongs to, for a
+   * "Photo by <creator> on <site>" credit (Unsplash and Pexels ask for that form).
+   */
+  site?: string;
 }
 
 const CC = 'https://creativecommons.org/licenses';
@@ -25,7 +30,8 @@ export const LICENSES: Record<string, License> = {
     modify: true,
     attribution: false,
   },
-  pexels: { id: 'pexels', name: 'Pexels License', url: 'https://www.pexels.com/license/', commercial: true, modify: true, attribution: false },
+  pexels: { id: 'pexels', name: 'Pexels License', url: 'https://www.pexels.com/license/', commercial: true, modify: true, attribution: false, site: 'Pexels' },
+  unsplash: { id: 'unsplash', name: 'Unsplash License', url: 'https://unsplash.com/license', commercial: true, modify: true, attribution: false, site: 'Unsplash' },
   cc0: { id: 'cc0', name: 'CC0', url: 'https://creativecommons.org/publicdomain/zero/1.0/', commercial: true, modify: true, attribution: false },
   pdm: {
     id: 'pdm',
@@ -41,6 +47,14 @@ export const LICENSES: Record<string, License> = {
   own: { id: 'own', name: 'Your own work', commercial: true, modify: true, attribution: false },
 
   // Known, and failing.
+  unknown: {
+    id: 'unknown',
+    name: 'License unknown',
+    commercial: false,
+    modify: false,
+    attribution: false,
+    why: 'the license isn’t known, so it can’t be confirmed. Only the user can decide to use it anyway, image by image',
+  },
   'cc-by-nc': { id: 'cc-by-nc', name: 'CC BY-NC', commercial: false, modify: true, attribution: true, why: 'no commercial use' },
   'cc-by-nc-sa': { id: 'cc-by-nc-sa', name: 'CC BY-NC-SA', commercial: false, modify: true, attribution: true, why: 'no commercial use' },
   'cc-by-nd': { id: 'cc-by-nd', name: 'CC BY-ND', commercial: true, modify: false, attribution: true, why: 'no changes allowed' },
@@ -81,6 +95,12 @@ export interface LicenseVerdict {
   reasons: string[];
   /** What a pass still asks of the user. */
   obligations: string[];
+  /**
+   * The license is marked unknown, and nothing else is wrong. Such an image
+   * fails, but place_image may still place it when the user says yes for that
+   * one image (allowUnknownLicense).
+   */
+  unknown?: boolean;
 }
 
 export interface LicenseInput {
@@ -114,7 +134,8 @@ export function checkLicense(input: LicenseInput): LicenseVerdict {
     if (license.shareAlike) obligations.push('Share-alike: a changed version of the image must be shared under the same license.');
     obligations.push(...input.prohibited);
   }
-  return { pass, ...(license ? { license } : {}), raw: input.raw, reasons, obligations };
+  const unknown = input.licenseId === 'unknown' && input.rejected.length === 0;
+  return { pass, ...(license ? { license } : {}), raw: input.raw, reasons, obligations, ...(unknown ? { unknown } : {}) };
 }
 
 /** Maps a source's license text to a Draftsman license id with the source's rules: first match wins. */

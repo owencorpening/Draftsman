@@ -96,7 +96,7 @@ describe('checkLicense', () => {
 
   it('passes only licenses that allow both commercial use and changes', () => {
     const passing = Object.values(LICENSES).filter((l) => checkLicense(input(l.id)).pass).map((l) => l.id);
-    expect(passing.sort()).toEqual(['cc-by', 'cc-by-sa', 'cc0', 'own', 'pdm', 'pexels', 'pixabay', 'public-domain']);
+    expect(passing.sort()).toEqual(['cc-by', 'cc-by-sa', 'cc0', 'own', 'pdm', 'pexels', 'pixabay', 'public-domain', 'unsplash']);
     for (const l of Object.values(LICENSES)) {
       if (!l.commercial || !l.modify) expect(checkLicense(input(l.id)).pass, l.id).toBe(false);
     }

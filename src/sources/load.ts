@@ -2,7 +2,8 @@
 // server starts. A bad definition stops the server with an error that names
 // the file, the field and what's wrong.
 
-import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
+import { mkdir, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -169,9 +170,70 @@ export interface LoadedSource {
   folder?: string;
 }
 
-/** How to set the folder, for a folder source that has none. */
+/** What the AI should do about a folder source that has no folder: ask the user, then save the answer. */
 export function howToSetFolder(id: string): string {
-  return `Set the folder in .draftsman/config.json: "sources": { "${id}": { "folder": "~/Pictures" } }`;
+  return (
+    'No image folder is set. Ask the user where their image folder is, or whether they have one. If they name a folder, ' +
+    'call set_image_folder with it; if they have none, call set_image_folder with none: true so they aren’t asked again. ' +
+    `(By hand: "sources": { "${id}": { "folder": "~/Pictures" } } in .draftsman/config.json.)`
+  );
+}
+
+export class FolderError extends Error {}
+
+const expandHome = (p: string) => p.replace(/^~(?=$|[/\\])/, os.homedir());
+
+/**
+ * set_image_folder: writes sources.local in .draftsman/config.json, keeping the
+ * rest of the file as it is. With a folder: sets its folder and turns it on;
+ * the folder must exist. With none: turns it off, so the user isn't asked again.
+ * The loaded source changes too, so the next search uses it.
+ */
+export async function setImageFolder(
+  cwd: string,
+  sources: LoadedSource[],
+  args: { folder?: string; none?: boolean },
+  id = 'local',
+  /** The running server's settings, updated too so the answer counts at once. */
+  config?: Config,
+): Promise<{ file: string; enabled: boolean; folder?: string }> {
+  const source = sources.find((s) => s.def.id === id && s.def.kind === 'folder');
+  if (!source) throw new FolderError(`There's no folder source "${id}".`);
+  const folder = args.folder?.trim();
+  if (!args.none && !folder) throw new FolderError('Give the folder, or none: true if the user has no image folder.');
+  if (args.none && folder) throw new FolderError('Give either a folder or none: true, not both.');
+
+  let resolved: string | undefined;
+  if (folder) {
+    resolved = path.resolve(cwd, expandHome(folder));
+    const stats = statSync(resolved, { throwIfNoEntry: false });
+    if (!stats) throw new FolderError(`The folder ${resolved} doesn't exist. Check the path with the user.`);
+    if (!stats.isDirectory()) throw new FolderError(`${resolved} is a file, not a folder.`);
+  }
+
+  const file = path.join(cwd, '.draftsman', 'config.json');
+  let json: Record<string, unknown> = {};
+  if (existsSync(file)) {
+    try {
+      json = JSON.parse(readFileSync(file, 'utf8')) as Record<string, unknown>;
+    } catch (e) {
+      throw new FolderError(`${file} is not valid JSON, so it wasn't changed: ${(e as Error).message}`);
+    }
+  }
+  const all = (json.sources && typeof json.sources === 'object' ? json.sources : {}) as Record<string, unknown>;
+  const current = all[id];
+  const base = current && typeof current === 'object' ? (current as Record<string, unknown>) : {};
+  const next = folder ? { ...base, enabled: true, folder } : { ...base, enabled: false };
+  const updated = { ...json, sources: { ...all, [id]: next } };
+  const parsed = Config.safeParse(updated);
+  if (!parsed.success) throw new FolderError(`${file} would no longer be a valid Draftsman config, so it wasn't changed.`);
+  await mkdir(path.dirname(file), { recursive: true });
+  await writeFile(file, JSON.stringify(updated, null, 2) + '\n');
+
+  source.enabled = !!folder;
+  if (resolved) source.folder = resolved;
+  if (config) config.sources[id] = parsed.data.sources[id]!;
+  return { file, enabled: !!folder, ...(resolved ? { folder: resolved } : {}) };
 }
 
 /** Loads the presets and any extra definitions, checks them all, and applies the user's on/off settings. */

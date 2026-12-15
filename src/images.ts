@@ -19,7 +19,7 @@ import { findBlocks, formatDoc, isBlank, parseDoc } from './markdown.js';
 import { findSlots } from './slots.js';
 import { escapeMarkdown, fillCredit, markdownUrl } from './sources/fields.js';
 import { howToSetFolder, type Config, type LoadedSource } from './sources/load.js';
-import type { ApiSourceDefinition } from './sources/schema.js';
+import type { ApiSourceDefinition, SourceDefinition } from './sources/schema.js';
 import { resultsOf, searchFolder, searchUrl, toCandidate, withKey, type Candidate } from './sources/search.js';
 import { VERSION } from './version.js';
 
@@ -118,6 +118,12 @@ export class ImageService {
         }
       }),
     );
+    // A folder source nobody has set up yet (off, and not in the config at all): ask the user about it once.
+    for (const s of this.o.sources) {
+      if (s.def.kind !== 'folder' || s.enabled || this.o.config.sources[s.def.id] !== undefined) continue;
+      if (only?.length && !only.includes(s.def.id)) continue;
+      result.skipped.push({ source: s.def.id, reason: howToSetFolder(s.def.id) });
+    }
     // Keep each source's results together, in the order the sources are listed.
     const order = enabled.map((s) => s.def.id);
     result.results.sort((a, b) => order.indexOf(a.source) - order.indexOf(b.source));
@@ -175,14 +181,29 @@ export class ImageService {
     return { ref, ...verdict };
   }
 
-  async place(args: { path: string; line: number; ref: string; alt?: string }): Promise<PlaceResult> {
+  /**
+   * Places a candidate that passed check_license. One whose license is unknown
+   * (and nothing else wrong) is placed only with allowUnknownLicense, which the
+   * AI sets for one image after the user said yes to it; auto-accept never does.
+   */
+  async place(args: { path: string; line: number; ref: string; alt?: string; allowUnknownLicense?: boolean }): Promise<PlaceResult> {
     const c = this.candidates.get(args.ref);
     if (!c) throw new ImageError(`No image "${args.ref}" from a search in this session. Search first, then check its license.`);
     const verdict = this.verdicts.get(args.ref);
     if (!verdict) throw new ImageError(`"${args.ref}" hasn't been through check_license. Check it first; only images that pass can be placed.`);
-    if (!verdict.pass) throw new ImageError(`"${args.ref}" failed check_license: ${verdict.reasons.join('; ')}. It can't be placed.`);
+    const sayso = !verdict.pass && verdict.unknown === true && args.allowUnknownLicense === true;
+    if (!verdict.pass && !sayso) {
+      if (verdict.unknown) {
+        throw new ImageError(
+          `"${args.ref}" has an unknown license, so it failed check_license. Ask the user whether to use this image anyway. ` +
+            'Only if they say yes for this image, call place_image again with allowUnknownLicense: true.',
+        );
+      }
+      throw new ImageError(`"${args.ref}" failed check_license: ${verdict.reasons.join('; ')}. It can't be placed.`);
+    }
     // Re-check with the same rules, so nothing that changed since can slip through.
-    if (!checkLicense(c.license).pass) throw new ImageError(`"${args.ref}" no longer passes the license check.`);
+    const recheck = checkLicense(c.license);
+    if (!recheck.pass && !(sayso && recheck.unknown)) throw new ImageError(`"${args.ref}" no longer passes the license check.`);
 
     const loaded = this.o.sources.find((s) => s.def.id === c.source);
     if (!loaded) throw new ImageError(`Source ${c.source} is not loaded.`);
@@ -227,7 +248,7 @@ export class ImageService {
       }
 
       // 2. The credit, in the source's format.
-      const credit = this.credit(def.credit, def.name, c, verdict);
+      const credit = this.credit(def, c, verdict);
 
       // 3. The on-pick call, where the source has one.
       let onPick: { url: string; method: string; status: number | string } | undefined;
@@ -264,6 +285,7 @@ export class ImageService {
           imageUrl: c.imageUrl,
           creator: c.creator ?? null,
           creatorUrl: c.creatorUrl ?? null,
+          ...(def.kind === 'folder' ? { sourceUrl: c.sourceUrl ?? null } : {}),
           width: c.width ?? null,
           height: c.height ?? null,
         },
@@ -276,6 +298,7 @@ export class ImageService {
           asStated: verdict.raw,
           checkedAt: verdict.checkedAt,
           obligations: verdict.obligations,
+          ...(sayso ? { unknown: { note: 'license unknown, placed on user\'s say-so', placedAt: this.now().toISOString() } } : {}),
         },
         credit,
         search: { query: this.queries.get(c.ref) ?? null },
@@ -324,9 +347,18 @@ export class ImageService {
     return { body: res.body, contentType: res.contentType.split(';')[0]!.trim().toLowerCase() };
   }
 
-  private credit(template: string, sourceName: string, c: Candidate, verdict: LicenseVerdict): string {
+  private credit(def: SourceDefinition, c: Candidate, verdict: LicenseVerdict): string {
     const link = (text: string | undefined, url: string | undefined) =>
       text ? (url ? `[${escapeMarkdown(text)}](${markdownUrl(url)})` : escapeMarkdown(text)) : undefined;
+    // A local folder image from Unsplash or Pexels: credited the way those sites ask,
+    // "Photo by <creator> on <site>", the site linking the image's own page if the sidecar gives one.
+    const site = def.kind === 'folder' ? verdict.license?.site : undefined;
+    if (site) {
+      const siteLink = link(site, c.sourceUrl)!;
+      return c.creator ? `Photo by ${link(c.creator, c.creatorUrl)} on ${siteLink}` : `Photo from ${siteLink}`;
+    }
+    const template = def.credit;
+    const sourceName = def.name;
     const licenseName = verdict.license ? [verdict.license.name, verdict.license.version].filter(Boolean).join(' ') : undefined;
     return fillCredit(template, {
       title: c.title ? escapeMarkdown(c.title) : undefined,

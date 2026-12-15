@@ -54,7 +54,8 @@ describe('search_images', () => {
     expect(bySource('wikimedia')).toHaveLength(5);
     expect(res.results.every((r) => r.sourceName && r.ref.startsWith(`${r.source}:`) && r.pageUrl !== undefined)).toBe(true);
     expect(res.errors).toEqual([]);
-    expect(res.skipped).toEqual([]);
+    // The local folder isn't set up (not in the config at all), so the AI is told to ask about it.
+    expect(res.skipped.map((s) => s.source)).toEqual(['local']);
     // Pixabay's key went in the query string; it's never in what the AI sees.
     expect(replay.requests.find((r) => r.url.startsWith('https://pixabay.com/api/'))!.url).toContain(`key=${PIXABAY_KEY}`);
     expect(JSON.stringify(res)).not.toContain(PIXABAY_KEY);
@@ -63,7 +64,7 @@ describe('search_images', () => {
   it('skips a source with no key, saying how to add one, and searches the rest', async () => {
     const { images } = await setup({ config: { sources: { openverse: true, pexels: true } }, keys: {} });
     const res = await images.search('lighthouse', 5);
-    expect(res.skipped.map((s) => s.source).sort()).toEqual(['pexels', 'pixabay']);
+    expect(res.skipped.map((s) => s.source).sort()).toEqual(['local', 'pexels', 'pixabay']);
     expect(res.skipped.find((s) => s.source === 'pexels')!.reason).toMatch(/Set the DRAFTSMAN_PEXELS_KEY environment variable/);
     expect(res.results.filter((r) => r.source === 'openverse')).toHaveLength(5);
   });
@@ -229,7 +230,7 @@ describe('place_image', () => {
   it('tells the AI to set the folder when the local source has none', async () => {
     const { images } = await setup({ config: { sources: { pixabay: false, local: true } } });
     const res = await images.search('harbor', 5);
-    expect(res.skipped[0]!.reason).toMatch(/Set the folder in \.draftsman\/config\.json/);
+    expect(res.skipped[0]!.reason).toMatch(/Ask the user where their image folder is, or whether they have one\. If they name a folder, call set_image_folder/);
   });
 
   it('rejects an empty search', async () => {

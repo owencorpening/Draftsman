@@ -28,6 +28,7 @@ const TOOLS = [
   'renumber_figures',
   'review_article',
   'search_images',
+  'set_image_folder',
   'summarize_batch',
   'undo_change',
 ];
