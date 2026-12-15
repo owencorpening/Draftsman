@@ -22,6 +22,8 @@ export interface Candidate {
   height?: number;
   creator?: string;
   creatorUrl?: string;
+  /** For a local folder image: the page it came from, as its sidecar gives it. */
+  sourceUrl?: string;
   license: LicenseInput;
   /** The address to call if this image is placed, where the source asks for one. Not shown to the AI. */
   onPickUrl?: string;
@@ -130,7 +132,8 @@ export async function searchFolder(def: FolderSourceDefinition, folder: string, 
     const haystack = `${path.basename(file)} ${title ?? ''}`.toLowerCase();
     if (!words.every((w) => haystack.includes(w))) continue;
     const id = path.relative(folder, file).split(path.sep).join('/');
-    const pageUrl = asText(getPath(sidecar, s.pageUrl)) ?? pathToFileURL(file).toString();
+    const sourceUrl = asText(getPath(sidecar, s.pageUrl)) ?? (s.sourceUrl ? asText(getPath(sidecar, s.sourceUrl)) : undefined);
+    const pageUrl = sourceUrl ?? pathToFileURL(file).toString();
     const c: Candidate = {
       ref: `${def.id}:${id}`,
       source: def.id,
@@ -146,7 +149,10 @@ export async function searchFolder(def: FolderSourceDefinition, folder: string, 
     if (title) c.title = title;
     if (creator) c.creator = creator;
     if (creatorUrl) c.creatorUrl = creatorUrl;
+    if (sourceUrl) c.sourceUrl = sourceUrl;
     if (!(await stat(sidecarFile).catch(() => undefined))) c.license.rejected.push(`no sidecar file ${path.basename(sidecarFile)} giving its license`);
+    // A sidecar that gives no license says the license is unknown.
+    else if (!c.license.raw.trim() && !c.license.licenseId) c.license = { ...c.license, licenseId: 'unknown', raw: 'unknown' };
     out.push(c);
     if (out.length >= count) break;
   }

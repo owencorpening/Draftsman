@@ -277,6 +277,7 @@ export class Batch {
     for (const d of docs) warnings.push(`${d} is a Google Doc, so git has no copy of it to go back to. undo_change is the only way back for it.`);
     if (files.length > listed.length) warnings.push(`Found ${files.length} articles; only the first ${MAX_ARTICLES} are in this batch. Narrow the pattern to reach the rest.`);
     if (autoAccept.tables) warnings.push('Tables are on auto-accept: every table becomes a new Google Sheet that anyone with the link can open.');
+    if (autoAccept.images) warnings.push('Images are on auto-accept, but never one whose license is unknown: those fail check_license, and only the user can say yes to one, image by image.');
 
     const batch = randomBytes(6).toString('hex');
     const plan: SavedPlan = { batch, createdAt: (this.o.now ?? (() => new Date()))().toISOString(), target: args.target, articles: saved, refused };

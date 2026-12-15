@@ -130,8 +130,12 @@ const ApiSource = z.strictObject({
 const FolderSource = z.strictObject({
   ...Base,
   kind: z.literal('folder'),
-  /** Each image may have a sidecar <image>.json with title, creator, creatorUrl, pageUrl and license. */
-  sidecar: z.strictObject({ license: Path, title: Path, creator: Path, creatorUrl: Path, pageUrl: Path }),
+  /**
+   * Each image may have a sidecar <image>.json with title, creator, creatorUrl,
+   * pageUrl or sourceUrl (the page the image came from) and license. A sidecar
+   * with no license counts as license unknown.
+   */
+  sidecar: z.strictObject({ license: Path, title: Path, creator: Path, creatorUrl: Path, pageUrl: Path, sourceUrl: Path.optional() }),
 });
 
 export const SourceDefinition = z.discriminatedUnion('kind', [ApiSource, FolderSource]);

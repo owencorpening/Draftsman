@@ -28,7 +28,7 @@ import { FINDING_KINDS, Review } from './review.js';
 import type { RenderOptions } from './render/index.js';
 import { SlotError } from './slots.js';
 import { listSetup } from './setup.js';
-import { DefinitionError, loadConfig, loadSources, PRESETS_DIR } from './sources/load.js';
+import { DefinitionError, FolderError, loadConfig, loadSources, PRESETS_DIR, setImageFolder } from './sources/load.js';
 import { loadStyle, STYLES_DIR } from './styles.js';
 import { TableFigures, type Render } from './table-figures.js';
 import { VERSION } from './version.js';
@@ -267,7 +267,9 @@ export function createServer(options: ServerOptions = {}): McpServer {
         'Search the enabled image sources for candidates to fill an image spot. Each result has a ref (use it with ' +
         'check_license and place_image), its source, title, creator, page and thumbnail links, size, and the license as ' +
         'the source states it. When you show results to the user, always say which source each one is from. Sources ' +
-        'that need a key and have none are listed under skipped, with how to add one.',
+        'that need a key and have none are listed under skipped, with how to add one. If the local image folder is listed ' +
+        'under skipped because none is set, ask the user where their image folder is (or whether they have one) and save the ' +
+        'answer with set_image_folder.',
       inputSchema: z.object({
         query: z.string().min(1).describe('What the image should show, in a few words'),
         count: z.number().int().min(1).max(50).optional().describe('Results per source; default 10'),
@@ -287,7 +289,8 @@ export function createServer(options: ServerOptions = {}): McpServer {
         'Check whether a search result may be used: it passes only when its license is known and clearly allows both ' +
         'commercial use and changes. Anything unknown or missing fails, as do files the source marks as restricted. A pass ' +
         'lists what the license still asks for (credit, share-alike, prohibited uses); tell the user. place_image only ' +
-        'accepts images that passed here.',
+        'accepts images that passed here, except one marked unknown: true (a local folder image whose license is unknown), ' +
+        'which it places only on the user’s yes for that image (see place_image).',
       inputSchema: z.object({ ref: z.string().min(1).describe('A ref from search_images, like "pixabay:123"') }),
       annotations: { readOnlyHint: true, openWorldHint: false },
     },
@@ -304,17 +307,57 @@ export function createServer(options: ServerOptions = {}): McpServer {
         'text, add the credit in the source’s format below it, and save a provenance file beside the image. For a Google Doc ' +
         'the images folder is in .draftsman/gdocs/<document ID>/ in the working folder. Refuses any ' +
         'image that hasn’t passed check_license. If any step fails, the article is left unchanged. The edit is one change ' +
-        'undo_change can reverse.',
+        'undo_change can reverse. An image whose license is unknown fails check_license; set allowUnknownLicense only after ' +
+        'the user said yes to using that specific image with its license unknown, never on your own, never for several ' +
+        'images at once, and never in a batch, whatever auto-accept says. Its provenance records that it was placed on the ' +
+        'user’s say-so, and review_article lists it until it is placed again with a real license.',
       inputSchema: z.object({
         path: z.string().describe(ARTICLE_PATH),
         line: z.number().int().min(1).describe('The line of the placeholder, from find_slots'),
         ref: z.string().min(1).describe('A ref from search_images that passed check_license'),
         alt: z.string().optional().describe('Alt text describing the image for readers who can’t see it; default is the placeholder’s description'),
+        allowUnknownLicense: z
+          .boolean()
+          .optional()
+          .describe('Only after the user said yes to this specific image with its license unknown. Never set it on your own or in a batch.'),
       }),
       annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: true },
     },
-    ({ path, line, ref, alt }) =>
-      run(recorded('place_image', path, async () => ({ ...(await images.place({ path, line, ref, ...(alt ? { alt } : {}) })) })), scrub),
+    ({ path, line, ref, alt, allowUnknownLicense }) =>
+      run(
+        recorded('place_image', path, async () => ({
+          ...(await images.place({ path, line, ref, ...(alt ? { alt } : {}), ...(allowUnknownLicense ? { allowUnknownLicense } : {}) })),
+        })),
+        scrub,
+      ),
+  );
+
+  server.registerTool(
+    'set_image_folder',
+    {
+      title: 'Set the image folder',
+      description:
+        'Save where the user keeps their own images, so search_images looks there. Writes only the local folder source ' +
+        'in .draftsman/config.json (its folder, turned on) and keeps the rest of the file as it is. Refuses a folder that ' +
+        'doesn’t exist. Call it with the folder the user names; if they say they have no image folder, call it with ' +
+        'none: true, which turns the local source off so they aren’t asked again. Each image in the folder needs a ' +
+        '<image>.json sidecar giving its license (see the README).',
+      inputSchema: z.object({
+        folder: z.string().optional().describe('The folder, as the user gave it: absolute, ~/…, or relative to the working folder'),
+        none: z.boolean().optional().describe('The user has no image folder: turn the local source off'),
+      }),
+      outputSchema: z.object({ file: z.string(), enabled: z.boolean(), folder: z.string().optional() }),
+      annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+    },
+    ({ folder, none }) =>
+      run(async () => {
+        try {
+          return { ...(await setImageFolder(cwd, sources, { ...(folder !== undefined ? { folder } : {}), ...(none ? { none } : {}) }, 'local', config)) };
+        } catch (e) {
+          if (e instanceof FolderError) throw new ImageError(e.message);
+          throw e;
+        }
+      }),
   );
 
   const tableShape = z.object({

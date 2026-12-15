@@ -988,6 +988,11 @@
               "type": "string",
               "minLength": 1,
               "description": "Dot path into one search result, e.g. \"user\" or \"src.large2x\""
+            },
+            "sourceUrl": {
+              "type": "string",
+              "minLength": 1,
+              "description": "Dot path into one search result, e.g. \"user\" or \"src.large2x\""
             }
           },
           "required": [
