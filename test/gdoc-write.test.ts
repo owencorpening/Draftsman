@@ -131,16 +131,11 @@ describe('writing a job’s edit into a Google Doc', () => {
     expect(unplaced(content(await docs.get(view.target)).find((e) => text(e).startsWith('At eight cents')))).toEqual(original);
   });
 
-  it('puts a table taken out back with its own look, not a new table’s padding', async () => {
+  // Takes the second table out (a picture in its place), puts it back, and returns the Doc before and after.
+  async function tableRoundTrip(shape: (t: TableShape) => void) {
     const doc = await load('demo.json');
-    type Cell = { tableCellStyle: Json; content: Json[] };
-    type T = { tableStyle: Json; tableRows: { tableRowStyle: Json; tableCells: Cell[] }[] };
-    const tableOf = (d: GoogleDocument) => (content(d).filter((e) => e.table)[1] as { table: T }).table;
     const t = tableOf(doc);
-    // The second table as a Word file brings it in, given a look of its own: a shaded header, a row height, a fixed column.
-    t.tableRows[0]!.tableCells.forEach((c) => (c.tableCellStyle.backgroundColor = { color: { rgbColor: { red: 0.9, green: 0.9, blue: 0.9 } } }));
-    t.tableRows[1]!.tableRowStyle.minRowHeight = { magnitude: 20, unit: 'PT' };
-    t.tableStyle.tableColumnProperties = t.tableRows[0]!.tableCells.map((_, i) => (i === 0 ? { widthType: 'FIXED_WIDTH', width: { magnitude: 200, unit: 'PT' } } : { widthType: 'EVENLY_DISTRIBUTED' }));
+    shape(t);
     const docs = new FakeDocs(doc);
     const view = gdocViewOf(doc, options);
     const lines = view.text.split('\n');
@@ -151,17 +146,78 @@ describe('writing a job’s edit into a Google Doc', () => {
     const removed = await writeGdoc(view, view.text.replace(tableText, '![Where the money goes](pic.png)'), docs, options);
     const back = await writeGdoc(removed.view, view.text, docs, { ...options, restore: removed.saved });
     expect(back.view.text).toBe(view.text);
+    const after = await docs.get(view.target);
+    return { before: t, restored: tableOf(after), after, doc };
+  }
+  type TableShape = { tableStyle: Json; tableRows: { tableRowStyle: Json; tableCells: { tableCellStyle: Json; content: Json[] }[] }[] };
+  const tableOf = (d: GoogleDocument) => (content(d).filter((e) => e.table)[1] as { table: TableShape }).table;
+  const cellParagraph = (c: { content: Json[] }) => (c.content[0] as { paragraph: { paragraphStyle: Json } }).paragraph.paragraphStyle;
 
-    const restored = tableOf(await docs.get(view.target));
-    const cells = restored.tableRows.flatMap((r) => r.tableCells.map((c) => c.tableCellStyle));
-    // No padding where the original gave none; a new Docs table would have 5 points on every side.
-    for (const c of cells) for (const f of ['paddingTop', 'paddingBottom', 'paddingLeft', 'paddingRight']) expect(c[f]).toEqual({ magnitude: 0, unit: 'PT' });
-    expect(cells.map((c) => c.contentAlignment)).toEqual(t.tableRows.flatMap((r) => r.tableCells.map((c) => c.tableCellStyle.contentAlignment)));
-    expect(restored.tableRows[0]!.tableCells.map((c) => c.tableCellStyle.backgroundColor)).toEqual(t.tableRows[0]!.tableCells.map((c) => c.tableCellStyle.backgroundColor));
+  it('puts a table from a Word file back with Word’s cell margins and tight paragraphs, as Google showed it', async () => {
+    const { before, restored } = await tableRoundTrip((t) => {
+      // As a real Doc reports a table imported from Word (checked, #48): cells give only their spans
+      // and any shading; the paragraphs give no spacing.
+      t.tableRows.forEach((r, i) =>
+        r.tableCells.forEach((c) => (c.tableCellStyle = { rowSpan: 1, columnSpan: 1, ...(i === 0 ? { backgroundColor: { color: { rgbColor: { red: 0.9, green: 0.9, blue: 0.9 } } } } : {}) })),
+      );
+      t.tableRows[1]!.tableRowStyle.minRowHeight = { magnitude: 20, unit: 'PT' };
+      t.tableStyle.tableColumnProperties = t.tableRows[0]!.tableCells.map((_, i) => (i === 0 ? { widthType: 'FIXED_WIDTH', width: { magnitude: 200, unit: 'PT' } } : { widthType: 'EVENLY_DISTRIBUTED' }));
+    });
+    for (const c of restored.tableRows.flatMap((r) => r.tableCells)) {
+      expect(c.tableCellStyle.paddingLeft).toEqual({ magnitude: 5.4, unit: 'PT' });
+      expect(c.tableCellStyle.paddingRight).toEqual({ magnitude: 5.4, unit: 'PT' });
+      expect(c.tableCellStyle.paddingTop).toEqual({ magnitude: 0, unit: 'PT' });
+      expect(c.tableCellStyle.paddingBottom).toEqual({ magnitude: 0, unit: 'PT' });
+      // Not Normal's 10 points after and 1.15 lines, which would make every row taller.
+      expect(cellParagraph(c)).toMatchObject({ spaceAbove: { magnitude: 0, unit: 'PT' }, spaceBelow: { magnitude: 0, unit: 'PT' }, lineSpacing: 100 });
+    }
+    expect(restored.tableRows[0]!.tableCells.map((c) => c.tableCellStyle.backgroundColor)).toEqual(before.tableRows[0]!.tableCells.map((c) => c.tableCellStyle.backgroundColor));
     expect(restored.tableRows[1]!.tableRowStyle.minRowHeight).toEqual({ magnitude: 20, unit: 'PT' });
     expect((restored.tableStyle.tableColumnProperties as Json[])[0]).toEqual({ widthType: 'FIXED_WIDTH', width: { magnitude: 200, unit: 'PT' } });
-    const alignments = (tt: T) => tt.tableRows.flatMap((r) => r.tableCells.map((c) => ((c.content[0] as { paragraph: { paragraphStyle: Json } }).paragraph.paragraphStyle.alignment ?? 'START')));
-    expect(alignments(restored)).toEqual(alignments(t));
+    const alignments = (tt: TableShape) => tt.tableRows.flatMap((r) => r.tableCells.map((c) => cellParagraph(c).alignment ?? 'START'));
+    expect(alignments(restored)).toEqual(alignments(before));
+    // The original's header row wasn't pinned, so the restored one isn't either.
+    expect(restored.tableRows[0]!.tableRowStyle.tableHeader).toBeUndefined();
+  });
+
+  it('puts a table made in Docs back with its own padding, and pins the header row only if it was pinned', async () => {
+    const { restored } = await tableRoundTrip((t) => {
+      t.tableRows.forEach((r) => r.tableCells.forEach((c) => (c.tableCellStyle = { rowSpan: 1, columnSpan: 1, backgroundColor: {}, paddingLeft: { magnitude: 8, unit: 'PT' }, paddingRight: { magnitude: 8, unit: 'PT' }, paddingTop: { magnitude: 2, unit: 'PT' }, paddingBottom: { magnitude: 2, unit: 'PT' }, contentAlignment: 'MIDDLE' })));
+      t.tableRows[0]!.tableRowStyle.tableHeader = true;
+    });
+    for (const c of restored.tableRows.flatMap((r) => r.tableCells)) {
+      expect(c.tableCellStyle).toMatchObject({ paddingLeft: { magnitude: 8, unit: 'PT' }, paddingTop: { magnitude: 2, unit: 'PT' }, contentAlignment: 'MIDDLE' });
+      expect(cellParagraph(c).spaceBelow).toBeUndefined();
+    }
+    expect(restored.tableRows[0]!.tableRowStyle.tableHeader).toBe(true);
+  });
+
+  it('leaves no empty paragraph above a table put back, and the paragraph before keeps its look', async () => {
+    const { after, doc } = await tableRoundTrip(() => {});
+    const els = content(after);
+    const i = els.indexOf(els.filter((e) => e.table)[1]!);
+    const prior = (els: ReturnType<typeof content>, i: number) => els[i - 1] as { paragraph: { paragraphStyle: Json } };
+    expect(text(prior(els, i))).not.toBe('');
+    const was = content(doc);
+    const j = was.indexOf(was.filter((e) => e.table)[1]!);
+    expect(text(prior(els, i))).toBe(text(prior(was, j)));
+    expect(prior(els, i).paragraph.paragraphStyle).toEqual(prior(was, j).paragraph.paragraphStyle);
+  });
+
+  it('fits a picture to the Doc’s own text width, not Letter’s', async () => {
+    const { doc, view } = await setup();
+    const wanted = jobEdits(view.text);
+    const sizes = (edit: { requests: Record<string, unknown>[] }) =>
+      edit.requests.flatMap((r) => ('insertInlineImage' in r ? [(r.insertInlineImage as { objectSize?: { width: { magnitude: number }; height: { magnitude: number } } }).objectSize] : []));
+    const wide = { ...options, pictureSize: async () => ({ width: 645, height: 130 }) };
+    // A4 with the 90-point margins a Word file can bring: 415 points of text.
+    doc.documentStyle = { pageSize: { width: { magnitude: 595.28, unit: 'PT' } }, marginLeft: { magnitude: 90, unit: 'PT' }, marginRight: { magnitude: 90, unit: 'PT' } };
+    const a4 = sizes(await planGdocEdit(view, doc, wanted, wide))[0]!;
+    expect(a4.width.magnitude).toBeCloseTo(415.28);
+    expect(a4.height.magnitude).toBeCloseTo((130 * 415.28) / 645);
+    // A Doc that gives no page is taken as Letter with 1-inch margins.
+    delete doc.documentStyle;
+    expect(sizes(await planGdocEdit(view, doc, wanted, wide))[0]!.width.magnitude).toBe(468);
   });
 
   it('rewrites a whole list as one list when any item of it changes', async () => {

@@ -99,8 +99,11 @@ export interface Size {
   height?: { magnitude?: number; unit?: string };
 }
 
+type Dimension = { magnitude?: number; unit?: string };
+
 interface DocumentTabParts {
   body?: { content?: StructuralElement[] };
+  documentStyle?: { pageSize?: { width?: Dimension }; marginLeft?: Dimension; marginRight?: Dimension };
   lists?: Record<string, { listProperties?: { nestingLevels?: NestingLevel[] } }>;
   inlineObjects?: Record<string, { inlineObjectProperties?: { embeddedObject?: { title?: string; description?: string; size?: Size; imageProperties?: { contentUri?: string } } } }>;
 }
@@ -157,6 +160,21 @@ export interface Parts {
   content: StructuralElement[];
   lists: NonNullable<DocumentTabParts['lists']>;
   objects: NonNullable<DocumentTabParts['inlineObjects']>;
+  /** The width between the margins, in points, when the Doc gives its page size and margins. */
+  textWidth?: number;
+}
+
+const points = (d: Dimension | undefined) => (d?.unit === 'PT' ? (d.magnitude ?? 0) : undefined);
+
+/** A tab's text width: page width less both margins. Docs leaves out a margin of 0. */
+function textWidthOf(style: DocumentTabParts['documentStyle']): number | undefined {
+  const page = points(style?.pageSize?.width);
+  if (!page) return undefined;
+  const left = style?.marginLeft ? points(style.marginLeft) : 0;
+  const right = style?.marginRight ? points(style.marginRight) : 0;
+  if (left === undefined || right === undefined) return undefined;
+  const width = page - left - right;
+  return width > 0 ? width : undefined;
 }
 
 /** The body, lists and pictures of the tab being read. */
@@ -174,7 +192,8 @@ export function partsOf(doc: GoogleDocument, tabId: string | undefined): Parts {
     tab = doc;
   }
   if (!tab?.body) throw new FormatError("The Docs API's answer has no document body.");
-  return { content: tab.body.content ?? [], lists: tab.lists ?? {}, objects: tab.inlineObjects ?? {} };
+  const textWidth = textWidthOf(tab.documentStyle ?? doc.documentStyle);
+  return { content: tab.body.content ?? [], lists: tab.lists ?? {}, objects: tab.inlineObjects ?? {}, ...(textWidth ? { textWidth } : {}) };
 }
 
 const suggestedDeletion = (s: Suggested | undefined) => !!s?.suggestedDeletionIds?.length;

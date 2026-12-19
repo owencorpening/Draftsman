@@ -113,24 +113,60 @@ interface TableLook {
   rowHeights: (Record<string, unknown> | undefined)[];
   /** Each column's fixed width, where it had one. */
   columnWidths: (Record<string, unknown> | undefined)[];
+  /** Whether the first row was pinned as a header row. */
+  headerPinned: boolean;
+  /** A table that came from a Word file: its cell paragraphs are set tight, as Google lays them out. */
+  fromWord: boolean;
 }
 
 type NewBlock = { paragraph: NewParagraph } | { table: { rows: NewParagraph[][]; columns: number; look?: TableLook } };
 
+/** Letter with 1-inch margins: the text width when a Doc doesn't give its page. */
+const LETTER_TEXT_WIDTH = 468;
+
+/** A picture no wider than the text: Google doesn't shrink one that is, it runs into the margin. */
+function fit(size: PictureSize | undefined, width: number): PictureSize | undefined {
+  if (!size || size.width <= width) return size;
+  return { width, height: (size.height * width) / size.width };
+}
+
 const PADDINGS = ['paddingTop', 'paddingBottom', 'paddingLeft', 'paddingRight'] as const;
 const BORDERS = ['borderTop', 'borderBottom', 'borderLeft', 'borderRight'] as const;
 const ZERO = { magnitude: 0, unit: 'PT' };
+/** How Google lays out a Word table's cell paragraphs: no space around them, single lines. */
+const WORD_CELL_SPACING = { spaceAbove: { magnitude: 0, unit: 'PT' }, spaceBelow: { magnitude: 0, unit: 'PT' }, lineSpacing: 100 };
+/** Word's default cell margin, left and right (108 twips). */
+const WORD_SIDE_PADDING = { magnitude: 5.4, unit: 'PT' };
 
 /**
- * The part of a saved cell's style a request can set back: padding (none
- * given means none, as in a table that came from a Word file; a new Docs
- * table has 5 points on every side), content alignment, background and
- * complete borders. Spans aren't settable.
+ * Whether a cell shows it belongs to a table made in Docs: it gives padding,
+ * an alignment or a background with no colour, which Docs gives every cell
+ * it made. A cell of a table imported from a Word file gives none of these
+ * (at most a shading colour), though Google lays it out with Word's cell
+ * margins and tight paragraphs, which the API doesn't report.
  */
-function cellLook(style: Record<string, unknown> | undefined): Record<string, unknown> {
+function docsCell(style: Record<string, unknown> | undefined): boolean {
+  const s = style ?? {};
+  const bg = s.backgroundColor as { color?: unknown } | undefined;
+  return PADDINGS.some((f) => f in s) || 'contentAlignment' in s || (!!bg && !bg.color);
+}
+
+/**
+ * The part of a saved cell's style a request can set back: padding,
+ * content alignment, background and complete borders. Spans aren't
+ * settable. Padding Docs leaves out is its default, 5 points, which the
+ * new table already has; a Word table's cells get Word's margins: 5.4
+ * points either side and none above or below.
+ */
+function cellLook(style: Record<string, unknown> | undefined, fromWord: boolean): Record<string, unknown> {
   const s = style ?? {};
   const out: Record<string, unknown> = {};
-  for (const f of PADDINGS) out[f] = s[f] ?? ZERO;
+  if (fromWord) {
+    out.paddingLeft = WORD_SIDE_PADDING;
+    out.paddingRight = WORD_SIDE_PADDING;
+    out.paddingTop = ZERO;
+    out.paddingBottom = ZERO;
+  } else for (const f of PADDINGS) if (s[f]) out[f] = s[f];
   if (s.contentAlignment) out.contentAlignment = s.contentAlignment;
   const bg = s.backgroundColor as { color?: unknown } | undefined;
   if (bg?.color) out.backgroundColor = bg;
@@ -145,9 +181,10 @@ function cellLook(style: Record<string, unknown> | undefined): Record<string, un
 function tableLook(table: Table | undefined, rows: number, columns: number): TableLook | undefined {
   const saved = table?.tableRows ?? [];
   if (saved.length !== rows || saved.some((r) => (r.tableCells ?? []).length !== columns)) return undefined;
+  const fromWord = !saved.some((r) => (r.tableCells ?? []).some((c) => docsCell(c.tableCellStyle as Record<string, unknown> | undefined)));
   const props = (table as { tableStyle?: { tableColumnProperties?: { widthType?: string; width?: { magnitude?: number } }[] } }).tableStyle?.tableColumnProperties ?? [];
   return {
-    cells: saved.map((r) => (r.tableCells ?? []).map((c) => cellLook(c.tableCellStyle as Record<string, unknown> | undefined))),
+    cells: saved.map((r) => (r.tableCells ?? []).map((c) => cellLook(c.tableCellStyle as Record<string, unknown> | undefined, fromWord))),
     rowHeights: saved.map((r) => {
       const h = (r as { tableRowStyle?: { minRowHeight?: { magnitude?: number; unit?: string } } }).tableRowStyle?.minRowHeight;
       return h?.magnitude ? { minRowHeight: h } : undefined;
@@ -156,6 +193,8 @@ function tableLook(table: Table | undefined, rows: number, columns: number): Tab
       const c = props[i];
       return c?.widthType === 'FIXED_WIDTH' && c.width?.magnitude ? { widthType: 'FIXED_WIDTH', width: c.width } : undefined;
     }),
+    headerPinned: !!(saved[0] as { tableRowStyle?: { tableHeader?: boolean } } | undefined)?.tableRowStyle?.tableHeader,
+    fromWord,
   };
 }
 
@@ -167,6 +206,9 @@ class Planner {
   private readonly quoteStyle?: NamedStyleType;
   private readonly bodyEnd: number;
   private readonly byStart = new Map<number, StructuralElement>();
+  /** Every element some region may rewrite, and those the current region keeps. */
+  inRegions = new Set<StructuralElement>();
+  private keptHere = new Set<StructuralElement>();
 
   constructor(
     private readonly parts: Parts,
@@ -223,7 +265,7 @@ class Planner {
       return this.picture(from);
     }
     if (!this.options.imageUri) throw new FormatError(`The picture ${src} has to be uploaded before it can go in a Google Doc, and no uploader was given.`);
-    const size = await this.options.pictureSize?.(src);
+    const size = fit(await this.options.pictureSize?.(src), this.parts.textWidth ?? LETTER_TEXT_WIDTH);
     return { image: await this.options.imageUri(src), src, ...(size ? { size } : {}) };
   }
 
@@ -319,6 +361,9 @@ class Planner {
         for (const c of r.tableCells ?? []) cells.push((await this.restoredCell(c)) ?? { pieces: [], namedStyleType: 'NORMAL_TEXT', paragraphStyle: {}, base: {} });
         rows.push(cells);
       }
+      // A Word table's paragraphs say nothing of their spacing, but Google sets them tight; a new
+      // table's would take Normal's spacing (often 10 points after, 1.15 lines) and every row would grow.
+      if (look.fromWord) for (const row of rows) for (const p of row) p.paragraphStyle = { ...WORD_CELL_SPACING, ...p.paragraphStyle };
       return { table: { columns, rows, look } };
     }
     const row = async (cells: Inline[][]) =>
@@ -390,7 +435,7 @@ class Planner {
    * kept: the last block is written into it when it's a paragraph, and
    * otherwise it's set back to plain text.
    */
-  private insertBlocks(blocks: NewBlock[], at: number, emptyAfter: boolean): void {
+  private insertBlocks(blocks: NewBlock[], at: number, emptyAfter: boolean, join = false): void {
     let pos = at;
     const fill = emptyAfter && !!blocks.length && 'paragraph' in blocks.at(-1)!;
     const lists: { start: number; end: number; ordered: boolean }[] = [];
@@ -421,7 +466,8 @@ class Planner {
           added += this.writeParagraph(rows[r]![c]!, at, false, true) - at;
         }
       }
-      this.requests.push({ pinTableHeaderRows: { tableStartLocation: { index: tableStart }, pinnedHeaderRowsCount: 1 } });
+      // A new table's header row is pinned; a restored one is pinned only if it was.
+      if (!b.table.look || b.table.look.headerPinned) this.requests.push({ pinTableHeaderRows: { tableStartLocation: { index: tableStart }, pinnedHeaderRowsCount: 1 } });
       if (b.table.look) this.styleTable(tableStart, b.table.look);
       pos = tableStart + 1 + rows.length * rowLength + 1 + added;
     });
@@ -431,6 +477,10 @@ class Planner {
     for (const l of [...lists].reverse()) {
       this.requests.push({ createParagraphBullets: { range: range(l.start, l.end), bulletPreset: l.ordered ? 'NUMBERED_DECIMAL_ALPHA_ROMAN' : 'BULLET_DISC_CIRCLE_SQUARE' } });
     }
+    // The empty paragraph a first table brought: Google won't delete the newline right before a table,
+    // but deleting the newline of the paragraph before it joins the two, and that paragraph keeps its look.
+    // Last, since it moves everything after it back one.
+    if (join) this.requests.push({ deleteContentRange: { range: range(at - 1, at) } });
   }
 
   /** Sets a restored table's cell, row and column look, one request for the whole table where every cell is alike. */
@@ -492,7 +542,19 @@ class Planner {
       }
       leftover = true;
     }
-    if (blocks.length) this.insertBlocks(blocks, at, leftover);
+    if (blocks.length) this.insertBlocks(blocks, at, leftover, at === start && 'table' in blocks[0]! && this.joinable(start));
+  }
+
+  /**
+   * Whether a new table at `index` can take the place of the empty paragraph
+   * it brings: the element before is a paragraph with text that no later
+   * request in this batch rewrites (one this region keeps, or one in no
+   * region), since joining moves it.
+   */
+  private joinable(index: number): boolean {
+    const before = this.elementEndingAt(index);
+    if (!before?.paragraph || isEmpty(before)) return false;
+    return this.keptHere.has(before) || !this.inRegions.has(before);
   }
 
   // -- one region ------------------------------------------------------------
@@ -518,6 +580,7 @@ class Planner {
     }
     const pairs = pairUp(units, fresh, kept);
     const keptUnits = new Set(kept.values());
+    this.keptHere = new Set(units.filter((_, i) => keptUnits.has(i)).map((u) => u.element));
     units.forEach((u, i) => {
       if (keptUnits.has(i)) return;
       const listId = u.element.paragraph?.bullet?.listId;
@@ -620,6 +683,7 @@ export async function planGdocEdit(view: ArticleView, doc: GoogleDocument, newTe
   const parts = partsOf(doc, options.tabId);
   const planner = new Planner(parts, options);
   const regions = planRegions(view, splices, (line) => planner.elementAt(now, line));
+  for (const region of regions) for (const u of region.units) planner.inRegions.add(u.element);
   const lineCount = view.text === '' ? 0 : view.text.replace(/\n$/, '').split('\n').length;
   for (const region of [...regions].reverse()) {
     // Where a region with no blocks of its own goes: before the next block, or at the end of the body.

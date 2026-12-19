@@ -15,7 +15,7 @@ import path from 'node:path';
 
 import type { Google } from './google.js';
 import { GoogleError } from './google.js';
-import { fitWidth, printSize, TEXT_WIDTH_PT } from './figure-size.js';
+import { printSize } from './figure-size.js';
 import { pictureIndex, recordPictureIds } from './gdoc-pictures.js';
 import { altTextNote, leftoverShareNote, pictureSession, type PictureDrive, type PictureReport } from './drive-pictures.js';
 import {
@@ -63,12 +63,11 @@ function pictureNotes(splices: Splice[], report: PictureReport): string[] {
   return [...newPicturesWithAlt(splices).map((p) => altTextNote(p.src, p.alt)), ...report.leftoverShares.map(leftoverShareNote)];
 }
 
-/** A local picture's print size, capped at the page's text width; undefined for a web address or one without a print size. */
+/** A local picture's print size; undefined for a web address or one without a print size. The writer fits it to the Doc's text width. */
 async function fileSize(dir: string, src: string): Promise<{ width: number; height: number } | undefined> {
   if (/^https?:\/\//i.test(src)) return undefined;
   const bytes = await readFile(path.resolve(dir, decodeURI(src))).catch(() => undefined);
-  const size = bytes && printSize(bytes);
-  return size ? fitWidth(size, TEXT_WIDTH_PT) : undefined;
+  return (bytes && printSize(bytes)) || undefined;
 }
 
 export function gdocAdapter(o: GdocAdapterOptions): FormatAdapter {
