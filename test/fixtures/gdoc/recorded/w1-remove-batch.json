@@ -1,0 +1,61 @@
+{
+  "requests": [
+    {
+      "deleteContentRange": {
+        "range": {
+          "startIndex": 622,
+          "endIndex": 799
+        }
+      }
+    },
+    {
+      "insertText": {
+        "location": {
+          "index": 622
+        },
+        "text": "The table was here."
+      }
+    },
+    {
+      "insertText": {
+        "location": {
+          "index": 641
+        },
+        "text": "\n"
+      }
+    },
+    {
+      "updateTextStyle": {
+        "range": {
+          "startIndex": 622,
+          "endIndex": 642
+        },
+        "textStyle": {},
+        "fields": "bold,italic,underline,strikethrough,smallCaps,backgroundColor,foregroundColor,fontSize,weightedFontFamily,baselineOffset,link"
+      }
+    },
+    {
+      "updateParagraphStyle": {
+        "range": {
+          "startIndex": 622,
+          "endIndex": 642
+        },
+        "paragraphStyle": {
+          "namedStyleType": "NORMAL_TEXT"
+        },
+        "fields": "namedStyleType,alignment,lineSpacing,direction,spacingMode,spaceAbove,spaceBelow,indentFirstLine,indentStart,indentEnd,keepLinesTogether,keepWithNext,avoidWidowAndOrphan,pageBreakBefore"
+      }
+    },
+    {
+      "deleteParagraphBullets": {
+        "range": {
+          "startIndex": 622,
+          "endIndex": 642
+        }
+      }
+    }
+  ],
+  "writeControl": {
+    "requiredRevisionId": "REV-04a78d350ea9"
+  }
+}

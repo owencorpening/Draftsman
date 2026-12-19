@@ -166,10 +166,11 @@ describe('writing a job’s edit into a Google Doc', () => {
     for (const c of restored.tableRows.flatMap((r) => r.tableCells)) {
       expect(c.tableCellStyle.paddingLeft).toEqual({ magnitude: 5.4, unit: 'PT' });
       expect(c.tableCellStyle.paddingRight).toEqual({ magnitude: 5.4, unit: 'PT' });
-      expect(c.tableCellStyle.paddingTop).toEqual({ magnitude: 0, unit: 'PT' });
-      expect(c.tableCellStyle.paddingBottom).toEqual({ magnitude: 0, unit: 'PT' });
+      // Google gives a 0 as the unit alone.
+      expect(c.tableCellStyle.paddingTop).toEqual({ unit: 'PT' });
+      expect(c.tableCellStyle.paddingBottom).toEqual({ unit: 'PT' });
       // Not Normal's 10 points after and 1.15 lines, which would make every row taller.
-      expect(cellParagraph(c)).toMatchObject({ spaceAbove: { magnitude: 0, unit: 'PT' }, spaceBelow: { magnitude: 0, unit: 'PT' }, lineSpacing: 100 });
+      expect(cellParagraph(c)).toMatchObject({ spaceAbove: { unit: 'PT' }, spaceBelow: { unit: 'PT' }, lineSpacing: 100 });
     }
     expect(restored.tableRows[0]!.tableCells.map((c) => c.tableCellStyle.backgroundColor)).toEqual(before.tableRows[0]!.tableCells.map((c) => c.tableCellStyle.backgroundColor));
     expect(restored.tableRows[1]!.tableRowStyle.minRowHeight).toEqual({ magnitude: 20, unit: 'PT' });

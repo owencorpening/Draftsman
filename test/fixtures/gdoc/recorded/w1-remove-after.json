@@ -1,0 +1,3060 @@
+{
+  "title": "Draftsman Word-file fixture",
+  "body": {
+    "content": [
+      {
+        "endIndex": 1,
+        "sectionBreak": {
+          "sectionStyle": {
+            "columnSeparatorStyle": "NONE",
+            "contentDirection": "LEFT_TO_RIGHT",
+            "sectionType": "CONTINUOUS"
+          }
+        }
+      },
+      {
+        "startIndex": 1,
+        "endIndex": 46,
+        "paragraph": {
+          "elements": [
+            {
+              "startIndex": 1,
+              "endIndex": 46,
+              "textRun": {
+                "content": "Who Keeps the Water Running in a Town of 800\n",
+                "textStyle": {}
+              }
+            }
+          ],
+          "paragraphStyle": {
+            "headingId": "h.hyyndjsgx7bg",
+            "namedStyleType": "HEADING_1",
+            "direction": "LEFT_TO_RIGHT"
+          }
+        }
+      },
+      {
+        "startIndex": 46,
+        "endIndex": 239,
+        "paragraph": {
+          "elements": [
+            {
+              "startIndex": 46,
+              "endIndex": 239,
+              "textRun": {
+                "content": "Most people never think about where their tap water comes from until it stops. In a small town, the answer is often one person with a truck, a pager and a binder of notes nobody else has read.\n",
+                "textStyle": {}
+              }
+            }
+          ],
+          "paragraphStyle": {
+            "namedStyleType": "NORMAL_TEXT",
+            "direction": "LEFT_TO_RIGHT"
+          }
+        }
+      },
+      {
+        "startIndex": 239,
+        "endIndex": 297,
+        "paragraph": {
+          "elements": [
+            {
+              "startIndex": 239,
+              "endIndex": 297,
+              "textRun": {
+                "content": "![a small-town water tower at sunrise](draftsman:pending)\n",
+                "textStyle": {}
+              }
+            }
+          ],
+          "paragraphStyle": {
+            "namedStyleType": "NORMAL_TEXT",
+            "direction": "LEFT_TO_RIGHT"
+          }
+        }
+      },
+      {
+        "startIndex": 297,
+        "endIndex": 324,
+        "paragraph": {
+          "elements": [
+            {
+              "startIndex": 297,
+              "endIndex": 324,
+              "textRun": {
+                "content": "The job nobody applies for\n",
+                "textStyle": {}
+              }
+            }
+          ],
+          "paragraphStyle": {
+            "headingId": "h.tbd38hy8sg9r",
+            "namedStyleType": "HEADING_2",
+            "direction": "LEFT_TO_RIGHT"
+          }
+        }
+      },
+      {
+        "startIndex": 324,
+        "endIndex": 582,
+        "paragraph": {
+          "elements": [
+            {
+              "startIndex": 324,
+              "endIndex": 582,
+              "textRun": {
+                "content": "A town of 800 can't afford a utility department. It has an operator, sometimes part time, who tests the water, fixes the leaks, reads the meters and files the state reports. When that person retires, the town learns how much of the system lived in one head.\n",
+                "textStyle": {}
+              }
+            }
+          ],
+          "paragraphStyle": {
+            "namedStyleType": "NORMAL_TEXT",
+            "direction": "LEFT_TO_RIGHT"
+          }
+        }
+      },
+      {
+        "startIndex": 582,
+        "endIndex": 622,
+        "paragraph": {
+          "elements": [
+            {
+              "startIndex": 582,
+              "endIndex": 622,
+              "textRun": {
+                "content": "The numbers show how thin the bench is:\n",
+                "textStyle": {}
+              }
+            }
+          ],
+          "paragraphStyle": {
+            "namedStyleType": "NORMAL_TEXT",
+            "direction": "LEFT_TO_RIGHT"
+          }
+        }
+      },
+      {
+        "startIndex": 622,
+        "endIndex": 642,
+        "paragraph": {
+          "elements": [
+            {
+              "startIndex": 622,
+              "endIndex": 642,
+              "textRun": {
+                "content": "The table was here.\n",
+                "textStyle": {}
+              }
+            }
+          ],
+          "paragraphStyle": {
+            "namedStyleType": "NORMAL_TEXT",
+            "direction": "LEFT_TO_RIGHT"
+          }
+        }
+      },
+      {
+        "startIndex": 642,
+        "endIndex": 757,
+        "paragraph": {
+          "elements": [
+            {
+              "startIndex": 642,
+              "endIndex": 757,
+              "textRun": {
+                "content": "Small systems don't fail because the pipes are old. They fail because nobody is left who knows which valve sticks.\n",
+                "textStyle": {}
+              }
+            }
+          ],
+          "paragraphStyle": {
+            "namedStyleType": "NORMAL_TEXT",
+            "direction": "LEFT_TO_RIGHT"
+          }
+        }
+      },
+      {
+        "startIndex": 757,
+        "endIndex": 821,
+        "paragraph": {
+          "elements": [
+            {
+              "startIndex": 757,
+              "endIndex": 821,
+              "textRun": {
+                "content": "![an operator checking a pump station gauge](draftsman:pending)\n",
+                "textStyle": {}
+              }
+            }
+          ],
+          "paragraphStyle": {
+            "namedStyleType": "NORMAL_TEXT",
+            "direction": "LEFT_TO_RIGHT"
+          }
+        }
+      },
+      {
+        "startIndex": 821,
+        "endIndex": 842,
+        "paragraph": {
+          "elements": [
+            {
+              "startIndex": 821,
+              "endIndex": 842,
+              "textRun": {
+                "content": "Where the money goes\n",
+                "textStyle": {}
+              }
+            }
+          ],
+          "paragraphStyle": {
+            "headingId": "h.e5u8j1b66tmf",
+            "namedStyleType": "HEADING_2",
+            "direction": "LEFT_TO_RIGHT"
+          }
+        }
+      },
+      {
+        "startIndex": 842,
+        "endIndex": 984,
+        "paragraph": {
+          "elements": [
+            {
+              "startIndex": 842,
+              "endIndex": 984,
+              "textRun": {
+                "content": "The budget is just as thin. A small system spends most of what it collects keeping the lights on, and very little on what's under the street.\n",
+                "textStyle": {}
+              }
+            }
+          ],
+          "paragraphStyle": {
+            "namedStyleType": "NORMAL_TEXT",
+            "direction": "LEFT_TO_RIGHT"
+          }
+        }
+      },
+      {
+        "startIndex": 984,
+        "endIndex": 1136,
+        "table": {
+          "rows": 6,
+          "columns": 2,
+          "tableRows": [
+            {
+              "startIndex": 985,
+              "endIndex": 1026,
+              "tableCells": [
+                {
+                  "startIndex": 986,
+                  "endIndex": 992,
+                  "content": [
+                    {
+                      "startIndex": 987,
+                      "endIndex": 992,
+                      "paragraph": {
+                        "elements": [
+                          {
+                            "startIndex": 987,
+                            "endIndex": 992,
+                            "textRun": {
+                              "content": "Cost\n",
+                              "textStyle": {}
+                            }
+                          }
+                        ],
+                        "paragraphStyle": {
+                          "namedStyleType": "NORMAL_TEXT",
+                          "alignment": "START",
+                          "direction": "LEFT_TO_RIGHT",
+                          "keepLinesTogether": false,
+                          "avoidWidowAndOrphan": false
+                        }
+                      }
+                    }
+                  ],
+                  "tableCellStyle": {
+                    "rowSpan": 1,
+                    "columnSpan": 1
+                  }
+                },
+                {
+                  "startIndex": 992,
+                  "endIndex": 1026,
+                  "content": [
+                    {
+                      "startIndex": 993,
+                      "endIndex": 1026,
+                      "paragraph": {
+                        "elements": [
+                          {
+                            "startIndex": 993,
+                            "endIndex": 1026,
+                            "textRun": {
+                              "content": "Share of a small system's budget\n",
+                              "textStyle": {}
+                            }
+                          }
+                        ],
+                        "paragraphStyle": {
+                          "namedStyleType": "NORMAL_TEXT",
+                          "alignment": "END",
+                          "direction": "LEFT_TO_RIGHT",
+                          "keepLinesTogether": false,
+                          "avoidWidowAndOrphan": false
+                        }
+                      }
+                    }
+                  ],
+                  "tableCellStyle": {
+                    "rowSpan": 1,
+                    "columnSpan": 1
+                  }
+                }
+              ],
+              "tableRowStyle": {
+                "minRowHeight": {
+                  "unit": "PT"
+                }
+              }
+            },
+            {
+              "startIndex": 1026,
+              "endIndex": 1039,
+              "tableCells": [
+                {
+                  "startIndex": 1027,
+                  "endIndex": 1034,
+                  "content": [
+                    {
+                      "startIndex": 1028,
+                      "endIndex": 1034,
+                      "paragraph": {
+                        "elements": [
+                          {
+                            "startIndex": 1028,
+                            "endIndex": 1034,
+                            "textRun": {
+                              "content": "Staff\n",
+                              "textStyle": {}
+                            }
+                          }
+                        ],
+                        "paragraphStyle": {
+                          "namedStyleType": "NORMAL_TEXT",
+                          "alignment": "START",
+                          "direction": "LEFT_TO_RIGHT",
+                          "keepLinesTogether": false,
+                          "avoidWidowAndOrphan": false
+                        }
+                      }
+                    }
+                  ],
+                  "tableCellStyle": {
+                    "rowSpan": 1,
+                    "columnSpan": 1
+                  }
+                },
+                {
+                  "startIndex": 1034,
+                  "endIndex": 1039,
+                  "content": [
+                    {
+                      "startIndex": 1035,
+                      "endIndex": 1039,
+                      "paragraph": {
+                        "elements": [
+                          {
+                            "startIndex": 1035,
+                            "endIndex": 1039,
+                            "textRun": {
+                              "content": "41%\n",
+                              "textStyle": {}
+                            }
+                          }
+                        ],
+                        "paragraphStyle": {
+                          "namedStyleType": "NORMAL_TEXT",
+                          "alignment": "END",
+                          "direction": "LEFT_TO_RIGHT",
+                          "keepLinesTogether": false,
+                          "avoidWidowAndOrphan": false
+                        }
+                      }
+                    }
+                  ],
+                  "tableCellStyle": {
+                    "rowSpan": 1,
+                    "columnSpan": 1
+                  }
+                }
+              ],
+              "tableRowStyle": {
+                "minRowHeight": {
+                  "unit": "PT"
+                }
+              }
+            },
+            {
+              "startIndex": 1039,
+              "endIndex": 1062,
+              "tableCells": [
+                {
+                  "startIndex": 1040,
+                  "endIndex": 1057,
+                  "content": [
+                    {
+                      "startIndex": 1041,
+                      "endIndex": 1057,
+                      "paragraph": {
+                        "elements": [
+                          {
+                            "startIndex": 1041,
+                            "endIndex": 1057,
+                            "textRun": {
+                              "content": "Power for pumps\n",
+                              "textStyle": {}
+                            }
+                          }
+                        ],
+                        "paragraphStyle": {
+                          "namedStyleType": "NORMAL_TEXT",
+                          "alignment": "START",
+                          "direction": "LEFT_TO_RIGHT",
+                          "keepLinesTogether": false,
+                          "avoidWidowAndOrphan": false
+                        }
+                      }
+                    }
+                  ],
+                  "tableCellStyle": {
+                    "rowSpan": 1,
+                    "columnSpan": 1
+                  }
+                },
+                {
+                  "startIndex": 1057,
+                  "endIndex": 1062,
+                  "content": [
+                    {
+                      "startIndex": 1058,
+                      "endIndex": 1062,
+                      "paragraph": {
+                        "elements": [
+                          {
+                            "startIndex": 1058,
+                            "endIndex": 1062,
+                            "textRun": {
+                              "content": "22%\n",
+                              "textStyle": {}
+                            }
+                          }
+                        ],
+                        "paragraphStyle": {
+                          "namedStyleType": "NORMAL_TEXT",
+                          "alignment": "END",
+                          "direction": "LEFT_TO_RIGHT",
+                          "keepLinesTogether": false,
+                          "avoidWidowAndOrphan": false
+                        }
+                      }
+                    }
+                  ],
+                  "tableCellStyle": {
+                    "rowSpan": 1,
+                    "columnSpan": 1
+                  }
+                }
+              ],
+              "tableRowStyle": {
+                "minRowHeight": {
+                  "unit": "PT"
+                }
+              }
+            },
+            {
+              "startIndex": 1062,
+              "endIndex": 1091,
+              "tableCells": [
+                {
+                  "startIndex": 1063,
+                  "endIndex": 1086,
+                  "content": [
+                    {
+                      "startIndex": 1064,
+                      "endIndex": 1086,
+                      "paragraph": {
+                        "elements": [
+                          {
+                            "startIndex": 1064,
+                            "endIndex": 1086,
+                            "textRun": {
+                              "content": "Chemicals and testing\n",
+                              "textStyle": {}
+                            }
+                          }
+                        ],
+                        "paragraphStyle": {
+                          "namedStyleType": "NORMAL_TEXT",
+                          "alignment": "START",
+                          "direction": "LEFT_TO_RIGHT",
+                          "keepLinesTogether": false,
+                          "avoidWidowAndOrphan": false
+                        }
+                      }
+                    }
+                  ],
+                  "tableCellStyle": {
+                    "rowSpan": 1,
+                    "columnSpan": 1
+                  }
+                },
+                {
+                  "startIndex": 1086,
+                  "endIndex": 1091,
+                  "content": [
+                    {
+                      "startIndex": 1087,
+                      "endIndex": 1091,
+                      "paragraph": {
+                        "elements": [
+                          {
+                            "startIndex": 1087,
+                            "endIndex": 1091,
+                            "textRun": {
+                              "content": "14%\n",
+                              "textStyle": {}
+                            }
+                          }
+                        ],
+                        "paragraphStyle": {
+                          "namedStyleType": "NORMAL_TEXT",
+                          "alignment": "END",
+                          "direction": "LEFT_TO_RIGHT",
+                          "keepLinesTogether": false,
+                          "avoidWidowAndOrphan": false
+                        }
+                      }
+                    }
+                  ],
+                  "tableCellStyle": {
+                    "rowSpan": 1,
+                    "columnSpan": 1
+                  }
+                }
+              ],
+              "tableRowStyle": {
+                "minRowHeight": {
+                  "unit": "PT"
+                }
+              }
+            },
+            {
+              "startIndex": 1091,
+              "endIndex": 1106,
+              "tableCells": [
+                {
+                  "startIndex": 1092,
+                  "endIndex": 1101,
+                  "content": [
+                    {
+                      "startIndex": 1093,
+                      "endIndex": 1101,
+                      "paragraph": {
+                        "elements": [
+                          {
+                            "startIndex": 1093,
+                            "endIndex": 1101,
+                            "textRun": {
+                              "content": "Repairs\n",
+                              "textStyle": {}
+                            }
+                          }
+                        ],
+                        "paragraphStyle": {
+                          "namedStyleType": "NORMAL_TEXT",
+                          "alignment": "START",
+                          "direction": "LEFT_TO_RIGHT",
+                          "keepLinesTogether": false,
+                          "avoidWidowAndOrphan": false
+                        }
+                      }
+                    }
+                  ],
+                  "tableCellStyle": {
+                    "rowSpan": 1,
+                    "columnSpan": 1
+                  }
+                },
+                {
+                  "startIndex": 1101,
+                  "endIndex": 1106,
+                  "content": [
+                    {
+                      "startIndex": 1102,
+                      "endIndex": 1106,
+                      "paragraph": {
+                        "elements": [
+                          {
+                            "startIndex": 1102,
+                            "endIndex": 1106,
+                            "textRun": {
+                              "content": "15%\n",
+                              "textStyle": {}
+                            }
+                          }
+                        ],
+                        "paragraphStyle": {
+                          "namedStyleType": "NORMAL_TEXT",
+                          "alignment": "END",
+                          "direction": "LEFT_TO_RIGHT",
+                          "keepLinesTogether": false,
+                          "avoidWidowAndOrphan": false
+                        }
+                      }
+                    }
+                  ],
+                  "tableCellStyle": {
+                    "rowSpan": 1,
+                    "columnSpan": 1
+                  }
+                }
+              ],
+              "tableRowStyle": {
+                "minRowHeight": {
+                  "unit": "PT"
+                }
+              }
+            },
+            {
+              "startIndex": 1106,
+              "endIndex": 1135,
+              "tableCells": [
+                {
+                  "startIndex": 1107,
+                  "endIndex": 1131,
+                  "content": [
+                    {
+                      "startIndex": 1108,
+                      "endIndex": 1131,
+                      "paragraph": {
+                        "elements": [
+                          {
+                            "startIndex": 1108,
+                            "endIndex": 1131,
+                            "textRun": {
+                              "content": "Saving for replacement\n",
+                              "textStyle": {}
+                            }
+                          }
+                        ],
+                        "paragraphStyle": {
+                          "namedStyleType": "NORMAL_TEXT",
+                          "alignment": "START",
+                          "direction": "LEFT_TO_RIGHT",
+                          "keepLinesTogether": false,
+                          "avoidWidowAndOrphan": false
+                        }
+                      }
+                    }
+                  ],
+                  "tableCellStyle": {
+                    "rowSpan": 1,
+                    "columnSpan": 1
+                  }
+                },
+                {
+                  "startIndex": 1131,
+                  "endIndex": 1135,
+                  "content": [
+                    {
+                      "startIndex": 1132,
+                      "endIndex": 1135,
+                      "paragraph": {
+                        "elements": [
+                          {
+                            "startIndex": 1132,
+                            "endIndex": 1135,
+                            "textRun": {
+                              "content": "8%\n",
+                              "textStyle": {}
+                            }
+                          }
+                        ],
+                        "paragraphStyle": {
+                          "namedStyleType": "NORMAL_TEXT",
+                          "alignment": "END",
+                          "direction": "LEFT_TO_RIGHT",
+                          "keepLinesTogether": false,
+                          "avoidWidowAndOrphan": false
+                        }
+                      }
+                    }
+                  ],
+                  "tableCellStyle": {
+                    "rowSpan": 1,
+                    "columnSpan": 1
+                  }
+                }
+              ],
+              "tableRowStyle": {
+                "minRowHeight": {
+                  "unit": "PT"
+                }
+              }
+            }
+          ],
+          "tableStyle": {
+            "tableColumnProperties": [
+              {
+                "widthType": "FIXED_WIDTH",
+                "width": {
+                  "magnitude": 216,
+                  "unit": "PT"
+                }
+              },
+              {
+                "widthType": "FIXED_WIDTH",
+                "width": {
+                  "magnitude": 216,
+                  "unit": "PT"
+                }
+              }
+            ]
+          }
+        }
+      },
+      {
+        "startIndex": 1136,
+        "endIndex": 1244,
+        "paragraph": {
+          "elements": [
+            {
+              "startIndex": 1136,
+              "endIndex": 1244,
+              "textRun": {
+                "content": "At eight cents of every dollar, a pipe that should last 75 years gets replaced on a schedule closer to 200.\n",
+                "textStyle": {}
+              }
+            }
+          ],
+          "paragraphStyle": {
+            "namedStyleType": "NORMAL_TEXT",
+            "direction": "LEFT_TO_RIGHT"
+          }
+        }
+      },
+      {
+        "startIndex": 1244,
+        "endIndex": 1320,
+        "paragraph": {
+          "elements": [
+            {
+              "startIndex": 1244,
+              "endIndex": 1320,
+              "textRun": {
+                "content": "The cheapest water system is the one where someone wrote down how it works.\n",
+                "textStyle": {
+                  "bold": false,
+                  "italic": true,
+                  "underline": false,
+                  "strikethrough": false,
+                  "smallCaps": false,
+                  "backgroundColor": {},
+                  "foregroundColor": {
+                    "color": {
+                      "rgbColor": {}
+                    }
+                  },
+                  "fontSize": {
+                    "magnitude": 11,
+                    "unit": "PT"
+                  },
+                  "weightedFontFamily": {
+                    "fontFamily": "Cambria",
+                    "weight": 400
+                  },
+                  "baselineOffset": "NONE"
+                }
+              }
+            }
+          ],
+          "paragraphStyle": {
+            "namedStyleType": "NORMAL_TEXT",
+            "alignment": "START",
+            "lineSpacing": 115,
+            "direction": "LEFT_TO_RIGHT",
+            "spacingMode": "NEVER_COLLAPSE",
+            "spaceAbove": {
+              "unit": "PT"
+            },
+            "spaceBelow": {
+              "magnitude": 10,
+              "unit": "PT"
+            },
+            "borderBetween": {
+              "color": {},
+              "width": {
+                "unit": "PT"
+              },
+              "padding": {
+                "unit": "PT"
+              },
+              "dashStyle": "SOLID"
+            },
+            "borderTop": {
+              "color": {},
+              "width": {
+                "unit": "PT"
+              },
+              "padding": {
+                "unit": "PT"
+              },
+              "dashStyle": "SOLID"
+            },
+            "borderBottom": {
+              "color": {},
+              "width": {
+                "unit": "PT"
+              },
+              "padding": {
+                "unit": "PT"
+              },
+              "dashStyle": "SOLID"
+            },
+            "borderLeft": {
+              "color": {},
+              "width": {
+                "unit": "PT"
+              },
+              "padding": {
+                "unit": "PT"
+              },
+              "dashStyle": "SOLID"
+            },
+            "borderRight": {
+              "color": {},
+              "width": {
+                "unit": "PT"
+              },
+              "padding": {
+                "unit": "PT"
+              },
+              "dashStyle": "SOLID"
+            },
+            "indentFirstLine": {
+              "unit": "PT"
+            },
+            "indentStart": {
+              "unit": "PT"
+            },
+            "indentEnd": {
+              "unit": "PT"
+            },
+            "keepLinesTogether": false,
+            "keepWithNext": false,
+            "avoidWidowAndOrphan": true,
+            "shading": {
+              "backgroundColor": {}
+            },
+            "pageBreakBefore": false
+          }
+        }
+      },
+      {
+        "startIndex": 1320,
+        "endIndex": 1357,
+        "paragraph": {
+          "elements": [
+            {
+              "startIndex": 1320,
+              "endIndex": 1357,
+              "textRun": {
+                "content": "— A retired operator, after 31 years\n",
+                "textStyle": {
+                  "bold": false,
+                  "italic": true,
+                  "underline": false,
+                  "strikethrough": false,
+                  "smallCaps": false,
+                  "backgroundColor": {},
+                  "foregroundColor": {
+                    "color": {
+                      "rgbColor": {}
+                    }
+                  },
+                  "fontSize": {
+                    "magnitude": 11,
+                    "unit": "PT"
+                  },
+                  "weightedFontFamily": {
+                    "fontFamily": "Cambria",
+                    "weight": 400
+                  },
+                  "baselineOffset": "NONE"
+                }
+              }
+            }
+          ],
+          "paragraphStyle": {
+            "namedStyleType": "NORMAL_TEXT",
+            "alignment": "START",
+            "lineSpacing": 115,
+            "direction": "LEFT_TO_RIGHT",
+            "spacingMode": "NEVER_COLLAPSE",
+            "spaceAbove": {
+              "unit": "PT"
+            },
+            "spaceBelow": {
+              "magnitude": 10,
+              "unit": "PT"
+            },
+            "borderBetween": {
+              "color": {},
+              "width": {
+                "unit": "PT"
+              },
+              "padding": {
+                "unit": "PT"
+              },
+              "dashStyle": "SOLID"
+            },
+            "borderTop": {
+              "color": {},
+              "width": {
+                "unit": "PT"
+              },
+              "padding": {
+                "unit": "PT"
+              },
+              "dashStyle": "SOLID"
+            },
+            "borderBottom": {
+              "color": {},
+              "width": {
+                "unit": "PT"
+              },
+              "padding": {
+                "unit": "PT"
+              },
+              "dashStyle": "SOLID"
+            },
+            "borderLeft": {
+              "color": {},
+              "width": {
+                "unit": "PT"
+              },
+              "padding": {
+                "unit": "PT"
+              },
+              "dashStyle": "SOLID"
+            },
+            "borderRight": {
+              "color": {},
+              "width": {
+                "unit": "PT"
+              },
+              "padding": {
+                "unit": "PT"
+              },
+              "dashStyle": "SOLID"
+            },
+            "indentFirstLine": {
+              "unit": "PT"
+            },
+            "indentStart": {
+              "unit": "PT"
+            },
+            "indentEnd": {
+              "unit": "PT"
+            },
+            "keepLinesTogether": false,
+            "keepWithNext": false,
+            "avoidWidowAndOrphan": true,
+            "shading": {
+              "backgroundColor": {}
+            },
+            "pageBreakBefore": false
+          }
+        }
+      },
+      {
+        "startIndex": 1357,
+        "endIndex": 1420,
+        "paragraph": {
+          "elements": [
+            {
+              "startIndex": 1357,
+              "endIndex": 1420,
+              "textRun": {
+                "content": "![a hand-drawn map of a town's water lines](draftsman:pending)\n",
+                "textStyle": {}
+              }
+            }
+          ],
+          "paragraphStyle": {
+            "namedStyleType": "NORMAL_TEXT",
+            "direction": "LEFT_TO_RIGHT"
+          }
+        }
+      },
+      {
+        "startIndex": 1420,
+        "endIndex": 1431,
+        "paragraph": {
+          "elements": [
+            {
+              "startIndex": 1420,
+              "endIndex": 1431,
+              "textRun": {
+                "content": "What helps\n",
+                "textStyle": {}
+              }
+            }
+          ],
+          "paragraphStyle": {
+            "headingId": "h.rtrs5sfppg1f",
+            "namedStyleType": "HEADING_2",
+            "direction": "LEFT_TO_RIGHT"
+          }
+        }
+      },
+      {
+        "startIndex": 1431,
+        "endIndex": 1685,
+        "paragraph": {
+          "elements": [
+            {
+              "startIndex": 1431,
+              "endIndex": 1685,
+              "textRun": {
+                "content": "Towns that get through a retirement well do three things early: they pair the operator with a trainee for a year, they put the binder's contents somewhere others can find them, and they share an operator with the next town over before they're forced to.\n",
+                "textStyle": {}
+              }
+            }
+          ],
+          "paragraphStyle": {
+            "namedStyleType": "NORMAL_TEXT",
+            "direction": "LEFT_TO_RIGHT"
+          }
+        }
+      },
+      {
+        "startIndex": 1685,
+        "endIndex": 1693,
+        "paragraph": {
+          "elements": [
+            {
+              "startIndex": 1685,
+              "endIndex": 1693,
+              "textRun": {
+                "content": "Summary\n",
+                "textStyle": {}
+              }
+            }
+          ],
+          "paragraphStyle": {
+            "headingId": "h.32mjx9ptvnkz",
+            "namedStyleType": "HEADING_2",
+            "direction": "LEFT_TO_RIGHT"
+          }
+        }
+      },
+      {
+        "startIndex": 1693,
+        "endIndex": 1780,
+        "paragraph": {
+          "elements": [
+            {
+              "startIndex": 1693,
+              "endIndex": 1780,
+              "textRun": {
+                "content": "Small water systems often depend on one operator who carries the system in their head.\n",
+                "textStyle": {
+                  "bold": false,
+                  "italic": false,
+                  "underline": false,
+                  "strikethrough": false,
+                  "smallCaps": false,
+                  "backgroundColor": {},
+                  "foregroundColor": {
+                    "color": {
+                      "rgbColor": {}
+                    }
+                  },
+                  "fontSize": {
+                    "magnitude": 11,
+                    "unit": "PT"
+                  },
+                  "weightedFontFamily": {
+                    "fontFamily": "Cambria",
+                    "weight": 400
+                  },
+                  "baselineOffset": "NONE"
+                }
+              }
+            }
+          ],
+          "paragraphStyle": {
+            "namedStyleType": "NORMAL_TEXT",
+            "alignment": "START",
+            "lineSpacing": 115,
+            "direction": "LEFT_TO_RIGHT",
+            "spacingMode": "NEVER_COLLAPSE",
+            "spaceAbove": {
+              "unit": "PT"
+            },
+            "spaceBelow": {
+              "unit": "PT"
+            },
+            "borderBetween": {
+              "color": {},
+              "width": {
+                "unit": "PT"
+              },
+              "padding": {
+                "unit": "PT"
+              },
+              "dashStyle": "SOLID"
+            },
+            "borderTop": {
+              "color": {},
+              "width": {
+                "unit": "PT"
+              },
+              "padding": {
+                "unit": "PT"
+              },
+              "dashStyle": "SOLID"
+            },
+            "borderBottom": {
+              "color": {},
+              "width": {
+                "unit": "PT"
+              },
+              "padding": {
+                "unit": "PT"
+              },
+              "dashStyle": "SOLID"
+            },
+            "borderLeft": {
+              "color": {},
+              "width": {
+                "unit": "PT"
+              },
+              "padding": {
+                "unit": "PT"
+              },
+              "dashStyle": "SOLID"
+            },
+            "borderRight": {
+              "color": {},
+              "width": {
+                "unit": "PT"
+              },
+              "padding": {
+                "unit": "PT"
+              },
+              "dashStyle": "SOLID"
+            },
+            "indentFirstLine": {
+              "unit": "PT"
+            },
+            "indentStart": {
+              "magnitude": 18,
+              "unit": "PT"
+            },
+            "indentEnd": {
+              "unit": "PT"
+            },
+            "keepLinesTogether": false,
+            "keepWithNext": false,
+            "avoidWidowAndOrphan": true,
+            "shading": {
+              "backgroundColor": {}
+            },
+            "pageBreakBefore": false
+          },
+          "bullet": {
+            "listId": "kix.list.1",
+            "textStyle": {}
+          }
+        }
+      },
+      {
+        "startIndex": 1780,
+        "endIndex": 1851,
+        "paragraph": {
+          "elements": [
+            {
+              "startIndex": 1780,
+              "endIndex": 1851,
+              "textRun": {
+                "content": "Nearly half of operators in towns under 1,000 retire within ten years.\n",
+                "textStyle": {
+                  "bold": false,
+                  "italic": false,
+                  "underline": false,
+                  "strikethrough": false,
+                  "smallCaps": false,
+                  "backgroundColor": {},
+                  "foregroundColor": {
+                    "color": {
+                      "rgbColor": {}
+                    }
+                  },
+                  "fontSize": {
+                    "magnitude": 11,
+                    "unit": "PT"
+                  },
+                  "weightedFontFamily": {
+                    "fontFamily": "Cambria",
+                    "weight": 400
+                  },
+                  "baselineOffset": "NONE"
+                }
+              }
+            }
+          ],
+          "paragraphStyle": {
+            "namedStyleType": "NORMAL_TEXT",
+            "alignment": "START",
+            "lineSpacing": 115,
+            "direction": "LEFT_TO_RIGHT",
+            "spacingMode": "NEVER_COLLAPSE",
+            "spaceAbove": {
+              "unit": "PT"
+            },
+            "spaceBelow": {
+              "unit": "PT"
+            },
+            "borderBetween": {
+              "color": {},
+              "width": {
+                "unit": "PT"
+              },
+              "padding": {
+                "unit": "PT"
+              },
+              "dashStyle": "SOLID"
+            },
+            "borderTop": {
+              "color": {},
+              "width": {
+                "unit": "PT"
+              },
+              "padding": {
+                "unit": "PT"
+              },
+              "dashStyle": "SOLID"
+            },
+            "borderBottom": {
+              "color": {},
+              "width": {
+                "unit": "PT"
+              },
+              "padding": {
+                "unit": "PT"
+              },
+              "dashStyle": "SOLID"
+            },
+            "borderLeft": {
+              "color": {},
+              "width": {
+                "unit": "PT"
+              },
+              "padding": {
+                "unit": "PT"
+              },
+              "dashStyle": "SOLID"
+            },
+            "borderRight": {
+              "color": {},
+              "width": {
+                "unit": "PT"
+              },
+              "padding": {
+                "unit": "PT"
+              },
+              "dashStyle": "SOLID"
+            },
+            "indentFirstLine": {
+              "unit": "PT"
+            },
+            "indentStart": {
+              "magnitude": 18,
+              "unit": "PT"
+            },
+            "indentEnd": {
+              "unit": "PT"
+            },
+            "keepLinesTogether": false,
+            "keepWithNext": false,
+            "avoidWidowAndOrphan": true,
+            "shading": {
+              "backgroundColor": {}
+            },
+            "pageBreakBefore": false
+          },
+          "bullet": {
+            "listId": "kix.list.1",
+            "textStyle": {}
+          }
+        }
+      },
+      {
+        "startIndex": 1851,
+        "endIndex": 1927,
+        "paragraph": {
+          "elements": [
+            {
+              "startIndex": 1851,
+              "endIndex": 1927,
+              "textRun": {
+                "content": "Most of a small system's budget goes to running it, little to replacing it.\n",
+                "textStyle": {
+                  "bold": false,
+                  "italic": false,
+                  "underline": false,
+                  "strikethrough": false,
+                  "smallCaps": false,
+                  "backgroundColor": {},
+                  "foregroundColor": {
+                    "color": {
+                      "rgbColor": {}
+                    }
+                  },
+                  "fontSize": {
+                    "magnitude": 11,
+                    "unit": "PT"
+                  },
+                  "weightedFontFamily": {
+                    "fontFamily": "Cambria",
+                    "weight": 400
+                  },
+                  "baselineOffset": "NONE"
+                }
+              }
+            }
+          ],
+          "paragraphStyle": {
+            "namedStyleType": "NORMAL_TEXT",
+            "alignment": "START",
+            "lineSpacing": 115,
+            "direction": "LEFT_TO_RIGHT",
+            "spacingMode": "NEVER_COLLAPSE",
+            "spaceAbove": {
+              "unit": "PT"
+            },
+            "spaceBelow": {
+              "unit": "PT"
+            },
+            "borderBetween": {
+              "color": {},
+              "width": {
+                "unit": "PT"
+              },
+              "padding": {
+                "unit": "PT"
+              },
+              "dashStyle": "SOLID"
+            },
+            "borderTop": {
+              "color": {},
+              "width": {
+                "unit": "PT"
+              },
+              "padding": {
+                "unit": "PT"
+              },
+              "dashStyle": "SOLID"
+            },
+            "borderBottom": {
+              "color": {},
+              "width": {
+                "unit": "PT"
+              },
+              "padding": {
+                "unit": "PT"
+              },
+              "dashStyle": "SOLID"
+            },
+            "borderLeft": {
+              "color": {},
+              "width": {
+                "unit": "PT"
+              },
+              "padding": {
+                "unit": "PT"
+              },
+              "dashStyle": "SOLID"
+            },
+            "borderRight": {
+              "color": {},
+              "width": {
+                "unit": "PT"
+              },
+              "padding": {
+                "unit": "PT"
+              },
+              "dashStyle": "SOLID"
+            },
+            "indentFirstLine": {
+              "unit": "PT"
+            },
+            "indentStart": {
+              "magnitude": 18,
+              "unit": "PT"
+            },
+            "indentEnd": {
+              "unit": "PT"
+            },
+            "keepLinesTogether": false,
+            "keepWithNext": false,
+            "avoidWidowAndOrphan": true,
+            "shading": {
+              "backgroundColor": {}
+            },
+            "pageBreakBefore": false
+          },
+          "bullet": {
+            "listId": "kix.list.1",
+            "textStyle": {}
+          }
+        }
+      },
+      {
+        "startIndex": 1927,
+        "endIndex": 1999,
+        "paragraph": {
+          "elements": [
+            {
+              "startIndex": 1927,
+              "endIndex": 1999,
+              "textRun": {
+                "content": "Pairing a trainee, writing things down and sharing operators help most.\n",
+                "textStyle": {
+                  "bold": false,
+                  "italic": false,
+                  "underline": false,
+                  "strikethrough": false,
+                  "smallCaps": false,
+                  "backgroundColor": {},
+                  "foregroundColor": {
+                    "color": {
+                      "rgbColor": {}
+                    }
+                  },
+                  "fontSize": {
+                    "magnitude": 11,
+                    "unit": "PT"
+                  },
+                  "weightedFontFamily": {
+                    "fontFamily": "Cambria",
+                    "weight": 400
+                  },
+                  "baselineOffset": "NONE"
+                }
+              }
+            }
+          ],
+          "paragraphStyle": {
+            "namedStyleType": "NORMAL_TEXT",
+            "alignment": "START",
+            "lineSpacing": 115,
+            "direction": "LEFT_TO_RIGHT",
+            "spacingMode": "NEVER_COLLAPSE",
+            "spaceAbove": {
+              "unit": "PT"
+            },
+            "spaceBelow": {
+              "magnitude": 10,
+              "unit": "PT"
+            },
+            "borderBetween": {
+              "color": {},
+              "width": {
+                "unit": "PT"
+              },
+              "padding": {
+                "unit": "PT"
+              },
+              "dashStyle": "SOLID"
+            },
+            "borderTop": {
+              "color": {},
+              "width": {
+                "unit": "PT"
+              },
+              "padding": {
+                "unit": "PT"
+              },
+              "dashStyle": "SOLID"
+            },
+            "borderBottom": {
+              "color": {},
+              "width": {
+                "unit": "PT"
+              },
+              "padding": {
+                "unit": "PT"
+              },
+              "dashStyle": "SOLID"
+            },
+            "borderLeft": {
+              "color": {},
+              "width": {
+                "unit": "PT"
+              },
+              "padding": {
+                "unit": "PT"
+              },
+              "dashStyle": "SOLID"
+            },
+            "borderRight": {
+              "color": {},
+              "width": {
+                "unit": "PT"
+              },
+              "padding": {
+                "unit": "PT"
+              },
+              "dashStyle": "SOLID"
+            },
+            "indentFirstLine": {
+              "unit": "PT"
+            },
+            "indentStart": {
+              "magnitude": 18,
+              "unit": "PT"
+            },
+            "indentEnd": {
+              "unit": "PT"
+            },
+            "keepLinesTogether": false,
+            "keepWithNext": false,
+            "avoidWidowAndOrphan": true,
+            "shading": {
+              "backgroundColor": {}
+            },
+            "pageBreakBefore": false
+          },
+          "bullet": {
+            "listId": "kix.list.1",
+            "textStyle": {}
+          }
+        }
+      }
+    ]
+  },
+  "documentStyle": {
+    "background": {
+      "color": {}
+    },
+    "pageNumberStart": 1,
+    "marginTop": {
+      "magnitude": 72,
+      "unit": "PT"
+    },
+    "marginBottom": {
+      "magnitude": 72,
+      "unit": "PT"
+    },
+    "marginRight": {
+      "magnitude": 90,
+      "unit": "PT"
+    },
+    "marginLeft": {
+      "magnitude": 90,
+      "unit": "PT"
+    },
+    "pageSize": {
+      "height": {
+        "magnitude": 792,
+        "unit": "PT"
+      },
+      "width": {
+        "magnitude": 612,
+        "unit": "PT"
+      }
+    },
+    "marginHeader": {
+      "magnitude": 36,
+      "unit": "PT"
+    },
+    "marginFooter": {
+      "magnitude": 36,
+      "unit": "PT"
+    },
+    "useCustomHeaderFooterMargins": true,
+    "documentFormat": {
+      "documentMode": "PAGES"
+    }
+  },
+  "namedStyles": {
+    "styles": [
+      {
+        "namedStyleType": "NORMAL_TEXT",
+        "textStyle": {
+          "bold": false,
+          "italic": false,
+          "underline": false,
+          "strikethrough": false,
+          "smallCaps": false,
+          "backgroundColor": {},
+          "foregroundColor": {
+            "color": {
+              "rgbColor": {}
+            }
+          },
+          "fontSize": {
+            "magnitude": 11,
+            "unit": "PT"
+          },
+          "weightedFontFamily": {
+            "fontFamily": "Cambria",
+            "weight": 400
+          },
+          "baselineOffset": "NONE"
+        },
+        "paragraphStyle": {
+          "namedStyleType": "NORMAL_TEXT",
+          "alignment": "START",
+          "lineSpacing": 115,
+          "direction": "LEFT_TO_RIGHT",
+          "spacingMode": "NEVER_COLLAPSE",
+          "spaceAbove": {
+            "unit": "PT"
+          },
+          "spaceBelow": {
+            "magnitude": 10,
+            "unit": "PT"
+          },
+          "borderBetween": {
+            "color": {},
+            "width": {
+              "unit": "PT"
+            },
+            "padding": {
+              "unit": "PT"
+            },
+            "dashStyle": "SOLID"
+          },
+          "borderTop": {
+            "color": {},
+            "width": {
+              "unit": "PT"
+            },
+            "padding": {
+              "unit": "PT"
+            },
+            "dashStyle": "SOLID"
+          },
+          "borderBottom": {
+            "color": {},
+            "width": {
+              "unit": "PT"
+            },
+            "padding": {
+              "unit": "PT"
+            },
+            "dashStyle": "SOLID"
+          },
+          "borderLeft": {
+            "color": {},
+            "width": {
+              "unit": "PT"
+            },
+            "padding": {
+              "unit": "PT"
+            },
+            "dashStyle": "SOLID"
+          },
+          "borderRight": {
+            "color": {},
+            "width": {
+              "unit": "PT"
+            },
+            "padding": {
+              "unit": "PT"
+            },
+            "dashStyle": "SOLID"
+          },
+          "indentFirstLine": {
+            "unit": "PT"
+          },
+          "indentStart": {
+            "unit": "PT"
+          },
+          "indentEnd": {
+            "unit": "PT"
+          },
+          "keepLinesTogether": false,
+          "keepWithNext": false,
+          "avoidWidowAndOrphan": true,
+          "shading": {
+            "backgroundColor": {}
+          },
+          "pageBreakBefore": false
+        }
+      },
+      {
+        "namedStyleType": "HEADING_1",
+        "textStyle": {
+          "bold": true,
+          "foregroundColor": {
+            "color": {
+              "rgbColor": {
+                "red": 0.21176471,
+                "green": 0.3764706,
+                "blue": 0.5686275
+              }
+            }
+          },
+          "fontSize": {
+            "magnitude": 14,
+            "unit": "PT"
+          },
+          "weightedFontFamily": {
+            "fontFamily": "Calibri",
+            "weight": 400
+          }
+        },
+        "paragraphStyle": {
+          "namedStyleType": "NORMAL_TEXT",
+          "direction": "LEFT_TO_RIGHT",
+          "spaceAbove": {
+            "magnitude": 24,
+            "unit": "PT"
+          },
+          "spaceBelow": {
+            "unit": "PT"
+          },
+          "keepLinesTogether": true,
+          "keepWithNext": true
+        }
+      },
+      {
+        "namedStyleType": "HEADING_2",
+        "textStyle": {
+          "bold": true,
+          "foregroundColor": {
+            "color": {
+              "rgbColor": {
+                "red": 0.30980393,
+                "green": 0.5058824,
+                "blue": 0.7411765
+              }
+            }
+          },
+          "fontSize": {
+            "magnitude": 13,
+            "unit": "PT"
+          },
+          "weightedFontFamily": {
+            "fontFamily": "Calibri",
+            "weight": 400
+          }
+        },
+        "paragraphStyle": {
+          "namedStyleType": "NORMAL_TEXT",
+          "direction": "LEFT_TO_RIGHT",
+          "spaceAbove": {
+            "magnitude": 10,
+            "unit": "PT"
+          },
+          "spaceBelow": {
+            "unit": "PT"
+          },
+          "keepLinesTogether": true,
+          "keepWithNext": true
+        }
+      },
+      {
+        "namedStyleType": "HEADING_3",
+        "textStyle": {
+          "bold": true,
+          "foregroundColor": {
+            "color": {
+              "rgbColor": {
+                "red": 0.30980393,
+                "green": 0.5058824,
+                "blue": 0.7411765
+              }
+            }
+          },
+          "weightedFontFamily": {
+            "fontFamily": "Calibri",
+            "weight": 400
+          }
+        },
+        "paragraphStyle": {
+          "namedStyleType": "NORMAL_TEXT",
+          "direction": "LEFT_TO_RIGHT",
+          "spaceAbove": {
+            "magnitude": 10,
+            "unit": "PT"
+          },
+          "spaceBelow": {
+            "unit": "PT"
+          },
+          "keepLinesTogether": true,
+          "keepWithNext": true
+        }
+      },
+      {
+        "namedStyleType": "HEADING_4",
+        "textStyle": {
+          "bold": true,
+          "italic": true,
+          "foregroundColor": {
+            "color": {
+              "rgbColor": {
+                "red": 0.30980393,
+                "green": 0.5058824,
+                "blue": 0.7411765
+              }
+            }
+          },
+          "weightedFontFamily": {
+            "fontFamily": "Calibri",
+            "weight": 400
+          }
+        },
+        "paragraphStyle": {
+          "namedStyleType": "NORMAL_TEXT",
+          "direction": "LEFT_TO_RIGHT",
+          "spaceAbove": {
+            "magnitude": 10,
+            "unit": "PT"
+          },
+          "spaceBelow": {
+            "unit": "PT"
+          },
+          "keepLinesTogether": true,
+          "keepWithNext": true
+        }
+      },
+      {
+        "namedStyleType": "HEADING_5",
+        "textStyle": {
+          "foregroundColor": {
+            "color": {
+              "rgbColor": {
+                "red": 0.14117648,
+                "green": 0.24705882,
+                "blue": 0.38039216
+              }
+            }
+          },
+          "weightedFontFamily": {
+            "fontFamily": "Calibri",
+            "weight": 400
+          }
+        },
+        "paragraphStyle": {
+          "namedStyleType": "NORMAL_TEXT",
+          "direction": "LEFT_TO_RIGHT",
+          "spaceAbove": {
+            "magnitude": 10,
+            "unit": "PT"
+          },
+          "spaceBelow": {
+            "unit": "PT"
+          },
+          "keepLinesTogether": true,
+          "keepWithNext": true
+        }
+      },
+      {
+        "namedStyleType": "HEADING_6",
+        "textStyle": {
+          "italic": true,
+          "foregroundColor": {
+            "color": {
+              "rgbColor": {
+                "red": 0.14117648,
+                "green": 0.24705882,
+                "blue": 0.38039216
+              }
+            }
+          },
+          "weightedFontFamily": {
+            "fontFamily": "Calibri",
+            "weight": 400
+          }
+        },
+        "paragraphStyle": {
+          "namedStyleType": "NORMAL_TEXT",
+          "direction": "LEFT_TO_RIGHT",
+          "spaceAbove": {
+            "magnitude": 10,
+            "unit": "PT"
+          },
+          "spaceBelow": {
+            "unit": "PT"
+          },
+          "keepLinesTogether": true,
+          "keepWithNext": true
+        }
+      },
+      {
+        "namedStyleType": "TITLE",
+        "textStyle": {
+          "foregroundColor": {
+            "color": {
+              "rgbColor": {
+                "red": 0.09019608,
+                "green": 0.21176471,
+                "blue": 0.3647059
+              }
+            }
+          },
+          "fontSize": {
+            "magnitude": 26,
+            "unit": "PT"
+          },
+          "weightedFontFamily": {
+            "fontFamily": "Calibri",
+            "weight": 400
+          }
+        },
+        "paragraphStyle": {
+          "namedStyleType": "NORMAL_TEXT",
+          "lineSpacing": 100,
+          "direction": "LEFT_TO_RIGHT",
+          "spacingMode": "NEVER_COLLAPSE",
+          "spaceBelow": {
+            "magnitude": 15,
+            "unit": "PT"
+          },
+          "borderBottom": {
+            "color": {
+              "color": {
+                "rgbColor": {
+                  "red": 0.30980393,
+                  "green": 0.5058824,
+                  "blue": 0.7411765
+                }
+              }
+            },
+            "width": {
+              "magnitude": 1,
+              "unit": "PT"
+            },
+            "padding": {
+              "magnitude": 4,
+              "unit": "PT"
+            },
+            "dashStyle": "SOLID"
+          }
+        }
+      },
+      {
+        "namedStyleType": "SUBTITLE",
+        "textStyle": {
+          "italic": true,
+          "foregroundColor": {
+            "color": {
+              "rgbColor": {
+                "red": 0.30980393,
+                "green": 0.5058824,
+                "blue": 0.7411765
+              }
+            }
+          },
+          "fontSize": {
+            "magnitude": 12,
+            "unit": "PT"
+          },
+          "weightedFontFamily": {
+            "fontFamily": "Calibri",
+            "weight": 400
+          }
+        },
+        "paragraphStyle": {
+          "namedStyleType": "NORMAL_TEXT",
+          "direction": "LEFT_TO_RIGHT"
+        }
+      }
+    ]
+  },
+  "lists": {
+    "kix.list.1": {
+      "listProperties": {
+        "nestingLevels": [
+          {
+            "bulletAlignment": "START",
+            "glyphSymbol": "●",
+            "glyphFormat": "%0",
+            "indentFirstLine": {
+              "unit": "PT"
+            },
+            "indentStart": {
+              "magnitude": 18,
+              "unit": "PT"
+            },
+            "textStyle": {
+              "weightedFontFamily": {
+                "fontFamily": "Noto Sans Symbols",
+                "weight": 400
+              }
+            },
+            "startNumber": 1
+          },
+          {
+            "bulletAlignment": "START",
+            "glyphType": "NONE",
+            "indentFirstLine": {
+              "unit": "PT"
+            },
+            "indentStart": {
+              "unit": "PT"
+            },
+            "textStyle": {},
+            "startNumber": 1
+          },
+          {
+            "bulletAlignment": "START",
+            "glyphType": "NONE",
+            "indentFirstLine": {
+              "unit": "PT"
+            },
+            "indentStart": {
+              "unit": "PT"
+            },
+            "textStyle": {},
+            "startNumber": 1
+          },
+          {
+            "bulletAlignment": "START",
+            "glyphType": "NONE",
+            "indentFirstLine": {
+              "unit": "PT"
+            },
+            "indentStart": {
+              "unit": "PT"
+            },
+            "textStyle": {},
+            "startNumber": 1
+          },
+          {
+            "bulletAlignment": "START",
+            "glyphType": "NONE",
+            "indentFirstLine": {
+              "unit": "PT"
+            },
+            "indentStart": {
+              "unit": "PT"
+            },
+            "textStyle": {},
+            "startNumber": 1
+          },
+          {
+            "bulletAlignment": "START",
+            "glyphType": "NONE",
+            "indentFirstLine": {
+              "unit": "PT"
+            },
+            "indentStart": {
+              "unit": "PT"
+            },
+            "textStyle": {},
+            "startNumber": 1
+          },
+          {
+            "bulletAlignment": "START",
+            "glyphType": "NONE",
+            "indentFirstLine": {
+              "unit": "PT"
+            },
+            "indentStart": {
+              "unit": "PT"
+            },
+            "textStyle": {},
+            "startNumber": 1
+          },
+          {
+            "bulletAlignment": "START",
+            "glyphType": "NONE",
+            "indentFirstLine": {
+              "unit": "PT"
+            },
+            "indentStart": {
+              "unit": "PT"
+            },
+            "textStyle": {},
+            "startNumber": 1
+          },
+          {
+            "bulletAlignment": "START",
+            "glyphType": "NONE",
+            "indentFirstLine": {
+              "unit": "PT"
+            },
+            "indentStart": {
+              "unit": "PT"
+            },
+            "textStyle": {},
+            "startNumber": 1
+          }
+        ]
+      }
+    },
+    "kix.list.2": {
+      "listProperties": {
+        "nestingLevels": [
+          {
+            "bulletAlignment": "START",
+            "glyphSymbol": "●",
+            "glyphFormat": "%0",
+            "indentFirstLine": {
+              "magnitude": 18,
+              "unit": "PT"
+            },
+            "indentStart": {
+              "magnitude": 36,
+              "unit": "PT"
+            },
+            "textStyle": {
+              "weightedFontFamily": {
+                "fontFamily": "Noto Sans Symbols",
+                "weight": 400
+              }
+            },
+            "startNumber": 1
+          },
+          {
+            "bulletAlignment": "START",
+            "glyphType": "NONE",
+            "indentFirstLine": {
+              "unit": "PT"
+            },
+            "indentStart": {
+              "unit": "PT"
+            },
+            "textStyle": {},
+            "startNumber": 1
+          },
+          {
+            "bulletAlignment": "START",
+            "glyphType": "NONE",
+            "indentFirstLine": {
+              "unit": "PT"
+            },
+            "indentStart": {
+              "unit": "PT"
+            },
+            "textStyle": {},
+            "startNumber": 1
+          },
+          {
+            "bulletAlignment": "START",
+            "glyphType": "NONE",
+            "indentFirstLine": {
+              "unit": "PT"
+            },
+            "indentStart": {
+              "unit": "PT"
+            },
+            "textStyle": {},
+            "startNumber": 1
+          },
+          {
+            "bulletAlignment": "START",
+            "glyphType": "NONE",
+            "indentFirstLine": {
+              "unit": "PT"
+            },
+            "indentStart": {
+              "unit": "PT"
+            },
+            "textStyle": {},
+            "startNumber": 1
+          },
+          {
+            "bulletAlignment": "START",
+            "glyphType": "NONE",
+            "indentFirstLine": {
+              "unit": "PT"
+            },
+            "indentStart": {
+              "unit": "PT"
+            },
+            "textStyle": {},
+            "startNumber": 1
+          },
+          {
+            "bulletAlignment": "START",
+            "glyphType": "NONE",
+            "indentFirstLine": {
+              "unit": "PT"
+            },
+            "indentStart": {
+              "unit": "PT"
+            },
+            "textStyle": {},
+            "startNumber": 1
+          },
+          {
+            "bulletAlignment": "START",
+            "glyphType": "NONE",
+            "indentFirstLine": {
+              "unit": "PT"
+            },
+            "indentStart": {
+              "unit": "PT"
+            },
+            "textStyle": {},
+            "startNumber": 1
+          },
+          {
+            "bulletAlignment": "START",
+            "glyphType": "NONE",
+            "indentFirstLine": {
+              "unit": "PT"
+            },
+            "indentStart": {
+              "unit": "PT"
+            },
+            "textStyle": {},
+            "startNumber": 1
+          }
+        ]
+      }
+    },
+    "kix.list.3": {
+      "listProperties": {
+        "nestingLevels": [
+          {
+            "bulletAlignment": "START",
+            "glyphSymbol": "●",
+            "glyphFormat": "%0",
+            "indentFirstLine": {
+              "magnitude": 36,
+              "unit": "PT"
+            },
+            "indentStart": {
+              "magnitude": 54,
+              "unit": "PT"
+            },
+            "textStyle": {
+              "weightedFontFamily": {
+                "fontFamily": "Noto Sans Symbols",
+                "weight": 400
+              }
+            },
+            "startNumber": 1
+          },
+          {
+            "bulletAlignment": "START",
+            "glyphType": "NONE",
+            "indentFirstLine": {
+              "unit": "PT"
+            },
+            "indentStart": {
+              "unit": "PT"
+            },
+            "textStyle": {},
+            "startNumber": 1
+          },
+          {
+            "bulletAlignment": "START",
+            "glyphType": "NONE",
+            "indentFirstLine": {
+              "unit": "PT"
+            },
+            "indentStart": {
+              "unit": "PT"
+            },
+            "textStyle": {},
+            "startNumber": 1
+          },
+          {
+            "bulletAlignment": "START",
+            "glyphType": "NONE",
+            "indentFirstLine": {
+              "unit": "PT"
+            },
+            "indentStart": {
+              "unit": "PT"
+            },
+            "textStyle": {},
+            "startNumber": 1
+          },
+          {
+            "bulletAlignment": "START",
+            "glyphType": "NONE",
+            "indentFirstLine": {
+              "unit": "PT"
+            },
+            "indentStart": {
+              "unit": "PT"
+            },
+            "textStyle": {},
+            "startNumber": 1
+          },
+          {
+            "bulletAlignment": "START",
+            "glyphType": "NONE",
+            "indentFirstLine": {
+              "unit": "PT"
+            },
+            "indentStart": {
+              "unit": "PT"
+            },
+            "textStyle": {},
+            "startNumber": 1
+          },
+          {
+            "bulletAlignment": "START",
+            "glyphType": "NONE",
+            "indentFirstLine": {
+              "unit": "PT"
+            },
+            "indentStart": {
+              "unit": "PT"
+            },
+            "textStyle": {},
+            "startNumber": 1
+          },
+          {
+            "bulletAlignment": "START",
+            "glyphType": "NONE",
+            "indentFirstLine": {
+              "unit": "PT"
+            },
+            "indentStart": {
+              "unit": "PT"
+            },
+            "textStyle": {},
+            "startNumber": 1
+          },
+          {
+            "bulletAlignment": "START",
+            "glyphType": "NONE",
+            "indentFirstLine": {
+              "unit": "PT"
+            },
+            "indentStart": {
+              "unit": "PT"
+            },
+            "textStyle": {},
+            "startNumber": 1
+          }
+        ]
+      }
+    },
+    "kix.list.4": {
+      "listProperties": {
+        "nestingLevels": [
+          {
+            "bulletAlignment": "START",
+            "glyphSymbol": "●",
+            "glyphFormat": "%0",
+            "indentFirstLine": {
+              "magnitude": 54,
+              "unit": "PT"
+            },
+            "indentStart": {
+              "magnitude": 72,
+              "unit": "PT"
+            },
+            "textStyle": {
+              "weightedFontFamily": {
+                "fontFamily": "Noto Sans Symbols",
+                "weight": 400
+              }
+            },
+            "startNumber": 1
+          },
+          {
+            "bulletAlignment": "START",
+            "glyphType": "NONE",
+            "indentFirstLine": {
+              "unit": "PT"
+            },
+            "indentStart": {
+              "unit": "PT"
+            },
+            "textStyle": {},
+            "startNumber": 1
+          },
+          {
+            "bulletAlignment": "START",
+            "glyphType": "NONE",
+            "indentFirstLine": {
+              "unit": "PT"
+            },
+            "indentStart": {
+              "unit": "PT"
+            },
+            "textStyle": {},
+            "startNumber": 1
+          },
+          {
+            "bulletAlignment": "START",
+            "glyphType": "NONE",
+            "indentFirstLine": {
+              "unit": "PT"
+            },
+            "indentStart": {
+              "unit": "PT"
+            },
+            "textStyle": {},
+            "startNumber": 1
+          },
+          {
+            "bulletAlignment": "START",
+            "glyphType": "NONE",
+            "indentFirstLine": {
+              "unit": "PT"
+            },
+            "indentStart": {
+              "unit": "PT"
+            },
+            "textStyle": {},
+            "startNumber": 1
+          },
+          {
+            "bulletAlignment": "START",
+            "glyphType": "NONE",
+            "indentFirstLine": {
+              "unit": "PT"
+            },
+            "indentStart": {
+              "unit": "PT"
+            },
+            "textStyle": {},
+            "startNumber": 1
+          },
+          {
+            "bulletAlignment": "START",
+            "glyphType": "NONE",
+            "indentFirstLine": {
+              "unit": "PT"
+            },
+            "indentStart": {
+              "unit": "PT"
+            },
+            "textStyle": {},
+            "startNumber": 1
+          },
+          {
+            "bulletAlignment": "START",
+            "glyphType": "NONE",
+            "indentFirstLine": {
+              "unit": "PT"
+            },
+            "indentStart": {
+              "unit": "PT"
+            },
+            "textStyle": {},
+            "startNumber": 1
+          },
+          {
+            "bulletAlignment": "START",
+            "glyphType": "NONE",
+            "indentFirstLine": {
+              "unit": "PT"
+            },
+            "indentStart": {
+              "unit": "PT"
+            },
+            "textStyle": {},
+            "startNumber": 1
+          }
+        ]
+      }
+    },
+    "kix.list.5": {
+      "listProperties": {
+        "nestingLevels": [
+          {
+            "bulletAlignment": "START",
+            "glyphType": "DECIMAL",
+            "glyphFormat": "%0.",
+            "indentFirstLine": {
+              "unit": "PT"
+            },
+            "indentStart": {
+              "magnitude": 18,
+              "unit": "PT"
+            },
+            "textStyle": {},
+            "startNumber": 1
+          },
+          {
+            "bulletAlignment": "START",
+            "glyphType": "NONE",
+            "indentFirstLine": {
+              "unit": "PT"
+            },
+            "indentStart": {
+              "unit": "PT"
+            },
+            "textStyle": {},
+            "startNumber": 1
+          },
+          {
+            "bulletAlignment": "START",
+            "glyphType": "NONE",
+            "indentFirstLine": {
+              "unit": "PT"
+            },
+            "indentStart": {
+              "unit": "PT"
+            },
+            "textStyle": {},
+            "startNumber": 1
+          },
+          {
+            "bulletAlignment": "START",
+            "glyphType": "NONE",
+            "indentFirstLine": {
+              "unit": "PT"
+            },
+            "indentStart": {
+              "unit": "PT"
+            },
+            "textStyle": {},
+            "startNumber": 1
+          },
+          {
+            "bulletAlignment": "START",
+            "glyphType": "NONE",
+            "indentFirstLine": {
+              "unit": "PT"
+            },
+            "indentStart": {
+              "unit": "PT"
+            },
+            "textStyle": {},
+            "startNumber": 1
+          },
+          {
+            "bulletAlignment": "START",
+            "glyphType": "NONE",
+            "indentFirstLine": {
+              "unit": "PT"
+            },
+            "indentStart": {
+              "unit": "PT"
+            },
+            "textStyle": {},
+            "startNumber": 1
+          },
+          {
+            "bulletAlignment": "START",
+            "glyphType": "NONE",
+            "indentFirstLine": {
+              "unit": "PT"
+            },
+            "indentStart": {
+              "unit": "PT"
+            },
+            "textStyle": {},
+            "startNumber": 1
+          },
+          {
+            "bulletAlignment": "START",
+            "glyphType": "NONE",
+            "indentFirstLine": {
+              "unit": "PT"
+            },
+            "indentStart": {
+              "unit": "PT"
+            },
+            "textStyle": {},
+            "startNumber": 1
+          },
+          {
+            "bulletAlignment": "START",
+            "glyphType": "NONE",
+            "indentFirstLine": {
+              "unit": "PT"
+            },
+            "indentStart": {
+              "unit": "PT"
+            },
+            "textStyle": {},
+            "startNumber": 1
+          }
+        ]
+      }
+    },
+    "kix.list.6": {
+      "listProperties": {
+        "nestingLevels": [
+          {
+            "bulletAlignment": "START",
+            "glyphType": "DECIMAL",
+            "glyphFormat": "%0.",
+            "indentFirstLine": {
+              "magnitude": 18,
+              "unit": "PT"
+            },
+            "indentStart": {
+              "magnitude": 36,
+              "unit": "PT"
+            },
+            "textStyle": {},
+            "startNumber": 1
+          },
+          {
+            "bulletAlignment": "START",
+            "glyphType": "NONE",
+            "indentFirstLine": {
+              "unit": "PT"
+            },
+            "indentStart": {
+              "unit": "PT"
+            },
+            "textStyle": {},
+            "startNumber": 1
+          },
+          {
+            "bulletAlignment": "START",
+            "glyphType": "NONE",
+            "indentFirstLine": {
+              "unit": "PT"
+            },
+            "indentStart": {
+              "unit": "PT"
+            },
+            "textStyle": {},
+            "startNumber": 1
+          },
+          {
+            "bulletAlignment": "START",
+            "glyphType": "NONE",
+            "indentFirstLine": {
+              "unit": "PT"
+            },
+            "indentStart": {
+              "unit": "PT"
+            },
+            "textStyle": {},
+            "startNumber": 1
+          },
+          {
+            "bulletAlignment": "START",
+            "glyphType": "NONE",
+            "indentFirstLine": {
+              "unit": "PT"
+            },
+            "indentStart": {
+              "unit": "PT"
+            },
+            "textStyle": {},
+            "startNumber": 1
+          },
+          {
+            "bulletAlignment": "START",
+            "glyphType": "NONE",
+            "indentFirstLine": {
+              "unit": "PT"
+            },
+            "indentStart": {
+              "unit": "PT"
+            },
+            "textStyle": {},
+            "startNumber": 1
+          },
+          {
+            "bulletAlignment": "START",
+            "glyphType": "NONE",
+            "indentFirstLine": {
+              "unit": "PT"
+            },
+            "indentStart": {
+              "unit": "PT"
+            },
+            "textStyle": {},
+            "startNumber": 1
+          },
+          {
+            "bulletAlignment": "START",
+            "glyphType": "NONE",
+            "indentFirstLine": {
+              "unit": "PT"
+            },
+            "indentStart": {
+              "unit": "PT"
+            },
+            "textStyle": {},
+            "startNumber": 1
+          },
+          {
+            "bulletAlignment": "START",
+            "glyphType": "NONE",
+            "indentFirstLine": {
+              "unit": "PT"
+            },
+            "indentStart": {
+              "unit": "PT"
+            },
+            "textStyle": {},
+            "startNumber": 1
+          }
+        ]
+      }
+    },
+    "kix.list.7": {
+      "listProperties": {
+        "nestingLevels": [
+          {
+            "bulletAlignment": "START",
+            "glyphType": "DECIMAL",
+            "glyphFormat": "%0.",
+            "indentFirstLine": {
+              "magnitude": 36,
+              "unit": "PT"
+            },
+            "indentStart": {
+              "magnitude": 54,
+              "unit": "PT"
+            },
+            "textStyle": {},
+            "startNumber": 1
+          },
+          {
+            "bulletAlignment": "START",
+            "glyphType": "NONE",
+            "indentFirstLine": {
+              "unit": "PT"
+            },
+            "indentStart": {
+              "unit": "PT"
+            },
+            "textStyle": {},
+            "startNumber": 1
+          },
+          {
+            "bulletAlignment": "START",
+            "glyphType": "NONE",
+            "indentFirstLine": {
+              "unit": "PT"
+            },
+            "indentStart": {
+              "unit": "PT"
+            },
+            "textStyle": {},
+            "startNumber": 1
+          },
+          {
+            "bulletAlignment": "START",
+            "glyphType": "NONE",
+            "indentFirstLine": {
+              "unit": "PT"
+            },
+            "indentStart": {
+              "unit": "PT"
+            },
+            "textStyle": {},
+            "startNumber": 1
+          },
+          {
+            "bulletAlignment": "START",
+            "glyphType": "NONE",
+            "indentFirstLine": {
+              "unit": "PT"
+            },
+            "indentStart": {
+              "unit": "PT"
+            },
+            "textStyle": {},
+            "startNumber": 1
+          },
+          {
+            "bulletAlignment": "START",
+            "glyphType": "NONE",
+            "indentFirstLine": {
+              "unit": "PT"
+            },
+            "indentStart": {
+              "unit": "PT"
+            },
+            "textStyle": {},
+            "startNumber": 1
+          },
+          {
+            "bulletAlignment": "START",
+            "glyphType": "NONE",
+            "indentFirstLine": {
+              "unit": "PT"
+            },
+            "indentStart": {
+              "unit": "PT"
+            },
+            "textStyle": {},
+            "startNumber": 1
+          },
+          {
+            "bulletAlignment": "START",
+            "glyphType": "NONE",
+            "indentFirstLine": {
+              "unit": "PT"
+            },
+            "indentStart": {
+              "unit": "PT"
+            },
+            "textStyle": {},
+            "startNumber": 1
+          },
+          {
+            "bulletAlignment": "START",
+            "glyphType": "NONE",
+            "indentFirstLine": {
+              "unit": "PT"
+            },
+            "indentStart": {
+              "unit": "PT"
+            },
+            "textStyle": {},
+            "startNumber": 1
+          }
+        ]
+      }
+    },
+    "kix.list.8": {
+      "listProperties": {
+        "nestingLevels": [
+          {
+            "bulletAlignment": "START",
+            "glyphType": "DECIMAL",
+            "glyphFormat": "%0.",
+            "indentFirstLine": {
+              "magnitude": 54,
+              "unit": "PT"
+            },
+            "indentStart": {
+              "magnitude": 72,
+              "unit": "PT"
+            },
+            "textStyle": {},
+            "startNumber": 1
+          },
+          {
+            "bulletAlignment": "START",
+            "glyphType": "NONE",
+            "indentFirstLine": {
+              "unit": "PT"
+            },
+            "indentStart": {
+              "unit": "PT"
+            },
+            "textStyle": {},
+            "startNumber": 1
+          },
+          {
+            "bulletAlignment": "START",
+            "glyphType": "NONE",
+            "indentFirstLine": {
+              "unit": "PT"
+            },
+            "indentStart": {
+              "unit": "PT"
+            },
+            "textStyle": {},
+            "startNumber": 1
+          },
+          {
+            "bulletAlignment": "START",
+            "glyphType": "NONE",
+            "indentFirstLine": {
+              "unit": "PT"
+            },
+            "indentStart": {
+              "unit": "PT"
+            },
+            "textStyle": {},
+            "startNumber": 1
+          },
+          {
+            "bulletAlignment": "START",
+            "glyphType": "NONE",
+            "indentFirstLine": {
+              "unit": "PT"
+            },
+            "indentStart": {
+              "unit": "PT"
+            },
+            "textStyle": {},
+            "startNumber": 1
+          },
+          {
+            "bulletAlignment": "START",
+            "glyphType": "NONE",
+            "indentFirstLine": {
+              "unit": "PT"
+            },
+            "indentStart": {
+              "unit": "PT"
+            },
+            "textStyle": {},
+            "startNumber": 1
+          },
+          {
+            "bulletAlignment": "START",
+            "glyphType": "NONE",
+            "indentFirstLine": {
+              "unit": "PT"
+            },
+            "indentStart": {
+              "unit": "PT"
+            },
+            "textStyle": {},
+            "startNumber": 1
+          },
+          {
+            "bulletAlignment": "START",
+            "glyphType": "NONE",
+            "indentFirstLine": {
+              "unit": "PT"
+            },
+            "indentStart": {
+              "unit": "PT"
+            },
+            "textStyle": {},
+            "startNumber": 1
+          },
+          {
+            "bulletAlignment": "START",
+            "glyphType": "NONE",
+            "indentFirstLine": {
+              "unit": "PT"
+            },
+            "indentStart": {
+              "unit": "PT"
+            },
+            "textStyle": {},
+            "startNumber": 1
+          }
+        ]
+      }
+    },
+    "kix.list.9": {
+      "listProperties": {
+        "nestingLevels": [
+          {
+            "bulletAlignment": "START",
+            "glyphType": "DECIMAL",
+            "glyphFormat": "%0.",
+            "indentFirstLine": {
+              "magnitude": 72,
+              "unit": "PT"
+            },
+            "indentStart": {
+              "magnitude": 90,
+              "unit": "PT"
+            },
+            "textStyle": {},
+            "startNumber": 1
+          },
+          {
+            "bulletAlignment": "START",
+            "glyphType": "NONE",
+            "indentFirstLine": {
+              "unit": "PT"
+            },
+            "indentStart": {
+              "unit": "PT"
+            },
+            "textStyle": {},
+            "startNumber": 1
+          },
+          {
+            "bulletAlignment": "START",
+            "glyphType": "NONE",
+            "indentFirstLine": {
+              "unit": "PT"
+            },
+            "indentStart": {
+              "unit": "PT"
+            },
+            "textStyle": {},
+            "startNumber": 1
+          },
+          {
+            "bulletAlignment": "START",
+            "glyphType": "NONE",
+            "indentFirstLine": {
+              "unit": "PT"
+            },
+            "indentStart": {
+              "unit": "PT"
+            },
+            "textStyle": {},
+            "startNumber": 1
+          },
+          {
+            "bulletAlignment": "START",
+            "glyphType": "NONE",
+            "indentFirstLine": {
+              "unit": "PT"
+            },
+            "indentStart": {
+              "unit": "PT"
+            },
+            "textStyle": {},
+            "startNumber": 1
+          },
+          {
+            "bulletAlignment": "START",
+            "glyphType": "NONE",
+            "indentFirstLine": {
+              "unit": "PT"
+            },
+            "indentStart": {
+              "unit": "PT"
+            },
+            "textStyle": {},
+            "startNumber": 1
+          },
+          {
+            "bulletAlignment": "START",
+            "glyphType": "NONE",
+            "indentFirstLine": {
+              "unit": "PT"
+            },
+            "indentStart": {
+              "unit": "PT"
+            },
+            "textStyle": {},
+            "startNumber": 1
+          },
+          {
+            "bulletAlignment": "START",
+            "glyphType": "NONE",
+            "indentFirstLine": {
+              "unit": "PT"
+            },
+            "indentStart": {
+              "unit": "PT"
+            },
+            "textStyle": {},
+            "startNumber": 1
+          },
+          {
+            "bulletAlignment": "START",
+            "glyphType": "NONE",
+            "indentFirstLine": {
+              "unit": "PT"
+            },
+            "indentStart": {
+              "unit": "PT"
+            },
+            "textStyle": {},
+            "startNumber": 1
+          }
+        ]
+      }
+    }
+  },
+  "revisionId": "REV-976df1b61fa0",
+  "suggestionsViewMode": "SUGGESTIONS_INLINE",
+  "documentId": "1zlitBBktvpB0wLC6JRkqwGkDDPHiaDOTGnsYHSJ11wc",
+  "commentsViewMode": "COMMENTS_VIEW_MODE_OMITTED"
+}

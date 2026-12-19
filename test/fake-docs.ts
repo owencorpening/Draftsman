@@ -25,6 +25,12 @@ type Char =
   | { t: 'te' };
 
 const clone = <T>(v: T): T => structuredClone(v);
+/** A size as Google stores it: a 0 is given as the unit alone, with no magnitude (seen in w2-restore-after, #50). */
+const stored = <T>(v: T): T => {
+  const out = clone(v) as unknown;
+  if (out && typeof out === 'object' && 'unit' in out && (out as { magnitude?: number }).magnitude === 0) delete (out as { magnitude?: number }).magnitude;
+  return out as T;
+};
 
 /** A new table cell's style, as Google gives it. */
 const CELL_STYLE = {
@@ -364,7 +370,7 @@ export class FakeDocs implements DocsClient {
             if (style[f] === undefined) {
               if (f === 'direction') ps[f] = 'LEFT_TO_RIGHT';
               else delete ps[f];
-            } else ps[f] = clone(style[f]);
+            } else ps[f] = stored(style[f]);
           }
           // Google gives every heading an ID for links to it, and takes it away when the paragraph stops being one.
           const heading = /^HEADING_[1-6]$/.test(String(ps['namedStyleType']));
@@ -449,7 +455,7 @@ export class FakeDocs implements DocsClient {
               if (f.startsWith('border') && v && !(v['color'] && v['width'] && v['dashStyle'])) this.fail(n, `${f} needs a color, width and dash style`);
               if (f === 'rowSpan' || f === 'columnSpan') this.fail(n, `${f} can't be set`);
               if (v === undefined) delete cs[f];
-              else cs[f] = clone(v);
+              else cs[f] = stored(v);
             }
           }
         }
@@ -462,7 +468,7 @@ export class FakeDocs implements DocsClient {
           const row = rows[r];
           if (!row) this.fail(n, `the table has no row ${r}`);
           const rs = row.style.extra.tableRowStyle as Style;
-          for (const f of (body.fields as string).split(',')) rs[f] = clone(style[f]);
+          for (const f of (body.fields as string).split(',')) rs[f] = stored(style[f]);
         }
         return;
       }
