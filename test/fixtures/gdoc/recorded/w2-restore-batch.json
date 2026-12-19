@@ -1,0 +1,854 @@
+{
+  "requests": [
+    {
+      "deleteContentRange": {
+        "range": {
+          "startIndex": 622,
+          "endIndex": 642
+        }
+      }
+    },
+    {
+      "insertTable": {
+        "location": {
+          "index": 622
+        },
+        "rows": 4,
+        "columns": 4
+      }
+    },
+    {
+      "updateParagraphStyle": {
+        "range": {
+          "startIndex": 622,
+          "endIndex": 623
+        },
+        "paragraphStyle": {
+          "namedStyleType": "NORMAL_TEXT"
+        },
+        "fields": "namedStyleType"
+      }
+    },
+    {
+      "deleteParagraphBullets": {
+        "range": {
+          "startIndex": 622,
+          "endIndex": 623
+        }
+      }
+    },
+    {
+      "insertText": {
+        "location": {
+          "index": 659
+        },
+        "text": "31%"
+      }
+    },
+    {
+      "updateTextStyle": {
+        "range": {
+          "startIndex": 659,
+          "endIndex": 663
+        },
+        "textStyle": {},
+        "fields": "bold,italic,underline,strikethrough,smallCaps,backgroundColor,foregroundColor,fontSize,weightedFontFamily,baselineOffset,link"
+      }
+    },
+    {
+      "updateParagraphStyle": {
+        "range": {
+          "startIndex": 659,
+          "endIndex": 663
+        },
+        "paragraphStyle": {
+          "namedStyleType": "NORMAL_TEXT",
+          "spaceAbove": {
+            "magnitude": 0,
+            "unit": "PT"
+          },
+          "spaceBelow": {
+            "magnitude": 0,
+            "unit": "PT"
+          },
+          "lineSpacing": 100,
+          "alignment": "END",
+          "direction": "LEFT_TO_RIGHT",
+          "keepLinesTogether": false,
+          "avoidWidowAndOrphan": false
+        },
+        "fields": "namedStyleType,alignment,lineSpacing,direction,spacingMode,spaceAbove,spaceBelow,indentFirstLine,indentStart,indentEnd,keepLinesTogether,keepWithNext,avoidWidowAndOrphan"
+      }
+    },
+    {
+      "insertText": {
+        "location": {
+          "index": 657
+        },
+        "text": "12"
+      }
+    },
+    {
+      "updateTextStyle": {
+        "range": {
+          "startIndex": 657,
+          "endIndex": 660
+        },
+        "textStyle": {},
+        "fields": "bold,italic,underline,strikethrough,smallCaps,backgroundColor,foregroundColor,fontSize,weightedFontFamily,baselineOffset,link"
+      }
+    },
+    {
+      "updateParagraphStyle": {
+        "range": {
+          "startIndex": 657,
+          "endIndex": 660
+        },
+        "paragraphStyle": {
+          "namedStyleType": "NORMAL_TEXT",
+          "spaceAbove": {
+            "magnitude": 0,
+            "unit": "PT"
+          },
+          "spaceBelow": {
+            "magnitude": 0,
+            "unit": "PT"
+          },
+          "lineSpacing": 100,
+          "alignment": "END",
+          "direction": "LEFT_TO_RIGHT",
+          "keepLinesTogether": false,
+          "avoidWidowAndOrphan": false
+        },
+        "fields": "namedStyleType,alignment,lineSpacing,direction,spacingMode,spaceAbove,spaceBelow,indentFirstLine,indentStart,indentEnd,keepLinesTogether,keepWithNext,avoidWidowAndOrphan"
+      }
+    },
+    {
+      "insertText": {
+        "location": {
+          "index": 655
+        },
+        "text": "4"
+      }
+    },
+    {
+      "updateTextStyle": {
+        "range": {
+          "startIndex": 655,
+          "endIndex": 657
+        },
+        "textStyle": {},
+        "fields": "bold,italic,underline,strikethrough,smallCaps,backgroundColor,foregroundColor,fontSize,weightedFontFamily,baselineOffset,link"
+      }
+    },
+    {
+      "updateParagraphStyle": {
+        "range": {
+          "startIndex": 655,
+          "endIndex": 657
+        },
+        "paragraphStyle": {
+          "namedStyleType": "NORMAL_TEXT",
+          "spaceAbove": {
+            "magnitude": 0,
+            "unit": "PT"
+          },
+          "spaceBelow": {
+            "magnitude": 0,
+            "unit": "PT"
+          },
+          "lineSpacing": 100,
+          "alignment": "END",
+          "direction": "LEFT_TO_RIGHT",
+          "keepLinesTogether": false,
+          "avoidWidowAndOrphan": false
+        },
+        "fields": "namedStyleType,alignment,lineSpacing,direction,spacingMode,spaceAbove,spaceBelow,indentFirstLine,indentStart,indentEnd,keepLinesTogether,keepWithNext,avoidWidowAndOrphan"
+      }
+    },
+    {
+      "insertText": {
+        "location": {
+          "index": 653
+        },
+        "text": "3,300 to 10,000"
+      }
+    },
+    {
+      "updateTextStyle": {
+        "range": {
+          "startIndex": 653,
+          "endIndex": 669
+        },
+        "textStyle": {},
+        "fields": "bold,italic,underline,strikethrough,smallCaps,backgroundColor,foregroundColor,fontSize,weightedFontFamily,baselineOffset,link"
+      }
+    },
+    {
+      "updateParagraphStyle": {
+        "range": {
+          "startIndex": 653,
+          "endIndex": 669
+        },
+        "paragraphStyle": {
+          "namedStyleType": "NORMAL_TEXT",
+          "spaceAbove": {
+            "magnitude": 0,
+            "unit": "PT"
+          },
+          "spaceBelow": {
+            "magnitude": 0,
+            "unit": "PT"
+          },
+          "lineSpacing": 100,
+          "alignment": "START",
+          "direction": "LEFT_TO_RIGHT",
+          "keepLinesTogether": false,
+          "avoidWidowAndOrphan": false
+        },
+        "fields": "namedStyleType,alignment,lineSpacing,direction,spacingMode,spaceAbove,spaceBelow,indentFirstLine,indentStart,indentEnd,keepLinesTogether,keepWithNext,avoidWidowAndOrphan"
+      }
+    },
+    {
+      "insertText": {
+        "location": {
+          "index": 650
+        },
+        "text": "39%"
+      }
+    },
+    {
+      "updateTextStyle": {
+        "range": {
+          "startIndex": 650,
+          "endIndex": 654
+        },
+        "textStyle": {},
+        "fields": "bold,italic,underline,strikethrough,smallCaps,backgroundColor,foregroundColor,fontSize,weightedFontFamily,baselineOffset,link"
+      }
+    },
+    {
+      "updateParagraphStyle": {
+        "range": {
+          "startIndex": 650,
+          "endIndex": 654
+        },
+        "paragraphStyle": {
+          "namedStyleType": "NORMAL_TEXT",
+          "spaceAbove": {
+            "magnitude": 0,
+            "unit": "PT"
+          },
+          "spaceBelow": {
+            "magnitude": 0,
+            "unit": "PT"
+          },
+          "lineSpacing": 100,
+          "alignment": "END",
+          "direction": "LEFT_TO_RIGHT",
+          "keepLinesTogether": false,
+          "avoidWidowAndOrphan": false
+        },
+        "fields": "namedStyleType,alignment,lineSpacing,direction,spacingMode,spaceAbove,spaceBelow,indentFirstLine,indentStart,indentEnd,keepLinesTogether,keepWithNext,avoidWidowAndOrphan"
+      }
+    },
+    {
+      "insertText": {
+        "location": {
+          "index": 648
+        },
+        "text": "15"
+      }
+    },
+    {
+      "updateTextStyle": {
+        "range": {
+          "startIndex": 648,
+          "endIndex": 651
+        },
+        "textStyle": {},
+        "fields": "bold,italic,underline,strikethrough,smallCaps,backgroundColor,foregroundColor,fontSize,weightedFontFamily,baselineOffset,link"
+      }
+    },
+    {
+      "updateParagraphStyle": {
+        "range": {
+          "startIndex": 648,
+          "endIndex": 651
+        },
+        "paragraphStyle": {
+          "namedStyleType": "NORMAL_TEXT",
+          "spaceAbove": {
+            "magnitude": 0,
+            "unit": "PT"
+          },
+          "spaceBelow": {
+            "magnitude": 0,
+            "unit": "PT"
+          },
+          "lineSpacing": 100,
+          "alignment": "END",
+          "direction": "LEFT_TO_RIGHT",
+          "keepLinesTogether": false,
+          "avoidWidowAndOrphan": false
+        },
+        "fields": "namedStyleType,alignment,lineSpacing,direction,spacingMode,spaceAbove,spaceBelow,indentFirstLine,indentStart,indentEnd,keepLinesTogether,keepWithNext,avoidWidowAndOrphan"
+      }
+    },
+    {
+      "insertText": {
+        "location": {
+          "index": 646
+        },
+        "text": "2"
+      }
+    },
+    {
+      "updateTextStyle": {
+        "range": {
+          "startIndex": 646,
+          "endIndex": 648
+        },
+        "textStyle": {},
+        "fields": "bold,italic,underline,strikethrough,smallCaps,backgroundColor,foregroundColor,fontSize,weightedFontFamily,baselineOffset,link"
+      }
+    },
+    {
+      "updateParagraphStyle": {
+        "range": {
+          "startIndex": 646,
+          "endIndex": 648
+        },
+        "paragraphStyle": {
+          "namedStyleType": "NORMAL_TEXT",
+          "spaceAbove": {
+            "magnitude": 0,
+            "unit": "PT"
+          },
+          "spaceBelow": {
+            "magnitude": 0,
+            "unit": "PT"
+          },
+          "lineSpacing": 100,
+          "alignment": "END",
+          "direction": "LEFT_TO_RIGHT",
+          "keepLinesTogether": false,
+          "avoidWidowAndOrphan": false
+        },
+        "fields": "namedStyleType,alignment,lineSpacing,direction,spacingMode,spaceAbove,spaceBelow,indentFirstLine,indentStart,indentEnd,keepLinesTogether,keepWithNext,avoidWidowAndOrphan"
+      }
+    },
+    {
+      "insertText": {
+        "location": {
+          "index": 644
+        },
+        "text": "1,000 to 3,300"
+      }
+    },
+    {
+      "updateTextStyle": {
+        "range": {
+          "startIndex": 644,
+          "endIndex": 659
+        },
+        "textStyle": {},
+        "fields": "bold,italic,underline,strikethrough,smallCaps,backgroundColor,foregroundColor,fontSize,weightedFontFamily,baselineOffset,link"
+      }
+    },
+    {
+      "updateParagraphStyle": {
+        "range": {
+          "startIndex": 644,
+          "endIndex": 659
+        },
+        "paragraphStyle": {
+          "namedStyleType": "NORMAL_TEXT",
+          "spaceAbove": {
+            "magnitude": 0,
+            "unit": "PT"
+          },
+          "spaceBelow": {
+            "magnitude": 0,
+            "unit": "PT"
+          },
+          "lineSpacing": 100,
+          "alignment": "START",
+          "direction": "LEFT_TO_RIGHT",
+          "keepLinesTogether": false,
+          "avoidWidowAndOrphan": false
+        },
+        "fields": "namedStyleType,alignment,lineSpacing,direction,spacingMode,spaceAbove,spaceBelow,indentFirstLine,indentStart,indentEnd,keepLinesTogether,keepWithNext,avoidWidowAndOrphan"
+      }
+    },
+    {
+      "insertText": {
+        "location": {
+          "index": 641
+        },
+        "text": "48%"
+      }
+    },
+    {
+      "updateTextStyle": {
+        "range": {
+          "startIndex": 641,
+          "endIndex": 645
+        },
+        "textStyle": {},
+        "fields": "bold,italic,underline,strikethrough,smallCaps,backgroundColor,foregroundColor,fontSize,weightedFontFamily,baselineOffset,link"
+      }
+    },
+    {
+      "updateParagraphStyle": {
+        "range": {
+          "startIndex": 641,
+          "endIndex": 645
+        },
+        "paragraphStyle": {
+          "namedStyleType": "NORMAL_TEXT",
+          "spaceAbove": {
+            "magnitude": 0,
+            "unit": "PT"
+          },
+          "spaceBelow": {
+            "magnitude": 0,
+            "unit": "PT"
+          },
+          "lineSpacing": 100,
+          "alignment": "END",
+          "direction": "LEFT_TO_RIGHT",
+          "keepLinesTogether": false,
+          "avoidWidowAndOrphan": false
+        },
+        "fields": "namedStyleType,alignment,lineSpacing,direction,spacingMode,spaceAbove,spaceBelow,indentFirstLine,indentStart,indentEnd,keepLinesTogether,keepWithNext,avoidWidowAndOrphan"
+      }
+    },
+    {
+      "insertText": {
+        "location": {
+          "index": 639
+        },
+        "text": "19"
+      }
+    },
+    {
+      "updateTextStyle": {
+        "range": {
+          "startIndex": 639,
+          "endIndex": 642
+        },
+        "textStyle": {},
+        "fields": "bold,italic,underline,strikethrough,smallCaps,backgroundColor,foregroundColor,fontSize,weightedFontFamily,baselineOffset,link"
+      }
+    },
+    {
+      "updateParagraphStyle": {
+        "range": {
+          "startIndex": 639,
+          "endIndex": 642
+        },
+        "paragraphStyle": {
+          "namedStyleType": "NORMAL_TEXT",
+          "spaceAbove": {
+            "magnitude": 0,
+            "unit": "PT"
+          },
+          "spaceBelow": {
+            "magnitude": 0,
+            "unit": "PT"
+          },
+          "lineSpacing": 100,
+          "alignment": "END",
+          "direction": "LEFT_TO_RIGHT",
+          "keepLinesTogether": false,
+          "avoidWidowAndOrphan": false
+        },
+        "fields": "namedStyleType,alignment,lineSpacing,direction,spacingMode,spaceAbove,spaceBelow,indentFirstLine,indentStart,indentEnd,keepLinesTogether,keepWithNext,avoidWidowAndOrphan"
+      }
+    },
+    {
+      "insertText": {
+        "location": {
+          "index": 637
+        },
+        "text": "1"
+      }
+    },
+    {
+      "updateTextStyle": {
+        "range": {
+          "startIndex": 637,
+          "endIndex": 639
+        },
+        "textStyle": {},
+        "fields": "bold,italic,underline,strikethrough,smallCaps,backgroundColor,foregroundColor,fontSize,weightedFontFamily,baselineOffset,link"
+      }
+    },
+    {
+      "updateParagraphStyle": {
+        "range": {
+          "startIndex": 637,
+          "endIndex": 639
+        },
+        "paragraphStyle": {
+          "namedStyleType": "NORMAL_TEXT",
+          "spaceAbove": {
+            "magnitude": 0,
+            "unit": "PT"
+          },
+          "spaceBelow": {
+            "magnitude": 0,
+            "unit": "PT"
+          },
+          "lineSpacing": 100,
+          "alignment": "END",
+          "direction": "LEFT_TO_RIGHT",
+          "keepLinesTogether": false,
+          "avoidWidowAndOrphan": false
+        },
+        "fields": "namedStyleType,alignment,lineSpacing,direction,spacingMode,spaceAbove,spaceBelow,indentFirstLine,indentStart,indentEnd,keepLinesTogether,keepWithNext,avoidWidowAndOrphan"
+      }
+    },
+    {
+      "insertText": {
+        "location": {
+          "index": 635
+        },
+        "text": "Under 1,000"
+      }
+    },
+    {
+      "updateTextStyle": {
+        "range": {
+          "startIndex": 635,
+          "endIndex": 647
+        },
+        "textStyle": {},
+        "fields": "bold,italic,underline,strikethrough,smallCaps,backgroundColor,foregroundColor,fontSize,weightedFontFamily,baselineOffset,link"
+      }
+    },
+    {
+      "updateParagraphStyle": {
+        "range": {
+          "startIndex": 635,
+          "endIndex": 647
+        },
+        "paragraphStyle": {
+          "namedStyleType": "NORMAL_TEXT",
+          "spaceAbove": {
+            "magnitude": 0,
+            "unit": "PT"
+          },
+          "spaceBelow": {
+            "magnitude": 0,
+            "unit": "PT"
+          },
+          "lineSpacing": 100,
+          "alignment": "START",
+          "direction": "LEFT_TO_RIGHT",
+          "keepLinesTogether": false,
+          "avoidWidowAndOrphan": false
+        },
+        "fields": "namedStyleType,alignment,lineSpacing,direction,spacingMode,spaceAbove,spaceBelow,indentFirstLine,indentStart,indentEnd,keepLinesTogether,keepWithNext,avoidWidowAndOrphan"
+      }
+    },
+    {
+      "insertText": {
+        "location": {
+          "index": 632
+        },
+        "text": "Share retiring within 10 years"
+      }
+    },
+    {
+      "updateTextStyle": {
+        "range": {
+          "startIndex": 632,
+          "endIndex": 663
+        },
+        "textStyle": {},
+        "fields": "bold,italic,underline,strikethrough,smallCaps,backgroundColor,foregroundColor,fontSize,weightedFontFamily,baselineOffset,link"
+      }
+    },
+    {
+      "updateParagraphStyle": {
+        "range": {
+          "startIndex": 632,
+          "endIndex": 663
+        },
+        "paragraphStyle": {
+          "namedStyleType": "NORMAL_TEXT",
+          "spaceAbove": {
+            "magnitude": 0,
+            "unit": "PT"
+          },
+          "spaceBelow": {
+            "magnitude": 0,
+            "unit": "PT"
+          },
+          "lineSpacing": 100,
+          "alignment": "END",
+          "direction": "LEFT_TO_RIGHT",
+          "keepLinesTogether": false,
+          "avoidWidowAndOrphan": false
+        },
+        "fields": "namedStyleType,alignment,lineSpacing,direction,spacingMode,spaceAbove,spaceBelow,indentFirstLine,indentStart,indentEnd,keepLinesTogether,keepWithNext,avoidWidowAndOrphan"
+      }
+    },
+    {
+      "insertText": {
+        "location": {
+          "index": 630
+        },
+        "text": "Average years in the job"
+      }
+    },
+    {
+      "updateTextStyle": {
+        "range": {
+          "startIndex": 630,
+          "endIndex": 655
+        },
+        "textStyle": {},
+        "fields": "bold,italic,underline,strikethrough,smallCaps,backgroundColor,foregroundColor,fontSize,weightedFontFamily,baselineOffset,link"
+      }
+    },
+    {
+      "updateParagraphStyle": {
+        "range": {
+          "startIndex": 630,
+          "endIndex": 655
+        },
+        "paragraphStyle": {
+          "namedStyleType": "NORMAL_TEXT",
+          "spaceAbove": {
+            "magnitude": 0,
+            "unit": "PT"
+          },
+          "spaceBelow": {
+            "magnitude": 0,
+            "unit": "PT"
+          },
+          "lineSpacing": 100,
+          "alignment": "END",
+          "direction": "LEFT_TO_RIGHT",
+          "keepLinesTogether": false,
+          "avoidWidowAndOrphan": false
+        },
+        "fields": "namedStyleType,alignment,lineSpacing,direction,spacingMode,spaceAbove,spaceBelow,indentFirstLine,indentStart,indentEnd,keepLinesTogether,keepWithNext,avoidWidowAndOrphan"
+      }
+    },
+    {
+      "insertText": {
+        "location": {
+          "index": 628
+        },
+        "text": "Operators on staff"
+      }
+    },
+    {
+      "updateTextStyle": {
+        "range": {
+          "startIndex": 628,
+          "endIndex": 647
+        },
+        "textStyle": {},
+        "fields": "bold,italic,underline,strikethrough,smallCaps,backgroundColor,foregroundColor,fontSize,weightedFontFamily,baselineOffset,link"
+      }
+    },
+    {
+      "updateParagraphStyle": {
+        "range": {
+          "startIndex": 628,
+          "endIndex": 647
+        },
+        "paragraphStyle": {
+          "namedStyleType": "NORMAL_TEXT",
+          "spaceAbove": {
+            "magnitude": 0,
+            "unit": "PT"
+          },
+          "spaceBelow": {
+            "magnitude": 0,
+            "unit": "PT"
+          },
+          "lineSpacing": 100,
+          "alignment": "END",
+          "direction": "LEFT_TO_RIGHT",
+          "keepLinesTogether": false,
+          "avoidWidowAndOrphan": false
+        },
+        "fields": "namedStyleType,alignment,lineSpacing,direction,spacingMode,spaceAbove,spaceBelow,indentFirstLine,indentStart,indentEnd,keepLinesTogether,keepWithNext,avoidWidowAndOrphan"
+      }
+    },
+    {
+      "insertText": {
+        "location": {
+          "index": 626
+        },
+        "text": "Town size"
+      }
+    },
+    {
+      "updateTextStyle": {
+        "range": {
+          "startIndex": 626,
+          "endIndex": 636
+        },
+        "textStyle": {},
+        "fields": "bold,italic,underline,strikethrough,smallCaps,backgroundColor,foregroundColor,fontSize,weightedFontFamily,baselineOffset,link"
+      }
+    },
+    {
+      "updateParagraphStyle": {
+        "range": {
+          "startIndex": 626,
+          "endIndex": 636
+        },
+        "paragraphStyle": {
+          "namedStyleType": "NORMAL_TEXT",
+          "spaceAbove": {
+            "magnitude": 0,
+            "unit": "PT"
+          },
+          "spaceBelow": {
+            "magnitude": 0,
+            "unit": "PT"
+          },
+          "lineSpacing": 100,
+          "alignment": "START",
+          "direction": "LEFT_TO_RIGHT",
+          "keepLinesTogether": false,
+          "avoidWidowAndOrphan": false
+        },
+        "fields": "namedStyleType,alignment,lineSpacing,direction,spacingMode,spaceAbove,spaceBelow,indentFirstLine,indentStart,indentEnd,keepLinesTogether,keepWithNext,avoidWidowAndOrphan"
+      }
+    },
+    {
+      "updateTableCellStyle": {
+        "tableRange": {
+          "tableCellLocation": {
+            "tableStartLocation": {
+              "index": 623
+            },
+            "rowIndex": 0,
+            "columnIndex": 0
+          },
+          "rowSpan": 4,
+          "columnSpan": 4
+        },
+        "tableCellStyle": {
+          "paddingLeft": {
+            "magnitude": 5.4,
+            "unit": "PT"
+          },
+          "paddingRight": {
+            "magnitude": 5.4,
+            "unit": "PT"
+          },
+          "paddingTop": {
+            "magnitude": 0,
+            "unit": "PT"
+          },
+          "paddingBottom": {
+            "magnitude": 0,
+            "unit": "PT"
+          }
+        },
+        "fields": "paddingLeft,paddingRight,paddingTop,paddingBottom"
+      }
+    },
+    {
+      "updateTableColumnProperties": {
+        "tableStartLocation": {
+          "index": 623
+        },
+        "columnIndices": [
+          0
+        ],
+        "tableColumnProperties": {
+          "widthType": "FIXED_WIDTH",
+          "width": {
+            "magnitude": 108,
+            "unit": "PT"
+          }
+        },
+        "fields": "width,widthType"
+      }
+    },
+    {
+      "updateTableColumnProperties": {
+        "tableStartLocation": {
+          "index": 623
+        },
+        "columnIndices": [
+          1
+        ],
+        "tableColumnProperties": {
+          "widthType": "FIXED_WIDTH",
+          "width": {
+            "magnitude": 108,
+            "unit": "PT"
+          }
+        },
+        "fields": "width,widthType"
+      }
+    },
+    {
+      "updateTableColumnProperties": {
+        "tableStartLocation": {
+          "index": 623
+        },
+        "columnIndices": [
+          2
+        ],
+        "tableColumnProperties": {
+          "widthType": "FIXED_WIDTH",
+          "width": {
+            "magnitude": 108,
+            "unit": "PT"
+          }
+        },
+        "fields": "width,widthType"
+      }
+    },
+    {
+      "updateTableColumnProperties": {
+        "tableStartLocation": {
+          "index": 623
+        },
+        "columnIndices": [
+          3
+        ],
+        "tableColumnProperties": {
+          "widthType": "FIXED_WIDTH",
+          "width": {
+            "magnitude": 108,
+            "unit": "PT"
+          }
+        },
+        "fields": "width,widthType"
+      }
+    },
+    {
+      "deleteParagraphBullets": {
+        "range": {
+          "startIndex": 622,
+          "endIndex": 800
+        }
+      }
+    },
+    {
+      "deleteContentRange": {
+        "range": {
+          "startIndex": 621,
+          "endIndex": 622
+        }
+      }
+    }
+  ],
+  "writeControl": {
+    "requiredRevisionId": "REV-976df1b61fa0"
+  }
+}

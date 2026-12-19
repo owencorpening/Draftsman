@@ -7,7 +7,7 @@ import path from 'node:path';
 
 import { describe, expect, it } from 'vitest';
 
-import { gdocViewOf, StaleViewError, writeGdoc, type DocsBatch, type DocsClient, type GoogleDocument } from '../src/formats/index.js';
+import { gdocViewOf, planGdocEdit, StaleViewError, writeGdoc, type DocsBatch, type DocsClient, type GoogleDocument } from '../src/formats/index.js';
 import { FakeDocs } from './fake-docs.js';
 
 const recorded = path.join(import.meta.dirname, 'fixtures', 'gdoc', 'recorded');
@@ -41,6 +41,17 @@ describe('the Docs stand-in, against what Google did', () => {
       expect(comparable(docs.document())).toEqual(comparable(await load(`${name}-after`)));
     });
   }
+
+  // #50: a Doc made from a Word file, its first table taken out and put back by the writer.
+  it('w1, w2: a Doc made from a Word file, a table taken out and put back, leaves the Docs Google gave back', async () => {
+    const steps: [string, string][] = [['w1-remove-before', 'w1-remove'], ['w1-remove-after', 'w2-restore']];
+    for (const [from, name] of steps) {
+      const before = await load(from);
+      const docs = new FakeDocs(before);
+      await docs.batchUpdate(before.documentId!, await load<DocsBatch>(`${name}-batch`));
+      expect(comparable(docs.document()), name).toEqual(comparable(await load(`${name}-after`)));
+    }
+  });
 
   it('refuses each batch Google refused, with Google’s message', async () => {
     for (const name of ['c1-fill', 'c2-add-table']) {
@@ -82,6 +93,41 @@ describe('the writer, on the Docs Google gave', () => {
     const view = gdocViewOf(before, options);
     const wanted = `${view.text}\n| Spike | Value |\n| :--- | ---: |\n| Rows | 2 |\n`;
     expect((await writeGdoc(view, wanted, docs, options)).view.text).toBe(wanted);
+  });
+
+  it('takes a Word table out and puts it back with the batches recorded on Google (#50)', async () => {
+    const before = await load('w1-remove-before');
+    const view = gdocViewOf(before, options);
+    const lines = view.text.split('\n');
+    const start = lines.findIndex((l) => l.startsWith('|'));
+    let end = start;
+    while (lines[end + 1]?.startsWith('|')) end++;
+    const removedText = [...lines.slice(0, start), 'The table was here.', ...lines.slice(end + 1)].join('\n');
+    const remove = await planGdocEdit(view, before, removedText, options);
+    expect({ requests: remove.requests, writeControl: remove.writeControl }).toEqual(await load<DocsBatch>('w1-remove-batch'));
+    expect(remove.saved).toEqual(await load('w1-remove-saved'));
+
+    const removed = await load('w1-remove-after');
+    const restore = await planGdocEdit(gdocViewOf(removed, options), removed, view.text, { ...options, restore: remove.saved });
+    expect({ requests: restore.requests, writeControl: restore.writeControl }).toEqual(await load<DocsBatch>('w2-restore-batch'));
+  });
+
+  it('puts the Word table back as Google showed it: Word’s cell margins, tight lines, no pinned header, no empty line above', async () => {
+    const after = await load('w2-restore-after');
+    const content = after.body!.content!;
+    const t = content.find((e) => e.table)!;
+    const prior = content[content.indexOf(t) - 1]!;
+    expect(prior.paragraph?.elements?.map((e) => e.textRun?.content).join('')).toBe('The numbers show how thin the bench is:\n');
+    const rows = (t.table as unknown as { tableRows: { tableRowStyle: Record<string, unknown>; tableCells: { tableCellStyle: Record<string, unknown>; content: { paragraph: { paragraphStyle: Record<string, unknown> } }[] }[] }[] }).tableRows;
+    expect(rows[0]!.tableRowStyle.tableHeader).toBeUndefined();
+    for (const c of rows.flatMap((r) => r.tableCells)) {
+      // Google gives a 0 as a unit with no magnitude.
+      expect(c.tableCellStyle).toMatchObject({ paddingLeft: { magnitude: 5.4, unit: 'PT' }, paddingRight: { magnitude: 5.4, unit: 'PT' }, paddingTop: { unit: 'PT' }, paddingBottom: { unit: 'PT' } });
+      expect((c.tableCellStyle.paddingTop as { magnitude?: number }).magnitude ?? 0).toBe(0);
+      expect(c.content[0]!.paragraph.paragraphStyle).toMatchObject({ lineSpacing: 100 });
+      for (const f of ['spaceAbove', 'spaceBelow']) expect((c.content[0]!.paragraph.paragraphStyle[f] as { magnitude?: number }).magnitude ?? 0).toBe(0);
+    }
+    expect(gdocViewOf(after, options).text).toBe(gdocViewOf(await load('w1-remove-before'), options).text);
   });
 
   it('turns Google’s stale-revision refusal into a stale view, so the job reads the Doc again', async () => {
