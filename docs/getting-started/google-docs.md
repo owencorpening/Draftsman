@@ -28,7 +28,7 @@ Draftsman asks Google only to manage the files it creates or that you pick for i
 
 ## Picking a Doc
 
-Ask your AI to work on your Doc. It calls Draftsman's `pick_google_doc` tool, which opens Google's sign-in and file picker in your browser. Sign in if asked, pick the Doc and click **Insert** (Google's name for the button; it only lets Draftsman open the Doc, nothing gets inserted), and go back to your AI app: it now has the Doc's link and title and passes the link to the other tools. The picker offers only Google Docs. Picking also signs you in, so you don't need to run `google-sign-in` first.
+Ask your AI to work on your Doc. It calls Draftsman's `pick_google_doc` tool, which opens Google's sign-in and file picker in your browser. Sign in if asked, pick the Doc and click **Insert** (Google's name for the button; it only lets Draftsman open the Doc, nothing gets inserted), and go back to your AI app: it now has the Doc's link and title and passes the link to the other tools. The picker offers only Google Docs. Picking also signs you in, so you don't need to run `google-sign-in` first. Take your time: if you haven't picked within about 45 seconds, your AI is told to wait a little longer, and the same browser window stays open for up to 5 minutes.
 
 If your AI app can't open a browser on your computer, run this in a terminal instead:
 

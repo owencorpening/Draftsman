@@ -19,7 +19,7 @@ import { findSlotsInFile, markSlotInFile } from './files.js';
 import { liveHttp, type Http } from './http.js';
 import { ImageError, ImageService } from './images.js';
 import { googleDocsAdapter } from './gdoc-adapter.js';
-import { builtinClient, clientIdProblem, clientSecret, Google, GoogleError, googleClient, keychainStore, NOT_SET_UP, runWithInput, signIn, type BuiltinClient } from './google.js';
+import { builtinClient, clientIdProblem, clientSecret, Google, GoogleError, googleClient, keychainStore, NOT_SET_UP, runWithInput, signIn, type BuiltinClient, type PickedDoc } from './google.js';
 import { keyLookup, scrubKeys, type KeyLookup } from './keys.js';
 import { addWhere } from './where.js';
 import { FormatError, quoteStyleOf, StaleViewError } from './formats/index.js';
@@ -87,8 +87,24 @@ export interface ServerOptions {
   /** The built-in Google client; by default read from google-client.json. Tests pass one, or null for none. */
   builtinGoogleClient?: BuiltinClient | null;
   /** How pick_google_doc opens the browser and keeps the refresh token; by default the system browser and the OS keychain. Tests play both. */
-  googleSignIn?: { open?: (url: string) => void; store?: (refreshToken: string) => Promise<void> };
+  googleSignIn?: {
+    open?: (url: string) => void;
+    store?: (refreshToken: string) => Promise<void>;
+    /** How long one pick_google_doc call waits before answering "still waiting"; by default PICK_CALL_WAIT_MS. */
+    callWaitMs?: number;
+    /** How often a waiting call sends progress, when the AI app asked for it; by default PICK_PROGRESS_MS. */
+    progressMs?: number;
+  };
 }
+
+/**
+ * One pick_google_doc call waits this long, then answers "still waiting" and the AI app calls again. AI apps
+ * stop waiting for a tool after a time of their own, as short as a minute (the MCP SDKs' default); a Picker
+ * pick takes longer than that, so each call ends well inside it and the pick carries on between calls.
+ */
+export const PICK_CALL_WAIT_MS = 45_000;
+/** While a call waits, it sends progress this often, for AI apps that start their timeout again on progress. */
+export const PICK_PROGRESS_MS = 10_000;
 
 /**
  * Builds the server. Every source definition and style is checked here; a
@@ -202,33 +218,80 @@ export function createServer(options: ServerOptions = {}): McpServer {
   const server = new McpServer({ name: 'draftsman', version: VERSION }, { capabilities: { tools: {} } });
   const scrub = (s: string) => images.scrub(scrubKeys(s, google.secrets));
 
+  // The pick in progress, if any: it outlives the call that started it, so the next call picks it up.
+  let picking: Promise<PickedDoc> | undefined;
   server.registerTool(
     'pick_google_doc',
     {
       title: 'Pick a Google Doc',
       description:
         'Open a Google Doc so the other tools can work on it. Opens Google’s sign-in and file picker in the user’s ' +
-        'browser on this computer, waits (up to 5 minutes) for them to pick a Doc, and returns its link and title. ' +
+        'browser on this computer and returns the picked Doc’s link and title. ' +
         'Draftsman can only open a Doc the user picked this way: it asks Google only for files the user chooses. ' +
         'Tell the user a browser window is opening and to pick the Doc there, then click Google’s Insert button: Google ' +
-        'names it and it can’t be changed, but it only lets Draftsman open that Doc; nothing is inserted anywhere. Pass the returned link as the path to ' +
-        'the other tools. If no browser can open here, ask the user to run `npx draftsman google-sign-in --pick` in a ' +
-        'terminal and paste the link it prints.',
+        'names it and it can’t be changed, but it only lets Draftsman open that Doc; nothing is inserted anywhere. ' +
+        'Each call waits under a minute. If it answers with status "waiting", the user hasn’t picked yet: call ' +
+        'pick_google_doc again, which keeps waiting on the same browser window instead of opening another (up to 5 ' +
+        'minutes in all). Pass the returned link as the path to the other tools. If no browser can open here, ask the ' +
+        'user to run `npx draftsman google-sign-in --pick` in a terminal and paste the link it prints.',
       inputSchema: z.object({}),
-      outputSchema: z.object({ documentId: z.string(), link: z.string(), title: z.string() }),
+      outputSchema: z.object({
+        status: z.enum(['picked', 'waiting']),
+        documentId: z.string().optional(),
+        link: z.string().optional(),
+        title: z.string().optional(),
+        message: z.string().optional(),
+      }),
       annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: true },
     },
-    () =>
-      run(
-        async () => ({
-          ...(await google.pickDoc({
+    (_args, ctx) =>
+      run(async () => {
+        if (!picking) {
+          const started = google.pickDoc({
             store: options.googleSignIn?.store ?? keychainStore(runWithInput),
             ...(options.googleSignIn?.open ? { open: options.googleSignIn.open } : {}),
             say: (m) => log(scrubKeys(m, google.secrets)),
-          })),
-        }),
-        scrub,
-      ),
+          });
+          picking = started;
+          // Settled with no call waiting on it: the next call reports it.
+          started.catch(() => undefined);
+        }
+        const pick = picking;
+        const token = ctx.mcpReq._meta?.progressToken;
+        const startedAt = Date.now();
+        let ticks = 0;
+        const progress =
+          token === undefined
+            ? undefined
+            : setInterval(() => {
+                ticks += 1;
+                void ctx.mcpReq
+                  .notify({
+                    method: 'notifications/progress',
+                    params: { progressToken: token, progress: ticks, message: `Waiting for a Doc to be picked (${Math.round((Date.now() - startedAt) / 1000)} s)` },
+                  })
+                  .catch(() => undefined);
+              }, options.googleSignIn?.progressMs ?? PICK_PROGRESS_MS);
+        let timer: ReturnType<typeof setTimeout> | undefined;
+        const waited = new Promise<'waiting'>((resolve) => (timer = setTimeout(() => resolve('waiting'), options.googleSignIn?.callWaitMs ?? PICK_CALL_WAIT_MS)));
+        try {
+          const done = await Promise.race([pick, waited]);
+          if (done === 'waiting') {
+            return {
+              status: 'waiting' as const,
+              message: 'The browser window is still open and the user hasn’t picked a Doc yet. Call pick_google_doc again to keep waiting.',
+            };
+          }
+          picking = undefined;
+          return { status: 'picked' as const, ...done };
+        } catch (e) {
+          picking = undefined;
+          throw e;
+        } finally {
+          clearTimeout(timer);
+          if (progress) clearInterval(progress);
+        }
+      }, scrub),
   );
 
   server.registerTool(
