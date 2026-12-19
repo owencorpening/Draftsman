@@ -18,6 +18,7 @@ A list that's really a table, an argument or a paragraph reads worse than what i
 
 ## Rules
 
+- In a Google Doc, say where things are with each result's `where` (the nearest heading and a few words of the text there), not line numbers or markdown such as `##`: a Doc shows neither.
 - Change structure, not wording. Keep the author's words; only rejoin, reorder into columns or renumber them.
 - A list that becomes a table can then go through the tables skill to become a figure. Offer it, don't do it unasked.
 - Line numbers move after each change. Call `find_lists` again before the next one.

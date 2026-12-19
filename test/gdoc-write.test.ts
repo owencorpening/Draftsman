@@ -131,6 +131,39 @@ describe('writing a job’s edit into a Google Doc', () => {
     expect(unplaced(content(await docs.get(view.target)).find((e) => text(e).startsWith('At eight cents')))).toEqual(original);
   });
 
+  it('puts a table taken out back with its own look, not a new table’s padding', async () => {
+    const doc = await load('demo.json');
+    type Cell = { tableCellStyle: Json; content: Json[] };
+    type T = { tableStyle: Json; tableRows: { tableRowStyle: Json; tableCells: Cell[] }[] };
+    const tableOf = (d: GoogleDocument) => (content(d).filter((e) => e.table)[1] as { table: T }).table;
+    const t = tableOf(doc);
+    // The second table as a Word file brings it in, given a look of its own: a shaded header, a row height, a fixed column.
+    t.tableRows[0]!.tableCells.forEach((c) => (c.tableCellStyle.backgroundColor = { color: { rgbColor: { red: 0.9, green: 0.9, blue: 0.9 } } }));
+    t.tableRows[1]!.tableRowStyle.minRowHeight = { magnitude: 20, unit: 'PT' };
+    t.tableStyle.tableColumnProperties = t.tableRows[0]!.tableCells.map((_, i) => (i === 0 ? { widthType: 'FIXED_WIDTH', width: { magnitude: 200, unit: 'PT' } } : { widthType: 'EVENLY_DISTRIBUTED' }));
+    const docs = new FakeDocs(doc);
+    const view = gdocViewOf(doc, options);
+    const lines = view.text.split('\n');
+    const start = lines.findIndex((l) => l.startsWith('| Cost'));
+    let end = start;
+    while (lines[end + 1]?.startsWith('|')) end++;
+    const tableText = lines.slice(start, end + 1).join('\n');
+    const removed = await writeGdoc(view, view.text.replace(tableText, '![Where the money goes](pic.png)'), docs, options);
+    const back = await writeGdoc(removed.view, view.text, docs, { ...options, restore: removed.saved });
+    expect(back.view.text).toBe(view.text);
+
+    const restored = tableOf(await docs.get(view.target));
+    const cells = restored.tableRows.flatMap((r) => r.tableCells.map((c) => c.tableCellStyle));
+    // No padding where the original gave none; a new Docs table would have 5 points on every side.
+    for (const c of cells) for (const f of ['paddingTop', 'paddingBottom', 'paddingLeft', 'paddingRight']) expect(c[f]).toEqual({ magnitude: 0, unit: 'PT' });
+    expect(cells.map((c) => c.contentAlignment)).toEqual(t.tableRows.flatMap((r) => r.tableCells.map((c) => c.tableCellStyle.contentAlignment)));
+    expect(restored.tableRows[0]!.tableCells.map((c) => c.tableCellStyle.backgroundColor)).toEqual(t.tableRows[0]!.tableCells.map((c) => c.tableCellStyle.backgroundColor));
+    expect(restored.tableRows[1]!.tableRowStyle.minRowHeight).toEqual({ magnitude: 20, unit: 'PT' });
+    expect((restored.tableStyle.tableColumnProperties as Json[])[0]).toEqual({ widthType: 'FIXED_WIDTH', width: { magnitude: 200, unit: 'PT' } });
+    const alignments = (tt: T) => tt.tableRows.flatMap((r) => r.tableCells.map((c) => ((c.content[0] as { paragraph: { paragraphStyle: Json } }).paragraph.paragraphStyle.alignment ?? 'START')));
+    expect(alignments(restored)).toEqual(alignments(t));
+  });
+
   it('rewrites a whole list as one list when any item of it changes', async () => {
     const { docs, view } = await setup();
     const result = await writeGdoc(view, view.text.replace('Nearly half of operators', 'Almost half of operators'), docs, options);
@@ -180,13 +213,28 @@ describe('writing a job’s edit into a Google Doc', () => {
     expect((await docs.get(doc.documentId!)).body).toEqual((await docs.get(doc.documentId!)).body);
   });
 
-  it('moves a picture already in the Doc by its own address, and sends nothing for no change', async () => {
+  it('puts a new picture in at the size it is given, and leaves the size to Google when there is none', async () => {
+    const { doc, view } = await setup();
+    const wanted = jobEdits(view.text);
+    const sizes = (edit: { requests: Record<string, unknown>[] }) =>
+      edit.requests.flatMap((r) => ('insertInlineImage' in r ? [(r.insertInlineImage as { objectSize?: unknown }).objectSize] : []));
+    const sized = await planGdocEdit(view, doc, wanted, { ...options, pictureSize: async () => ({ width: 333.3, height: 133.3 }) });
+    expect(sizes(sized)).toEqual([
+      { width: { magnitude: 333.3, unit: 'PT' }, height: { magnitude: 133.3, unit: 'PT' } },
+      { width: { magnitude: 333.3, unit: 'PT' }, height: { magnitude: 133.3, unit: 'PT' } },
+    ]);
+    expect(sizes(await planGdocEdit(view, doc, wanted, options))).toEqual([undefined, undefined]);
+  });
+
+  it('moves a picture already in the Doc by its own address and size, and sends nothing for no change', async () => {
     const { docs, view } = await setup('features.json');
     const pixel = '![a pixel with alt text](gdoc:kix.pixel)';
     const result = await writeGdoc(view, view.text.replace(`${pixel}\n\n`, '').replace('Between the lists.', `Between the lists.\n\n${pixel}`), docs, options);
     expect(result.view.text).toMatch(/Between the lists\.\n\n!\[\]\(gdoc:kix\.made1\)/);
     const doc = await docs.get(view.target);
     expect(doc.inlineObjects!['kix.made1']!.inlineObjectProperties!.embeddedObject!.imageProperties!.contentUri).toBe('https://lh7-rt.googleusercontent.com/docsz/example');
+    const insert = docs.batches[0]!.requests.find((r) => 'insertInlineImage' in r)!.insertInlineImage as { objectSize?: unknown };
+    expect(insert.objectSize).toEqual({ width: { magnitude: 4, unit: 'PT' }, height: { magnitude: 3, unit: 'PT' } });
 
     const same = await writeGdoc(result.view, result.view.text, docs, options);
     expect(same.splices).toEqual([]);

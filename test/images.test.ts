@@ -69,6 +69,40 @@ describe('search_images', () => {
     expect(res.results.filter((r) => r.source === 'openverse')).toHaveLength(5);
   });
 
+  it('tries the subject, then shorter phrases, until enough results match, and puts those first', async () => {
+    const hit = (id: number, tags: string) => ({
+      id,
+      tags,
+      pageURL: `https://pixabay.com/photos/${id}/`,
+      largeImageURL: `https://pixabay.com/get/${id}.jpg`,
+      user: 'someone',
+      user_id: 1,
+    });
+    const pixabay = (q: string, hits: object[]): Recording => ({
+      recordedAt: '2026-12-19',
+      note: 'Stand-in for a Pixabay search: popular results that match one word come first.',
+      request: { method: 'GET', url: `https://pixabay.com/api/?q=${q.replace(/ /g, '+')}&per_page=5&image_type=photo&safesearch=true&key=REDACTED` },
+      response: { status: 200, contentType: 'application/json', body: { hits } },
+    });
+    const extra = [
+      pixabay('small-town water tower', [hit(1, 'paris, eiffel-tower'), hit(2, 'small-town, water-tower')]),
+      pixabay('small-town tower', [hit(3, 'tower, sunrise')]),
+      pixabay('water tower', [hit(4, 'paris, eiffel-tower, fountain, water'), hit(5, 'lighthouse, tower'), hit(6, 'kansas, water tower'), hit(7, 'watertower, iowa')]),
+    ];
+    const { images, replay } = await setup({ config: { sources: {} }, extra });
+    const res = await images.search('a small-town water tower at sunrise', 5);
+    expect(res.errors).toEqual([]);
+    expect(replay.requests.map((r) => new URL(r.url).searchParams.get('q'))).toEqual(['small-town water tower', 'small-town tower', 'water tower']);
+    expect(res.searched).toEqual([{ source: 'pixabay', queries: ['small-town water tower', 'small-town tower', 'water tower'], used: 'water tower', matched: 3 }]);
+    expect(res.results.map((r) => r.id)).toEqual(['6', '7', '4', '5']);
+  });
+
+  it('stops at the first query with enough matching results', async () => {
+    const { images, replay } = await setup({ config: { sources: { pixabay: true } } });
+    await images.search('lighthouse', 5);
+    expect(replay.requests).toHaveLength(1);
+  });
+
   it('sends the Pexels key in the Authorization header', async () => {
     const { images, replay } = await setup({ config: { sources: { pixabay: false, pexels: true } }, keys: { DRAFTSMAN_PEXELS_KEY: 'test-pexels-key-0000' } });
     const res = await images.search('lighthouse', 5);

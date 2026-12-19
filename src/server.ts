@@ -21,6 +21,7 @@ import { ImageError, ImageService } from './images.js';
 import { googleDocsAdapter } from './gdoc-adapter.js';
 import { builtinClient, clientIdProblem, clientSecret, Google, GoogleError, googleClient, keychainStore, NOT_SET_UP, runWithInput, signIn, type BuiltinClient } from './google.js';
 import { keyLookup, scrubKeys, type KeyLookup } from './keys.js';
+import { addWhere } from './where.js';
 import { FormatError, quoteStyleOf, StaleViewError } from './formats/index.js';
 import { findLists } from './lists.js';
 import { PullQuotes } from './pullquotes.js';
@@ -52,7 +53,7 @@ type Result = { content: { type: 'text'; text: string }[]; structuredContent?: R
  * it can't open or one that changed since it was read) becomes a tool error it
  * can read and fix. `scrub` removes any key from the result.
  */
-async function run(body: () => Promise<Record<string, unknown>>, scrub: (s: string) => string = (s) => s): Promise<Result> {
+async function runTool(body: () => Promise<Record<string, unknown>>, scrub: (s: string) => string = (s) => s): Promise<Result> {
   try {
     const out = JSON.parse(scrub(JSON.stringify(await body()))) as Record<string, unknown>;
     return { content: [{ type: 'text', text: JSON.stringify(out, null, 2) }], structuredContent: out };
@@ -64,7 +65,9 @@ async function run(body: () => Promise<Record<string, unknown>>, scrub: (s: stri
 
 /** What every tool's article path takes. */
 const ARTICLE_PATH =
-  'The article: a markdown (.md or .markdown) or Word (.docx) file, absolute or relative to the working folder, or a Google Doc link from pick_google_doc';
+  'The article: a markdown (.md or .markdown) or Word (.docx) file, absolute or relative to the working folder, or a Google Doc link from pick_google_doc. ' +
+  'Lines are lines of the article as markdown. A Google Doc has no line numbers and shows no markdown, so for a Doc each result with a line also ' +
+  'gives where: the nearest heading and a few words of the text there. Tell a Docs user that, never a line number or a markdown mark like ##';
 
 export interface ServerOptions {
   /** The working folder: articles and .draftsman/config.json are found from here. */
@@ -163,6 +166,13 @@ export function createServer(options: ServerOptions = {}): McpServer {
    * Runs a tool that edits an article and records the edit in the undo
    * history, so undo_change reverses it as one change.
    */
+  // Every result naming a Google Doc says where each line it gives is, in words a Docs user can find.
+  const run = (body: () => Promise<Record<string, unknown>>, scrub?: (s: string) => string) =>
+    runTool(async () => {
+      const out = await body();
+      return addWhere(out, (p) => articles.docText(p), typeof out.path === 'string' ? out.path : '');
+    }, scrub);
+
   const recorded =
     (tool: ChangeTool, p: string, body: () => Promise<Record<string, unknown>>) =>
     async (): Promise<Record<string, unknown>> => {
@@ -200,7 +210,8 @@ export function createServer(options: ServerOptions = {}): McpServer {
         'Open a Google Doc so the other tools can work on it. Opens Google’s sign-in and file picker in the user’s ' +
         'browser on this computer, waits (up to 5 minutes) for them to pick a Doc, and returns its link and title. ' +
         'Draftsman can only open a Doc the user picked this way: it asks Google only for files the user chooses. ' +
-        'Tell the user a browser window is opening and to pick the Doc there. Pass the returned link as the path to ' +
+        'Tell the user a browser window is opening and to pick the Doc there, then click Google’s Insert button: Google ' +
+        'names it and it can’t be changed, but it only lets Draftsman open that Doc; nothing is inserted anywhere. Pass the returned link as the path to ' +
         'the other tools. If no browser can open here, ask the user to run `npx draftsman google-sign-in --pick` in a ' +
         'terminal and paste the link it prints.',
       inputSchema: z.object({}),
@@ -266,7 +277,12 @@ export function createServer(options: ServerOptions = {}): McpServer {
       description:
         'Search the enabled image sources for candidates to fill an image spot. Each result has a ref (use it with ' +
         'check_license and place_image), its source, title, creator, page and thumbnail links, size, and the license as ' +
-        'the source states it. When you show results to the user, always say which source each one is from. Sources ' +
+        'the source states it. The query can be the spot’s description as written: style and time-of-day words are left out, ' +
+        'the subject is searched first, and shorter phrases are tried if too few results match; searched lists what each source ' +
+        'was asked for and how many results matched; those come first. If few or none matched, say so and search again with ' +
+        'other words for the subject (a more general or more common name), rather than offering results that don’t fit. ' +
+        'When you show results to the user, always ' +
+        'say which source each one is from. Sources ' +
         'that need a key and have none are listed under skipped, with how to add one. If the local image folder is listed ' +
         'under skipped because none is set, ask the user where their image folder is (or whether they have one) and save the ' +
         'answer with set_image_folder.',
@@ -436,9 +452,10 @@ export function createServer(options: ServerOptions = {}): McpServer {
       description:
         'Return the user’s criteria for a job, as text for you to follow: what makes a good pull quote, and how many to ' +
         'suggest. The user’s own file is used when there is one (.draftsman/criteria/<job>.md, or a path in the config); ' +
-        'otherwise the shipped sample. Read it before suggesting pull quotes.',
+        'otherwise the shipped sample. Read it before suggesting pull quotes. When you talk to the user, call them what about ' +
+        'says (like "your rules for picking pull quotes") and say where they came from as source does; don’t call them criteria.',
       inputSchema: z.object({ job: z.enum(CRITERIA_JOBS).describe('Which criteria') }),
-      outputSchema: z.object({ job: z.string(), from: z.enum(['config', 'project', 'sample']), file: z.string(), text: z.string() }),
+      outputSchema: z.object({ job: z.string(), about: z.string(), source: z.string(), from: z.enum(['config', 'project', 'sample']), file: z.string(), text: z.string() }),
       annotations: { readOnlyHint: true, openWorldHint: false },
     },
     ({ job }) => run(async () => ({ ...(await getCriteria(job, cwd, config)) })),
@@ -571,7 +588,9 @@ export function createServer(options: ServerOptions = {}): McpServer {
         'list for each one the work it holds: image spots, tables, lists, blockquotes, figure numbers out of order and ' +
         'whether it has a summary block. Articles with uncommitted git changes, untracked or ignored by git are refused ' +
         'and listed apart. Also returns the user’s auto-accept settings per job and any warnings, such as a folder not ' +
-        'under git or a Google Doc (git has no copy of one, so undo_change is the only way back). Changes nothing. Show the whole plan to the user and wait for them to say go before changing anything.',
+        'under git or a Google Doc (git has no copy of one, so undo_change is the only way back), and pullQuotes: what the pull-quotes ' +
+        'job can do here and how to turn on what isn’t on. Always tell the user about pull quotes, even when no blockquotes were found. ' +
+        'Changes nothing. Show the whole plan to the user and wait for them to say go before changing anything.',
       inputSchema: z.object({ target: z.string().min(1).describe('A folder, an article file (.md, .markdown or .docx) or a glob, absolute or relative to the working folder; or Google Doc links from pick_google_doc, separated by spaces or commas') }),
       annotations: { readOnlyHint: true, openWorldHint: false },
     },
@@ -586,7 +605,8 @@ export function createServer(options: ServerOptions = {}): McpServer {
         'End a batch: one entry per article in the plan, listing each change made since plan_batch through Draftsman’s ' +
         'tools (which tool, where, how many lines), "No changes." when there were none, and a note when a file changed some ' +
         'other way, and how many review_article findings it still has (links not checked; run review_article for the list). ' +
-        'Also repeats the articles the plan refused. Show it to the user as the batch’s last step.',
+        'Also repeats the articles the plan refused. Show it to the user as the batch’s last step, then run review_article ' +
+        'on each article with findings and show what it lists now; never report findings from before the batch.',
       inputSchema: z.object({ batch: z.string().min(1).describe('The batch id from plan_batch') }),
       annotations: { readOnlyHint: true, openWorldHint: false },
     },
@@ -666,7 +686,8 @@ export function createServer(options: ServerOptions = {}): McpServer {
         'that don’t exist; pull quotes no longer word for word in the article; relative links to missing files; and, with ' +
         'checkLinks (on by default), dead http(s) links. A link that times out or answers 5xx is "couldn’t check", not dead. ' +
         'Links in the credit of an image Draftsman placed aren’t checked (creditLinksSkipped): they came from the image source itself. ' +
-        'It doesn’t judge bullet lists: do that with find_lists and get_criteria. Ask the user before running any fix.',
+        'It doesn’t judge bullet lists: do that with find_lists and get_criteria. Ask the user before running any fix. ' +
+        'Tell the user each finding by its message, not its kind (a name like table-not-figure is for you, not them).',
       inputSchema: z.object({
         path: z.string().describe(ARTICLE_PATH),
         checkLinks: z.boolean().optional().describe('Check http(s) links over the network (default true). Off: only relative links are checked.'),
@@ -677,6 +698,7 @@ export function createServer(options: ServerOptions = {}): McpServer {
         findings: z.array(
           z.object({
             line: z.number(),
+            where: z.string().optional(),
             kind: z.enum(FINDING_KINDS),
             message: z.string(),
             fix: z.enum(['place_image', 'render_table', 'render_pullquote', 'renumber_figures', 'apply_change']).nullable(),

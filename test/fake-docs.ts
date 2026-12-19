@@ -257,6 +257,19 @@ export class FakeDocs implements DocsClient {
     this.chars.splice(index, 0, ...chars);
   }
 
+  /** The table starting at `index`: its style marker, and each row's style marker and cells. */
+  private tableAt(n: number, index: number) {
+    const ts = this.chars[index];
+    if (ts?.t !== 'ts') this.fail(n, `no table starts at ${index}`);
+    const rows: { style: { extra: Style }; cells: { extra: Style }[] }[] = [];
+    for (let i = index + 1; this.chars[i] && this.chars[i]!.t !== 'te'; i++) {
+      const c = this.chars[i]!;
+      if (c.t === 'rs') rows.push({ style: c as { extra: Style }, cells: [] });
+      else if (c.t === 'cs') rows.at(-1)!.cells.push(c as { extra: Style });
+    }
+    return { ts: ts as { extra: Style }, rows };
+  }
+
   private textStyleNear(index: number): Style {
     const before = this.chars[index - 1];
     if (before && (before.t === 'text' || before.t === 'obj')) return clone(before.style);
@@ -405,6 +418,51 @@ export class FakeDocs implements DocsClient {
             c.extra = { ...c.extra, tableRowStyle: { ...(c.extra.tableRowStyle as Style), tableHeader: true } };
             rows--;
           }
+        }
+        return;
+      }
+      case 'updateTableCellStyle': {
+        const range = body.tableRange as { tableCellLocation: { tableStartLocation: { index: number }; rowIndex: number; columnIndex: number }; rowSpan: number; columnSpan: number };
+        const { rows } = this.tableAt(n, range.tableCellLocation.tableStartLocation.index);
+        const { rowIndex: r0, columnIndex: c0 } = range.tableCellLocation;
+        const fields = (body.fields as string).split(',');
+        const style = body.tableCellStyle as Style;
+        for (let r = r0; r < r0 + range.rowSpan; r++) {
+          for (let c = c0; c < c0 + range.columnSpan; c++) {
+            const cell = rows[r]?.cells[c];
+            if (!cell) this.fail(n, `the table has no cell at row ${r}, column ${c}`);
+            const cs = cell.extra.tableCellStyle as Style;
+            // Google refuses a border without all of its parts.
+            for (const f of fields) {
+              const v = style[f] as Style | undefined;
+              if (f.startsWith('border') && v && !(v['color'] && v['width'] && v['dashStyle'])) this.fail(n, `${f} needs a color, width and dash style`);
+              if (f === 'rowSpan' || f === 'columnSpan') this.fail(n, `${f} can't be set`);
+              if (v === undefined) delete cs[f];
+              else cs[f] = clone(v);
+            }
+          }
+        }
+        return;
+      }
+      case 'updateTableRowStyle': {
+        const { rows } = this.tableAt(n, (body.tableStartLocation as { index: number }).index);
+        const style = body.tableRowStyle as Style;
+        for (const r of body.rowIndices as number[]) {
+          const row = rows[r];
+          if (!row) this.fail(n, `the table has no row ${r}`);
+          const rs = row.style.extra.tableRowStyle as Style;
+          for (const f of (body.fields as string).split(',')) rs[f] = clone(style[f]);
+        }
+        return;
+      }
+      case 'updateTableColumnProperties': {
+        const { ts } = this.tableAt(n, (body.tableStartLocation as { index: number }).index);
+        const columns = (ts.extra.tableStyle as { tableColumnProperties: Style[] }).tableColumnProperties;
+        const props = body.tableColumnProperties as Style;
+        if (props['widthType'] === 'FIXED_WIDTH' && !props['width']) this.fail(n, 'a fixed-width column needs a width');
+        for (const c of body.columnIndices as number[]) {
+          if (!columns[c]) this.fail(n, `the table has no column ${c}`);
+          for (const f of (body.fields as string).split(',')) columns[c]![f] = clone(props[f]);
         }
         return;
       }

@@ -1,0 +1,16 @@
+{
+  "recordedAt": "2026-12-19",
+  "note": "NOT a live response: built from Google’s documentation for spreadsheets.batchUpdate with an autoResizeDimensions request (https://developers.google.com/workspace/sheets/api/reference/rest/v4/spreadsheets/batchUpdate, read 2026-12-19). autoResizeDimensions has no reply of its own, so its reply is empty.",
+  "request": {
+    "method": "POST",
+    "url": "https://sheets.googleapis.com/v4/spreadsheets/1SampleSheetIdForDraftsmanTests:batchUpdate"
+  },
+  "response": {
+    "status": 200,
+    "contentType": "application/json",
+    "body": {
+      "spreadsheetId": "1SampleSheetIdForDraftsmanTests",
+      "replies": [{}]
+    }
+  }
+}

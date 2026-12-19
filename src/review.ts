@@ -233,7 +233,8 @@ export class Review {
           add(
             img.line,
             'alt-missing',
-            `A picture in the Doc (${short(img.url, 50)}) has no alt text. Google Docs doesn't take alt text from Draftsman, so add it by hand ` +
+            // Its ID means nothing to the user; where says which picture it is.
+            `A picture in the Doc has no alt text. Google Docs doesn't take alt text from Draftsman, so add it by hand ` +
               `in Docs: right-click the picture and choose Alt text${alt ? `, then paste: "${alt}"` : ''}.`,
             null,
           );

@@ -6,6 +6,7 @@ import pixelmatch from 'pixelmatch';
 import { PNG } from 'pngjs';
 import { describe, expect, it } from 'vitest';
 
+import { printSize, tablePixelsPerPoint } from '../src/figure-size.js';
 import { Google } from '../src/google.js';
 import { ImageError } from '../src/images.js';
 import { renderHtml } from '../src/render/index.js';
@@ -157,14 +158,19 @@ describe('render_table', () => {
     expect(r.warnings).toEqual([]);
     expect((await readFile(article, 'utf8')).split('\n')[8]).toBe(`[![Storage fell in two of three regions.](images/reservoir-storage-by-region-table.png)](${SHEET_URL})`);
 
-    // What was sent: a refresh with no client secret, the sheet, the values, and anyone-with-link view access.
+    // What was sent: a refresh with no client secret, the sheet, the values, columns sized to fit, and anyone-with-link view access.
     const sent = replay.requests.map((q) => [q.request.method, q.url.split('?')[0]]);
     expect(sent).toEqual([
       ['POST', 'https://oauth2.googleapis.com/token'],
       ['POST', 'https://sheets.googleapis.com/v4/spreadsheets'],
       ['PUT', `https://sheets.googleapis.com/v4/spreadsheets/${SHEET_ID}/values/Data!A1`],
+      ['POST', `https://sheets.googleapis.com/v4/spreadsheets/${SHEET_ID}:batchUpdate`],
       ['POST', `https://www.googleapis.com/drive/v3/files/${SHEET_ID}/permissions`],
     ]);
+    expect(JSON.parse(replay.requests[1]!.request.body!).sheets[0].properties.sheetId).toBe(0);
+    expect(JSON.parse(replay.requests[3]!.request.body!)).toEqual({
+      requests: [{ autoResizeDimensions: { dimensions: { sheetId: 0, dimension: 'COLUMNS', startIndex: 0, endIndex: 4 } } }],
+    });
     const token = new URLSearchParams(replay.requests[0]!.request.body);
     expect(Object.fromEntries(token)).toEqual({ client_id: '123456789012-test0client.apps.googleusercontent.com', refresh_token: 'test-refresh-token', grant_type: 'refresh_token' });
     expect(replay.requests[1]!.request.headers['Authorization']).toBe('Bearer test-access-token');
@@ -174,7 +180,7 @@ describe('render_table', () => {
       ['Central valley', '860', '−4%', 'gauge 7 offline'],
       ['Coastal plain', '2,015', '+3%', 'report'],
     ]);
-    expect(JSON.parse(replay.requests[3]!.request.body!)).toEqual({ type: 'anyone', role: 'reader' });
+    expect(JSON.parse(replay.requests[4]!.request.body!)).toEqual({ type: 'anyone', role: 'reader' });
   });
 
   it('keeps a cell starting with "=" as text in the sheet, never a formula', async () => {
@@ -200,6 +206,14 @@ describe('render_table', () => {
     expect(r.sheet).toBeNull();
     expect(r.warnings).toEqual(['No sheet: Google sign-in has expired or was revoked. Run `draftsman google-sign-in` again.']);
     expect(logs.join('\n')).toMatch(/expired or was revoked/);
+  });
+
+  it('gives the image a print size that puts its text at one size, whatever the table’s width', async () => {
+    const drawn = PNG.sync.write(new PNG({ width: 900, height: 300 }));
+    const { tables } = await setup({ render: async () => drawn });
+    const r = await tables.render({ path: 'post.md', line: 10, caption: 'Reservoir storage by region' });
+    // Drawn at 2 pixels to the CSS pixel with 15-pixel text, 3 pixels make a point: 900 pixels are 300 points.
+    expect(printSize(await readFile(r.image))!.width).toBeCloseTo(900 / tablePixelsPerPoint(2, 15), 0);
   });
 
   it('writes provenance beside the image, with the original table, the sheet and the style', async () => {

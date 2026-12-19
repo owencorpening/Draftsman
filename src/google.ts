@@ -526,7 +526,7 @@ export class Google {
   async createSheet(title: string, rows: string[][]): Promise<Sheet & { shareError?: string }> {
     const created = await this.call('POST', SHEETS_URL, {
       properties: { title },
-      sheets: [{ properties: { title: 'Data', gridProperties: { frozenRowCount: 1 } } }],
+      sheets: [{ properties: { sheetId: 0, title: 'Data', gridProperties: { frozenRowCount: 1 } } }],
     });
     const id = String(created['spreadsheetId'] ?? '');
     if (!id) throw new GoogleError('Google did not return the new sheet’s id.');
@@ -540,6 +540,13 @@ export class Google {
       majorDimension: 'ROWS',
       values,
     });
+    // Columns as wide as their contents, so no header is cut off. Only looks: if it fails, the sheet stands as it is.
+    const columns = Math.max(0, ...rows.map((r) => r.length));
+    if (columns) {
+      await this.call('POST', `${SHEETS_URL}/${id}:batchUpdate`, {
+        requests: [{ autoResizeDimensions: { dimensions: { sheetId: 0, dimension: 'COLUMNS', startIndex: 0, endIndex: columns } } }],
+      }).catch(() => undefined);
+    }
 
     try {
       await this.call('POST', `${DRIVE_URL}/${id}/permissions`, { type: 'anyone', role: 'reader' });

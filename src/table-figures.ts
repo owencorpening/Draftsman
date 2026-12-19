@@ -7,6 +7,7 @@ import { mkdir, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 
 import { Articles, articleRef } from './articles.js';
+import { tablePixelsPerPoint, withPrintSize } from './figure-size.js';
 import { renumberFigures, type Renumbered } from './figures.js';
 import { GoogleError, type Google, type Sheet } from './google.js';
 import { ImageError } from './images.js';
@@ -104,13 +105,12 @@ export class TableFigures {
 
     try {
       // 1. The image.
-      const png = await (this.o.render ?? renderHtml)(tableHtml(table, this.o.style), {
-        width: 1200,
-        height: 800,
-        scale: 2,
-        ...this.o.renderOptions,
-        fonts: this.o.style.fonts,
-      });
+      const renderOptions = { width: 1200, height: 800, scale: 2, ...this.o.renderOptions, fonts: this.o.style.fonts };
+      // Its print size puts its text at one size on the page, whatever the table's width.
+      const png = withPrintSize(
+        await (this.o.render ?? renderHtml)(tableHtml(table, this.o.style), renderOptions),
+        tablePixelsPerPoint(renderOptions.scale, this.o.style.style.table.fontSize),
+      );
       await mkdir(imagesDir, { recursive: true });
       await writeFile(imageFile, png);
       written.push(imageFile);
