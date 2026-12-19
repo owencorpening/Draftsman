@@ -324,7 +324,18 @@ export class FakeDocs implements DocsClient {
         if (depth !== 0 || (doomed.some((c) => c.t === 'rs' || c.t === 'cs') && !doomed.some((c) => c.t === 'ts'))) this.fail(n, `range ${s}-${e} cuts through a table`);
         if (this.chars[e]?.t === 'ts' && doomed.at(-1)?.t === 'nl') this.fail(n, "the newline before a table can't be deleted");
         if (!this.paragraphAt(s) && this.chars[s]!.t !== 'ts') this.fail(n, `range ${s}-${e} starts inside a table's structure`);
+        // Deleting from inside a paragraph through a newline joins what's left: the joined paragraph keeps
+        // the first one's look, as Google does (checked on a real Doc, #48).
+        const prev = this.chars[s - 1];
+        const midParagraph = s > 1 && !!prev && prev.t !== 'nl' && prev.t !== 'ts' && prev.t !== 'te' && prev.t !== 'rs' && prev.t !== 'cs';
+        const firstNl = doomed.find((c) => c.t === 'nl') as { para: Style } | undefined;
         this.chars.splice(s, e - s);
+        if (midParagraph && firstNl) {
+          let nl = s;
+          while (nl < this.chars.length && this.chars[nl]!.t !== 'nl') nl++;
+          const kept = this.chars[nl] as { t: string; para: Style } | undefined;
+          if (kept?.t === 'nl') kept.para = clone(firstNl.para);
+        }
         return;
       }
       case 'updateTextStyle': {
