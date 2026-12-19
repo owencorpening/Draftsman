@@ -159,6 +159,14 @@ describe('carousel PDF', () => {
     }
   });
 
+  it('keeps dollar amounts as text: Marp’s math is off, even when a deck asks for it', async () => {
+    const deck = `---\nmarp: true\nmath: katex\n---\n\nA permit costs $5 and a renewal $10.\n\nInline $x^2$ stays as typed too.\n`;
+    const html = await deckHtml(deck, { deckDir: '/tmp', themes: [] });
+    expect(html).toContain('A permit costs $5 and a renewal $10.');
+    expect(html).toContain('$x^2$');
+    expect(html).not.toMatch(/katex|mathjax|<math/i);
+  });
+
   for (const id of ['default', 'sample-brand']) {
     it(`point slide matches the reference image in the ${id} style`, { timeout: 60_000 }, async () => {
       if (!existsSync(browser)) throw new Error(`Needs Chrome for Testing ${TEST_CHROME}: npm run test-browser`);
