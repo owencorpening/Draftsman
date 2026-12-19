@@ -20,16 +20,24 @@ export const isWordMedia = (url: string): boolean => url.startsWith('docx:');
  * Word file. Look a picture up with `sourceOf`.
  */
 export async function wordMediaIndex(imagesDir: string): Promise<Map<string, string>> {
-  const index = new Map<string, string>();
+  return new Map([...(await wordMediaFiles(imagesDir))].map(([hex, files]) => [hex, files[0]!]));
+}
+
+/**
+ * Like `wordMediaIndex`, but every image file with that media name: files with
+ * the same bytes share one. Look a picture up with `sourcesOf`.
+ */
+export async function wordMediaFiles(imagesDir: string): Promise<Map<string, string[]>> {
+  const index = new Map<string, string[]>();
   if (!existsSync(imagesDir)) return index;
-  for (const name of await readdir(imagesDir)) {
+  for (const name of (await readdir(imagesDir)).sort()) {
     if (!IMAGE.test(name)) continue;
     const file = path.join(imagesDir, name);
     const hex = createHash('sha256')
       .update(await readFile(file))
       .digest('hex')
       .slice(0, 12);
-    if (!index.has(hex)) index.set(hex, file);
+    index.set(hex, [...(index.get(hex) ?? []), file]);
   }
   return index;
 }
@@ -38,4 +46,10 @@ export async function wordMediaIndex(imagesDir: string): Promise<Map<string, str
 export function sourceOf(url: string, index: Map<string, string>): string | undefined {
   const m = OURS.exec(url);
   return m ? index.get(m[1]!) : undefined;
+}
+
+/** Every images-folder file a Word picture could have been made from: more than one when files share their bytes. */
+export function sourcesOf(url: string, index: Map<string, string[]>): string[] {
+  const m = OURS.exec(url);
+  return m ? (index.get(m[1]!) ?? []) : [];
 }

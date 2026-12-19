@@ -110,6 +110,26 @@ describe('review_article', () => {
       const r = await review(placed.replace(/\*Image by[^\n]*\n/, ''), { files, checkLinks: false });
       expect(r.findings).toEqual([{ line: 3, kind: 'credit-missing', message: expect.stringMatching(/Pixabay requires is missing: "Image by Ann/), fix: 'apply_change' }]);
     });
+    it('reports a credit left behind when its picture was taken out, without checking its links (#31)', async () => {
+      const r = await review(placed.replace(/!\[a lighthouse\][^\n]*\n\n/, ''), { files, recordings: [answer('HEAD', 'https://pixabay.example.test/p/1', 403)] });
+      expect(r.findings).toEqual([{ line: 3, kind: 'credit-orphaned', message: expect.stringMatching(/no picture any more: "Image by Ann/), fix: 'apply_change' }]);
+      expect(r.requests).toEqual([]);
+    });
+    it('a credit shared by two pictures is left over only when one of them is gone', async () => {
+      const two = placed + '\n![a second lighthouse](images/a-lighthouse-pixabay-2.jpg)\n\n*Image by Ann from [Pixabay](https://pixabay.example.test/p/1)*\n';
+      const both = { ...files, 'images/a-lighthouse-pixabay-2.jpg': PNG, 'images/a-lighthouse-pixabay-2.provenance.json': prov.replace('pixabay-1.jpg', 'pixabay-2.jpg') };
+      expect(kinds(await review(two, { files: both, checkLinks: false }))).toEqual([]);
+      // The first picture taken out: its credit (line 3, now with nothing above it) is the one left over.
+      const r = await review(two.replace(/!\[a lighthouse\][^\n]*\n\n/, ''), { files: both, checkLinks: false });
+      expect(r.findings.map((f) => [f.line, f.kind])).toEqual([[3, 'credit-orphaned']]);
+    });
+    it('leaves alone a credit placed in another article that shares the images folder', async () => {
+      const other = provenance({ image: { file: 'b.jpg' }, credit: 'Image by Cy from [Pixabay](https://pixabay.example.test/p/2)', article: { file: '../other.md' } });
+      const text = `${placed}\nQuoting the other post: *Image by Cy from [Pixabay](https://pixabay.example.test/p/2)*\n`;
+      expect(kinds(await review(text, { files: { ...files, 'images/b.provenance.json': other }, checkLinks: false }))).toEqual([]);
+      const mine = other.replace('../other.md', '../post.md');
+      expect(kinds(await review(text, { files: { ...files, 'images/b.provenance.json': mine }, checkLinks: false }))).toEqual(['credit-orphaned']);
+    });
     it('checks a hotlinked image’s credit through its provenance', async () => {
       const hot = provenance({ image: { hotlink: 'https://img.example.test/a.jpg', alt: 'a' }, credit: 'Photo by Bo, CC BY 4.0', source: { name: 'Openverse' } });
       const text = '# T\n\n![a](https://img.example.test/a.jpg)\n';

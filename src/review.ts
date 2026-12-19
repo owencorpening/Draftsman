@@ -10,7 +10,7 @@ import { existsSync } from 'node:fs';
 import { readdir, readFile } from 'node:fs/promises';
 import path from 'node:path';
 
-import { Articles } from './articles.js';
+import { articleRef, Articles } from './articles.js';
 import { CAPTION, renumberFigures } from './figures.js';
 import { NetworkError, type Http } from './http.js';
 import { findBlocks, findFences, maskInlineCode, parseDoc } from './markdown.js';
@@ -19,7 +19,7 @@ import { findSlots } from './slots.js';
 import { findTables } from './tables.js';
 import { OBJECT_PREFIX } from './formats/index.js';
 import { pictureIndex, type PictureRecord } from './gdoc-pictures.js';
-import { isWordMedia, sourceOf, wordMediaIndex } from './word-media.js';
+import { isWordMedia, sourcesOf, wordMediaFiles } from './word-media.js';
 
 export const FINDING_KINDS = [
   'placeholder',
@@ -27,6 +27,7 @@ export const FINDING_KINDS = [
   'provenance-missing',
   'alt-missing',
   'credit-missing',
+  'credit-orphaned',
   'license-unknown',
   'table-not-figure',
   'figure-order',
@@ -84,6 +85,8 @@ interface Provenance {
   kind?: 'table' | 'pullquote' | 'blockquote';
   image?: { file?: string; hotlink?: string; alt?: string };
   credit?: string;
+  /** The article the image was placed in: a path relative to the images folder, or a Doc's link. */
+  article?: { file?: string };
   quote?: string;
   source?: { name?: string };
   license?: { id?: string | null; unknown?: { placedAt?: string } };
@@ -195,19 +198,25 @@ export class Review {
 
     // Provenance files in the images folder, for hotlinked images (which have no file to sit beside).
     const byHotlink = new Map<string, Provenance>();
+    // And the credits Draftsman wrote into this article, to find one left behind by its picture.
+    const ourCredits = new Set<string>();
+    const ref = articleRef(article, imagesDir);
     const provFiles = existsSync(imagesDir) ? (await readdir(imagesDir)).filter((f) => f.endsWith('.provenance.json')) : [];
     for (const f of provFiles) {
       const prov = await readProvenance(path.join(imagesDir, f));
       if (prov?.image?.hotlink) byHotlink.set(prov.image.hotlink, prov);
+      if (prov?.credit && (!prov.article?.file || prov.article.file === ref)) ourCredits.add(prov.credit);
     }
 
     // Placed images, table figures and pull-quote images.
     const { images, links } = findRefs(text);
     const blocks = findBlocks(lines);
-    let media: Map<string, string> | undefined;
+    let media: Map<string, string[]> | undefined;
     let traced: Map<string, PictureRecord> | undefined;
     // Links in the credits of images Draftsman placed, whose credit is still in the article.
     const creditLinks = new Set<string>();
+    // The line of each picture still in the article, by the credit its provenance records.
+    const creditedAt = new Map<string, number[]>();
     for (const img of images) {
       if (img.url.startsWith('draftsman:')) continue; // a placeholder, reported above
       // A picture in a Google Doc takes alt text only by hand: an edit to its markdown would put it in again, still without.
@@ -219,10 +228,16 @@ export class Review {
         prov = byHotlink.get(img.url);
       } else if (isWordMedia(img.url)) {
         // A picture inside a Word file: the file can't be missing, but one Draftsman put in still has its provenance.
-        media ??= await wordMediaIndex(imagesDir);
-        const file = sourceOf(img.url, media);
-        const provFile = file?.replace(/\.[^./\\]+$/, '') + '.provenance.json';
-        prov = file && existsSync(provFile) ? await readProvenance(provFile) : undefined;
+        media ??= await wordMediaFiles(imagesDir);
+        const provs: Provenance[] = [];
+        for (const file of sourcesOf(img.url, media)) {
+          const provFile = file.replace(/\.[^./\\]+$/, '') + '.provenance.json';
+          const p = existsSync(provFile) ? await readProvenance(provFile) : undefined;
+          if (p) provs.push(p);
+        }
+        prov = provs[0];
+        // Files with the same bytes share one picture name: the picture may be any of them, so it accounts for each one's credit.
+        for (const p of provs.slice(1)) if (p.credit) creditedAt.set(p.credit, [...(creditedAt.get(p.credit) ?? []), img.line]);
       } else if (article.kind === 'gdoc' && img.url.startsWith(OBJECT_PREFIX)) {
         // A picture in a Google Doc: one Draftsman put in is traced by the ID Google gave it.
         traced ??= await pictureIndex(dir);
@@ -268,6 +283,7 @@ export class Review {
       } else if (prov.credit) {
         for (const l of findRefs(prov.credit).links) if (isHttp(l.url)) creditLinks.add(l.url);
       }
+      if (prov.credit) creditedAt.set(prov.credit, [...(creditedAt.get(prov.credit) ?? []), img.line]);
       if (prov.kind === 'table') {
         // The caption is the next block after the image's block.
         const at = blocks.findIndex(([s, e]) => s <= img.line - 1 && img.line - 1 <= e);
@@ -278,6 +294,24 @@ export class Review {
         const why = quoteMismatch(text, prov.quote);
         if (why) add(img.line, 'pullquote-changed', `This pull quote is no longer word for word in the article. ${why}`, 'render_pullquote');
       }
+    }
+
+    // Credits left behind: a credit line Draftsman wrote here for more pictures than are still here. Each
+    // picture claims the first copy of its credit below it; a copy no picture claims is left over.
+    for (const credit of ourCredits) {
+      const copies = lines.flatMap((l, i) => (l.includes(credit) ? [i + 1] : []));
+      const pictures = creditedAt.get(credit) ?? [];
+      if (copies.length <= pictures.length) continue;
+      const claimed = new Set<number>();
+      for (const at of pictures) {
+        const copy = copies.find((c) => c >= at && !claimed.has(c)) ?? copies.find((c) => !claimed.has(c));
+        if (copy !== undefined) claimed.add(copy);
+      }
+      for (const line of copies.filter((c) => !claimed.has(c))) {
+        add(line, 'credit-orphaned', `This credit has no picture any more: "${short(credit, 70)}". Its picture was taken out; delete the credit, or put the picture back.`, 'apply_change');
+      }
+      // Draftsman wrote it, so its links aren't checked either (image sites refuse bots).
+      for (const l of findRefs(credit).links) if (isHttp(l.url)) creditLinks.add(l.url);
     }
 
     // Tables not yet figures.
