@@ -126,6 +126,7 @@ interface Finding {
   kind: string;
   line: number;
   message: string;
+  fix?: string | null;
 }
 
 type Objects = Record<string, { inlineObjectProperties: { embeddedObject: { description?: string } } }>;
@@ -191,6 +192,14 @@ describe('the demo article as a Google Doc', () => {
     const deck = (await call('build_carousel', { path: LINK })) as { deck: string; warnings?: string[] };
     expect(path.dirname(deck.deck)).toBe(folder);
     expect(deck.warnings ?? []).not.toContain('The article has no local images, so the slides have none.');
+
+    // #31, as in the recorded run: a placed picture deleted, its credit left behind. Review says so.
+    const placed = viewOf(google.docs).split('\n');
+    const picture = placed.findIndex((l, i) => l.includes('(gdoc:') && /Pixabay/.test(placed[i + 2] ?? '')) + 1;
+    await call('apply_change', { path: LINK, startLine: picture, endLine: picture + 1, original: `${placed[picture - 1]}\n\n`, replacement: '' });
+    const orphaned = (await call('review_article', { path: LINK, checkLinks: false })) as { findings: Finding[] };
+    const credit = viewOf(google.docs).split('\n').findIndex((l) => l === placed[picture + 1]) + 1;
+    expect(orphaned.findings.map((f) => [f.kind, f.line, f.fix])).toEqual([['credit-orphaned', credit, 'apply_change']]);
   });
 
   it('undoes an edit and puts the Doc back as it was', async () => {
