@@ -21,7 +21,7 @@
 
 import { type Block, type Inline } from './blocks.js';
 import { lineSplices } from './diff.js';
-import { gdocViewOf, OBJECT_PREFIX, partsOf, type GdocOptions, type GoogleDocument, type NamedStyleType, type Parts, type StructuralElement } from './gdoc.js';
+import { gdocViewOf, OBJECT_PREFIX, partsOf, type GdocOptions, type GoogleDocument, type NamedStyleType, type Parts, type StructuralElement, type Table, type TableCell } from './gdoc.js';
 import { pairUp, planRegions, takeRestore, type Unit } from './regions.js';
 import { FormatError, StaleViewError, type ArticleView, type SavedBlock, type Splice, type WriteOptions, type WriteResult } from './types.js';
 
@@ -51,6 +51,12 @@ export interface GdocWriteOptions extends WriteOptions, GdocOptions {
    * back), the src it was made from, so it can go in again through imageUri.
    */
   pictureSource?: (objectId: string) => string | undefined;
+  /**
+   * The size, in points, to put a new picture in at, given its src: a table
+   * figure's print size, no wider than the page's text. Undefined leaves the
+   * size to Google.
+   */
+  pictureSize?: (src: string) => Promise<PictureSize | undefined>;
 }
 
 /** A picture a write inserted: the src it came from (a file, a web address, or gdoc:<id> it was copied from) and the ID Google gave it. */
@@ -86,7 +92,8 @@ interface Saved {
 }
 
 /** A piece of a paragraph to write: text with its look, a line break or a picture. */
-type Piece = { text: string; style: Record<string, unknown> } | { image: string; src: string; link?: string };
+type PictureSize = { width: number; height: number };
+type Piece = { text: string; style: Record<string, unknown> } | { image: string; src: string; link?: string; size?: PictureSize };
 
 /** One paragraph to write. */
 interface NewParagraph {
@@ -98,7 +105,59 @@ interface NewParagraph {
   list?: { level: number; ordered: boolean };
 }
 
-type NewBlock = { paragraph: NewParagraph } | { table: { rows: NewParagraph[][]; columns: number } };
+/** A restored table's look, from the table an earlier change took out: what the Docs API lets a request set again. */
+interface TableLook {
+  /** Each cell's style, by row then column. */
+  cells: Record<string, unknown>[][];
+  /** Each row's minimum height, where it had one. */
+  rowHeights: (Record<string, unknown> | undefined)[];
+  /** Each column's fixed width, where it had one. */
+  columnWidths: (Record<string, unknown> | undefined)[];
+}
+
+type NewBlock = { paragraph: NewParagraph } | { table: { rows: NewParagraph[][]; columns: number; look?: TableLook } };
+
+const PADDINGS = ['paddingTop', 'paddingBottom', 'paddingLeft', 'paddingRight'] as const;
+const BORDERS = ['borderTop', 'borderBottom', 'borderLeft', 'borderRight'] as const;
+const ZERO = { magnitude: 0, unit: 'PT' };
+
+/**
+ * The part of a saved cell's style a request can set back: padding (none
+ * given means none, as in a table that came from a Word file; a new Docs
+ * table has 5 points on every side), content alignment, background and
+ * complete borders. Spans aren't settable.
+ */
+function cellLook(style: Record<string, unknown> | undefined): Record<string, unknown> {
+  const s = style ?? {};
+  const out: Record<string, unknown> = {};
+  for (const f of PADDINGS) out[f] = s[f] ?? ZERO;
+  if (s.contentAlignment) out.contentAlignment = s.contentAlignment;
+  const bg = s.backgroundColor as { color?: unknown } | undefined;
+  if (bg?.color) out.backgroundColor = bg;
+  for (const f of BORDERS) {
+    const b = s[f] as { color?: unknown; width?: unknown; dashStyle?: unknown } | undefined;
+    if (b?.color && b.width && b.dashStyle) out[f] = b;
+  }
+  return out;
+}
+
+/** A saved table's look, if it has the shape of the table being written. */
+function tableLook(table: Table | undefined, rows: number, columns: number): TableLook | undefined {
+  const saved = table?.tableRows ?? [];
+  if (saved.length !== rows || saved.some((r) => (r.tableCells ?? []).length !== columns)) return undefined;
+  const props = (table as { tableStyle?: { tableColumnProperties?: { widthType?: string; width?: { magnitude?: number } }[] } }).tableStyle?.tableColumnProperties ?? [];
+  return {
+    cells: saved.map((r) => (r.tableCells ?? []).map((c) => cellLook(c.tableCellStyle as Record<string, unknown> | undefined))),
+    rowHeights: saved.map((r) => {
+      const h = (r as { tableRowStyle?: { minRowHeight?: { magnitude?: number; unit?: string } } }).tableRowStyle?.minRowHeight;
+      return h?.magnitude ? { minRowHeight: h } : undefined;
+    }),
+    columnWidths: Array.from({ length: columns }, (_, i) => {
+      const c = props[i];
+      return c?.widthType === 'FIXED_WIDTH' && c.width?.magnitude ? { widthType: 'FIXED_WIDTH', width: c.width } : undefined;
+    }),
+  };
+}
 
 class Planner {
   readonly requests: DocsRequest[] = [];
@@ -149,17 +208,23 @@ class Planner {
    * that has gone (an undo putting it back) goes in again from the file it
    * was made from, when that is known.
    */
-  private async picture(src: string): Promise<{ image: string; src: string }> {
+  private async picture(src: string): Promise<{ image: string; src: string; size?: PictureSize }> {
     if (src.startsWith(OBJECT_PREFIX)) {
       const id = src.slice(OBJECT_PREFIX.length);
-      const uri = this.parts.objects[id]?.inlineObjectProperties?.embeddedObject?.imageProperties?.contentUri;
-      if (uri) return { image: uri, src };
+      const object = this.parts.objects[id]?.inlineObjectProperties?.embeddedObject;
+      const uri = object?.imageProperties?.contentUri;
+      // A copy keeps the size the picture has in the Doc.
+      const w = object?.size?.width;
+      const h = object?.size?.height;
+      const size = w?.magnitude && h?.magnitude && w.unit === 'PT' && h.unit === 'PT' ? { width: w.magnitude, height: h.magnitude } : undefined;
+      if (uri) return { image: uri, src, ...(size ? { size } : {}) };
       const from = this.options.pictureSource?.(id);
       if (!from) throw new FormatError(`The picture ${src} isn't in the Doc any more, and Draftsman has no file it was made from, so it can't be put back.`);
       return this.picture(from);
     }
     if (!this.options.imageUri) throw new FormatError(`The picture ${src} has to be uploaded before it can go in a Google Doc, and no uploader was given.`);
-    return { image: await this.options.imageUri(src), src };
+    const size = await this.options.pictureSize?.(src);
+    return { image: await this.options.imageUri(src), src, ...(size ? { size } : {}) };
   }
 
   /** The look a rebuilt block takes from the one it replaces. */
@@ -195,6 +260,10 @@ class Planner {
   /** A saved paragraph put back as it was: its runs with their whole look, its paragraph style. */
   private async restored(data: string): Promise<NewParagraph | undefined> {
     const { element, ordered } = JSON.parse(data) as Saved;
+    return this.restoredParagraph(element, ordered);
+  }
+
+  private async restoredParagraph(element: StructuralElement, ordered?: boolean): Promise<NewParagraph | undefined> {
     const p = element.paragraph;
     if (!p) return undefined;
     const pieces: Piece[] = [];
@@ -218,12 +287,40 @@ class Planner {
     };
   }
 
+  /** A saved cell's paragraphs as one: later paragraphs follow line breaks, the first one's look is kept. */
+  private async restoredCell(cell: TableCell): Promise<NewParagraph | undefined> {
+    const paragraphs = [];
+    for (const el of cell.content ?? []) {
+      const p = await this.restoredParagraph(el);
+      if (p) paragraphs.push(p);
+    }
+    const [first, ...rest] = paragraphs;
+    if (!first) return undefined;
+    // A list in a cell comes back as plain lines: the writer makes no lists inside tables.
+    delete first.list;
+    first.paragraphStyle = pick(first.paragraphStyle, CELL_PARAGRAPH_FIELDS);
+    for (const p of rest) first.pieces.push({ text: '\u000b', style: {} }, ...p.pieces);
+    return first;
+  }
+
   private async build(block: Block, like: StructuralElement | undefined): Promise<NewBlock> {
+    const restore = takeRestore(this.restoreLeft, block.lines);
     if (block.kind !== 'table') {
-      const restore = takeRestore(this.restoreLeft, block.lines);
       return { paragraph: (restore && (await this.restored(restore))) || (await this.paragraph(block, like)) };
     }
     const columns = block.header.length;
+    // A table an earlier change took out comes back with its own cells, and the look requests can set.
+    const saved = restore ? (JSON.parse(restore) as Saved).element.table : undefined;
+    const look = tableLook(saved, block.rows.length + 1, columns);
+    if (saved && look) {
+      const rows: NewParagraph[][] = [];
+      for (const r of saved.tableRows ?? []) {
+        const cells: NewParagraph[] = [];
+        for (const c of r.tableCells ?? []) cells.push((await this.restoredCell(c)) ?? { pieces: [], namedStyleType: 'NORMAL_TEXT', paragraphStyle: {}, base: {} });
+        rows.push(cells);
+      }
+      return { table: { columns, rows, look } };
+    }
     const row = async (cells: Inline[][]) =>
       Promise.all(
         cells.map(async (cell, i) => ({
@@ -250,7 +347,8 @@ class Planner {
     for (const piece of p.pieces) {
       if ('image' in piece) {
         this.pictures.push({ request: this.requests.length, src: piece.src });
-        this.requests.push({ insertInlineImage: { location: { index: pos }, uri: piece.image } });
+        const objectSize = piece.size ? { width: { magnitude: piece.size.width, unit: 'PT' }, height: { magnitude: piece.size.height, unit: 'PT' } } : undefined;
+        this.requests.push({ insertInlineImage: { location: { index: pos }, uri: piece.image, ...(objectSize ? { objectSize } : {}) } });
         if (piece.link) styled.push({ start: pos, end: pos + 1, style: { link: { url: piece.link } } });
         pos += 1;
       } else if (piece.text) {
@@ -324,6 +422,7 @@ class Planner {
         }
       }
       this.requests.push({ pinTableHeaderRows: { tableStartLocation: { index: tableStart }, pinnedHeaderRowsCount: 1 } });
+      if (b.table.look) this.styleTable(tableStart, b.table.look);
       pos = tableStart + 1 + rows.length * rowLength + 1 + added;
     });
     if (emptyAfter && !fill) this.neutralize(pos);
@@ -332,6 +431,29 @@ class Planner {
     for (const l of [...lists].reverse()) {
       this.requests.push({ createParagraphBullets: { range: range(l.start, l.end), bulletPreset: l.ordered ? 'NUMBERED_DECIMAL_ALPHA_ROMAN' : 'BULLET_DISC_CIRCLE_SQUARE' } });
     }
+  }
+
+  /** Sets a restored table's cell, row and column look, one request for the whole table where every cell is alike. */
+  private styleTable(index: number, look: TableLook): void {
+    const tableStartLocation = { index };
+    const rows = look.cells.length;
+    const columns = look.cells[0]?.length ?? 0;
+    const cellStyle = (r: number, c: number, rowSpan: number, columnSpan: number, style: Record<string, unknown>) => ({
+      updateTableCellStyle: {
+        tableRange: { tableCellLocation: { tableStartLocation, rowIndex: r, columnIndex: c }, rowSpan, columnSpan },
+        tableCellStyle: style,
+        fields: Object.keys(style).join(','),
+      },
+    });
+    const first = JSON.stringify(look.cells[0]?.[0]);
+    if (look.cells.every((row) => row.every((cell) => JSON.stringify(cell) === first))) this.requests.push(cellStyle(0, 0, rows, columns, look.cells[0]![0]!));
+    else look.cells.forEach((row, r) => row.forEach((cell, c) => this.requests.push(cellStyle(r, c, 1, 1, cell))));
+    look.rowHeights.forEach((style, r) => {
+      if (style) this.requests.push({ updateTableRowStyle: { tableStartLocation, rowIndices: [r], tableRowStyle: style, fields: 'minRowHeight' } });
+    });
+    look.columnWidths.forEach((props, c) => {
+      if (props) this.requests.push({ updateTableColumnProperties: { tableStartLocation, columnIndices: [c], tableColumnProperties: props, fields: 'width,widthType' } });
+    });
   }
 
   private elementEndingAt(index: number): StructuralElement | undefined {

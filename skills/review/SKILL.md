@@ -23,6 +23,7 @@ The last check before publishing. Draftsman finds what it can check for itself; 
 
 ## Rules
 
+- In a Google Doc, say where things are with each result's `where` (the nearest heading and a few words of the text there), not line numbers or markdown such as `##`: a Doc shows neither.
 - Never edit on your own. Ask before running any fix, and wait for the user to confirm each one.
 - Don't run a fix the user didn't pick, even when the finding names a tool.
 - A dead link may have moved. Offer to look for where it went, and suggest the new address; don't drop the link unasked.

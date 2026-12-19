@@ -192,6 +192,27 @@ export function workIn(text: string, summaryHeadings = DEFAULT_SUMMARY_HEADINGS)
 
 const hash = (text: string) => createHash('sha256').update(text).digest('hex');
 
+/**
+ * What the plan says about pull quotes. They're always on offer: they come
+ * from the article's own sentences, so a plan with no quotes set apart
+ * still has them. Says how to turn on what isn't on.
+ */
+export function pullQuoteNote(blockquotes: number, googleDocs: boolean, quoteStyle: boolean, autoAccepted: boolean): string {
+  const parts = ['Pull quotes: Draftsman can suggest pull quotes from each article’s own sentences, by your rules for picking them, and place the ones you choose as styled images.'];
+  if (blockquotes) parts.push(`It also found ${blockquotes} quote${blockquotes === 1 ? '' : 's'} already set apart, which it can turn into the same images.`);
+  if (googleDocs && !quoteStyle) {
+    parts.push(
+      'In a Google Doc it can’t yet tell which paragraphs are quotes you set apart, because no quote style is named. To turn that on, add the paragraph style you set quotes in to .draftsman/config.json, like { "google": { "quoteStyle": "Heading 6" } }.',
+    );
+  }
+  parts.push(
+    autoAccepted
+      ? 'They are on auto-accept, so a batch places them without asking.'
+      : 'They are suggested for you to choose; to let a batch place them without asking, set { "autoAccept": { "pullquotes": true } } in .draftsman/config.json.',
+  );
+  return parts.join(' ');
+}
+
 interface SavedPlan {
   batch: string;
   createdAt: string;
@@ -203,7 +224,7 @@ interface SavedPlan {
 export interface BatchOptions {
   cwd: string;
   cacheDir: string;
-  config: Pick<Config, 'autoAccept' | 'carousel'>;
+  config: Pick<Config, 'autoAccept' | 'carousel'> & { google?: { quoteStyle?: string | undefined } };
   changes: Changes;
   /** Opens each article, a Google Doc included; without one, files only. */
   articles?: Articles;
@@ -280,6 +301,7 @@ export class Batch {
     if (autoAccept.images) warnings.push('Images are on auto-accept, but never one whose license is unknown: those fail check_license, and only the user can say yes to one, image by image.');
 
     const batch = randomBytes(6).toString('hex');
+    const pullQuotes = pullQuoteNote(articles.reduce((n, a) => n + a.work.blockquotes, 0), docs.length > 0, !!this.o.config.google?.quoteStyle, autoAccept.pullquotes);
     const plan: SavedPlan = { batch, createdAt: (this.o.now ?? (() => new Date()))().toISOString(), target: args.target, articles: saved, refused };
     if (articles.length) {
       const file = this.planFile(batch);
@@ -295,6 +317,7 @@ export class Batch {
       articles,
       refused,
       warnings,
+      pullQuotes,
       found: files.length,
     };
   }
@@ -339,14 +362,26 @@ export class Batch {
       articles,
       refused: plan.refused,
       undo: 'Each change above is one edit; undo_change on an article reverses its changes one at a time, newest first.',
+      review:
+        'The findings counts were counted just now, after the batch’s changes. Earlier review_article results are out of date: ' +
+        'run review_article on each article that has findings to list them, rather than going by what was found before.',
     };
   }
 }
 
-function countBy(xs: string[]): string {
-  const counts = new Map<string, number>();
+/** Each tool's change in the user's words, one and many. */
+const CHANGE_WORDS: Record<ChangeTool, [string, string]> = {
+  place_image: ['image placed', 'images placed'],
+  render_table: ['table made a figure', 'tables made figures'],
+  render_pullquote: ['pull quote placed', 'pull quotes placed'],
+  renumber_figures: ['figure renumbering', 'figure renumberings'],
+  apply_change: ['text edit', 'text edits'],
+};
+
+function countBy(xs: ChangeTool[]): string {
+  const counts = new Map<ChangeTool, number>();
   for (const x of xs) counts.set(x, (counts.get(x) ?? 0) + 1);
-  return [...counts].map(([k, n]) => `${n} × ${k}`).join(', ');
+  return [...counts].map(([k, n]) => `${n} ${CHANGE_WORDS[k][n === 1 ? 0 : 1]}`).join(', ');
 }
 
 /** A Word or LibreOffice lock file beside a .docx, which means the document is open there. */

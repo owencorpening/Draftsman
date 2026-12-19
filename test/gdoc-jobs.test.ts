@@ -166,7 +166,7 @@ describe('jobs on a Doc, through the server', () => {
 
     await append(call, google.docs, 'One more paragraph.');
     const summary = await call('summarize_batch', { batch: plan.batch });
-    expect(summary.articles).toEqual([expect.objectContaining({ path: LINK, summary: '1 change: 1 × apply_change' })]);
+    expect(summary.articles).toEqual([expect.objectContaining({ path: LINK, summary: '1 change: 1 text edit' })]);
   });
 
   it('plan_batch refuses a Doc it can’t open, with the reason', async () => {
@@ -246,8 +246,9 @@ describe('tracing a Doc’s pictures', () => {
     expect(before.findings.filter((f) => f.kind === 'alt-missing')).toEqual([
       {
         line,
+        where: expect.stringMatching(/^under ".+", at "\[picture\]"$/) as string,
         kind: 'alt-missing',
-        message: `A picture in the Doc (gdoc:${id}) has no alt text. Google Docs doesn't take alt text from Draftsman, so add it by hand in Docs: right-click the picture and choose Alt text, then paste: "${QUOTE}".`,
+        message: `A picture in the Doc has no alt text. Google Docs doesn't take alt text from Draftsman, so add it by hand in Docs: right-click the picture and choose Alt text, then paste: "${QUOTE}".`,
         fix: null,
       },
     ]);

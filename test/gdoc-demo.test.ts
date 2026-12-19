@@ -135,8 +135,12 @@ describe('the demo article as a Google Doc', () => {
     // The demo Doc sets its quote in Heading 6.
     const { google, call, folder, cwd } = await connect({ google: { quoteStyle: 'Heading 6' } });
 
-    const before = (await call('review_article', { path: LINK, checkLinks: false })) as { counts: Record<string, number> };
+    const before = (await call('review_article', { path: LINK, checkLinks: false })) as { counts: Record<string, number>; findings: { line: number; where?: string }[] };
     expect(before.counts).toEqual({ placeholder: 3, 'table-not-figure': 2 });
+    // A Doc has no line numbers: every finding also says where it is in words.
+    expect(before.findings.every((f) => f.where && !/^\d|#/.test(f.where))).toBe(true);
+    const first = (await call('find_slots', { path: LINK })) as { slots: { where?: string }[] };
+    expect(first.slots[0]!.where).toMatch(/^under ".+", at the image placeholder ".+"$/);
 
     await call('search_images', { query: 'lighthouse', count: 5 });
     for (const h of hits) {
@@ -160,8 +164,10 @@ describe('the demo article as a Google Doc', () => {
 
     // The user pastes each quoted alt text into Docs, which keeps it as the picture's description.
     const objects = (google.docs as unknown as { objects: Objects }).objects;
+    const lines = viewOf(google.docs).split('\n');
     for (const f of alts) {
-      const id = /\(gdoc:([^)]+)\)/.exec(f.message)![1]!;
+      // The message doesn't name the picture by its ID; its line does.
+      const id = /\(gdoc:([^)]+)\)/.exec(lines[f.line - 1]!)![1]!;
       objects[id]!.inlineObjectProperties.embeddedObject.description = /paste: "(.*)"\.$/.exec(f.message)![1]!;
     }
     const after = (await call('review_article', { path: LINK })) as { findings: Finding[]; linksChecked: number };

@@ -10,10 +10,12 @@
 // --pick`): under drive.file, Google answers 403 or 404 for any other Doc, and
 // that becomes an error saying to pick it first.
 
+import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 
 import type { Google } from './google.js';
 import { GoogleError } from './google.js';
+import { fitWidth, printSize, TEXT_WIDTH_PT } from './figure-size.js';
 import { pictureIndex, recordPictureIds } from './gdoc-pictures.js';
 import { altTextNote, leftoverShareNote, pictureSession, type PictureDrive, type PictureReport } from './drive-pictures.js';
 import {
@@ -61,6 +63,14 @@ function pictureNotes(splices: Splice[], report: PictureReport): string[] {
   return [...newPicturesWithAlt(splices).map((p) => altTextNote(p.src, p.alt)), ...report.leftoverShares.map(leftoverShareNote)];
 }
 
+/** A local picture's print size, capped at the page's text width; undefined for a web address or one without a print size. */
+async function fileSize(dir: string, src: string): Promise<{ width: number; height: number } | undefined> {
+  if (/^https?:\/\//i.test(src)) return undefined;
+  const bytes = await readFile(path.resolve(dir, decodeURI(src))).catch(() => undefined);
+  const size = bytes && printSize(bytes);
+  return size ? fitWidth(size, TEXT_WIDTH_PT) : undefined;
+}
+
 export function gdocAdapter(o: GdocAdapterOptions): FormatAdapter {
   const { docs, drive, folder, ...options } = o;
   return {
@@ -82,7 +92,7 @@ export function gdocAdapter(o: GdocAdapterOptions): FormatAdapter {
           ...options,
           ...writeOptions,
           pictureSource: (id) => traced.get(id)?.src,
-          ...(session ? { imageUri: (src) => session.imageUri(src) } : {}),
+          ...(session ? { imageUri: (src) => session.imageUri(src), pictureSize: (src) => fileSize(dir, src) } : {}),
         });
       } catch (e) {
         // The batch wasn't sent, or Google refused it: take the shares off, and say so if one stays on.

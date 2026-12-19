@@ -16,8 +16,26 @@ export type CriteriaJob = (typeof CRITERIA_JOBS)[number];
 
 export class CriteriaError extends Error {}
 
+/** What each job's rules are about, in the words to use with the user. */
+const ABOUT: Record<CriteriaJob, string> = {
+  pullquotes: 'your rules for picking pull quotes',
+  lists: 'your rules for which bullet lists to change into a table, an argument or a paragraph',
+};
+
+/** Where the rules came from, in plain words. */
+function said(job: CriteriaJob, from: Criteria['from'], file: string): string {
+  if (from === 'sample') {
+    return `Draftsman's sample rules, since you haven't written your own. To make them yours, copy ${file} to .draftsman/criteria/${job}.md in your project and edit it.`;
+  }
+  return `Your own rules, from ${file}.`;
+}
+
 export interface Criteria {
   job: CriteriaJob;
+  /** What the rules are about, as the AI should put it to the user. */
+  about: string;
+  /** Where they came from, in plain words. */
+  source: string;
   /** Where the text came from: "config", "project" or "sample". */
   from: 'config' | 'project' | 'sample';
   file: string;
@@ -29,11 +47,11 @@ export async function getCriteria(job: CriteriaJob, cwd: string, config: Pick<Co
   const configured = config.criteria[job];
   if (configured) {
     const file = path.resolve(cwd, configured);
-    if (!existsSync(file)) throw new CriteriaError(`The ${job} criteria file ${file} (from .draftsman/config.json) was not found.`);
-    return { job, from: 'config', file, text: await readFile(file, 'utf8') };
+    if (!existsSync(file)) throw new CriteriaError(`The file with ${ABOUT[job]}, ${file} (named in .draftsman/config.json), was not found.`);
+    return { job, about: ABOUT[job], source: said(job, 'config', file), from: 'config', file, text: await readFile(file, 'utf8') };
   }
   const project = path.join(cwd, '.draftsman', 'criteria', `${job}.md`);
-  if (existsSync(project)) return { job, from: 'project', file: project, text: await readFile(project, 'utf8') };
+  if (existsSync(project)) return { job, about: ABOUT[job], source: said(job, 'project', project), from: 'project', file: project, text: await readFile(project, 'utf8') };
   const sample = path.join(criteriaDir, `${job}.md`);
-  return { job, from: 'sample', file: sample, text: await readFile(sample, 'utf8') };
+  return { job, about: ABOUT[job], source: said(job, 'sample', sample), from: 'sample', file: sample, text: await readFile(sample, 'utf8') };
 }

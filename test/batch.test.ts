@@ -7,7 +7,7 @@ import { Client } from '@modelcontextprotocol/client';
 import { InMemoryTransport } from '@modelcontextprotocol/server';
 import { describe, expect, it } from 'vitest';
 
-import { Batch, findArticles, gitState, globToRegExp } from '../src/batch.js';
+import { Batch, findArticles, gitState, globToRegExp, pullQuoteNote } from '../src/batch.js';
 import { Changes } from '../src/changes.js';
 import { createServer } from '../src/server.js';
 import { autoAcceptSettings, Config, loadConfig } from '../src/sources/load.js';
@@ -173,10 +173,10 @@ describe('summarize_batch', () => {
 
     const s = await batch.summarize({ batch: plan.batch! });
     expect(s.articles).toEqual([
-      { path: p('a.md'), summary: '1 change: 1 × apply_change', changes: [{ tool: 'apply_change', at: expect.any(String), startLine: 5, linesBefore: 2, linesAfter: 1 }] },
+      { path: p('a.md'), summary: '1 change: 1 text edit', changes: [{ tool: 'apply_change', at: expect.any(String), startLine: 5, linesBefore: 2, linesAfter: 1 }] },
       { path: p('b.md'), summary: 'No changes.', changes: [] },
       { path: p('c.md'), summary: 'No changes.', changes: [], note: expect.stringMatching(/not through a Draftsman tool/) },
-      { path: p('f.md'), summary: '1 change: 1 × renumber_figures', changes: [{ tool: 'renumber_figures', at: expect.any(String), startLine: 5, linesBefore: 7, linesAfter: 7 }] },
+      { path: p('f.md'), summary: '1 change: 1 figure renumbering', changes: [{ tool: 'renumber_figures', at: expect.any(String), startLine: 5, linesBefore: 7, linesAfter: 7 }] },
     ]);
   });
 
@@ -224,8 +224,9 @@ describe('over MCP', () => {
     expect(r.structuredContent).toMatchObject({ undoable: 1 });
     expect(await readFile(p('f.md'), 'utf8')).toContain('*Figure 1. B.*');
 
-    const s = (await client.callTool({ name: 'summarize_batch', arguments: { batch: plan.batch } })).structuredContent as { articles: { summary: string }[] };
-    expect(s.articles[0]!.summary).toBe('1 change: 1 × renumber_figures');
+    const s = (await client.callTool({ name: 'summarize_batch', arguments: { batch: plan.batch } })).structuredContent as { articles: { summary: string }[]; review: string };
+    expect(s.articles[0]!.summary).toBe('1 change: 1 figure renumbering');
+    expect(s.review).toMatch(/counted just now.*run review_article on each article that has findings/);
 
     const u = await client.callTool({ name: 'undo_change', arguments: { path: 'f.md' } });
     expect(u.structuredContent).toMatchObject({ tool: 'renumber_figures', undoable: 0 });
@@ -236,5 +237,19 @@ describe('over MCP', () => {
     const again = await client.callTool({ name: 'renumber_figures', arguments: { path: 'f.md' } });
     expect(again.structuredContent).not.toHaveProperty('undoable');
     await client.close();
+  });
+});
+
+describe('what the plan says about pull quotes', () => {
+  it('always offers them, and says how to turn on what isn’t on', () => {
+    const none = pullQuoteNote(0, false, false, false);
+    expect(none).toMatch(/^Pull quotes: Draftsman can suggest pull quotes from each article’s own sentences/);
+    expect(none).toMatch(/"autoAccept": \{ "pullquotes": true \}/);
+    expect(none).not.toMatch(/quoteStyle/);
+    expect(pullQuoteNote(2, false, false, false)).toMatch(/found 2 quotes already set apart/);
+    // A Google Doc with no quote style: still offered, with how to name one.
+    expect(pullQuoteNote(0, true, false, false)).toMatch(/no quote style is named\. To turn that on, .*"quoteStyle": "Heading 6"/);
+    expect(pullQuoteNote(0, true, true, true)).not.toMatch(/quoteStyle|autoAccept/);
+    expect(pullQuoteNote(0, true, true, true)).toMatch(/on auto-accept/);
   });
 });

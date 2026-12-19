@@ -93,10 +93,16 @@ export interface NestingLevel {
   glyphSymbol?: string;
 }
 
+/** A size as the Docs API gives it. */
+export interface Size {
+  width?: { magnitude?: number; unit?: string };
+  height?: { magnitude?: number; unit?: string };
+}
+
 interface DocumentTabParts {
   body?: { content?: StructuralElement[] };
   lists?: Record<string, { listProperties?: { nestingLevels?: NestingLevel[] } }>;
-  inlineObjects?: Record<string, { inlineObjectProperties?: { embeddedObject?: { title?: string; description?: string; imageProperties?: { contentUri?: string } } } }>;
+  inlineObjects?: Record<string, { inlineObjectProperties?: { embeddedObject?: { title?: string; description?: string; size?: Size; imageProperties?: { contentUri?: string } } } }>;
 }
 
 interface Tab {

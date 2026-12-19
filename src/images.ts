@@ -20,6 +20,7 @@ import { findSlots } from './slots.js';
 import { escapeMarkdown, fillCredit, markdownUrl } from './sources/fields.js';
 import { howToSetFolder, type Config, type LoadedSource } from './sources/load.js';
 import type { ApiSourceDefinition, SourceDefinition } from './sources/schema.js';
+import { rankByTitle, searchQueries } from './sources/query.js';
 import { resultsOf, searchFolder, searchUrl, toCandidate, withKey, type Candidate } from './sources/search.js';
 import { VERSION } from './version.js';
 
@@ -41,6 +42,12 @@ export interface ImageServiceOptions {
 
 export interface SearchResult {
   query: string;
+  /**
+   * What each source was searched for, in order: the subject first, then
+   * shorter phrases until enough results matched. matched counts the results
+   * whose title has every word of the query used; 0 means none really fit.
+   */
+  searched: { source: string; queries: string[]; used: string; matched: number }[];
   results: CandidateSummary[];
   /** Sources that were searched but failed. */
   errors: { source: string; message: string }[];
@@ -99,15 +106,17 @@ export class ImageService {
       const unknown = only.filter((id) => !this.enabledSources().some((s) => s.def.id === id));
       if (unknown.length) throw new ImageError(`Not enabled or unknown source(s): ${unknown.join(', ')}. Enabled: ${this.enabledSources().map((s) => s.def.id).join(', ') || 'none'}.`);
     }
-    const result: SearchResult = { query: q, results: [], errors: [], skipped: [] };
+    const result: SearchResult = { query: q, searched: [], results: [], errors: [], skipped: [] };
+    const plan = searchQueries(q);
+    if (!plan.length) plan.push(q);
 
     await Promise.all(
       enabled.map(async (s) => {
         try {
-          const found = await this.searchOne(s, q, count, result);
-          for (const c of found) {
+          const found = await this.searchPlan(s, plan, count, result);
+          for (const { c, query } of found) {
             this.candidates.set(c.ref, c);
-            this.queries.set(c.ref, q);
+            this.queries.set(c.ref, query);
             const { license, onPickUrl: _onPick, ...rest } = c;
             result.results.push({ ...rest, license: license.raw || 'none given' });
           }
@@ -127,7 +136,29 @@ export class ImageService {
     // Keep each source's results together, in the order the sources are listed.
     const order = enabled.map((s) => s.def.id);
     result.results.sort((a, b) => order.indexOf(a.source) - order.indexOf(b.source));
+    result.searched.sort((a, b) => order.indexOf(a.source) - order.indexOf(b.source));
     return result;
+  }
+
+  /**
+   * Searches one source query by query until one brings back enough results
+   * whose title has every word searched for; those come first. If none does,
+   * the query with the most such results wins.
+   */
+  private async searchPlan(s: LoadedSource, plan: string[], count: number, result: SearchResult): Promise<{ c: Candidate; query: string }[]> {
+    const enough = Math.min(3, count);
+    const tried: string[] = [];
+    let best: { ranked: Candidate[]; matching: number; query: string } | undefined;
+    for (const query of plan) {
+      const found = await this.searchOne(s, query, count, result);
+      if (result.skipped.some((x) => x.source === s.def.id)) return [];
+      tried.push(query);
+      const { ranked, matching } = rankByTitle(found, query);
+      if (!best || matching > best.matching) best = { ranked, matching, query };
+      if (matching >= enough) break;
+    }
+    if (best) result.searched.push({ source: s.def.id, queries: tried, used: best.query, matched: best.matching });
+    return (best?.ranked ?? []).slice(0, count).map((c) => ({ c, query: best!.query }));
   }
 
   private async searchOne(s: LoadedSource, query: string, count: number, result: SearchResult): Promise<Candidate[]> {

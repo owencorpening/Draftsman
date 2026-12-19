@@ -188,6 +188,26 @@ npm run build
 
 To try it in an MCP client, point the client at `node /path/to/Draftsman/dist/server.js` over stdio. To render with a browser in a non-standard place, set `DRAFTSMAN_BROWSER` to its path.
 
+### Run from source
+
+A local build has no `google-client.json` (the release workflow writes it from repository secrets), so it has no built-in Google client. To use Google Docs and Sheets from a build of your own:
+
+1. Set `DRAFTSMAN_GOOGLE_CLIENT_ID` to the Client ID of a **Desktop app** OAuth client (it isn't secret).
+2. Give its client secret through the keychain, under service `draftsman` and account `google-client-secret`, or as `DRAFTSMAN_GOOGLE_CLIENT_SECRET`. On Linux:
+
+   ```sh
+   secret-tool store --label="Draftsman Google client secret" service draftsman account google-client-secret
+   ```
+
+   On macOS: `security add-generic-password -s draftsman -a google-client-secret -w`. Never put the secret in the config or any file.
+3. Build with `npm run build`, then register the server with Claude Code:
+
+   ```sh
+   claude mcp add draftsman --scope user -e DRAFTSMAN_GOOGLE_CLIENT_ID=<your client ID> -- node <repo>/dist/server.js
+   ```
+
+   The name (`draftsman`) must come before `-e`; `<repo>` is the absolute path to your clone. Rebuild after each change and restart the session so it picks up the new build.
+
 ## Development
 
 - `npm run lint`, `npm run typecheck`, `npm test`

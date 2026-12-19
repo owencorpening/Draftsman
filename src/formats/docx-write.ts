@@ -13,6 +13,7 @@ import path from 'node:path';
 
 import { DOMParser, XMLSerializer, type Document, type Element } from '@xmldom/xmldom';
 
+import { printSize } from '../figure-size.js';
 import { CAPTION } from '../figures.js';
 import { type Align } from '../tables.js';
 import { plainInline, type Block, type Inline } from './blocks.js';
@@ -50,6 +51,7 @@ const NS = `xmlns:w="${W}" xmlns:r="${R}" xmlns:wp="${WP}" xmlns:a="${A}" xmlns:
 /** 6.5 inches, the text width of a Letter page with 1-inch margins, in EMU. */
 const DEFAULT_TEXT_WIDTH = 5943600;
 const EMU_PER_PX = 9525; // at 96 dpi
+const EMU_PER_PT = 12700;
 const EMU_PER_TWIP = 635;
 
 const xml = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -303,8 +305,10 @@ class Editor {
       this.ensureDefault(ext, `image/${type}`);
     }
     const size = imageSize(bytes);
-    let cx = size.width * EMU_PER_PX;
-    let cy = size.height * EMU_PER_PX;
+    // A picture with a print size (a table figure) goes in at it; any other at 96 pixels to the inch.
+    const print = printSize(bytes);
+    let cx = print ? Math.round(print.width * EMU_PER_PT) : size.width * EMU_PER_PX;
+    let cy = print ? Math.round(print.height * EMU_PER_PT) : size.height * EMU_PER_PX;
     if (cx > this.textWidth) {
       cy = Math.round((cy * this.textWidth) / cx);
       cx = this.textWidth;

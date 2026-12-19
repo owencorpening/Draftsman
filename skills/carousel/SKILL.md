@@ -20,3 +20,4 @@ Draftsman builds the carousel from the article's summary block: the section unde
 - The deck is Marp markdown beside the article (for a Google Doc, in `.draftsman/gdocs/<document ID>/` in the working folder, named from the Doc's title). The user can edit it and open it in their own Marp tools.
 - After the user edits the deck, call `build_carousel` again: the PDF is rebuilt from the edited deck, and the deck is left alone.
 - To start over from the article, call `build_carousel` with `fromArticle`, but only after telling the user it replaces their edits to the deck.
+- In a Google Doc, say where things are with each result's `where` (the nearest heading and a few words of the text there), not line numbers or markdown such as `##`: a Doc shows neither.

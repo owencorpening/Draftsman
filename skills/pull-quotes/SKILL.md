@@ -22,10 +22,11 @@ A pull quote is a sentence from the article, set large as an image beside where 
 
 ## Rules
 
+- In a Google Doc, say where things are with each result's `where` (the nearest heading and a few words of the text there), not line numbers or markdown such as `##`: a Doc shows neither.
 - The quote's alt text is the quote itself, so it must read well on its own.
 - Line numbers change after each placement. Read the article again before the next one.
 - Each placement is one edit that `undo_change` reverses; tell the user so.
-- For a Google Doc, call `pick_google_doc` first: tell the user a browser window is opening where they pick the Doc, then pass the link it returns as the path. Draftsman can open only a Doc the user picked this way; if a tool says to pick it first, do the same. If no browser can open, ask the user to run `npx draftsman google-sign-in --pick` in a terminal and paste the link it prints.
+- For a Google Doc, call `pick_google_doc` first: tell the user a browser window is opening where they pick the Doc and click Insert (Google's name for the button; it only lets Draftsman open the Doc, nothing is inserted), then pass the link it returns as the path. Draftsman can open only a Doc the user picked this way; if a tool says to pick it first, do the same. If no browser can open, ask the user to run `npx draftsman google-sign-in --pick` in a terminal and paste the link it prints.
 - If a result has `notes`, tell the user each one. In a Google Doc they say which pictures need their alt text added by hand (Google doesn't take it from Draftsman) and whether a picture's copy in Drive is still shared by link.
 
 ## In a batch with pull quotes on auto-accept

@@ -6,8 +6,10 @@ import { promisify } from 'node:util';
 
 import { DOMParser, XMLSerializer } from '@xmldom/xmldom';
 import JSZip from 'jszip';
+import { PNG } from 'pngjs';
 import { describe, expect, it } from 'vitest';
 
+import { withPrintSize } from '../src/figure-size.js';
 import { renumberFigures } from '../src/figures.js';
 import { bodyBlocks, child } from '../src/formats/docx.js';
 import { adapterFor, analyze, docxAdapter, FormatError, imageSize, lockFiles, readDocx, StaleViewError, writeDocx } from '../src/formats/index.js';
@@ -205,6 +207,19 @@ describe('writing a job’s edit into a Word file', () => {
     expect(Math.abs(cx / cy - width / height)).toBeLessThan(0.01);
     expect(xml).toMatch(/<wp:docPr id="\d+" name="Picture \d+" descr="A table"><a:hlinkClick/);
     expect(await part(file, 'word/_rels/document.xml.rels')).toMatch(/Target="https:\/\/docs\.google\.com\/spreadsheets\/d\/abc" TargetMode="External"/);
+  });
+
+  it('puts a picture with a print size (a table figure) in at that size', async () => {
+    const { dir, file } = await made('<w:p><w:r><w:t>Text.</w:t></w:r></w:p>');
+    // 1000 by 400 pixels at 3 pixels to the point: 333 by 133 points.
+    await writeFile(path.join(dir, 'narrow.png'), withPrintSize(PNG.sync.write(new PNG({ width: 1000, height: 400 })), 3));
+    const { view } = await readDocx(file, dir);
+    await writeDocx(view, 'Text.\n\n![A narrow table](narrow.png)\n');
+    const xml = await part(file, 'word/document.xml');
+    const cx = Number(/<wp:extent cx="(\d+)"/.exec(xml)![1]);
+    const cy = Number(/<wp:extent cx="\d+" cy="(\d+)"/.exec(xml)![1]);
+    expect(cx / 12700).toBeCloseTo(333.3, 0);
+    expect(cy / 12700).toBeCloseTo(133.3, 0);
   });
 
   it('keeps a section break when the paragraph that holds it is taken out', async () => {

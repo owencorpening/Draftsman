@@ -36,6 +36,8 @@ export function articleRef(article: Pick<Article, 'path' | 'kind'>, from: string
 export class Articles {
   private readonly saved = new Map<string, SavedBlock[]>();
   private readonly notes = new Map<string, string[]>();
+  /** Each Google Doc's markdown view as last read or written, for saying where things are in it. */
+  private readonly docTexts = new Map<string, string>();
 
   /** `adapters` are handed to adapterFor beside the built-in ones: the server's Google Docs adapter, or a test's. */
   constructor(
@@ -63,6 +65,7 @@ export class Articles {
     const full = this.path(p);
     const adapter = this.adapter(full);
     const view = await adapter.read(full, this.cwd);
+    if (view.kind === 'gdoc') this.docTexts.set(full, view.text);
     return { path: full, kind: view.kind, view, text: view.text, dir: adapter.folder?.(view) ?? path.dirname(full) };
   }
 
@@ -73,9 +76,15 @@ export class Articles {
    */
   async write(article: Article, text: string, restore?: SavedBlock[]): Promise<WriteResult> {
     const result = await this.adapter(article.path).write(article.view, text, restore?.length ? { restore: [...restore] } : {});
+    if (result.view.kind === 'gdoc') this.docTexts.set(article.path, result.view.text);
     if (result.saved.length) this.saved.set(article.path, [...(this.saved.get(article.path) ?? []), ...result.saved]);
     if (result.notes?.length) this.notes.set(article.path, [...(this.notes.get(article.path) ?? []), ...result.notes]);
     return result;
+  }
+
+  /** A Google Doc's markdown view as last read or written, by its link; undefined for anything else, or a Doc not read yet. */
+  docText(p: string): string | undefined {
+    return this.docTexts.get(p);
   }
 
   /** The blocks writes have taken out of an article since the last call, for its undo entry. */

@@ -28,7 +28,7 @@ Draftsman asks Google only to manage the files it creates or that you pick for i
 
 ## Picking a Doc
 
-Ask your AI to work on your Doc. It calls Draftsman's `pick_google_doc` tool, which opens Google's sign-in and file picker in your browser. Sign in if asked, pick the Doc, and go back to your AI app: it now has the Doc's link and title and passes the link to the other tools. The picker offers only Google Docs. Picking also signs you in, so you don't need to run `google-sign-in` first.
+Ask your AI to work on your Doc. It calls Draftsman's `pick_google_doc` tool, which opens Google's sign-in and file picker in your browser. Sign in if asked, pick the Doc and click **Insert** (Google's name for the button; it only lets Draftsman open the Doc, nothing gets inserted), and go back to your AI app: it now has the Doc's link and title and passes the link to the other tools. The picker offers only Google Docs. Picking also signs you in, so you don't need to run `google-sign-in` first.
 
 If your AI app can't open a browser on your computer, run this in a terminal instead:
 
@@ -45,7 +45,7 @@ Pick a Doc again whenever you want Draftsman to open a different one. Once picke
 1. Make a Doc to try it on. The easiest way is the demo article: download [demo/article.docx](../../demo/article.docx), upload it to Google Drive, open it with Google Docs and choose **File > Save as Google Docs**.
 2. Open a working folder in your AI app, for example a new `draftsman-demo` folder opened in VS Code. Draftsman keeps its records for the Doc there.
 3. Ask: **Use Draftsman to get my Google Doc "Who Keeps the Water Running" ready to publish.**
-4. Your browser opens Google's file picker. Pick the Doc and go back to your AI app.
+4. Your browser opens Google's file picker. Pick the Doc, click **Insert**, and go back to your AI app.
 5. The AI tells you what it found and works through it with you, asking before it places anything. You pick a photo for each spot, it turns the tables into numbered figures, and it suggests pull quotes for you to pick.
 
 Then look at the Doc in your browser. Each picture is in place with its credit below it, and each table is now a picture with a "Figure" caption that links to a Google Sheet of its data.
