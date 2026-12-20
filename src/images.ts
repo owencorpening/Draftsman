@@ -203,6 +203,11 @@ export class ImageService {
     }
   }
 
+  /** A search result from this session, by its ref. */
+  candidate(ref: string): Candidate | undefined {
+    return this.candidates.get(ref);
+  }
+
   /** The license check. A pass is remembered for this session; place_image requires it. */
   check(ref: string): LicenseVerdict & { ref: string; checkedAt: string } {
     const c = this.candidates.get(ref);

@@ -245,6 +245,17 @@ Tests: `test/licenses.test.ts`
 
 Tests: `test/images.test.ts`
 
+Finding the original of a local image whose license is unknown: `find_original`
+
+- It takes a local folder image whose check says `unknown: true`, and refuses any other.
+- It fetches the page the image was saved from, once, and takes the page's title (`og:title`, else `<title>`, without a trailing site name) and its links to Wikimedia Commons, Flickr, Unsplash, Pexels, Pixabay and Creative Commons license pages, as leads for the author.
+- It searches the enabled sources that have an API by the title's words, or the file's name when there's no page, and fetches each result's thumbnail.
+- It compares pictures by a 64-bit difference hash computed in Chrome with the network off. Two pictures are the same when at most 10 bits differ: a resized or recompressed copy matches, a cropped or mirrored one doesn't.
+- A match counts as found only if its license passes `check_license`. Matches whose license fails are listed apart, as where the picture lives.
+- Nothing is written by a search. With `accept` set to one of that image's found refs, after the author confirmed it, it writes `<image>.json` with the original's license id, version, license URL, title, creator, creator link and page, and a `foundBy` record; an earlier `<image>.json` is kept inside it as `previous`. CreditLine's `.meta.json` is never changed.
+
+Tests: `test/originals.test.ts`
+
 ### Tables: `find_tables`, `render_table` and `renumber_figures`
 
 Finding tables
