@@ -1,0 +1,12 @@
+# Text files are checked out with LF line endings on every OS. The tests
+# compare text read from fixtures with what Draftsman writes (always LF), and
+# git on Windows would otherwise check them out with CRLF.
+* text=auto eol=lf
+
+# Binary, never converted.
+*.png binary
+*.ico binary
+*.ttf binary
+*.docx binary
+*.pdf binary
+*.mp4 binary
