@@ -111,7 +111,7 @@ const Base = {
   credit: z
     .string()
     .min(1)
-    .describe('Markdown with markers: {title}, {creator}, {creatorLink}, {page}, {licenseName}, {licenseLink}, {sourceName}'),
+    .describe('Markdown with markers: {title}, {creator}, {creatorLink}, {page}, {licenseName}, {licenseLink}, {sourceName}, {subjectLink} (the title, or “Image”, linked to the page the image came from)'),
 };
 
 const ApiSource = z.strictObject({

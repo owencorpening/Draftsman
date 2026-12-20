@@ -258,7 +258,7 @@ describe('place_image', () => {
     images.check('local:harbor-light.png');
     const placed = await images.place({ path: 'post.md', line: 5, ref: 'local:harbor-light.png' });
     expect(await readFile(placed.image.file!, 'utf8')).toBe('not really a png');
-    expect(placed.credit).toBe('Image by Me, Your own work');
+    expect(placed.credit).toBe('Harbor light by Me, Your own work');
     expect((await readFile(article, 'utf8')).split('\n')[4]).toMatch(/^!\[a lighthouse at dusk\]\(images\/a-lighthouse-at-dusk-local-harbor-light-png\.png\)$/);
     expect(path.dirname(placed.image.file!)).toBe(path.join(dir, 'images'));
   });

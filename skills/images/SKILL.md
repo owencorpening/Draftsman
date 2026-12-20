@@ -37,6 +37,7 @@ A local folder image whose sidecar says `"license": "unknown"`, or gives no lice
 - Offer it only if no candidate that passed fits, and say plainly that its license is unknown, so using it is their risk.
 - Call `place_image` with `allowUnknownLicense: true` only after the user said yes to that specific image. Never set it on your own, never for several images at once, and never in a batch, whatever auto-accept says.
 - Tell them `review_article` will keep listing it until they find its real license, put it in the sidecar and place it again, or replace it.
+- Offer to look for the original with `find_original` (the image's ref). It reads the page the image was saved from, searches the sources and compares pictures. Show the user each result in `found`, with its source, creator, license and page to open, and the `leads` to follow by hand. Call it again with `accept` set to an original's ref only after the user confirms it is the same picture; that writes the license into the image's sidecar. Then search for the image again, check it, and place it again where it was placed with its license unknown. Never accept on your own or in a batch.
 
 ## In a batch with images on auto-accept
 

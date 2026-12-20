@@ -2,14 +2,14 @@ Draftsman — Brand Asset Notes
 ===============================
 
 Publishing assistant your AI drives.
-Standalone product.
+Endorsed OAT tool: wordmark and cards carry "AN OAT TOOL".
 
 FOLDERS
 -------
 master/     the three sources everything else is made from
               draftsman-hero(.svg, -512.png, -1024.png)       3D hero, transparent; -dark on an ink rounded square
               draftsman-icon(.svg, -dark.svg)                 flat plinth tile, 128 grid
-              draftsman-wordmark(.svg, -dark.svg)             icon + name
+              draftsman-wordmark(.svg, -dark.svg)             icon + name + AN OAT TOOL
 exports/    one file per platform use (see resolution-matrix.md); exports/svg/ holds the vector
             source of each, so draftsman-export.sh can rebuild the PNG/ICO files on its own
 motion/     short loops of the hero, each a still (.png) and a seamless loop (.mp4)
@@ -42,7 +42,6 @@ COLOUR
 
 RULES
 -----
-- Stands alone: no parent-brand marks on anything public.
 - The three-quarter type block with its shadow is hero art, for 256 px and up.
 - Draftsman is the one all-brass icon; the D is always ink.
 - Clear space around the icon: one lip height (one eighth of the icon).
@@ -50,10 +49,10 @@ RULES
 
 HOW IT WAS MADE
 ---------------
-Drawn in code by the brand kit (project files brand/brand-kit/):
+Drawn in code by the OAT brand-kit generator:
     python3 gen.py    BRANDDIR draftsman       icon/, wordmark/, banner/, brand sheet
     python3 heroes.py BRANDDIR draftsman       icon-hero/ (3D hero)
     python3 assets.py BRANDDIR BRANDDIR draftsman   master/, exports/, notes, matrix, script, licence
     python3 motion.py BRANDDIR BRANDDIR draftsman   motion/ (needs numpy, scipy, Pillow, ffmpeg)
 Lettering is Source Serif 4 SemiBold and Inter, converted to outlines.
-Made 2026-11-27.
+Made 2026-12-20.

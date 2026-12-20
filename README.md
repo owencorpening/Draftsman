@@ -1,6 +1,6 @@
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="brand/master/draftsman-wordmark-dark.svg">
-  <img src="brand/master/draftsman-wordmark.svg" alt="Draftsman" width="360">
+  <source media="(prefers-color-scheme: dark)" srcset="brand/banner/draftsman-readme-1280x320-dark.png">
+  <img src="brand/banner/draftsman-readme-1280x320.png" alt="Draftsman: Publishing assistant your AI drives." width="100%">
 </picture>
 
 # Draftsman
@@ -19,6 +19,7 @@ It is a local [MCP](https://modelcontextprotocol.io) server. It works with any A
 - `mark_slot` adds an image spot at a given line.
 - `search_images` searches the image sources you've turned on.
 - `check_license` passes an image only when its license clearly allows both commercial use and changes.
+- `find_original` looks for where an image from your own folder came from, when its license is unknown. It reads the page the image was saved from, searches the image sources by that page's title, and compares each result's picture with yours. It offers the same picture where its license passes, and links on the saved page worth following by hand. Only on your yes does it write the original's license into the image's sidecar.
 - `place_image` fills an image spot with an image that passed: it saves the image beside the article, writes the credit and alt text, and keeps a provenance file recording where the image came from and under what license.
 - `find_tables` lists the markdown tables in an article.
 - `render_table` turns a table into a styled image with a numbered caption. If you're signed in to Google, the data also goes into a new Google Sheet that anyone with the link can view, and the image links to it. Without Google you get the image alone.
@@ -144,11 +145,15 @@ Draftsman can't tell an image's license from the file, so each image in your fol
 { "license": "unsplash", "title": "Harbor light at dusk", "creator": "Ann Lee", "creatorUrl": "https://unsplash.com/@annlee", "sourceUrl": "https://unsplash.com/photos/harbor-light-abc123" }
 ```
 
-`license` can be `own`, `cc0`, `public domain`, `cc-by`, `cc-by-sa`, `unsplash`, `pexels` or `unknown`.
+`license` can be `own`, `cc0`, `public domain`, `cc-by`, `cc-by-sa`, `unsplash`, `pexels`, `pixabay` or `unknown`.
+
+Images saved with [CreditLine](https://github.com/owencorpening/oat-creditline) need no sidecar of their own. With its `.meta.json` setting on, CreditLine saves `<image>.meta.json` beside each image, and Draftsman reads it when there's no `<image>.json`. It takes the license ("Unsplash License", "Pexels License", "Pixabay Content License"), the photographer and the page the image came from. A capture CreditLine couldn't tell the license of ("MANUAL CHECK REQUIRED") counts as `unknown`, below, with its page kept in the provenance file. If an image has both files, its own `.json` wins.
 
 - **Unsplash and Pexels** photos pass, since both licenses allow commercial use and changes. The credit reads "Photo by Ann Lee on Unsplash" (or "on Pexels"), linking the creator's `creatorUrl` and, if you give it, `sourceUrl`, the page the photo came from. The provenance file records that page and the license page ([unsplash.com/license](https://unsplash.com/license), [pexels.com/license](https://www.pexels.com/license/)).
+- **Other licenses** are credited with the image's `title`, linked to the page it came from (`pageUrl` or `sourceUrl`), then the creator and the license, as Creative Commons asks: "[Lighthouse](…) by [Kim](…), [CC BY 2.0](…)". With no title it reads "Image by …", and "Image" links the page if there is one. The license link follows `licenseVersion`, so CC BY 2.0 links the 2.0 license, not 4.0.
 - **`unknown`**, or a sidecar with no `license`, always fails the license check. Your AI may still offer the image, saying its license is unknown, and place it only if you say yes to that one image. It's never placed automatically, not even in a batch with images on auto-accept. Its provenance file records "license unknown, placed on user's say-so" with the date, and `review_article` lists it every time until you find its real license, put it in the sidecar and place it again, or replace it.
-- `sourceUrl` is optional; `pageUrl` still works for the same thing.
+- To find an unknown image's real license, ask your AI to look for the original (`find_original`). It reads the page the image was saved from (the sidecar's `pageUrl`, or CreditLine's `url`) for links to Wikimedia Commons, Flickr, Unsplash, Pexels or Pixabay pages and to a Creative Commons license. It searches your image sources by that page's title, or the file's name, and compares each result's picture with your image. A result counts as found only when it's the same picture, at another size or quality, and its license passes; a cropped or edited copy won't match. Nothing is written until you confirm one. Then the sidecar gets the original's license, version, creator and page, plus a `foundBy` note, and any earlier sidecar is kept inside it as `previous`. Place the image again and `review_article` stops listing it.
+- `sourceUrl` is optional; `pageUrl` still works for the same thing. A sidecar may also give `licenseVersion` and `licenseUrl`, as `find_original` writes them, so a CC license is credited with its own version.
 
 Openverse: image search through Openverse is made using the [Openverse API](https://openverse.org). Draftsman is not endorsed or certified by Openverse.
 
@@ -220,3 +225,9 @@ A local build has no `google-client.json` (the release workflow writes it from r
 ## License
 
 MIT
+
+Brand art in `brand/` is not covered by this licence; see `brand/license.txt`.
+
+---
+
+<sub>**AN OAT TOOL** from [Owen's Applied Thinking](https://owensappliedthinking.com/): *Where reasoning meets the real world.*</sub>
