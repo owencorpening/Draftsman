@@ -197,7 +197,21 @@ grok mcp add draftsman -- npx -y draftsman
 
 That adds a `[mcp_servers.draftsman]` entry to `~/.grok/config.toml`. Everything after `--` is the command that starts Draftsman.
 
-Both read the same tools as every other app. [docs/clients.md](docs/clients.md) lists what each one rejects in a tool's schema, and `test/portability.test.ts` checks every Draftsman tool against it.
+### Codex
+
+Untested by hand. With OpenAI's Codex CLI:
+
+```sh
+codex mcp add draftsman -- npx -y draftsman
+```
+
+That adds a `[mcp_servers.draftsman]` entry to `~/.codex/config.toml`. Everything after `--` is the command that starts Draftsman.
+
+### ChatGPT
+
+Untested by hand, and not a simple setup. ChatGPT can't start a local command itself: its developer mode connects to an MCP server by URL (SSE or streaming HTTP). OpenAI's [Secure MCP Tunnel](https://developers.openai.com/api/docs/guides/secure-mcp-tunnels) is the documented way to reach a server on your own computer: its `tunnel-client` runs a stdio command such as `npx -y draftsman` and forwards ChatGPT's calls to it. It needs an OpenAI Platform organization where you have the tunnel role, and your ChatGPT workspace has to allow custom MCP servers.
+
+All of these read the same tools as every other app. [docs/clients.md](docs/clients.md) lists what Gemini CLI, Grok, Codex, OpenAI's models, GitHub Copilot and Cursor reject in a tool, and `test/portability.test.ts` checks every Draftsman tool against it.
 
 ### If something isn't working
 

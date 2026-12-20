@@ -1,8 +1,8 @@
-# Draftsman in Gemini CLI and Grok
+# Draftsman in apps other than Claude
 
-Draftsman is a plain stdio MCP server, so any app that runs local MCP servers can use it. Gemini CLI and xAI's `grok` CLI both do, but each sends Draftsman's tools on to its own model, and each model takes only some of JSON Schema. This page lists what their docs say, checked on 2026-12-20. [test/portability.test.ts](../test/portability.test.ts) checks every Draftsman tool against it, so a tool that would break in either app fails the tests.
+Draftsman is a plain stdio MCP server, so any app that runs local MCP servers can use it. Each app sends Draftsman's tools on to a model, and each model takes only some of JSON Schema. This page lists what each app's own docs say, checked on 2026-12-20, for Gemini CLI, Grok, Codex, ChatGPT, GitHub Copilot in VS Code and Cursor. [test/portability.test.ts](../test/portability.test.ts) checks every Draftsman tool against all of it, so a tool that would break in any of them fails the tests.
 
-Neither app has been run against Draftsman by hand yet. The setup steps are in the README under [Gemini CLI](../README.md#gemini-cli) and [Grok](../README.md#grok).
+None of these apps has been run against Draftsman by hand yet; the only recorded runs in [demo/runs/](../demo/runs/) are in Claude Code. The setup steps are in the README under [Gemini CLI](../README.md#gemini-cli), [Grok](../README.md#grok), [Codex](../README.md#codex) and [ChatGPT](../README.md#chatgpt).
 
 ## Gemini CLI
 
@@ -40,16 +40,57 @@ From xAI's [function calling](https://docs.grok.com/developers/tools/function-ca
 - Grok enforces far more than Gemini takes (`oneOf`, `allOf`, `$ref`, `$defs`, `const`, `patternProperties` and more), and accepts `not`, `if`/`then`/`else`, `multipleOf` and `uniqueItems` without enforcing them. So a schema that suits Gemini suits Grok.
 - The docs say nothing about a length limit or allowed characters for a function's `name` sent to the API, beyond the MCP naming rules above.
 
+## Codex and OpenAI's models
+
+From [Codex: Model Context Protocol](https://developers.openai.com/codex/mcp):
+
+- `codex mcp add <server-name> -- <stdio server-command>` adds a local stdio server. Servers live in `~/.codex/config.toml` under `[mcp_servers.<server-name>]`, with `command` (required), `args` and `env`.
+- The page says nothing about server name rules, how Codex names or shortens MCP tools, or tool schemas. Codex sends tools to OpenAI's models, so the OpenAI rules below apply.
+
+From OpenAI's [function calling guide](https://developers.openai.com/api/docs/guides/function-calling) and its [supported schemas](https://developers.openai.com/api/docs/guides/structured-outputs#supported-schemas), and the `FunctionDefinition.name` doc comment in OpenAI's own [openai npm package](https://app.unpkg.com/openai@4.79.0/files/src/resources/shared.ts):
+
+- A function name "Must be a-z, A-Z, 0-9, or contain underscores and dashes, with a maximum length of 64."
+- `parameters` is JSON Schema. In strict mode only a subset is taken: every object needs `additionalProperties: false` and every property listed in `required`. The Responses API tries to make a schema strict when you leave `strict` out and falls back to non-strict if it can't, so Draftsman's optional parameters still work; they just aren't enforced strictly.
+- The subset has no `allOf`, `not`, `dependentRequired`, `dependentSchemas` or `if`/`then`/`else`. The root must be an object and must not use `anyOf`. `$ref` and `$defs` are allowed (Gemini still rules them out).
+- Limits: up to 5,000 object properties, 10 levels of nesting and 1,000 enum values in all. The guide suggests fewer than 20 tools at the start of a turn, as "a soft suggestion".
+
+## ChatGPT
+
+From [ChatGPT developer mode](https://developers.openai.com/api/docs/guides/developer-mode):
+
+- ChatGPT connects to an MCP server by URL; "Supported MCP protocols: SSE and streaming HTTP." It can't start a local command itself, and Draftsman serves only stdio.
+- [Secure MCP Tunnel](https://developers.openai.com/api/docs/guides/secure-mcp-tunnels) is OpenAI's documented way to reach a server "on a developer machine": its `tunnel-client` can run a stdio command and forward ChatGPT's (or Codex's) calls to it. Setting one up needs an OpenAI Platform organization role ("Tunnels Read + Manage"), and using it in ChatGPT is "subject to workspace permissions". Not tried with Draftsman.
+- Tools without the `readOnlyHint` annotation are treated as write actions. Draftsman sets it on the tools that only read.
+- The schemas reach OpenAI's models, so the rules above apply.
+
+## GitHub Copilot in VS Code
+
+From VS Code's [Use tools with agents](https://code.visualstudio.com/docs/agents/run/tools) and [MCP configuration reference](https://code.visualstudio.com/docs/agents/reference/mcp-configuration):
+
+- The Local harness takes at most 128 tools per request, across all servers: past that, the request fails with "Cannot have more than 128 tools per request." The page states no limit for the newer Copilot harness, and says the Local harness will be removed in February 2027.
+- Local servers are set up with `command` and `args` (and `type: "stdio"`). The newer Copilot setup reads `mcpServers` from a workspace `.mcp.json`, which Draftsman ships.
+- The pages set no rules on tool names or schemas. Copilot sends tools to whichever model you pick (OpenAI, Anthropic, Google and others), so the OpenAI and Gemini rules here cover it.
+- SPEC.md asks for a recorded run of every job in VS Code with Copilot. There isn't one in the repo yet: [demo/runs/](../demo/runs/) has only Claude Code runs.
+
+## Cursor
+
+Cursor is an AI code editor built on VS Code. In December 2026 it was renamed Grok Build, and Cursor's MCP docs now redirect to [Grok Build's MCP page](https://docs.grok.com/build/agents-window/mcp.md):
+
+- Servers go in `.cursor/mcp.json` in a project, or `~/.cursor/mcp.json`, under `mcpServers`, with `type: "stdio"`, `command`, `args` and `env`. It asks before using a tool unless you allow it.
+- The page states no limit on the number of tools, no rules on tool names and no schema rules. Cursor's forum has reported a 40-tool cap across all servers in the past ([Tools limited to 40 total](https://forum.cursor.com/t/tools-limited-to-40-total/67976)), so the test keeps Draftsman at 40 tools or fewer. Draftsman has 22.
+
 ## What the test checks
 
 For every tool `tools/list` returns over stdio:
 
-- The name matches `^[a-zA-Z_][a-zA-Z0-9_-]{0,63}$`, has no `__`, doesn't start with `_`, and `mcp_draftsman_<name>` fits in 63 characters.
+- The name matches `^[a-zA-Z_][a-zA-Z0-9_-]{0,63}$` (inside both Gemini's and OpenAI's rules), has no `__`, doesn't start with `_`, and `mcp_draftsman_<name>` fits in 63 characters.
 - The description isn't empty.
-- `inputSchema.type` is `"object"`.
-- Every schema, nested ones too, has one plain `type`, uses only the Gemini fields above (`$schema` only at the root, since Gemini CLI removes it), and none of `$ref`, `$defs`, `definitions`, `oneOf`, `allOf`, `not`, `if`, `then`, `else`, `patternProperties`, `const` or `prefixItems`.
+- `inputSchema.type` is `"object"`, with no `anyOf` at the root.
+- Every schema, nested ones too, has one plain `type`, uses only the Gemini fields above (`$schema` only at the root, since Gemini CLI removes it), and none of `$ref`, `$defs`, `definitions`, `oneOf`, `allOf`, `not`, `if`, `then`, `else`, `patternProperties`, `const`, `prefixItems`, `dependentRequired` or `dependentSchemas`, and nothing is nested deeper than 10 levels.
 - Arrays have one `items` schema, `enum` is only on strings, every property name is one Gemini takes, and `required` names only real properties.
+
+Across tools: there are 40 or fewer.
 
 A failure prints the tool's name and the JSON path, for example `find_slots inputSchema.properties.path: has no type`.
 
-The test also checks that the Gemini CLI and Grok setup in the README starts the server with the same command and arguments as [mcp.json](../mcp.json), apart from the version pin.
+The test also checks that the Gemini CLI, Grok and Codex setup in the README starts the server with the same command and arguments as [mcp.json](../mcp.json), apart from the version pin.
