@@ -132,7 +132,7 @@ export async function searchFolder(def: FolderSourceDefinition, folder: string, 
       .then((t) => JSON.parse(t) as unknown)
       .catch(() => ({}));
     const s = def.sidecar;
-    const sidecar = fromCreditLine ? creditLineSidecar(read, s) : read;
+    const sidecar = fromCreditLine ? creditLineSidecar(read, s, def.license) : read;
     const title = asText(getPath(sidecar, s.title));
     const haystack = `${path.basename(file)} ${title ?? ''}`.toLowerCase();
     if (!words.every((w) => haystack.includes(w))) continue;
@@ -171,9 +171,11 @@ const exists = async (file: string) => Boolean(await stat(file).catch(() => unde
  * as a sidecar, put at the folder source's own sidecar paths. CreditLine writes
  * "UNKNOWN" for a photographer it couldn't find, which is no creator at all; its
  * "MANUAL CHECK REQUIRED" license is mapped to unknown by the source's license map.
- * Its name is the file's own name, so it isn't used as the title.
+ * Its name is the file's own name, so it isn't used as the title. A license it read
+ * from the page comes as a name with its version ("CC BY-SA 2.0", "CC0 1.0") and a
+ * licenseUrl; the version and link go where the source's license rule reads them.
  */
-function creditLineSidecar(meta: unknown, paths: FolderSourceDefinition['sidecar']): unknown {
+function creditLineSidecar(meta: unknown, paths: FolderSourceDefinition['sidecar'], rule: FolderSourceDefinition['license']): unknown {
   const out: Record<string, unknown> = {};
   const put = (at: string | undefined, value: string | undefined) => {
     if (!at || value === undefined) return;
@@ -183,8 +185,23 @@ function creditLineSidecar(meta: unknown, paths: FolderSourceDefinition['sidecar
     node[keys[keys.length - 1]!] = value;
   };
   const photographer = asText(getPath(meta, 'photographer'));
-  put(paths.license, asText(getPath(meta, 'license')));
+  const { license, version } = splitLicense(asText(getPath(meta, 'license')));
+  put(paths.license, license);
   put(paths.creator, photographer && photographer.toUpperCase() !== 'UNKNOWN' ? photographer : undefined);
   put(paths.pageUrl, asText(getPath(meta, 'url')));
+  if ('field' in rule) {
+    put(rule.versionField, version);
+    put(rule.urlField, asText(getPath(meta, 'licenseUrl')));
+  }
   return out;
+}
+
+/** "CC BY-SA 2.0" → cc-by-sa and 2.0; "CC0 1.0" → cc0; "Public Domain Mark 1.0" → pdm. Anything else as it is. */
+function splitLicense(name: string | undefined): { license?: string; version?: string } {
+  if (!name) return {};
+  const cc = /^CC (BY(?:-NC)?(?:-SA|-ND)?) (\d+(?:\.\d+)?)$/i.exec(name.trim());
+  if (cc) return { license: `cc-${cc[1]!.toLowerCase()}`, version: cc[2]! };
+  if (/^CC0( 1\.0)?$/i.test(name.trim())) return { license: 'cc0' };
+  if (/^Public Domain Mark( 1\.0)?$/i.test(name.trim())) return { license: 'pdm' };
+  return { license: name };
 }
