@@ -20,6 +20,7 @@ import { notPicked, pickedDocs } from '../src/gdoc-adapter.js';
 import { authorizationUrl, DOC_TYPE, DOCS_URL, Google, GoogleError, REFRESH_TOKEN_KEY, SCOPE, TOKEN_URL, type BuiltinClient } from '../src/google.js';
 import { createServer } from '../src/server.js';
 import { replayHttp, type Recording } from './recordings.js';
+import { tsx } from './commands.js';
 
 const recorded = path.join(import.meta.dirname, 'fixtures', 'gdoc', 'recorded');
 const load = <T>(name: string) => JSON.parse(readFileSync(path.join(recorded, `${name}.json`), 'utf8')) as T;
@@ -251,7 +252,7 @@ describe('pick_google_doc, through the server', () => {
 describe('draftsman google-sign-in', () => {
   it('takes only --pick', { timeout: 60_000 }, async () => {
     const out = await new Promise<{ code: number | null; stderr: string }>((resolve) => {
-      execFile(path.resolve('node_modules/.bin/tsx'), ['src/server.ts', 'google-sign-in', '--choose'], { env: { ...process.env, DRAFTSMAN_GOOGLE_CLIENT_ID: '' } }, (e, _stdout, stderr) =>
+      execFile(...tsx('src/server.ts', 'google-sign-in', '--choose'), { env: { ...process.env, DRAFTSMAN_GOOGLE_CLIENT_ID: '' } }, (e, _stdout, stderr) =>
         resolve({ code: e ? ((e as { code?: number }).code ?? 1) : 0, stderr }),
       );
     });

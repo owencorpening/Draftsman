@@ -7,13 +7,14 @@ import path from 'node:path';
 import { Client } from '@modelcontextprotocol/client';
 import { StdioClientTransport } from '@modelcontextprotocol/client/stdio';
 import { describe, expect, it } from 'vitest';
+import { npm } from './commands.js';
 
 const json = (f: string) => JSON.parse(readFileSync(path.resolve(f), 'utf8')) as Record<string, unknown>;
 const pkg = json('package.json') as { name: string; version: string; bin: Record<string, string> };
 
 /** What `npm pack` would put in the package (it builds first, through prepack). */
 function packedFiles(): string[] {
-  const out = execFileSync('npm', ['pack', '--dry-run', '--json', '--silent'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
+  const out = execFileSync(...npm('pack', '--dry-run', '--json', '--silent'), { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
   return (JSON.parse(out) as { files: { path: string }[] }[])[0]!.files.map((f) => f.path).sort();
 }
 
@@ -42,9 +43,9 @@ describe('npm package', () => {
   // it needs the network. CI runs it (DRAFTSMAN_TEST_PACK=1).
   it.runIf(process.env['DRAFTSMAN_TEST_PACK'] === '1')('installs from its tarball and serves its tools over stdio', { timeout: 300_000 }, async () => {
     const dir = await mkdtemp(path.join(tmpdir(), 'draftsman-pack-'));
-    const tgz = execFileSync('npm', ['pack', '--silent', '--pack-destination', dir], { encoding: 'utf8' }).trim().split('\n').pop()!;
-    execFileSync('npm', ['init', '-y'], { cwd: dir, stdio: 'ignore' });
-    execFileSync('npm', ['install', '--no-audit', '--no-fund', path.join(dir, tgz)], { cwd: dir, stdio: 'ignore' });
+    const tgz = execFileSync(...npm('pack', '--silent', '--pack-destination', dir), { encoding: 'utf8' }).trim().split('\n').pop()!;
+    execFileSync(...npm('init', '-y'), { cwd: dir, stdio: 'ignore' });
+    execFileSync(...npm('install', '--no-audit', '--no-fund', path.join(dir, tgz)), { cwd: dir, stdio: 'ignore' });
     const client = new Client({ name: 'test', version: '0.0.0' });
     await client.connect(new StdioClientTransport({ command: path.join(dir, 'node_modules/.bin/draftsman'), args: [], cwd: dir, stderr: 'pipe' }));
     const { tools } = await client.listTools();

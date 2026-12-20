@@ -10,6 +10,7 @@ import { describe, expect, it } from 'vitest';
 import { authorizationUrl, BUILTIN_CLIENT_FILE, builtinClient, clientIdProblem, Google, GoogleError, googleClient, keychainStore, NOT_SET_UP, pkce, SCOPE, signIn, type GoogleClient } from '../src/google.js';
 import { fakeKeys } from './helpers.js';
 import { loadRecording, replayHttp, type Recording } from './recordings.js';
+import { tsx } from './commands.js';
 
 const CLIENT = '123456789012-test0client.apps.googleusercontent.com';
 const CONFIGURED: GoogleClient = { id: CLIENT, from: 'config' };
@@ -257,7 +258,7 @@ describe('Which Google client (Decision 6)', () => {
   describe('scripts/write-google-client.ts', () => {
     const write = (env: Record<string, string>, out: string) => {
       try {
-        const stdout = execFileSync(path.resolve('node_modules/.bin/tsx'), ['scripts/write-google-client.ts', out], {
+        const stdout = execFileSync(...tsx('scripts/write-google-client.ts', out), {
           encoding: 'utf8',
           env: { PATH: process.env['PATH'] ?? '', ...env },
           stdio: ['ignore', 'pipe', 'pipe'],
