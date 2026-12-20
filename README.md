@@ -1,6 +1,6 @@
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="brand/master/draftsman-wordmark-dark.svg">
-  <img src="brand/master/draftsman-wordmark.svg" alt="Draftsman" width="360">
+  <source media="(prefers-color-scheme: dark)" srcset="brand/banner/draftsman-readme-1280x320-dark.png">
+  <img src="brand/banner/draftsman-readme-1280x320.png" alt="Draftsman: Publishing assistant your AI drives." width="100%">
 </picture>
 
 # Draftsman
@@ -220,3 +220,9 @@ A local build has no `google-client.json` (the release workflow writes it from r
 ## License
 
 MIT
+
+Brand art in `brand/` is not covered by this licence; see `brand/license.txt`.
+
+---
+
+<sub>**AN OAT TOOL** from [Owen's Applied Thinking](https://owensappliedthinking.com/): *Where reasoning meets the real world.*</sub>

@@ -3,6 +3,11 @@
   "version": "0.0.0",
   "description": "Takes a markdown or Word draft to a publish-ready post, driven by the AI you already use. A local MCP server; calls no model.",
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/owencorpening/Draftsman.git"
+  },
+  "homepage": "https://github.com/owencorpening/Draftsman#readme",
   "type": "module",
   "engines": {
     "node": ">=22.12"
