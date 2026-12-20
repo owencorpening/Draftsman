@@ -9,7 +9,7 @@ A batch runs the same jobs over many articles. It always starts with a dry run t
 
 ## Steps
 
-1. Call `plan_batch` with the folder, file or glob the user named. For Google Docs, call `pick_google_doc` once per Doc and pass the links it returns, separated by spaces. It changes nothing.
+1. Call `plan_batch` with the folder, file or glob the user named. For Google Docs, call `pick_google_doc` once per Doc (if it answers with status "waiting", call it again until the Doc is picked) and pass the links it returns, separated by spaces. It changes nothing.
 2. Show the whole plan: each article and the work found in it, every refused article with its reason, every warning, the auto-accept setting for each job, and what `pullQuotes` says (pull quotes are on offer even when no blockquotes were found). Say plainly when a folder isn't under git, or an article is a Google Doc: `undo_change` is then the only way back.
 3. Ask which jobs to run, and wait for the user to say go. Change nothing before they do.
 4. Work one article at a time, one job at a time, following that job's skill: `images`, `tables`, `pull-quotes`, `lists`, and figure numbering from `tables`. Each skill says what changes when its job is on auto-accept.

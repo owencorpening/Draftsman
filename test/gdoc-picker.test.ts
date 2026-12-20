@@ -57,10 +57,14 @@ const docsAnswer = (id: string, status = 200, message = ''): Recording => ({
  * the parameters Google sent in the spike, this sign-in's state, and a test
  * code. `picked` replaces the picked Doc's ID ('' for none).
  */
-function browser(picked = PICKED_ID) {
+function browser(picked = PICKED_ID, delayMs = 0) {
   const opened: string[] = [];
   const open = (url: string) => {
     opened.push(url);
+    if (delayMs) return void setTimeout(() => answer(url), delayMs);
+    answer(url);
+  };
+  const answer = (url: string) => {
     const u = new URL(url);
     const back = new URL(u.searchParams.get('redirect_uri')!);
     back.search = new URLSearchParams({ ...PICKER.redirectParameters, state: u.searchParams.get('state')!, code: CODE, picked_file_ids: picked }).toString();
@@ -163,7 +167,7 @@ describe('pick_google_doc, through the server', () => {
     await Promise.all(clients.splice(0).map((c) => c.close()));
   });
 
-  async function connect(http: Recording[], k = keychain(), b = browser()) {
+  async function connect(http: Recording[], k = keychain(), b = browser(), wait: { callWaitMs?: number; progressMs?: number } = {}) {
     const [clientSide, serverSide] = InMemoryTransport.createLinkedPair();
     const logged: string[] = [];
     await createServer({
@@ -173,7 +177,7 @@ describe('pick_google_doc, through the server', () => {
       keys: k.keys,
       env: {},
       builtinGoogleClient: CLIENT,
-      googleSignIn: { open: b.open, store: k.store },
+      googleSignIn: { open: b.open, store: k.store, ...wait },
       log: (m) => logged.push(m),
     }).connect(serverSide);
     const client = new Client({ name: 'test', version: '0.0.0' });
@@ -188,7 +192,7 @@ describe('pick_google_doc, through the server', () => {
     const { client, logged, k } = await connect([docsAnswer(PICKED_ID)]);
     const picked = await client.callTool({ name: 'pick_google_doc', arguments: {} });
     expect(picked.isError).toBeFalsy();
-    expect(picked.structuredContent).toEqual({ documentId: PICKED_ID, link: LINK, title: 'Draftsman spike' });
+    expect(picked.structuredContent).toEqual({ status: 'picked', documentId: PICKED_ID, link: LINK, title: 'Draftsman spike' });
     expect(k.stored()).toBe(REFRESH);
 
     const slots = await client.callTool({ name: 'find_slots', arguments: { path: LINK } });
@@ -206,6 +210,34 @@ describe('pick_google_doc, through the server', () => {
     const r = await client.callTool({ name: 'find_slots', arguments: { path: `https://docs.google.com/document/d/${other}/edit` } });
     expect(r.isError).toBe(true);
     expect(text(r)).toMatch(/pick it with pick_google_doc first/i);
+  });
+
+  it('a slow pick answers "waiting", sends progress, and the next call finishes it on the same browser window', async () => {
+    const b = browser(PICKED_ID, 300);
+    const { client } = await connect([docsAnswer(PICKED_ID)], keychain(), b, { callWaitMs: 100, progressMs: 20 });
+    const progress: unknown[] = [];
+    const first = await client.callTool({ name: 'pick_google_doc', arguments: {} }, { onprogress: (p) => void progress.push(p) });
+    expect(first.isError).toBeFalsy();
+    expect(first.structuredContent).toMatchObject({ status: 'waiting' });
+    expect(progress.length).toBeGreaterThan(0);
+
+    let again = await client.callTool({ name: 'pick_google_doc', arguments: {} });
+    while ((again.structuredContent as { status: string }).status === 'waiting') again = await client.callTool({ name: 'pick_google_doc', arguments: {} });
+    expect(again.structuredContent).toEqual({ status: 'picked', documentId: PICKED_ID, link: LINK, title: 'Draftsman spike' });
+    expect(b.opened).toHaveLength(1);
+  });
+
+  it('a pick that finished between calls is returned by the next call, and the one after starts a new pick', async () => {
+    const b = browser(PICKED_ID, 150);
+    const { client } = await connect([docsAnswer(PICKED_ID), docsAnswer(PICKED_ID)], keychain(), b, { callWaitMs: 50 });
+    const first = await client.callTool({ name: 'pick_google_doc', arguments: {} });
+    expect(first.structuredContent).toMatchObject({ status: 'waiting' });
+    await new Promise((r) => setTimeout(r, 400));
+    const second = await client.callTool({ name: 'pick_google_doc', arguments: {} });
+    expect(second.structuredContent).toMatchObject({ status: 'picked', documentId: PICKED_ID });
+    expect(b.opened).toHaveLength(1);
+    await client.callTool({ name: 'pick_google_doc', arguments: {} });
+    expect(b.opened).toHaveLength(2);
   });
 
   it('a pick with nothing picked is a tool error, not a crash', async () => {
