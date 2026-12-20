@@ -24,9 +24,10 @@ import { keyLookup, scrubKeys, type KeyLookup } from './keys.js';
 import { addWhere } from './where.js';
 import { FormatError, quoteStyleOf, StaleViewError } from './formats/index.js';
 import { findLists } from './lists.js';
+import { Originals } from './originals.js';
 import { PullQuotes } from './pullquotes.js';
 import { FINDING_KINDS, Review } from './review.js';
-import type { RenderOptions } from './render/index.js';
+import { fingerprintImages, type RenderOptions } from './render/index.js';
 import { SlotError } from './slots.js';
 import { listSetup } from './setup.js';
 import { DefinitionError, FolderError, loadConfig, loadSources, PRESETS_DIR, setImageFolder } from './sources/load.js';
@@ -81,6 +82,8 @@ export interface ServerOptions {
   env?: NodeJS.ProcessEnv;
   /** Rendering; tests pass a pinned browser through renderOptions. */
   render?: Render;
+  /** Picture fingerprints for find_original; Chrome's by default. */
+  fingerprint?: (images: Buffer[]) => Promise<(string | null)[]>;
   renderOptions?: RenderOptions;
   log?: (message: string) => void;
   now?: () => Date;
@@ -134,6 +137,13 @@ export function createServer(options: ServerOptions = {}): McpServer {
     keys,
     cacheDir: options.cacheDir ?? defaultCacheDir(env),
     log,
+    ...(options.now ? { now: options.now } : {}),
+  });
+  const originals = new Originals({
+    images,
+    sources,
+    http,
+    fingerprint: options.fingerprint ?? ((bytes) => fingerprintImages(bytes, options.renderOptions ?? {})),
     ...(options.now ? { now: options.now } : {}),
   });
   const tables = new TableFigures({
@@ -409,6 +419,31 @@ export function createServer(options: ServerOptions = {}): McpServer {
         })),
         scrub,
       ),
+  );
+
+  server.registerTool(
+    'find_original',
+    {
+      title: 'Find where an image came from',
+      description:
+        'For an image from the local folder whose license is unknown (check_license says unknown: true), such as one ' +
+        'saved from a page that doesn’t state its credit: read the page it was saved from, search the image sources by ' +
+        'that page’s title, and compare each result’s picture with the image itself. found lists results that are the ' +
+        'same picture with a license that passes; leads lists links on the saved page that usually state a license, for ' +
+        'the author to follow. Nothing is written. Show the author what was found; only if they confirm an original is the ' +
+        'same picture, call again with accept set to its ref, which writes its license, creator and page into the image’s ' +
+        'sidecar (<image>.json; an earlier one is kept inside it). Never accept on your own or in a batch.',
+      inputSchema: z.object({
+        ref: z.string().min(1).describe('The local image’s ref from search_images, like "local:harbor.jpg"'),
+        accept: z
+          .string()
+          .min(1)
+          .optional()
+          .describe('A ref from this image’s found list, only after the author confirmed it is the same picture.'),
+      }),
+      annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: true },
+    },
+    ({ ref, accept }) => run(async () => ({ ...(accept ? await originals.accept(ref, accept) : await originals.find(ref)) }), scrub),
   );
 
   server.registerTool(

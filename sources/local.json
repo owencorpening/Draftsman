@@ -22,9 +22,12 @@
   },
   "license": {
     "field": "license",
+    "versionField": "licenseVersion",
+    "urlField": "licenseUrl",
     "map": [
       { "match": "^(own|own work)$", "license": "own" },
       { "match": "^cc0$", "license": "cc0" },
+      { "match": "^(pdm|public domain mark)$", "license": "pdm" },
       { "match": "^(public domain|public-domain)$", "license": "public-domain" },
       { "match": "^cc[ -]by$", "license": "cc-by" },
       { "match": "^cc[ -]by-sa$", "license": "cc-by-sa" },

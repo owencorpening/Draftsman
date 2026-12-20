@@ -15,6 +15,7 @@ const TOOLS = [
   'check_license',
   'find_blockquotes',
   'find_lists',
+  'find_original',
   'find_slots',
   'find_tables',
   'get_criteria',

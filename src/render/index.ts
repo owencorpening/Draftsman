@@ -183,3 +183,56 @@ export async function renderPdf(html: string, options: PdfOptions): Promise<{ pd
     return { pdf: Buffer.from(pdf), pages: sizes.length };
   });
 }
+
+/**
+ * A 64-bit difference hash ("dHash") of each image, as 16 hex digits, or null for
+ * bytes Chrome can't decode. Each image is shrunk to 9×8 grey pixels and each bit
+ * says whether a pixel is brighter than the one to its right, so the same picture
+ * at another size or quality gives nearly the same hash; a cropped one doesn't.
+ * Decoding is Chrome's, sandboxed and with the network off.
+ */
+export async function fingerprintImages(images: Buffer[], options: RenderOptions = {}): Promise<(string | null)[]> {
+  if (!images.length) return [];
+  const urls = images.map((b) => `data:${sniffImageType(b)};base64,${b.toString('base64')}`);
+  return withPage('<!doctype html><html><body></body></html>', { ...options, allowNetwork: false, scale: 1 }, (page) =>
+    page.evaluate(async (list: string[]) => {
+      const canvas = document.createElement('canvas');
+      canvas.width = 9;
+      canvas.height = 8;
+      const ctx = canvas.getContext('2d', { willReadFrequently: true })!;
+      const out: (string | null)[] = [];
+      for (const url of list) {
+        try {
+          const img = new Image();
+          img.src = url;
+          await img.decode();
+          ctx.clearRect(0, 0, 9, 8);
+          ctx.drawImage(img, 0, 0, 9, 8);
+          const px = ctx.getImageData(0, 0, 9, 8).data;
+          // Grey levels, inline: a named helper here gets wrapped by some bundlers in a call the page doesn't have.
+          const grey: number[] = [];
+          for (let i = 0; i < 72; i++) grey.push(0.299 * px[i * 4]! + 0.587 * px[i * 4 + 1]! + 0.114 * px[i * 4 + 2]!);
+          let hex = '';
+          for (let y = 0; y < 8; y++) {
+            let byte = 0;
+            for (let x = 0; x < 8; x++) byte = (byte << 1) | (grey[y * 9 + x]! > grey[y * 9 + x + 1]! ? 1 : 0);
+            hex += byte.toString(16).padStart(2, '0');
+          }
+          out.push(hex);
+        } catch {
+          out.push(null);
+        }
+      }
+      return out;
+    }, urls),
+  );
+}
+
+/** The image type of some bytes, by their first bytes; Chrome sniffs anyway, so this only needs to be plausible. */
+function sniffImageType(b: Buffer): string {
+  if (b[0] === 0x89 && b[1] === 0x50) return 'image/png';
+  if (b[0] === 0xff && b[1] === 0xd8) return 'image/jpeg';
+  if (b.subarray(0, 4).toString('latin1') === 'GIF8') return 'image/gif';
+  if (b.subarray(0, 4).toString('latin1') === 'RIFF' && b.subarray(8, 12).toString('latin1') === 'WEBP') return 'image/webp';
+  return 'application/octet-stream';
+}
