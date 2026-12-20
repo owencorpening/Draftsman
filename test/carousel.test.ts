@@ -11,7 +11,7 @@ import { ImageError } from '../src/images.js';
 import { renderHtml } from '../src/render/index.js';
 import { loadStyle } from '../src/styles.js';
 import { workspace } from './helpers.js';
-import { TEST_CHROME, testBrowserPath } from './test-browser.js';
+import { COMPARES_PIXELS, TEST_CHROME, testBrowserPath } from './test-browser.js';
 
 const fixtures = path.resolve('test/fixtures');
 process.env['FONTCONFIG_FILE'] = path.join(fixtures, 'fonts.conf');
@@ -180,6 +180,8 @@ describe('carousel PDF', () => {
       });
       const html = await deckHtml(deck, { deckDir: '/tmp', themes: [styleTheme(style)] });
       const png = await renderHtml(html, { width: 1080, height: 1350, scale: 0.5, selector: 'div.marpit > section:nth-of-type(2)', executablePath: browser, noSandbox: true, fonts: style.fonts });
+      // Pixels are compared on Linux only (see COMPARES_PIXELS); elsewhere, drawn is enough.
+      if (!COMPARES_PIXELS) return void expect(PNG.sync.read(png).width).toBeGreaterThan(0);
       const reference = path.join(fixtures, `carousel-${id}.png`);
       if (process.env['UPDATE_REFERENCE'] === '1' || !existsSync(reference)) {
         if (process.env['CI']) throw new Error('reference image missing in CI');
