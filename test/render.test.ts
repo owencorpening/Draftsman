@@ -10,7 +10,7 @@ import { PNG } from 'pngjs';
 import { describe, expect, it } from 'vitest';
 
 import { BrowserNotFoundError, fillTemplate, findBrowser, renderHtml, type RenderOptions } from '../src/render/index.js';
-import { TEST_CHROME, testBrowserPath } from './test-browser.js';
+import { COMPARES_PIXELS, TEST_CHROME, testBrowserPath } from './test-browser.js';
 
 const fixtures = path.resolve('test/fixtures');
 const reference = path.join(fixtures, 'sample-table.png');
@@ -77,6 +77,8 @@ async function changedPixels(png: Buffer, save: boolean): Promise<number> {
 describe('render', () => {
   it('renders a sample table that matches the reference image', async () => {
     const png = await renderSample();
+    // Pixels are compared on Linux only (see COMPARES_PIXELS); elsewhere, drawn is enough.
+    if (!COMPARES_PIXELS) return void expect(PNG.sync.read(png).width).toBeGreaterThan(0);
 
     // UPDATE_REFERENCE=1 npm test rewrites the reference after a deliberate change.
     if (process.env['UPDATE_REFERENCE'] === '1' || !existsSync(reference)) {
@@ -88,7 +90,7 @@ describe('render', () => {
     expect(changed, `${changed} pixels differ from the reference; see test/output/`).toBeLessThanOrEqual(MAX_CHANGED);
   });
 
-  it('fails the comparison when one digit in the table changes', async () => {
+  it.skipIf(!COMPARES_PIXELS)('fails the comparison when one digit in the table changes', async () => {
     const png = await renderSample((html) => html.replace('>860<', '>861<'));
     expect(await changedPixels(png, false)).toBeGreaterThan(MAX_CHANGED);
   });

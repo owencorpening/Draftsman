@@ -17,7 +17,7 @@ import { TableFigures } from '../src/table-figures.js';
 import { findTables } from '../src/tables.js';
 import { fakeKeys, workspace } from './helpers.js';
 import { loadRecording, replayHttp, type Recording } from './recordings.js';
-import { TEST_CHROME, testBrowserPath } from './test-browser.js';
+import { COMPARES_PIXELS, TEST_CHROME, testBrowserPath } from './test-browser.js';
 
 const fixtures = path.resolve('test/fixtures');
 process.env['FONTCONFIG_FILE'] = path.join(fixtures, 'fonts.conf');
@@ -92,6 +92,8 @@ describe('table images', () => {
         noSandbox: true,
         fonts: style.fonts,
       });
+      // Pixels are compared on Linux only (see COMPARES_PIXELS); elsewhere, drawn is enough.
+      if (!COMPARES_PIXELS) return void expect(PNG.sync.read(png).width).toBeGreaterThan(0);
       const reference = path.join(fixtures, `table-${id}.png`);
       if (process.env['UPDATE_REFERENCE'] === '1' || !existsSync(reference)) {
         if (process.env['CI']) throw new Error('reference image missing in CI');
