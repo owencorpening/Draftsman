@@ -170,6 +170,35 @@ Draftsman is an agent plugin: the skills in [skills/](skills/) plus the MCP serv
 
 You need Node 22.12 or later, and Chrome or Edge for rendering.
 
+### Gemini CLI
+
+Untested by hand. Add Draftsman to `~/.gemini/settings.json` (or `.gemini/settings.json` in a project):
+
+```json
+{
+  "mcpServers": {
+    "draftsman": {
+      "command": "npx",
+      "args": ["-y", "draftsman"]
+    }
+  }
+}
+```
+
+Gemini CLI starts local servers only in a folder you trust: run `gemini trust` in your writing folder. It asks before each tool call unless you allow the tool or the server.
+
+### Grok
+
+Untested by hand. With xAI's `grok` CLI:
+
+```sh
+grok mcp add draftsman -- npx -y draftsman
+```
+
+That adds a `[mcp_servers.draftsman]` entry to `~/.grok/config.toml`. Everything after `--` is the command that starts Draftsman.
+
+Both read the same tools as every other app. [docs/clients.md](docs/clients.md) lists what each one rejects in a tool's schema, and `test/portability.test.ts` checks every Draftsman tool against it.
+
 ### If something isn't working
 
 You don't need to run anything before you start. If images don't turn up, ask your AI to run `list_setup`. It shows each image source (on or off, whether it needs a key and whether one was found, and how to fix one that isn't ready) and your styles (the active one, every one available, and any style file that fails to parse, with the error), and whether you're signed in to Google. It never shows a key or token, and it makes no network calls, so it works offline.
