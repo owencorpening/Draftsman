@@ -12,3 +12,4 @@ Each guide covers what you need, installing, a first run on the demo article, wh
 
 - [Recording the walkthroughs](recording.md): tools, what to keep off screen, where the videos go, and a prompt that sets up a clean demo.
 - The [README](../README.md) is the full reference: styles, criteria, image sources, keys, Google Sheets and batches.
+- [Gemini CLI and Grok](clients.md): what each app rejects in a tool's schema, and how the tests check Draftsman against it.
