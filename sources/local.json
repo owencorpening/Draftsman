@@ -8,7 +8,7 @@
     "read": "2026-11-25",
     "links": [{ "url": "https://github.com/owencorpening/Draftsman#a-local-folder-of-images", "about": "How to describe your own images" }],
     "notes": [
-      "A folder of your own images. Draftsman can't know an image's license from the file, so each image needs a sidecar file, <image>.json, giving its license. An image without one fails the license check. A sidecar whose license is \"unknown\", or that gives none, fails too; the user can still decide to place that one image.",
+      "A folder of your own images. Draftsman can't know an image's license from the file, so each image needs a sidecar file, <image>.json, giving its license, or the <image>.meta.json CreditLine saves. An image without either fails the license check. A sidecar whose license is \"unknown\", or that gives none, fails too; the user can still decide to place that one image.",
       "Images are copied beside the article, so the post doesn't depend on the folder staying put."
     ]
   },
@@ -28,11 +28,12 @@
       { "match": "^(public domain|public-domain)$", "license": "public-domain" },
       { "match": "^cc[ -]by$", "license": "cc-by" },
       { "match": "^cc[ -]by-sa$", "license": "cc-by-sa" },
-      { "match": "^unsplash$", "license": "unsplash" },
-      { "match": "^pexels$", "license": "pexels" },
+      { "match": "^unsplash( license)?$", "license": "unsplash" },
+      { "match": "^pixabay( content license)?$", "license": "pixabay" },
+      { "match": "^pexels( license)?$", "license": "pexels" },
       { "match": "^cc[ -]by-nc$", "license": "cc-by-nc" },
       { "match": "^cc[ -]by-nd$", "license": "cc-by-nd" },
-      { "match": "^unknown$", "license": "unknown" }
+      { "match": "^(unknown|manual check required)$", "license": "unknown" }
     ]
   },
   "use": {

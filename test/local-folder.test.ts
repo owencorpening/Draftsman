@@ -15,12 +15,19 @@ import { replayHttp } from './recordings.js';
 
 const NOW = new Date('2026-12-15T12:00:00Z');
 
-/** A project whose only source is a local folder of images, each with the given sidecar. */
-async function folder(sidecars: Record<string, object | null>, config: object = {}) {
+/**
+ * A project whose only source is a local folder of images, each with the given sidecar.
+ * metas gives CreditLine captures, saved as <image>.meta.json, for images of their own or beside a sidecar.
+ */
+async function folder(sidecars: Record<string, object | null>, config: object = {}, metas: Record<string, object> = {}) {
   const files: Record<string, string> = {};
   for (const [name, sidecar] of Object.entries(sidecars)) {
     files[`pictures/${name}.png`] = 'not really a png';
     if (sidecar) files[`pictures/${name}.json`] = JSON.stringify(sidecar);
+  }
+  for (const [name, meta] of Object.entries(metas)) {
+    files[`pictures/${name}.png`] = 'not really a png';
+    files[`pictures/${name}.meta.json`] = JSON.stringify(meta, null, 2);
   }
   const ws = await workspace({ config: { sources: { pixabay: false, local: { folder: 'pictures' } }, ...config }, files });
   const { sources, config: loaded } = loadSources(ws.dir);
@@ -124,6 +131,66 @@ describe('local folder: license unknown', () => {
       expect(found[0]!.message).toMatch(/placed with its license unknown on 2026-12-15, on your say-so/);
       expect(found[0]!.fix).toBeNull();
     }
+  });
+});
+
+/** A capture as CreditLine saves it beside the image (extension/capture.js metaJson). */
+const capture = (name: string, url: string, photographer: string, license: string) => ({
+  name,
+  url,
+  photographer,
+  license,
+  imageSrc: `https://images.example/${name}.jpg`,
+});
+
+describe('local folder: CreditLine captures (.meta.json)', () => {
+  it('reads an Unsplash capture: license, photographer and the page it came from', async () => {
+    const { images } = await folder({}, {}, {
+      harborUnsplash: capture('harborUnsplash', 'https://unsplash.com/photos/harbor-abc', 'Ann Lee', 'Unsplash License'),
+    });
+    const verdict = images.check('local:harborUnsplash.png');
+    expect(verdict.pass).toBe(true);
+    expect(verdict.license?.id).toBe('unsplash');
+    const placed = await images.place({ path: 'post.md', line: 5, ref: 'local:harborUnsplash.png' });
+    expect(placed.credit).toBe('Photo by Ann Lee on [Unsplash](https://unsplash.com/photos/harbor-abc)');
+    const p = await provenanceOf(placed.provenance);
+    expect(p.original.sourceUrl).toBe('https://unsplash.com/photos/harbor-abc');
+  });
+
+  it('passes Pexels and Pixabay captures by their license names', async () => {
+    const { images } = await folder({}, {}, {
+      harborPexels: capture('harborPexels', 'https://www.pexels.com/photo/harbor-1/', 'Bob Ray', 'Pexels License'),
+      harborPixabay: capture('harborPixabay', 'https://pixabay.com/photos/harbor-2/', 'UNKNOWN', 'Pixabay Content License'),
+    });
+    expect(images.check('local:harborPexels.png').license?.id).toBe('pexels');
+    const pixabay = images.check('local:harborPixabay.png');
+    expect(pixabay.pass).toBe(true);
+    expect(pixabay.license?.id).toBe('pixabay');
+  });
+
+  it('treats "MANUAL CHECK REQUIRED" as license unknown, keeping the page, and drops an UNKNOWN photographer', async () => {
+    const { images, article } = await folder({}, {}, {
+      harborBlog: capture('harborBlog', 'https://blog.example/harbor-post', 'UNKNOWN', 'MANUAL CHECK REQUIRED'),
+    });
+    const v = images.check('local:harborBlog.png');
+    expect(v.pass).toBe(false);
+    expect(v.unknown).toBe(true);
+    await expect(images.place({ path: 'post.md', line: 5, ref: 'local:harborBlog.png' })).rejects.toThrow(/allowUnknownLicense: true/);
+    const placed = await images.place({ path: 'post.md', line: 5, ref: 'local:harborBlog.png', allowUnknownLicense: true });
+    expect(placed.credit).not.toMatch(/UNKNOWN/);
+    expect((await readFile(article, 'utf8')).split('\n')[4]).toMatch(/^!\[a lighthouse at dusk\]\(images\//);
+    const p = await provenanceOf(placed.provenance);
+    expect(p.original.sourceUrl).toBe('https://blog.example/harbor-post');
+    expect(p.license).toMatchObject({ id: 'unknown', unknown: { note: "license unknown, placed on user's say-so" } });
+  });
+
+  it('prefers the image’s own sidecar when both are there', async () => {
+    const { images } = await folder({ harbor: { license: 'cc0', creator: 'Own Sidecar' } }, {}, {
+      harbor: capture('harbor', 'https://blog.example/harbor', 'UNKNOWN', 'MANUAL CHECK REQUIRED'),
+    });
+    const v = images.check('local:harbor.png');
+    expect(v.pass).toBe(true);
+    expect(v.license?.id).toBe('cc0');
   });
 });
 
