@@ -122,12 +122,17 @@ export async function searchFolder(def: FolderSourceDefinition, folder: string, 
 
   const out: Candidate[] = [];
   for (const file of files.sort()) {
-    const sidecarFile = file.replace(IMAGE_FILE, '.json');
+    // The image's own sidecar, <image>.json; failing that, the <image>.meta.json CreditLine saves.
+    const ownFile = file.replace(IMAGE_FILE, '.json');
+    const metaFile = file.replace(IMAGE_FILE, '.meta.json');
+    const fromCreditLine = !(await exists(ownFile)) && (await exists(metaFile));
+    const sidecarFile = fromCreditLine ? metaFile : ownFile;
     // No sidecar, or one that isn't JSON, means no license: the check fails it.
-    const sidecar: unknown = await readFile(sidecarFile, 'utf8')
+    const read: unknown = await readFile(sidecarFile, 'utf8')
       .then((t) => JSON.parse(t) as unknown)
       .catch(() => ({}));
     const s = def.sidecar;
+    const sidecar = fromCreditLine ? creditLineSidecar(read, s) : read;
     const title = asText(getPath(sidecar, s.title));
     const haystack = `${path.basename(file)} ${title ?? ''}`.toLowerCase();
     if (!words.every((w) => haystack.includes(w))) continue;
@@ -150,11 +155,36 @@ export async function searchFolder(def: FolderSourceDefinition, folder: string, 
     if (creator) c.creator = creator;
     if (creatorUrl) c.creatorUrl = creatorUrl;
     if (sourceUrl) c.sourceUrl = sourceUrl;
-    if (!(await stat(sidecarFile).catch(() => undefined))) c.license.rejected.push(`no sidecar file ${path.basename(sidecarFile)} giving its license`);
+    if (!(await exists(sidecarFile))) c.license.rejected.push(`no sidecar file ${path.basename(sidecarFile)} giving its license`);
     // A sidecar that gives no license says the license is unknown.
     else if (!c.license.raw.trim() && !c.license.licenseId) c.license = { ...c.license, licenseId: 'unknown', raw: 'unknown' };
     out.push(c);
     if (out.length >= count) break;
   }
+  return out;
+}
+
+const exists = async (file: string) => Boolean(await stat(file).catch(() => undefined));
+
+/**
+ * A CreditLine capture (<image>.meta.json: name, url, photographer, license, imageSrc)
+ * as a sidecar, put at the folder source's own sidecar paths. CreditLine writes
+ * "UNKNOWN" for a photographer it couldn't find, which is no creator at all; its
+ * "MANUAL CHECK REQUIRED" license is mapped to unknown by the source's license map.
+ * Its name is the file's own name, so it isn't used as the title.
+ */
+function creditLineSidecar(meta: unknown, paths: FolderSourceDefinition['sidecar']): unknown {
+  const out: Record<string, unknown> = {};
+  const put = (at: string | undefined, value: string | undefined) => {
+    if (!at || value === undefined) return;
+    const keys = at.split('.');
+    let node = out;
+    for (const k of keys.slice(0, -1)) node = (node[k] ??= {}) as Record<string, unknown>;
+    node[keys[keys.length - 1]!] = value;
+  };
+  const photographer = asText(getPath(meta, 'photographer'));
+  put(paths.license, asText(getPath(meta, 'license')));
+  put(paths.creator, photographer && photographer.toUpperCase() !== 'UNKNOWN' ? photographer : undefined);
+  put(paths.pageUrl, asText(getPath(meta, 'url')));
   return out;
 }

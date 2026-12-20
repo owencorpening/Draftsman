@@ -144,7 +144,9 @@ Draftsman can't tell an image's license from the file, so each image in your fol
 { "license": "unsplash", "title": "Harbor light at dusk", "creator": "Ann Lee", "creatorUrl": "https://unsplash.com/@annlee", "sourceUrl": "https://unsplash.com/photos/harbor-light-abc123" }
 ```
 
-`license` can be `own`, `cc0`, `public domain`, `cc-by`, `cc-by-sa`, `unsplash`, `pexels` or `unknown`.
+`license` can be `own`, `cc0`, `public domain`, `cc-by`, `cc-by-sa`, `unsplash`, `pexels`, `pixabay` or `unknown`.
+
+Images saved with [CreditLine](https://github.com/owencorpening/oat-creditline) need no sidecar of their own. With its `.meta.json` setting on, CreditLine saves `<image>.meta.json` beside each image, and Draftsman reads it when there's no `<image>.json`. It takes the license ("Unsplash License", "Pexels License", "Pixabay Content License"), the photographer and the page the image came from. A capture CreditLine couldn't tell the license of ("MANUAL CHECK REQUIRED") counts as `unknown`, below, with its page kept in the provenance file. If an image has both files, its own `.json` wins.
 
 - **Unsplash and Pexels** photos pass, since both licenses allow commercial use and changes. The credit reads "Photo by Ann Lee on Unsplash" (or "on Pexels"), linking the creator's `creatorUrl` and, if you give it, `sourceUrl`, the page the photo came from. The provenance file records that page and the license page ([unsplash.com/license](https://unsplash.com/license), [pexels.com/license](https://www.pexels.com/license/)).
 - **`unknown`**, or a sidecar with no `license`, always fails the license check. Your AI may still offer the image, saying its license is unknown, and place it only if you say yes to that one image. It's never placed automatically, not even in a batch with images on auto-accept. Its provenance file records "license unknown, placed on user's say-so" with the date, and `review_article` lists it every time until you find its real license, put it in the sidecar and place it again, or replace it.
