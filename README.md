@@ -9,7 +9,7 @@
 
 Draftsman takes a markdown or Word draft to a publish-ready post. You talk to the AI you already use, and Draftsman does the layout work: images found, licensed and credited, tables turned into figures, pull quotes picked and styled, figures numbered, weak lists fixed and a carousel built from the summary.
 
-It is a local [MCP](https://modelcontextprotocol.io) server. It works with any AI app on your computer that runs local MCP tools, such as VS Code, Claude Code, Claude Desktop or Cursor. It calls no model of its own.
+It is a local [MCP](https://modelcontextprotocol.io) server, and it calls no model of its own. It works in the Claude desktop app and in coding tools like Claude Code, Codex, Copilot and Grok Build (formerly Cursor). ChatGPT's app can't run it yet. So far only Claude Code has a recorded run; for the others, tests check that each tool meets the app's published rules ([docs/clients.md](docs/clients.md)).
 
 **New here?** The [getting-started guides](docs/README.md) walk you through VS Code, Word and Google Docs.
 
