@@ -9,6 +9,7 @@ import { createServer } from '../src/server.js';
 import { DefinitionError, loadSources, parseDefinition, PRESETS_DIR } from '../src/sources/load.js';
 import { sourceJsonSchema } from '../src/sources/schema.js';
 import { workspace } from './helpers.js';
+import { tsx } from './commands.js';
 
 const preset = (id: string) => JSON.parse(readFileSync(path.join(PRESETS_DIR, `${id}.json`), 'utf8')) as Record<string, unknown>;
 
@@ -104,7 +105,7 @@ describe('the definition format', () => {
   it('as a program, exits at startup with the readable error instead of serving', async () => {
     const { dir } = await workspace({ config: { extraSources: ['bad.json'] } });
     await writeFile(path.join(dir, 'bad.json'), JSON.stringify({ ...valid(), id: 'bad', use: { mode: 'embed', cacheSeconds: 1 } }));
-    const r = spawnSync(path.resolve('node_modules/.bin/tsx'), [path.resolve('src/server.ts')], { cwd: dir, encoding: 'utf8', input: '', timeout: 20_000 });
+    const r = spawnSync(...tsx(path.resolve('src/server.ts')), { cwd: dir, encoding: 'utf8', input: '', timeout: 20_000 });
     expect(r.status).toBe(1);
     expect(r.stderr).toMatch(/draftsman: can't start\.\n.*bad\.json is not a valid source definition:\n {2}use\.mode: /);
   });
