@@ -73,6 +73,29 @@ describe('local folder: Unsplash and Pexels', () => {
   });
 });
 
+describe('local folder: the credit', () => {
+  it('links the title to the page the image came from, as Creative Commons asks', async () => {
+    const { images } = await folder({
+      'harbor-ccby': { license: 'cc-by', licenseVersion: '2.0', title: 'Lighthouse', creator: 'Kim', creatorUrl: 'https://flickr.example/kim', pageUrl: 'https://flickr.example/photos/1' },
+    });
+    images.check('local:harbor-ccby.png');
+    const placed = await images.place({ path: 'post.md', line: 5, ref: 'local:harbor-ccby.png' });
+    expect(placed.credit).toBe('[Lighthouse](https://flickr.example/photos/1) by [Kim](https://flickr.example/kim), [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/)');
+  });
+
+  it('links "Image" to the page when there is no title, and never to the file on disk', async () => {
+    const a = await folder({ 'harbor-page': { license: 'cc0', creator: 'Kim', pageUrl: 'https://example.org/harbor' } });
+    a.images.check('local:harbor-page.png');
+    const withPage = await a.images.place({ path: 'post.md', line: 5, ref: 'local:harbor-page.png' });
+    expect(withPage.credit).toMatch(/^\[Image\]\(https:\/\/example\.org\/harbor\) by Kim, \[CC0\]/);
+    const b = await folder({ 'harbor-bare': { license: 'cc0', creator: 'Lu' } });
+    b.images.check('local:harbor-bare.png');
+    const bare = await b.images.place({ path: 'post.md', line: 5, ref: 'local:harbor-bare.png' });
+    expect(bare.credit).toMatch(/^Image by Lu, \[CC0\]/);
+    expect(bare.credit).not.toMatch(/file:/);
+  });
+});
+
 describe('local folder: license unknown', () => {
   it('fails "unknown" and a sidecar with no license alike, marking both unknown', async () => {
     const { images } = await folder({ 'harbor-unknown': { license: 'unknown', creator: 'Cy' }, 'harbor-nolicense': { creator: 'Di' } });

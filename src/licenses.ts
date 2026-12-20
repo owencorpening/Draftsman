@@ -126,7 +126,7 @@ export function checkLicense(input: LicenseInput): LicenseVerdict {
     else if (known.why) reasons.push(`${known.name}: ${known.why}`);
   }
 
-  const license = known ? { ...known, ...(input.version ? { version: input.version } : {}), url: input.url || known.url } : undefined;
+  const license = known ? { ...known, ...(input.version ? { version: input.version } : {}), url: input.url || versionedUrl(known.url, input.version) } : undefined;
   const pass = reasons.length === 0;
   const obligations: string[] = [];
   if (pass && license) {
@@ -143,4 +143,13 @@ export function mapLicense(raw: string, rules: { match: string; license: string 
   const text = raw.trim();
   if (!text) return undefined;
   return rules.find((r) => new RegExp(r.match, 'i').test(text))?.license;
+}
+
+/**
+ * A Creative Commons license's page for the version given, when the source states a
+ * version but no link: CC BY 2.0 links /by/2.0/, not the 4.0 page the license list holds.
+ */
+function versionedUrl(url: string | undefined, version: string | undefined): string | undefined {
+  if (!url || !version || !/^\d+(\.\d+)?$/.test(version)) return url;
+  return url.replace(/^(https:\/\/creativecommons\.org\/licenses\/[a-z-]+\/)\d+\.\d+\/$/, `$1${version}/`);
 }

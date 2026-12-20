@@ -237,7 +237,7 @@
         "credit": {
           "type": "string",
           "minLength": 1,
-          "description": "Markdown with markers: {title}, {creator}, {creatorLink}, {page}, {licenseName}, {licenseLink}, {sourceName}"
+          "description": "Markdown with markers: {title}, {creator}, {creatorLink}, {page}, {licenseName}, {licenseLink}, {sourceName}, {subjectLink} (the title, or “Image”, linked to the page the image came from)"
         },
         "kind": {
           "type": "string",
@@ -955,7 +955,7 @@
         "credit": {
           "type": "string",
           "minLength": 1,
-          "description": "Markdown with markers: {title}, {creator}, {creatorLink}, {page}, {licenseName}, {licenseLink}, {sourceName}"
+          "description": "Markdown with markers: {title}, {creator}, {creatorLink}, {page}, {licenseName}, {licenseLink}, {sourceName}, {subjectLink} (the title, or “Image”, linked to the page the image came from)"
         },
         "kind": {
           "type": "string",
