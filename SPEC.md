@@ -4,7 +4,7 @@ Nov 25, 2026
 
 ## In one line
 
-Draftsman takes a markdown or Word draft to a publish-ready post. You talk to the AI you already use, and Draftsman does the layout work: images found, licensed and credited, tables turned into figures, pull quotes picked and styled, figures numbered, weak lists fixed and a carousel built from the summary. It works with any AI app on your computer that can run MCP tools, such as VS Code, Claude Code, Claude Desktop, Cursor or the ChatGPT desktop app, and it has no model of its own. Web-only chat apps can't reach it, because it works on files on your machine.
+Draftsman takes a markdown or Word draft to a publish-ready post. You talk to the AI you already use, and Draftsman does the layout work: images found, licensed and credited, tables turned into figures, pull quotes picked and styled, figures numbered, weak lists fixed and a carousel built from the summary. It works with any AI app on your computer that can run MCP tools, such as VS Code, Claude Code, Claude Desktop, Codex or Grok Build (formerly Cursor), and it has no model of its own. The ChatGPT app and web-only chat apps can't reach it, because it works on files on your machine.
 
 ## Why a rewrite
 
@@ -86,8 +86,8 @@ This follows where the platforms are heading:
 
 Draftsman works on files on your computer, so it needs an AI app that runs local MCP tools.
 
-- **Works:** VS Code with Copilot, Claude Code, Claude Desktop, Cursor, Windsurf, and the ChatGPT desktop app and Codex.
-- **Doesn't work:** ChatGPT and Claude on the web, and Microsoft Copilot, which only reach tools hosted online. A model on its own, such as a local Ollama model, needs one of the apps above to run it.
+- **Works:** VS Code with Copilot, Claude Code, Claude Desktop, Grok Build (formerly Cursor), Windsurf, and Codex.
+- **Doesn't work:** the ChatGPT app, on the web or desktop, which can't start a local server (ChatGPT users can use Codex instead; OpenAI's Secure MCP Tunnel is the only route, see [docs/clients.md](docs/clients.md#chatgpt)); Claude on the web; and Microsoft Copilot, which only reaches tools hosted online. A model on its own, such as a local Ollama model, needs one of the apps above to run it.
 - **Probably works, not yet checked:** Zed, JetBrains, Gemini CLI, Cline and Continue.
 
 ## How it's built
