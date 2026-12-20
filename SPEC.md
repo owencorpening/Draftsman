@@ -186,7 +186,7 @@ Tests: `test/slots.test.ts`, `test/server.test.ts`
 - It makes no network requests unless asked to.
 - Fonts passed in are embedded. A font that doesn't load is an error, never a silent switch to another font.
 - A sample table renders within 8 pixels of its reference image on any machine. Changing one digit in the table fails the comparison.
-- The test renders with one pinned Chrome for Testing build and a fixed font setup, so a browser update or a machine's font settings can't change the result. Draftsman itself still uses the installed browser.
+- The test renders with one pinned Chrome for Testing build and a fixed font setup, so a browser update or a machine's font settings can't change the result. Draftsman itself still uses the installed browser. The pixel comparison runs on Linux only: the fixed font setup is fontconfig's, and on Windows and macOS text is drawn slightly differently. There the render tests still draw every image and check it is a PNG.
 
 Tests: `test/render.test.ts`
 

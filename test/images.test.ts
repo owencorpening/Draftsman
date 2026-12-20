@@ -153,7 +153,9 @@ describe('place_image', () => {
 
     // The image, byte for byte what the source sent.
     const recorded = Buffer.from(loadRecording('openverse', 'image-lighthouse-by').response.bodyBase64!, 'base64');
-    expect(placed.image.file).toMatch(/images\/a-white-lighthouse-on-a-rocky-point-openverse-[0-9a-f-]+\.jpg$/);
+    // A path on disk, so with the OS's own separator; the article's link below always uses /.
+    expect(path.dirname(placed.image.file!)).toBe(path.join(dir, 'images'));
+    expect(path.basename(placed.image.file!)).toMatch(/^a-white-lighthouse-on-a-rocky-point-openverse-[0-9a-f-]+\.jpg$/);
     expect(await readFile(placed.image.file!)).toEqual(recorded);
 
     // The article: image in place of the placeholder, credit as its own paragraph.

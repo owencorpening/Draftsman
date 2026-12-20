@@ -22,3 +22,13 @@ export const TEST_BROWSER_CACHE = path.resolve('.cache/test-browser');
 export function testBrowserPath(): string {
   return computeExecutablePath({ browser: Browser.CHROME, buildId: TEST_CHROME, cacheDir: TEST_BROWSER_CACHE });
 }
+
+/**
+ * Whether the render tests compare each image with its reference PNG pixel by
+ * pixel. Only on Linux: the references are drawn there, with the fixed font
+ * setup in test/fixtures/fonts.conf (fontconfig, which Windows and macOS don't
+ * use), and text comes out slightly different elsewhere (132 to 1,339 pixels
+ * on CI, 2026-12-20, against a limit of 8). Elsewhere the tests still draw
+ * every image and check it's a PNG, and never write a reference.
+ */
+export const COMPARES_PIXELS = process.platform === 'linux';
