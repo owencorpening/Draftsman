@@ -64,7 +64,7 @@ export function parseDefinition(file: string, text: string): SourceDefinition {
     if (!def.search.url.includes('{query}')) problems.push('  search.url: needs a {query} marker');
   }
   const creditMarkers = [...def.credit.matchAll(/\{(\w+)\}/g)].map((m) => m[1]!);
-  const allowed = ['title', 'creator', 'creatorLink', 'page', 'licenseName', 'licenseLink', 'sourceName'];
+  const allowed = ['title', 'creator', 'creatorLink', 'page', 'licenseName', 'licenseLink', 'sourceName', 'subjectLink'];
   const badMarkers = creditMarkers.filter((m) => !allowed.includes(m));
   if (badMarkers.length) problems.push(`  credit: unknown marker(s) ${badMarkers.map((n) => `{${n}}`).join(', ')}; use ${allowed.map((n) => `{${n}}`).join(', ')}`);
 

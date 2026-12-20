@@ -44,5 +44,5 @@
     "cacheSeconds": 0,
     "prohibited": []
   },
-  "credit": "[?Image by {creatorLink}?][?, {licenseLink}?]"
+  "credit": "{subjectLink}[? by {creatorLink}?][?, {licenseLink}?]"
 }

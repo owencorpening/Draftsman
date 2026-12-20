@@ -403,6 +403,9 @@ export class ImageService {
       page: c.pageUrl ? markdownUrl(c.pageUrl) : undefined,
       licenseName,
       licenseLink: link(licenseName, verdict.license?.url),
+      // A local folder image: its title, or "Image", linked to the page it came from when the sidecar gives one
+      // (never to the file on disk), as Creative Commons asks for title and source where they're known.
+      subjectLink: link(c.title ?? 'Image', def.kind === 'folder' ? c.sourceUrl : c.pageUrl),
       sourceName,
     });
   }
