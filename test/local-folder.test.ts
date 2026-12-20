@@ -207,6 +207,24 @@ describe('local folder: CreditLine captures (.meta.json)', () => {
     expect(p.license).toMatchObject({ id: 'unknown', unknown: { note: "license unknown, placed on user's say-so" } });
   });
 
+  it('reads a license CreditLine read from the page: its name, version and link, credited as such', async () => {
+    const { images } = await folder({}, {}, {
+      harborCommons: { ...capture('harborCommons', 'https://commons.wikimedia.org/wiki/File:Harbor.jpg', 'Kim Lee', 'CC BY-SA 2.0'), licenseUrl: 'https://creativecommons.org/licenses/by-sa/2.0', licenseFrom: 'the Wikimedia Commons license box' },
+      harborZero: { ...capture('harborZero', 'https://museum.example/obj/1', 'City Museum', 'CC0 1.0'), licenseUrl: 'https://creativecommons.org/publicdomain/zero/1.0/' },
+      harborNc: capture('harborNc', 'https://flickr.example/p/1', 'Dee', 'CC BY-NC-SA 2.0'),
+    });
+    const v = images.check('local:harborCommons.png');
+    expect(v.pass).toBe(true);
+    expect(v.license).toMatchObject({ id: 'cc-by-sa', version: '2.0', url: 'https://creativecommons.org/licenses/by-sa/2.0' });
+    expect(images.check('local:harborZero.png').license?.id).toBe('cc0');
+    const nc = images.check('local:harborNc.png');
+    expect(nc.pass).toBe(false);
+    expect(nc.unknown).toBeUndefined();
+    expect(nc.license?.id).toBe('cc-by-nc-sa');
+    const placed = await images.place({ path: 'post.md', line: 5, ref: 'local:harborCommons.png' });
+    expect(placed.credit).toBe('[Image](https://commons.wikimedia.org/wiki/File:Harbor.jpg) by Kim Lee, [CC BY-SA 2.0](https://creativecommons.org/licenses/by-sa/2.0)');
+  });
+
   it('prefers the image’s own sidecar when both are there', async () => {
     const { images } = await folder({ harbor: { license: 'cc0', creator: 'Own Sidecar' } }, {}, {
       harbor: capture('harbor', 'https://blog.example/harbor', 'UNKNOWN', 'MANUAL CHECK REQUIRED'),

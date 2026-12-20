@@ -36,6 +36,8 @@
       { "match": "^pexels( license)?$", "license": "pexels" },
       { "match": "^cc[ -]by-nc$", "license": "cc-by-nc" },
       { "match": "^cc[ -]by-nd$", "license": "cc-by-nd" },
+      { "match": "^cc[ -]by-nc-sa$", "license": "cc-by-nc-sa" },
+      { "match": "^cc[ -]by-nc-nd$", "license": "cc-by-nc-nd" },
       { "match": "^(unknown|manual check required)$", "license": "unknown" }
     ]
   },
