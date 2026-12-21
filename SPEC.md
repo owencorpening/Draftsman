@@ -548,6 +548,8 @@ The wider scope moves the first release to mid-January.
 
 9. (Dec 1) Google Docs ship in 1.0, on Jan 12, alongside markdown and Word. The Google spike (piece 4) settled what kept them out: a Doc opens through Google's Picker for desktop apps under `drive.file` alone, the writer's batches read back from Google exactly, and pictures go in through Drive (upload, share by link, insert, unshare) with Google keeping its own copy. The limits Google sets stay and are told to the user: a picture inserted through the API has no alt text, so the user adds it by hand, and a list's levels are all numbered or all bulleted. Still to build for 1.0: opening a picked Doc (#21) and every job on a Doc (#22). The Jan 12 date doesn't move.
 
+10. (Dec 21) CC BY-SA images keep passing the license check in 1.0. The license allows commercial use and changes, which is the check's rule. A pass lists the share-alike obligation beside the credit ("a changed version of the image must be shared under the same license"), and the images skill tells the user, so an author who crops or edits such an image knows the edit carries the same license.
+
 ## Sources
 
 - [VS Code: AI extensibility overview](https://code.visualstudio.com/api/extension-guides/ai/ai-extensibility-overview), read Nov 25, 2026
