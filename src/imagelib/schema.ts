@@ -37,7 +37,7 @@ const Auth = z.discriminatedUnion('type', [
 const LicenseRule = z.strictObject({
   /** A regular expression tested against the source's license text, without regard to case. */
   match: z.string().min(1),
-  /** The Draftsman license it means; see src/licenses.ts. */
+  /** The Draftsman license it means; see licenses.ts. */
   license: z.string().min(1),
 });
 

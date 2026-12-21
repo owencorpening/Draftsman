@@ -12,8 +12,8 @@ import path from 'node:path';
 
 import { liveHttp } from '../src/http.js';
 import { howToAddKey, keyLookup, scrubKeys } from '../src/keys.js';
-import { loadSources } from '../src/sources/load.js';
-import { searchUrl, withKey } from '../src/sources/search.js';
+import { loadSources } from '../src/config.js';
+import { searchUrl, withKey } from '../src/imagelib/index.js';
 import type { Recording } from '../test/recordings.js';
 
 const [mode, sourceId, arg, name, countArg, extra] = process.argv.slice(2);

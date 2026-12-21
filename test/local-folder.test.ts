@@ -9,7 +9,7 @@ import { Batch } from '../src/batch.js';
 import { Changes } from '../src/changes.js';
 import { ImageError, ImageService } from '../src/images.js';
 import { Review } from '../src/review.js';
-import { FolderError, loadConfig, loadSources, setImageFolder } from '../src/sources/load.js';
+import { FolderError, loadConfig, loadSources, setImageFolder } from '../src/config.js';
 import { fakeKeys, workspace } from './helpers.js';
 import { replayHttp } from './recordings.js';
 

@@ -17,7 +17,7 @@ import { gdocViewOf, quoteStyleOf, type GoogleDocument } from '../src/formats/in
 import { NetworkError, type HttpRequest, type HttpResponse } from '../src/http.js';
 import { DOCS_URL, DRIVE_UPLOAD_URL, DRIVE_URL, TOKEN_URL, type BuiltinClient } from '../src/google.js';
 import { createServer } from '../src/server.js';
-import { loadConfig } from '../src/sources/load.js';
+import { loadConfig } from '../src/config.js';
 import { FakeDocs } from './fake-docs.js';
 import { fakeKeys } from './helpers.js';
 import { loadRecording, replayHttp, type Recording } from './recordings.js';

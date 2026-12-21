@@ -12,7 +12,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { builtinClient, CLIENT_SECRET_KEY } from '../src/google.js';
 import { keyLookup } from '../src/keys.js';
 import { createServer } from '../src/server.js';
-import { loadSources } from '../src/sources/load.js';
+import { loadSources } from '../src/config.js';
 import { fakeKeys, workspace } from './helpers.js';
 import { loadRecording, replayHttp, type Recording } from './recordings.js';
 

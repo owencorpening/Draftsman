@@ -6,8 +6,8 @@ import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 import { createServer } from '../src/server.js';
-import { DefinitionError, loadSources, parseDefinition, PRESETS_DIR } from '../src/sources/load.js';
-import { sourceJsonSchema } from '../src/sources/schema.js';
+import { loadSources } from '../src/config.js';
+import { DefinitionError, parseDefinition, PRESETS_DIR, sourceJsonSchema } from '../src/imagelib/index.js';
 import { workspace } from './helpers.js';
 import { tsx } from './commands.js';
 

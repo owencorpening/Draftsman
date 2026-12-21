@@ -14,14 +14,25 @@ import { Articles, articleRef } from './articles.js';
 import { SearchCache } from './cache.js';
 import { NetworkError, type Http, type HttpResponse } from './http.js';
 import { howToAddKey, scrubKeys, type KeyLookup } from './keys.js';
-import { checkLicense, type LicenseVerdict } from './licenses.js';
+import {
+  checkLicense,
+  creditFor,
+  markdownUrl,
+  provenanceRecord,
+  rankByTitle,
+  resultsOf,
+  searchFolder,
+  searchQueries,
+  searchUrl,
+  toCandidate,
+  withKey,
+  type ApiSourceDefinition,
+  type Candidate,
+  type LicenseVerdict,
+} from './imagelib/index.js';
 import { findBlocks, formatDoc, isBlank, parseDoc } from './markdown.js';
 import { findSlots } from './slots.js';
-import { escapeMarkdown, fillCredit, markdownUrl } from './sources/fields.js';
-import { howToSetFolder, type Config, type LoadedSource } from './sources/load.js';
-import type { ApiSourceDefinition, SourceDefinition } from './sources/schema.js';
-import { rankByTitle, searchQueries } from './sources/query.js';
-import { resultsOf, searchFolder, searchUrl, toCandidate, withKey, type Candidate } from './sources/search.js';
+import { howToSetFolder, type Config, type LoadedSource } from './config.js';
 import { VERSION } from './version.js';
 
 export class ImageError extends Error {}
@@ -284,7 +295,7 @@ export class ImageService {
       }
 
       // 2. The credit, in the source's format.
-      const credit = this.credit(def, c, verdict);
+      const credit = creditFor(def, c, verdict);
 
       // 3. The on-pick call, where the source has one.
       let onPick: { url: string; method: string; status: number | string } | undefined;
@@ -309,36 +320,17 @@ export class ImageService {
         draftsman: VERSION,
         placedAt: this.now().toISOString(),
         article: { file: articleRef(opened, imagesDir), line: args.line },
-        image: {
-          ...(file ? { file: path.basename(file), ...fileInfo } : { hotlink: link }),
+        ...provenanceRecord({
+          def,
+          candidate: c,
+          verdict,
+          image: file ? { file: path.basename(file), ...fileInfo! } : { hotlink: link },
           alt,
-        },
-        source: { id: def.id, name: def.name, termsRead: def.terms.read, terms: def.terms.links.map((l) => l.url), use: def.use.mode },
-        original: {
-          id: c.id,
-          title: c.title ?? null,
-          pageUrl: c.pageUrl,
-          imageUrl: c.imageUrl,
-          creator: c.creator ?? null,
-          creatorUrl: c.creatorUrl ?? null,
-          ...(def.kind === 'folder' ? { sourceUrl: c.sourceUrl ?? null } : {}),
-          width: c.width ?? null,
-          height: c.height ?? null,
-        },
-        license: {
-          pass: verdict.pass,
-          id: verdict.license?.id ?? null,
-          name: verdict.license?.name ?? null,
-          version: verdict.license?.version ?? null,
-          url: verdict.license?.url ?? null,
-          asStated: verdict.raw,
-          checkedAt: verdict.checkedAt,
-          obligations: verdict.obligations,
-          ...(sayso ? { unknown: { note: 'license unknown, placed on user\'s say-so', placedAt: this.now().toISOString() } } : {}),
-        },
-        credit,
-        search: { query: this.queries.get(c.ref) ?? null },
-        onPick: onPick ?? null,
+          credit,
+          query: this.queries.get(c.ref),
+          onPick,
+          unknownPlacedAt: sayso ? this.now().toISOString() : undefined,
+        }),
       };
       await mkdir(imagesDir, { recursive: true });
       await writeFile(provenanceFile, this.scrub(JSON.stringify(provenance, null, 2)) + '\n');
@@ -383,32 +375,7 @@ export class ImageService {
     return { body: res.body, contentType: res.contentType.split(';')[0]!.trim().toLowerCase() };
   }
 
-  private credit(def: SourceDefinition, c: Candidate, verdict: LicenseVerdict): string {
-    const link = (text: string | undefined, url: string | undefined) =>
-      text ? (url ? `[${escapeMarkdown(text)}](${markdownUrl(url)})` : escapeMarkdown(text)) : undefined;
-    // A local folder image from Unsplash or Pexels: credited the way those sites ask,
-    // "Photo by <creator> on <site>", the site linking the image's own page if the sidecar gives one.
-    const site = def.kind === 'folder' ? verdict.license?.site : undefined;
-    if (site) {
-      const siteLink = link(site, c.sourceUrl)!;
-      return c.creator ? `Photo by ${link(c.creator, c.creatorUrl)} on ${siteLink}` : `Photo from ${siteLink}`;
-    }
-    const template = def.credit;
-    const sourceName = def.name;
-    const licenseName = verdict.license ? [verdict.license.name, verdict.license.version].filter(Boolean).join(' ') : undefined;
-    return fillCredit(template, {
-      title: c.title ? escapeMarkdown(c.title) : undefined,
-      creator: c.creator ? escapeMarkdown(c.creator) : undefined,
-      creatorLink: link(c.creator, c.creatorUrl),
-      page: c.pageUrl ? markdownUrl(c.pageUrl) : undefined,
-      licenseName,
-      licenseLink: link(licenseName, verdict.license?.url),
-      // A local folder image: its title, or "Image", linked to the page it came from when the sidecar gives one
-      // (never to the file on disk), as Creative Commons asks for title and source where they're known.
-      subjectLink: link(c.title ?? 'Image', def.kind === 'folder' ? c.sourceUrl : c.pageUrl),
-      sourceName,
-    });
-  }
+
 }
 
 /** Replaces the placeholder with the image, then adds the credit as its own paragraph after the block. */

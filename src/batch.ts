@@ -18,7 +18,7 @@ import { ImageError } from './images.js';
 import { findLists } from './lists.js';
 import { findBlockquotes } from './quotes.js';
 import { findSlots } from './slots.js';
-import { autoAcceptSettings, type AutoAccept, type Config } from './sources/load.js';
+import { autoAcceptSettings, type AutoAccept, type Config } from './config.js';
 import { findTables } from './tables.js';
 
 /** Folders a batch never walks into, besides any whose name starts with a dot. */

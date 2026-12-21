@@ -7,7 +7,7 @@ import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import type { Config } from './sources/load.js';
+import type { Config } from './config.js';
 
 export const CRITERIA_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../criteria');
 

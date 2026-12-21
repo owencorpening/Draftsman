@@ -11,7 +11,7 @@ import { fileURLToPath } from 'node:url';
 import * as z from 'zod';
 
 import type { FontFile } from './render/index.js';
-import { DefinitionError } from './sources/load.js';
+import { DefinitionError } from './imagelib/index.js';
 
 export const STYLES_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../styles');
 

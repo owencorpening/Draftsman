@@ -1,18 +1,28 @@
+import { readFileSync } from 'node:fs';
 import { mkdtemp, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 
 import { describe, expect, it } from 'vitest';
 
-import { checkLicense, LICENSES } from '../src/licenses.js';
-import { loadSources } from '../src/sources/load.js';
-import type { ApiSourceDefinition, FolderSourceDefinition } from '../src/sources/schema.js';
-import { resultsOf, searchFolder, toCandidate, type Candidate } from '../src/sources/search.js';
-import { workspace } from './helpers.js';
-import { loadRecording } from './recordings.js';
+import {
+  checkLicense,
+  LICENSES,
+  parseDefinition,
+  PRESETS_DIR,
+  resultsOf,
+  searchFolder,
+  toCandidate,
+  type ApiSourceDefinition,
+  type Candidate,
+  type FolderSourceDefinition,
+} from '../../src/imagelib/index.js';
+import { loadRecording } from '../recordings.js';
 
+/** A shipped preset, read the way any caller of the library would. */
 async function preset<T extends ApiSourceDefinition | FolderSourceDefinition>(id: string): Promise<T> {
-  return loadSources((await workspace()).dir).sources.find((s) => s.def.id === id)!.def as T;
+  const file = path.join(PRESETS_DIR, `${id}.json`);
+  return parseDefinition(file, readFileSync(file, 'utf8')) as T;
 }
 
 /** The candidates from a recorded search, run through the preset's field and license rules. */

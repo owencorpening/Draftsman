@@ -12,7 +12,7 @@ import { formatDoc, isBlank, parseDoc } from './markdown.js';
 import { alreadyPlaced, findBlockquotes, locateQuote, QuoteError, quoteText, type Blockquote } from './quotes.js';
 import { renderHtml, type RenderOptions } from './render/index.js';
 import { pullquoteHtml } from './render/pullquote.js';
-import { markdownUrl } from './sources/fields.js';
+import { markdownUrl } from './imagelib/index.js';
 import type { LoadedStyle } from './styles.js';
 import { slug, type Render } from './table-figures.js';
 import { VERSION } from './version.js';
