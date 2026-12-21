@@ -45,11 +45,11 @@ Two clips, about 5 minutes each, on your Linux computer, with Spectacle. Everyth
    cd ~/draftsman-demo/agents/gemini && gemini trust
    ```
 
-4. In kitty, make the text large: press **Ctrl+Shift+=** three times, and maximize the window.
+4. Make the terminal's text large and maximize its window. In kitty, press **Ctrl+Shift+=** three times.
 
 ### Clip A: Claude Code
 
-1. In kitty: `cd ~/draftsman-demo/agents/claude && clear && claude`
+1. In the terminal: `cd ~/draftsman-demo/agents/claude && clear && claude`
 2. Press **Win+Alt+R** to start Spectacle's full-screen recording. Wait 2 seconds.
 3. Paste this prompt and press Enter:
 
@@ -58,7 +58,7 @@ Two clips, about 5 minutes each, on your Linux computer, with Spectacle. Everyth
    ```
 
 4. Allow each Draftsman tool when asked. Choosing the option that stops it asking again for Draftsman's tools keeps the clip shorter.
-5. When it reports what `review_article` found, wait 3 seconds, then stop the recording the way you stopped the Sectionmark clips.
+5. When it reports what `review_article` found, wait 3 seconds, then stop the recording from Spectacle's icon in the panel.
 6. Move the recording into place:
 
    ```sh
@@ -69,7 +69,7 @@ Two clips, about 5 minutes each, on your Linux computer, with Spectacle. Everyth
 
 The same steps, in the Gemini folder:
 
-1. In kitty: `cd ~/draftsman-demo/agents/gemini && clear && gemini`
+1. In the terminal: `cd ~/draftsman-demo/agents/gemini && clear && gemini`
 2. **Win+Alt+R**, wait 2 seconds, paste the same prompt, press Enter.
 3. Allow each Draftsman tool when asked; Gemini CLI also offers to allow all of the server's tools.
 4. When it reports what `review_article` found, wait 3 seconds and stop.
