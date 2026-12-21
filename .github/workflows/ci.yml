@@ -102,6 +102,26 @@ jobs:
           key: vscode-test-${{ runner.os }}-${{ hashFiles('extension/src/test/run.ts') }}
       - run: xvfb-run -a npm test
 
+  real-clients:
+    name: Real MCP apps connect
+    # Ubuntu only: starts Draftsman from installed MCP apps and asks each
+    # whether it connected (scripts/check-clients.sh). No model runs and no
+    # key or account is used. Claude Code is pinned to the version checked by
+    # hand; move the pin on purpose.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - run: npm install -g @anthropic-ai/claude-code@2.1.354
+      - run: npm run check-clients
+        env:
+          REQUIRE_CLIENTS: claude
+
   private-names:
     name: Private names check
     # Ubuntu only: it checks commit messages, which don't depend on the OS.

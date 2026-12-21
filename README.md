@@ -168,6 +168,8 @@ Draftsman is an agent plugin: the skills in [skills/](skills/) plus the MCP serv
 - **The mark-a-spot keystroke** is a small VS Code extension in [extension/](extension/): Ctrl+Alt+Shift+I in a markdown file drops a placeholder without opening a chat.
 - **Any other MCP app:** add a local stdio server that runs `npx -y draftsman`. The skills are plain markdown you can give the app as instructions.
 
+[docs/works-with.md](docs/works-with.md) has the setup for Claude Desktop, Cursor and the apps below, and says how far each app is checked.
+
 You need Node 22.12 or later, and Chrome or Edge for rendering.
 
 ### Gemini CLI
@@ -263,6 +265,8 @@ A local build has no `google-client.json` (the release workflow writes it from r
 - Tests never reach a live API: they use recorded responses in `test/fixtures/recordings/`. `npm run record` records a new one, with any key replaced by `REDACTED`. The Pixabay search is a live recording; its image download is a small placeholder, since a real photo can't be redistributed on its own. The Pexels recordings were built from its documentation, because no key was available. Each says which in its `note`.
 - `scripts/pre-commit.sh` is a pre-commit hook that runs the no-keys repo scan with your real keys: from `DRAFTSMAN_*` variables, the OS keychain and a generated built-in client. CI has no keychain, so only this catches a real key whose shape the scan doesn't know. Install it once per clone with `ln -s ../../scripts/pre-commit.sh .git/hooks/pre-commit`. If you set `core.hooksPath` globally, have your global pre-commit run the repo's `.git/hooks/pre-commit`.
 - `npm run schema` regenerates `sources/source.schema.json` after a change to the definition format.
+- `npm run check-clients` (after `npm run build`) starts Draftsman from each MCP app it finds installed (Claude Code, Gemini CLI, Codex) and reports whether it connected, using a throwaway home folder, so your own settings aren't read or changed. No model runs. CI runs it with Claude Code.
+- `scripts/render-agents-demo.sh` cuts the agents demo video from two screen recordings; see [docs/agents-demo-video.md](docs/agents-demo-video.md). `--self-test` checks it with made-up clips.
 - `scripts/check-private-names.sh` fails if any name in the `PRIVATE_NAMES` environment variable (one per line) appears in the repo. CI runs it with the repository secret of the same name.
 
 ## License
