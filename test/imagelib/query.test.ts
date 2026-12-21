@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { rankByTitle, searchQueries, titleScore } from '../src/sources/query.js';
+import { rankByTitle, searchQueries, titleScore } from '../../src/imagelib/index.js';
 
 describe('searchQueries', () => {
   it('searches the subject first, without style or time-of-day words, then shorter phrases', () => {

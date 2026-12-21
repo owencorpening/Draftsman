@@ -9,7 +9,7 @@ import path from 'node:path';
 
 import { NOT_SET_UP, REFRESH_TOKEN_KEY } from './google.js';
 import { howToAddKey, scrubKeys, type KeyLookup } from './keys.js';
-import { howToSetFolder, type LoadedSource } from './sources/load.js';
+import { howToSetFolder, type LoadedSource } from './config.js';
 import { parseStyle, type LoadedStyle } from './styles.js';
 
 export type SourceStatus = 'ready' | 'off' | 'needs a key' | 'needs a folder' | 'folder not found';

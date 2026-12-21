@@ -5,7 +5,7 @@ import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 import { ImageError, ImageService } from '../src/images.js';
-import { loadSources } from '../src/sources/load.js';
+import { loadSources } from '../src/config.js';
 import { fakeKeys, workspace } from './helpers.js';
 import { loadRecording, replayHttp, type Recording } from './recordings.js';
 

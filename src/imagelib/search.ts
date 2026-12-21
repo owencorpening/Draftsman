@@ -4,7 +4,7 @@ import { readdir, readFile, stat } from 'node:fs/promises';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 
-import { mapLicense, type LicenseInput } from '../licenses.js';
+import { mapLicense, type LicenseInput } from './licenses.js';
 import { asText, fillFromResult, fillUrl, getPath, readField } from './fields.js';
 import type { ApiSourceDefinition, FolderSourceDefinition, SourceDefinition } from './schema.js';
 

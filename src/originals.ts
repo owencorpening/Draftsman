@@ -8,9 +8,8 @@ import { fileURLToPath } from 'node:url';
 
 import type { Http } from './http.js';
 import { ImageError, type ImageService } from './images.js';
-import { mapLicense } from './licenses.js';
-import type { LoadedSource } from './sources/load.js';
-import type { Candidate } from './sources/search.js';
+import { mapLicense, type Candidate } from './imagelib/index.js';
+import type { LoadedSource } from './config.js';
 
 /** Bits of 64 two pictures' fingerprints may differ by and still count as the same picture. */
 export const SAME_PICTURE = 10;

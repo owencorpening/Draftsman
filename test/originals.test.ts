@@ -8,7 +8,7 @@ import type { Http, HttpRequest } from '../src/http.js';
 import { ImageError, ImageService } from '../src/images.js';
 import { difference, Originals, pageLeads, pageTitle, searchWords } from '../src/originals.js';
 import { fingerprintImages } from '../src/render/index.js';
-import { loadSources } from '../src/sources/load.js';
+import { loadSources } from '../src/config.js';
 import { fakeKeys, workspace } from './helpers.js';
 import { testBrowserPath } from './test-browser.js';
 

@@ -10,7 +10,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 
 import { howToAddKey, keyLookup, type KeyLookup } from '../src/keys.js';
 import { createServer } from '../src/server.js';
-import { PRESETS_DIR } from '../src/sources/load.js';
+import { PRESETS_DIR } from '../src/imagelib/index.js';
 import type { Setup, SourceSetup } from '../src/setup.js';
 import { STYLES_DIR } from '../src/styles.js';
 import { fakeKeys, workspace } from './helpers.js';

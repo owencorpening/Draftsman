@@ -1,0 +1,18 @@
+// The image library's public interface: image search, the license check and the provenance record.
+// Draftsman uses it like any other caller, through this file only (see README.md here).
+// It knows nothing of articles, Draftsman's config or its tools.
+
+export { creditFor } from './credit.js';
+export { DefinitionError, parseDefinition, PRESETS_DIR } from './definitions.js';
+export { escapeMarkdown, fillCredit, markdownUrl, stripHtml } from './fields.js';
+export { checkLicense, LICENSES, mapLicense, type License, type LicenseInput, type LicenseVerdict } from './licenses.js';
+export { provenanceRecord, type ProvenanceInput, type ProvenanceRecord } from './provenance.js';
+export { rankByTitle, searchQueries, titleScore } from './query.js';
+export {
+  sourceJsonSchema,
+  SourceDefinition,
+  type ApiSourceDefinition,
+  type FieldSpec,
+  type FolderSourceDefinition,
+} from './schema.js';
+export { licenseOf, resultsOf, searchFolder, searchUrl, toCandidate, withKey, type Candidate } from './search.js';

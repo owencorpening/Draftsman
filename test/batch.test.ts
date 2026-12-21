@@ -10,7 +10,7 @@ import { describe, expect, it } from 'vitest';
 import { Batch, findArticles, gitState, globToRegExp, pullQuoteNote } from '../src/batch.js';
 import { Changes } from '../src/changes.js';
 import { createServer } from '../src/server.js';
-import { autoAcceptSettings, Config, loadConfig } from '../src/sources/load.js';
+import { autoAcceptSettings, Config, loadConfig } from '../src/config.js';
 import { replayHttp } from './recordings.js';
 
 const ARTICLE = ['# Water', '', '![a dry riverbed](draftsman:pending)', '', '- Nile: 36 months', '- Indus: 6 months', '', '| A | B |', '| - | - |', '| 1 | 2 |', ''].join('\n');

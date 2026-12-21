@@ -14,7 +14,7 @@ import { ImageError } from './images.js';
 import { formatDoc, isBlank, parseDoc } from './markdown.js';
 import { renderHtml, type RenderOptions } from './render/index.js';
 import { tableHtml } from './render/table.js';
-import { escapeMarkdown, markdownUrl } from './sources/fields.js';
+import { escapeMarkdown, markdownUrl } from './imagelib/index.js';
 import type { LoadedStyle } from './styles.js';
 import { findTables, plainText, type Table } from './tables.js';
 import { VERSION } from './version.js';

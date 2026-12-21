@@ -11,7 +11,7 @@ import { Google } from '../src/google.js';
 import { ImageError } from '../src/images.js';
 import { renderHtml } from '../src/render/index.js';
 import { cellHtml, tableHtml } from '../src/render/table.js';
-import { DefinitionError } from '../src/sources/load.js';
+import { DefinitionError } from '../src/imagelib/index.js';
 import { loadStyle, parseStyle, STYLES_DIR, styleJsonSchema } from '../src/styles.js';
 import { TableFigures } from '../src/table-figures.js';
 import { findTables } from '../src/tables.js';
