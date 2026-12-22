@@ -34,6 +34,7 @@
     "record": "tsx scripts/record.ts",
     "schema": "tsx scripts/write-schema.ts",
     "check-names": "bash scripts/check-private-names.sh",
+    "check-clients": "bash scripts/check-clients.sh",
     "google-client": "tsx scripts/write-google-client.ts",
     "prepack": "npm run build"
   },

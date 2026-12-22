@@ -2,7 +2,9 @@
 
 Draftsman is a plain stdio MCP server, so any app that runs local MCP servers can use it. Each app sends Draftsman's tools on to a model, and each model takes only some of JSON Schema. This page lists what each app's own docs say, checked on 2026-12-20, for Gemini CLI, Grok, Codex, ChatGPT, GitHub Copilot in VS Code and Cursor. [test/portability.test.ts](../test/portability.test.ts) checks every Draftsman tool against all of it, so a tool that would break in any of them fails the tests.
 
-None of these apps has been run against Draftsman by hand yet; the only recorded runs in [demo/runs/](../demo/runs/) are in Claude Code. The setup steps are in the README under [Gemini CLI](../README.md#gemini-cli), [Grok](../README.md#grok), [Codex](../README.md#codex) and [ChatGPT](../README.md#chatgpt).
+None of these apps has been run against Draftsman with a real model yet; the only recorded runs in [demo/runs/](../demo/runs/) are in Claude Code. [works-with.md](works-with.md) has the setup for each app and a table of how far each is checked, and [manual-client-checks.md](manual-client-checks.md) is the check with a real model.
+
+The [last section](#how-each-app-runs-a-session) lists what the apps' docs say about running a session (tool names, time limits, results), which [test/clients.test.ts](../test/clients.test.ts) follows.
 
 ## Gemini CLI
 
@@ -94,3 +96,14 @@ Across tools: there are 40 or fewer.
 A failure prints the tool's name and the JSON path, for example `find_slots inputSchema.properties.path: has no type`.
 
 The test also checks that the Gemini CLI, Grok and Codex setup in the README starts the server with the same command and arguments as [mcp.json](../mcp.json), apart from the version pin.
+
+## How each app runs a session
+
+Checked on 2026-12-21. [test/clients.test.ts](../test/clients.test.ts) drives a scripted session through each app's profile in [test/clients/profiles.ts](../test/clients/profiles.ts), which follows this list. Where a doc is silent, the profile uses the tool's own name and schema unchanged.
+
+- **Claude Code** ([MCP docs](https://code.claude.com/docs/en/mcp)): a plugin's tools are named `mcp__plugin_<plugin>_<server>__<tool>`, with any character outside letters, digits, `_` and `-` made `_`; Draftsman's are `mcp__plugin_draftsman_draftsman__<tool>`. A full name over 128 characters can make a tool unavailable in a cloud session. "If a server needs more than 30 seconds to start, raise `MCP_TIMEOUT`." `claude mcp list` connects to each server and shows `✔ Connected` or `✘ Failed to connect`, which `scripts/check-clients.sh` uses.
+- **Claude Desktop** ([Connect to local MCP servers](https://modelcontextprotocol.io/docs/develop/connect-local-servers)): macOS and Windows only. Servers go in `claude_desktop_config.json` under `mcpServers`, opened from Settings, Developer, Edit Config.
+- **Gemini CLI** ([MCP servers](https://geminicli.com/docs/tools/mcp-server/)): it waits 60 seconds for the handshake, 10 seconds for the tool list and 10 minutes for a tool call by default. It passes the model a result's content blocks, text merged into one part; its docs don't mention `structuredContent`, so every Draftsman result also carries its whole JSON as text. `gemini mcp list` tests a stdio server, and shows it as connected, only in a trusted folder.
+- **Codex** ([Codex: MCP](https://learn.chatgpt.com/docs/extend/mcp.md?surface=cli)): `startup_timeout_sec` defaults to 10 and `tool_timeout_sec` to 60. The docs say `codex mcp list` shows configured servers; they don't say it connects to them. `tools.<tool>.output_token_limit` can cap one tool's output.
+- **GitHub Copilot in VS Code** ([MCP configuration reference](https://code.visualstudio.com/docs/agents/reference/mcp-configuration)): VS Code's own `.vscode/mcp.json` lists servers under `servers`, with `type: "stdio"`, `command`, `args` and `env`; Copilot's `.mcp.json` uses `mcpServers`. The page doesn't say how tools are named.
+- **Every app**: Draftsman answers an app that opens with any protocol version from 2024-10-07 to 2026-07-28, and every result but `list_setup`'s carries the same JSON in its text as in `structuredContent`. `list_setup` answers in sentences, written for the model to read.
