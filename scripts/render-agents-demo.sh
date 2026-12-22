@@ -28,7 +28,7 @@ for tool in ffmpeg ffprobe; do
   command -v "$tool" >/dev/null || { echo "$tool isn't installed." >&2; exit 2; }
 done
 
-# OAT design system (oat-standards design-system.md): ink background,
+# OAT design system colours: ink background,
 # limestone text, brass light for emphasis on dark.
 BG='0x1E2226'
 FG='0xF4F1EA'
