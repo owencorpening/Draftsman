@@ -31,10 +31,10 @@ Two clips, about 5 minutes each, on your Linux computer, with Spectacle. Everyth
 
    Pick **Sign in with Google**, finish in the browser, then type `/quit`.
 
-2. Build this branch and set up the two demo folders:
+2. Build Draftsman from main and set up the two demo folders:
 
    ```sh
-   cd ~/dev/Draftsman && git fetch && git checkout claude/project-thread-5pnt3r && npm ci && npm run build && bash scripts/setup-agents-demo.sh
+   cd ~/dev/Draftsman && git checkout main && git pull && npm ci && npm run build && bash scripts/setup-agents-demo.sh
    ```
 
    Every check it prints should say yes or found. It makes `~/draftsman-demo/agents/claude` and `~/draftsman-demo/agents/gemini`, each with the demo article as `post.md`.
