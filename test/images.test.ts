@@ -6,6 +6,7 @@ import { describe, expect, it } from 'vitest';
 
 import { ImageError, ImageService } from '../src/images.js';
 import { loadSources } from '../src/config.js';
+import { VERSION } from '../src/version.js';
 import { fakeKeys, workspace } from './helpers.js';
 import { loadRecording, replayHttp, type Recording } from './recordings.js';
 
@@ -172,7 +173,7 @@ describe('place_image', () => {
     expect(path.dirname(placed.provenance)).toBe(path.join(dir, 'images'));
     const p = JSON.parse(await readFile(placed.provenance, 'utf8'));
     expect(p).toMatchObject({
-      draftsman: '0.0.0',
+      draftsman: VERSION,
       placedAt: '2026-11-25T12:00:00.000Z',
       article: { file: '../post.md', line: 5 },
       image: { file: path.basename(placed.image.file!), contentType: 'image/jpeg', bytes: recorded.length, alt: 'A white lighthouse on a rocky point' },

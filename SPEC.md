@@ -330,7 +330,7 @@ Tests: `test/skills.test.ts`
 
 ### Packaging
 
-- The server is an npm package, `draftsman`, runnable as `npx draftsman`. The npm name is checked before the first publish (it was unpublished in 2020). `npm pack` contents are tested: the package holds `dist`, `sources`, `styles`, `criteria` and `skills`, and no tests, fixtures or recordings. CI installs the packed tarball into an empty folder and lists the tools over stdio.
+- The server is an npm package, `draftsman`, runnable as `npx draftsman`. The npm name is checked before the first publish (it was unpublished in 2020). `npm pack` contents are tested: the package holds `dist`, `sources`, `styles`, `criteria` and `skills`, and no tests, fixtures, recordings or source maps. The server reads its version from `package.json`. CI installs the packed tarball into an empty folder and lists the tools over stdio.
 - The repo is also an agent plugin. `plugin.json` (Agent Plugins 1.0) for VS Code and `.claude-plugin/plugin.json` for Claude Code name the plugin; `skills/` holds the skills; `mcp.json` and `.mcp.json` start the server with `npx -y draftsman@<version>`. A test checks both manifests' required fields, and that every version number matches `package.json`.
 - The mark-a-spot keystroke is a small VS Code extension, published to the Marketplace and Open VSX. It needs no AI and no server. Its command asks for a short description and inserts `![description](draftsman:pending)` at the cursor. A test runs the command in a VS Code test instance.
 
