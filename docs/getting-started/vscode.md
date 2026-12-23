@@ -4,8 +4,6 @@ Draftsman takes a markdown draft to a publish-ready post. You ask the AI in VS C
 
 Draftsman has no AI of its own and no chat window. It's a set of tools the AI you already use can call, so it works with whichever model your AI app runs. This guide covers the two apps version 1 is tested with: **VS Code with GitHub Copilot in agent mode**, and **Claude Code**.
 
-> **Status:** Draftsman isn't released yet. These steps work from the first release; until then, the install commands below won't find it.
-
 ## What you need
 
 - **VS Code** with **GitHub Copilot** (agent mode), or **Claude Code**. Either one is enough.

@@ -4,8 +4,6 @@ Draftsman takes a draft to a publish-ready post: licensed, credited images, tabl
 
 There's no Word add-in. Draftsman runs on your computer, and the AI app you already use drives it: VS Code with GitHub Copilot in agent mode, or Claude Code. Draftsman has no AI of its own.
 
-> **Status: in 1.0 (Jan 12).** Word support is built and in version 1.0. Draftsman isn't released yet, so the install steps below work from the Jan 12 release.
-
 ## What you need
 
 - **Microsoft Word**, to write and to look at the result.

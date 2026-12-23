@@ -2,7 +2,7 @@
   "name": "draftsman-mark",
   "displayName": "Draftsman: Mark Image Spot",
   "description": "One keystroke drops an image placeholder into a markdown draft, so writing never stops for a picture hunt. Draftsman fills it later.",
-  "version": "0.0.0",
+  "version": "1.0.0",
   "publisher": "owencorpening",
   "license": "MIT",
   "private": true,

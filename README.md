@@ -5,7 +5,7 @@
 
 # Draftsman
 
-[![tests](https://img.shields.io/github/actions/workflow/status/owencorpening/Draftsman/ci.yml?label=tests)](https://github.com/owencorpening/Draftsman/actions/workflows/ci.yml) [![license](https://img.shields.io/github/license/owencorpening/Draftsman)](LICENSE) [![status](https://img.shields.io/badge/status-early-lightgrey)](https://github.com/owencorpening/Draftsman)
+[![tests](https://img.shields.io/github/actions/workflow/status/owencorpening/Draftsman/ci.yml?label=tests)](https://github.com/owencorpening/Draftsman/actions/workflows/ci.yml) [![license](https://img.shields.io/github/license/owencorpening/Draftsman)](LICENSE)
 
 Draftsman takes a markdown or Word draft to a publish-ready post. You talk to the AI you already use, and Draftsman does the layout work: images found, licensed and credited, tables turned into figures, pull quotes picked and styled, figures numbered, weak lists fixed and a carousel built from the summary.
 
@@ -13,7 +13,7 @@ It is a local [MCP](https://modelcontextprotocol.io) server, and it calls no mod
 
 **New here?** The [getting-started guides](docs/README.md) walk you through VS Code, Word and Google Docs.
 
-**Status: early work, not ready to use.** [SPEC.md](SPEC.md) describes what version 1 will do. Built so far:
+What it does, tool by tool ([SPEC.md](SPEC.md) has the full spec):
 
 - `find_slots` lists the image spots in an article. An image spot is a markdown image whose link is `draftsman:pending`, like `![drought map of Texas](draftsman:pending)`.
 - `mark_slot` adds an image spot at a given line.
@@ -72,7 +72,7 @@ Every tool takes a Word file (.docx) as well as markdown. Draftsman shows your A
 - **Table figures** are Word pictures with a Word caption, and link to their Google Sheet when you're signed in.
 - **`undo_change`** puts the original paragraphs and tables back with their own look.
 
-Google Docs come in 1.0 (Jan 12). To work on a Doc, ask your AI to open it: it calls `pick_google_doc`, your browser opens Google's file picker, you pick the Doc, and the AI gets its link. Draftsman can open only a Doc you picked this way. If your AI app can't open a browser, run `npx draftsman google-sign-in --pick` in a terminal and give your AI the link it prints. Every job runs on a Doc, and each picture Draftsman puts in is traced back to its file and license by the ID Google gives it, so review and the carousel work on a Doc as on a file. A full session on real Docs is recorded in [demo/runs/claude-code-gdocs.md](demo/runs/claude-code-gdocs.md). A Doc's own files (picture copies, provenance, the carousel) go in `.draftsman/gdocs/<document ID>/` in your working folder, and since git has no copy of a Doc, `undo_change` is the way back. In a Doc, Google doesn't take alt text for a picture Draftsman inserts, so your AI will list each picture's alt text for you to add by hand. See the [Google Docs guide](docs/getting-started/google-docs.md).
+Every tool takes a Google Doc too. To work on one, ask your AI to open it: it calls `pick_google_doc`, your browser opens Google's file picker, you pick the Doc, and the AI gets its link. Draftsman can open only a Doc you picked this way. If your AI app can't open a browser, run `npx draftsman google-sign-in --pick` in a terminal and give your AI the link it prints. Every job runs on a Doc, and each picture Draftsman puts in is traced back to its file and license by the ID Google gives it, so review and the carousel work on a Doc as on a file. A full session on real Docs is recorded in [demo/runs/claude-code-gdocs.md](demo/runs/claude-code-gdocs.md). A Doc's own files (picture copies, provenance, the carousel) go in `.draftsman/gdocs/<document ID>/` in your working folder, and since git has no copy of a Doc, `undo_change` is the way back. In a Doc, Google doesn't take alt text for a picture Draftsman inserts, so your AI will list each picture's alt text for you to add by hand. See the [Google Docs guide](docs/getting-started/google-docs.md).
 
 ## Batches and auto-accept
 
@@ -161,7 +161,7 @@ Openverse: image search through Openverse is made using the [Openverse API](http
 
 For a step-by-step walkthrough, see the [getting-started guides](docs/README.md).
 
-Draftsman is an agent plugin: the skills in [skills/](skills/) plus the MCP server, which runs with `npx draftsman`. It isn't on npm yet, so these steps work from the first release.
+Draftsman is an agent plugin: the skills in [skills/](skills/) plus the MCP server, which runs with `npx draftsman`.
 
 - **VS Code** (Copilot agent mode): run **Chat: Install Plugin from Source** from the Command Palette and enter `https://github.com/owencorpening/Draftsman`.
 - **Claude Code:** run `/plugin marketplace add owencorpening/Draftsman`, then `/plugin install draftsman@draftsman`.

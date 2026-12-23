@@ -28,7 +28,7 @@ The scripted session can't show that a given model picks the right tool at the r
 
 ## Setup
 
-Draftsman isn't on npm until its first release. Until then, use `node /path/to/Draftsman/dist/server.js` in place of `npx -y draftsman` after `npm run build` (see [Run from source](../README.md#run-from-source)).
+To run a build of your own instead, use `node /path/to/Draftsman/dist/server.js` in place of `npx -y draftsman` after `npm run build` (see [Run from source](../README.md#run-from-source)).
 
 You need Node 22.12 or later, and Chrome or Edge for rendering tables, pull quotes and carousels.
 
