@@ -46,4 +46,4 @@ What `undo_change` can't take back, so you clean it up by hand if you want it go
 - **A table's Google Sheet.** Undo puts the table back in the article, but the Sheet stays in your Drive, still viewable by anyone with its link. Delete it in Drive.
 - **An image's files.** Undo puts the placeholder back, but the downloaded image and its provenance file stay in the images folder beside the article (for a Google Doc, in `.draftsman/gdocs/<document ID>/`).
 - **A Google Doc picture's copy in Drive.** It stays in the "Draftsman images" folder in your Drive, unshared.
-- **Anything done outside Draftsman's tools.** Undo goes only through changes Draftsman recorded; your own edits since are left as they are, and it refuses if you edited the text it would put back.
+- **Anything done outside Draftsman's tools.** Undo goes only through changes Draftsman recorded; your own edits since are left as they are, and it refuses if you edited the text the change wrote.

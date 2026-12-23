@@ -19,12 +19,12 @@ function packedFiles(): string[] {
 }
 
 describe('npm package', () => {
-  it('holds the server, sources, styles, criteria and skills, and nothing from tests', { timeout: 120_000 }, () => {
+  it('holds the server, sources, styles, criteria and skills, and nothing from tests or source maps', { timeout: 120_000 }, () => {
     const files = packedFiles();
     for (const f of ['dist/server.js', 'sources/pixabay.json', 'styles/default.json', 'styles/fonts/DejaVuSans.ttf', 'criteria/pullquotes.md', 'criteria/lists.md', 'skills/lists/SKILL.md', 'skills/carousel/SKILL.md', 'skills/images/SKILL.md', 'skills/pull-quotes/SKILL.md', 'skills/tables/SKILL.md', 'package.json', 'README.md']) {
       expect(files).toContain(f);
     }
-    expect(files.filter((f) => /^(test|src|scripts|\.cache|\.github)\/|fixtures|recordings/.test(f))).toEqual([]);
+    expect(files.filter((f) => /^(test|src|scripts|\.cache|\.github)\/|fixtures|recordings|\.map$/.test(f))).toEqual([]);
     expect(pkg.bin).toEqual({ draftsman: 'dist/server.js' });
   });
 
@@ -49,7 +49,9 @@ describe('npm package', () => {
     const client = new Client({ name: 'test', version: '0.0.0' });
     await client.connect(new StdioClientTransport({ command: path.join(dir, 'node_modules/.bin/draftsman'), args: [], cwd: dir, stderr: 'pipe' }));
     const { tools } = await client.listTools();
+    const server = client.getServerVersion();
     await client.close();
+    expect(server).toMatchObject({ name: 'draftsman', version: pkg.version });
     expect(tools.map((t) => t.name)).toEqual(expect.arrayContaining(['find_slots', 'render_table', 'render_pullquote', 'get_criteria']));
   });
 });

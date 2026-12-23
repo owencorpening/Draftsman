@@ -44,7 +44,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
-          # Full history, so the private names check reads every commit message.
+          # Full history, so the private names check can find main (see below).
           fetch-depth: 0
       - uses: actions/setup-node@v7
         with:
@@ -73,9 +73,16 @@ jobs:
         env:
           DRAFTSMAN_TEST_PACK: '1'
           DRAFTSMAN_TEST_RELEASE: '1'
-      - run: scripts/check-private-names.sh
+      # Every file, and the messages of commits not on main. Those on main were
+      # checked when pushed and can't be changed; without a starting commit the
+      # script would read them all, and one old slip would stop every release.
+      - name: Check for private names
         env:
           PRIVATE_NAMES: ${{ secrets.PRIVATE_NAMES }}
+        run: |
+          PRIVATE_NAMES_SINCE="$(git merge-base HEAD origin/main)"
+          export PRIVATE_NAMES_SINCE
+          scripts/check-private-names.sh
       - run: npm publish --provenance --access public
         env:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}

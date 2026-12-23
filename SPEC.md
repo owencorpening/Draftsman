@@ -131,7 +131,7 @@ The image placeholder is a markdown image with a `draftsman:` address, like `![d
 
 1. A new user on a clean machine can install it, add a Pixabay key, sign in to Google and take the demo article (three image spots, two tables, a summary block) to a publish-ready post plus a carousel PDF in under 15 minutes, using only the README.
 2. Every job works in VS Code with Copilot agent mode and in Claude Code, each shown by a recorded run on the demo article.
-3. Draftsman makes no model calls. A test fails the build if any model SDK appears in its dependencies.
+3. Draftsman makes no model calls. A test fails the build if any model SDK appears in its dependencies (`test/no-model-sdk.test.ts`).
 4. No image is placed unless `check_license` passes. Tests cover the license mapping of every preset, including at least one rejection each.
 5. Every placed image has a credit in the source's required format, alt text and a provenance file, and each source's rules on downloading, hotlinking, caching and on-pick calls are followed. Tests use recorded responses, not live APIs.
 6. Every table becomes a clickable image with a numbered caption, linked to a new Google Sheet that anyone with the link can view. Users without Google get the image alone. Rendered images match reference images in tests within a small tolerance.
@@ -330,7 +330,7 @@ Tests: `test/skills.test.ts`
 
 ### Packaging
 
-- The server is an npm package, `draftsman`, runnable as `npx draftsman`. The npm name is checked before the first publish (it was unpublished in 2020). `npm pack` contents are tested: the package holds `dist`, `sources`, `styles`, `criteria` and `skills`, and no tests, fixtures or recordings. CI installs the packed tarball into an empty folder and lists the tools over stdio.
+- The server is an npm package, `draftsman`, runnable as `npx draftsman`. The npm name is checked before the first publish (it was unpublished in 2020). `npm pack` contents are tested: the package holds `dist`, `sources`, `styles`, `criteria` and `skills`, and no tests, fixtures, recordings or source maps. The server reads its version from `package.json`. CI installs the packed tarball into an empty folder and lists the tools over stdio.
 - The repo is also an agent plugin. `plugin.json` (Agent Plugins 1.0) for VS Code and `.claude-plugin/plugin.json` for Claude Code name the plugin; `skills/` holds the skills; `mcp.json` and `.mcp.json` start the server with `npx -y draftsman@<version>`. A test checks both manifests' required fields, and that every version number matches `package.json`.
 - The mark-a-spot keystroke is a small VS Code extension, published to the Marketplace and Open VSX. It needs no AI and no server. Its command asks for a short description and inserts `![description](draftsman:pending)` at the cursor. A test runs the command in a VS Code test instance.
 
