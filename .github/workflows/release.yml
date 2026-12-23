@@ -33,9 +33,42 @@ jobs:
             fi
           done
 
+  extension-test:
+    name: Test and package the VS Code extension
+    # Before npm: a published npm version can't be replaced, so the extension
+    # has to pass first.
+    needs: check
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: extension
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: extension/package-lock.json
+      - run: npm ci
+      - uses: actions/cache@v6
+        with:
+          path: extension/.vscode-test
+          key: vscode-test-${{ runner.os }}-${{ hashFiles('extension/src/test/run.ts') }}
+      - run: xvfb-run -a npm test
+      # One .vsix, built once, goes to both stores.
+      - name: Package
+        run: |
+          cp ../LICENSE LICENSE
+          npx vsce package --out draftsman-mark.vsix
+      - uses: actions/upload-artifact@v7
+        with:
+          name: vsix
+          path: extension/draftsman-mark.vsix
+          if-no-files-found: error
+
   npm:
     name: Build, test and publish to npm
-    needs: check
+    needs: extension-test
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -88,8 +121,9 @@ jobs:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
 
   extension:
-    name: Test and publish the VS Code extension
+    name: Publish the VS Code extension
     # After npm: nothing goes to the stores unless every check above passed.
+    # Publishes the .vsix that extension-test tested and packaged.
     needs: npm
     runs-on: ubuntu-latest
     permissions:
@@ -110,16 +144,10 @@ jobs:
           cache: npm
           cache-dependency-path: extension/package-lock.json
       - run: npm ci
-      - uses: actions/cache@v6
+      - uses: actions/download-artifact@v8
         with:
-          path: extension/.vscode-test
-          key: vscode-test-${{ runner.os }}-${{ hashFiles('extension/src/test/run.ts') }}
-      - run: xvfb-run -a npm test
-      # One .vsix, built once, goes to both stores.
-      - name: Package
-        run: |
-          cp ../LICENSE LICENSE
-          npx vsce package --out draftsman-mark.vsix
+          name: vsix
+          path: extension
       # Trusted Publishing is set up on the Marketplace for publisher
       # owencorpening, repository owencorpening/Draftsman, workflow release.yml.
       - name: Publish to the Visual Studio Marketplace
