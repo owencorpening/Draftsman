@@ -25,6 +25,7 @@ import { addWhere } from './where.js';
 import { FormatError, quoteStyleOf, StaleViewError } from './formats/index.js';
 import { findLists } from './lists.js';
 import { Originals } from './originals.js';
+import { Covers } from './cover.js';
 import { PullQuotes } from './pullquotes.js';
 import { FINDING_KINDS, Review } from './review.js';
 import { fingerprintImages, type RenderOptions } from './render/index.js';
@@ -169,6 +170,15 @@ export function createServer(options: ServerOptions = {}): McpServer {
     ...(options.renderOptions ? { renderOptions: options.renderOptions } : {}),
   });
   const pullquotes = new PullQuotes({
+    cwd,
+    articles,
+    imagesFolder: config.imagesFolder,
+    style,
+    ...(options.render ? { render: options.render } : {}),
+    ...(options.renderOptions ? { renderOptions: options.renderOptions } : {}),
+    ...(options.now ? { now: options.now } : {}),
+  });
+  const covers = new Covers({
     cwd,
     articles,
     imagesFolder: config.imagesFolder,
@@ -603,6 +613,45 @@ export function createServer(options: ServerOptions = {}): McpServer {
   );
 
   server.registerTool(
+    'render_cover',
+    {
+      title: 'Make a cover image',
+      description:
+        'Make the article’s header or link-preview image: its title, an optional subtitle, and optionally a photo already ' +
+        'placed in the article behind them, in the active style. The PNG goes in the images folder with a provenance ' +
+        'file. The article is not changed unless place is true, which puts the cover under the title as one change ' +
+        'undo_change can reverse: only do that when the user asks. A photo is used only if its provenance file shows it ' +
+        'passed the license check. A credit the license requires is drawn on the cover. Tell the user everything in ' +
+        'obligations, such as share-alike. Sizes are named in the style file; the default is link-preview, 1200 by 630. ' +
+        'A long title is drawn smaller to fit.',
+      inputSchema: z.object({
+        path: z.string().describe(ARTICLE_PATH),
+        title: z.string().min(1).optional().describe('Leave out to use the article’s own title, its first level-one heading'),
+        subtitle: z.string().min(1).optional().describe('A line under the title, in words the user gave or approved'),
+        photo: z.string().min(1).optional().describe('An image already in the article: its address there, or its file name'),
+        size: z.string().min(1).optional().describe('One of the style’s cover sizes; default link-preview'),
+        place: z.boolean().optional().describe('Also put the cover in the article, under its title. Default false'),
+        alt: z.string().min(1).optional().describe('Alt text; default the title and subtitle'),
+      }),
+      annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
+    },
+    ({ path, title, subtitle, photo, size, place, alt }) => {
+      const body = async () => ({
+        ...(await covers.render({
+          path,
+          ...(title !== undefined ? { title } : {}),
+          ...(subtitle !== undefined ? { subtitle } : {}),
+          ...(photo !== undefined ? { photo } : {}),
+          ...(size !== undefined ? { size } : {}),
+          ...(place !== undefined ? { place } : {}),
+          ...(alt !== undefined ? { alt } : {}),
+        })),
+      });
+      return run(place ? recorded('render_cover', path, body) : body);
+    },
+  );
+
+  server.registerTool(
     'find_lists',
     {
       title: 'Find lists',
@@ -645,7 +694,7 @@ export function createServer(options: ServerOptions = {}): McpServer {
     {
       title: 'Undo the last change',
       description:
-        'Reverse the last change on an article made by apply_change, place_image, render_table, render_pullquote or ' +
+        'Reverse the last change on an article made by apply_change, place_image, render_table, render_pullquote, render_cover or ' +
         'renumber_figures, putting the original lines back where the new text still stands, ' +
         'even if other parts of the file were edited since. Call it again to undo earlier changes, one at a time. If the ' +
         'new text itself was edited, it refuses and changes nothing.',
@@ -801,7 +850,7 @@ export function createServer(options: ServerOptions = {}): McpServer {
             where: z.string().optional(),
             kind: z.enum(FINDING_KINDS),
             message: z.string(),
-            fix: z.enum(['place_image', 'render_table', 'render_pullquote', 'renumber_figures', 'apply_change']).nullable(),
+            fix: z.enum(['place_image', 'render_table', 'render_pullquote', 'render_cover', 'renumber_figures', 'apply_change']).nullable(),
           }),
         ),
         counts: z.record(z.string(), z.number()),

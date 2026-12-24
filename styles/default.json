@@ -30,5 +30,10 @@
     "uppercaseHeader": true,
     "padding": 24,
     "maxWidth": 1100
+  },
+  "cover": {
+    "sizes": {
+      "link-preview": { "width": 1200, "height": 630 }
+    }
   }
 }

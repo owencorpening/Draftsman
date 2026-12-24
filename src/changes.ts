@@ -14,7 +14,7 @@ import { ImageError } from './images.js';
 import { formatDoc, parseDoc } from './markdown.js';
 
 /** The tools whose edits go in the undo history. */
-export type ChangeTool = 'apply_change' | 'render_pullquote' | 'renumber_figures' | 'place_image' | 'render_table';
+export type ChangeTool = 'apply_change' | 'render_pullquote' | 'renumber_figures' | 'place_image' | 'render_table' | 'render_cover';
 
 export interface Entry {
   at: string;
@@ -43,6 +43,7 @@ const same = (a: string[], b: string[]) => a.length === b.length && a.every((l, 
 const UNDO_NOTES: Partial<Record<ChangeTool, string>> = {
   place_image: 'The image file and its provenance file are still in the images folder; delete them if you no longer want them.',
   render_pullquote: 'The pull quote image and its provenance file are still in the images folder; delete them if you no longer want them.',
+  render_cover: 'The cover image and its provenance file are still in the images folder; delete them if you no longer want them.',
   render_table:
     'The table is back, but the Google Sheet made for it is still in your Drive and anyone with its link can still open it. Delete it in Drive if you no longer want it. The image file is still in the images folder.',
 };

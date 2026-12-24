@@ -39,7 +39,7 @@ async function serverTools(): Promise<string[]> {
 
 describe('skills', () => {
   it('ship one per job built so far', () => {
-    expect(skills.map((s) => s.dir).sort()).toEqual(['batch', 'carousel', 'images', 'lists', 'pull-quotes', 'review', 'tables']);
+    expect(skills.map((s) => s.dir).sort()).toEqual(['batch', 'carousel', 'cover', 'images', 'lists', 'pull-quotes', 'review', 'tables']);
   });
 
   for (const s of skills) {

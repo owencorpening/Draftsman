@@ -36,6 +36,12 @@
     "padding": 28,
     "maxWidth": 1100
   },
+  "cover": {
+    "sizes": {
+      "link-preview": { "width": 1200, "height": 630 },
+      "square": { "width": 1080, "height": 1080 }
+    }
+  },
   "watermark": {
     "text": "example.com",
     "position": "bottom-right"

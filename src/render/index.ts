@@ -8,7 +8,7 @@
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 
-import puppeteer, { type Browser } from 'puppeteer-core';
+import puppeteer, { type Browser, type Page } from 'puppeteer-core';
 
 import { findBrowser } from './browser.js';
 
@@ -44,6 +44,8 @@ export interface RenderOptions {
    * for Testing on Ubuntu). DRAFTSMAN_NO_SANDBOX=1 does the same.
    */
   noSandbox?: boolean;
+  /** Runs on the page once its fonts are loaded, just before the shot; if it throws, there is no image. */
+  prepare?: (page: Page) => Promise<void>;
 }
 
 const FONT_TYPES: Record<string, string> = {
@@ -101,7 +103,7 @@ const BROWSER_ARGS = [
  * Opens the HTML in a headless browser with its fonts loaded and checked, and
  * runs `use` on the page. Shared by the PNG and PDF renderers.
  */
-async function withPage<T>(html: string, options: RenderOptions, use: (page: import('puppeteer-core').Page) => Promise<T>): Promise<T> {
+async function withPage<T>(html: string, options: RenderOptions, use: (page: Page) => Promise<T>): Promise<T> {
   const { width = 1200, height = 800, scale = 2, fonts = [], allowNetwork = false } = options;
 
   const args = [...BROWSER_ARGS];
@@ -155,6 +157,7 @@ async function withPage<T>(html: string, options: RenderOptions, use: (page: imp
 export async function renderHtml(html: string, options: RenderOptions = {}): Promise<Buffer> {
   const selector = options.selector ?? 'body';
   return withPage(html, options, async (page) => {
+    await options.prepare?.(page);
     const element = await page.$(selector);
     if (!element) throw new Error(`nothing in the template matches "${selector}"`);
     const png = await element.screenshot({ type: 'png', omitBackground: false });
@@ -229,7 +232,7 @@ export async function fingerprintImages(images: Buffer[], options: RenderOptions
 }
 
 /** The image type of some bytes, by their first bytes; Chrome sniffs anyway, so this only needs to be plausible. */
-function sniffImageType(b: Buffer): string {
+export function sniffImageType(b: Buffer): string {
   if (b[0] === 0x89 && b[1] === 0x50) return 'image/png';
   if (b[0] === 0xff && b[1] === 0xd8) return 'image/jpeg';
   if (b.subarray(0, 4).toString('latin1') === 'GIF8') return 'image/gif';

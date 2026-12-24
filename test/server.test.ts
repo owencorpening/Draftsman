@@ -24,6 +24,7 @@ const TOOLS = [
   'pick_google_doc',
   'place_image',
   'plan_batch',
+  'render_cover',
   'render_pullquote',
   'render_table',
   'renumber_figures',
