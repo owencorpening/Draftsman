@@ -113,6 +113,7 @@ Draftsman works on files on your computer, so it needs an AI app that runs local
 | `place_image` | Download or hotlink as the source requires, write the credit and alt text, save provenance, call the on-pick URL |
 | `find_tables`, `render_table` | List tables, and turn one into a clickable styled image with a caption, linked to a new Google Sheet of its data |
 | `render_pullquote` | Turn a quote into a styled image placed by its source, refusing any text not found word for word in the article |
+| `render_cover` | Make the header or link-preview image from the article's title, with an optional subtitle and a photo already in the article that passed the license check |
 | `find_blockquotes` | List blockquotes so they can be styled the same way |
 | `get_criteria` | Return the user's criteria for a job (pull quotes, lists), or the shipped sample |
 | `renumber_figures` | Put every figure caption in order |
@@ -336,9 +337,22 @@ Blockquotes
 
 Tests: `test/blockquotes.test.ts`
 
+### Covers: `render_cover`
+
+- `render_cover` makes a PNG from the article's title (its first level-one heading, or one given), an optional subtitle and an optional photo. The file is exactly the size named.
+- Sizes are named in the style's `cover` section, the first `link-preview`, 1200 by 630. The section has defaults, so a style file written before it loads unchanged.
+- A photo must already be in the article, and its provenance file must show that it passed the license check and describe that exact file. A missing or unreadable provenance file counts as not passed, and so does an image placed on the user's say-so with its license unknown.
+- A credit the license requires is drawn on the cover; any other is returned for the user to add. Share-alike is reported.
+- A long title is drawn smaller, then has its longest word broken, and is refused rather than cut off when even small text doesn't fit.
+- Text over a photo has a contrast of at least 4.5 to 1 whatever the photo, by a shade solid enough for black and for white. A test measures it in the drawn pixels.
+- The cover and its provenance file go in the `images` folder. The article changes only when the user asks for the cover to be placed, under the title, and `undo_change` reverses that.
+- Covers match reference images for both shipped styles, with and without a photo and with a long title.
+
+Tests: `test/cover.test.ts`
+
 ### Skills
 
-- `skills/` holds one skill per job: `images`, `tables`, `pull-quotes`, `lists`, `carousel`, `batch` and `review`.
+- `skills/` holds one skill per job: `images`, `tables`, `pull-quotes`, `cover`, `lists`, `carousel`, `batch` and `review`.
 - Each is a `skills/<name>/SKILL.md` in the open Agent Skills format: `name` matches the folder, lowercase letters, digits and hyphens, at most 64 characters; `description` at most 1024 characters. A test checks every skill.
 - Every tool a skill names exists on the server, and a test cross-checks the two lists, so a renamed tool can't leave a skill pointing at nothing.
 - Each skill says when to ask the user before acting. The images skill never places an image that hasn't passed `check_license`; the pull-quotes skill calls `get_criteria` first and offers candidates for the user to pick, never placing one unasked.

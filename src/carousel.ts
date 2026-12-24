@@ -173,11 +173,16 @@ export async function articleImages(text: string, articleDir: string, media?: Ma
 
 /** The article's title: its first level-one heading. */
 export function articleTitle(text: string): string | null {
+  return titleLine(text)?.title ?? null;
+}
+
+/** The article's first level-one heading: its plain title, its markdown and its 0-based line. */
+export function titleLine(text: string): { title: string; markdown: string; index: number } | null {
   const { lines } = parseDoc(text);
   const { fenceOf } = findFences(lines);
   for (let i = 0; i < lines.length; i++) {
     const m = !fenceOf[i] && /^ {0,3}#\s+(.*?)\s*#*\s*$/.exec(lines[i]!);
-    if (m) return plain(m[1]!);
+    if (m) return { title: plain(m[1]!), markdown: m[1]!, index: i };
   }
   return null;
 }

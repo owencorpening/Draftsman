@@ -342,6 +342,98 @@
       },
       "additionalProperties": false
     },
+    "cover": {
+      "default": {
+        "font": "heading",
+        "fontSize": 76,
+        "padding": 64,
+        "shadeOpacity": 0.6,
+        "sizes": {
+          "link-preview": {
+            "width": 1200,
+            "height": 630
+          }
+        }
+      },
+      "type": "object",
+      "properties": {
+        "font": {
+          "default": "heading",
+          "description": "Which of the fonts the title is set in",
+          "type": "string",
+          "enum": [
+            "text",
+            "heading"
+          ]
+        },
+        "fontSize": {
+          "default": 76,
+          "description": "Largest title size, in pixels on a 1200 by 630 cover; other sizes scale. A long title is drawn smaller",
+          "type": "number",
+          "minimum": 24,
+          "maximum": 160
+        },
+        "padding": {
+          "default": 64,
+          "description": "Space around the text, in pixels on a 1200 by 630 cover",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 160
+        },
+        "accentColor": {
+          "description": "The short rule above the title; default colors.strongRule",
+          "type": "string",
+          "pattern": "^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$"
+        },
+        "shadeColor": {
+          "description": "Drawn over a photo so the text reads; default the darker of colors.background and colors.text",
+          "type": "string",
+          "pattern": "^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$"
+        },
+        "shadeOpacity": {
+          "default": 0.6,
+          "description": "How solid the shade is. Made more solid when the text needs it to have a contrast of 4.5 to 1",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "sizes": {
+          "default": {
+            "link-preview": {
+              "width": 1200,
+              "height": 630
+            }
+          },
+          "description": "Named image sizes, in pixels. link-preview, 1200 by 630, is always there unless you change it here",
+          "type": "object",
+          "propertyNames": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9-]*$"
+          },
+          "additionalProperties": {
+            "type": "object",
+            "properties": {
+              "width": {
+                "type": "integer",
+                "minimum": 300,
+                "maximum": 4000
+              },
+              "height": {
+                "type": "integer",
+                "minimum": 200,
+                "maximum": 4000
+              }
+            },
+            "required": [
+              "width",
+              "height"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "additionalProperties": false
+    },
     "watermark": {
       "type": "object",
       "properties": {

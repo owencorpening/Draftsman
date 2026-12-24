@@ -374,6 +374,7 @@ const CHANGE_WORDS: Record<ChangeTool, [string, string]> = {
   place_image: ['image placed', 'images placed'],
   render_table: ['table made a figure', 'tables made figures'],
   render_pullquote: ['pull quote placed', 'pull quotes placed'],
+  render_cover: ['cover placed', 'covers placed'],
   renumber_figures: ['figure renumbering', 'figure renumberings'],
   apply_change: ['text edit', 'text edits'],
 };

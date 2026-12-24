@@ -43,7 +43,7 @@ export const FINDING_KINDS = [
 export type FindingKind = (typeof FINDING_KINDS)[number];
 
 /** The tool that fixes a finding; null when it's the user's call (a link that couldn't be checked). */
-export type FixTool = 'place_image' | 'render_table' | 'render_pullquote' | 'renumber_figures' | 'apply_change' | null;
+export type FixTool = 'place_image' | 'render_table' | 'render_pullquote' | 'render_cover' | 'renumber_figures' | 'apply_change' | null;
 
 export interface Finding {
   line: number;
@@ -82,7 +82,7 @@ export interface ReviewOptions {
 }
 
 interface Provenance {
-  kind?: 'table' | 'pullquote' | 'blockquote';
+  kind?: 'table' | 'pullquote' | 'blockquote' | 'cover';
   image?: { file?: string; hotlink?: string; alt?: string };
   credit?: string;
   /** The article the image was placed in: a path relative to the images folder, or a Doc's link. */
@@ -176,6 +176,7 @@ const short = (s: string, n = 60) => (s.length > n ? `${s.slice(0, n - 1)}…` :
 function remakeTool(file: string, prov: Provenance | undefined): FixTool {
   if (prov?.kind === 'table' || (!prov && /-table(-\d+)?\.png$/i.test(file))) return 'render_table';
   if (prov?.kind === 'pullquote' || prov?.kind === 'blockquote' || (!prov && /-pullquote(-\d+)?\.png$/i.test(file))) return 'render_pullquote';
+  if (prov?.kind === 'cover' || (!prov && /-cover(-\d+)?\.png$/i.test(file))) return 'render_cover';
   return 'place_image';
 }
 

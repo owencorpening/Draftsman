@@ -27,9 +27,10 @@ It is a local [MCP](https://modelcontextprotocol.io) server, and it calls no mod
 - `renumber_figures` puts figure captions back in order after you add, move or delete one, and updates "Figure 3"-style references to match.
 - `get_criteria` gives the AI your rules for picking pull quotes.
 - `render_pullquote` turns a sentence from the article into a styled image placed after its paragraph. The quote must be word for word from one paragraph; anything else is refused. It can also turn an existing blockquote into the same kind of image.
+- `render_cover` makes the article's header or link-preview image, 1200 by 630 unless you pick another size: its title, an optional subtitle, and optionally a photo already in the article. A photo is used only if its provenance file shows it passed the license check, and a credit the license requires is drawn on the image. The article changes only if you ask to have the cover placed.
 - `find_blockquotes` lists the blockquotes in an article.
 - `find_lists` lists the bullet and numbered lists, so the AI can spot ones that are really a table, an argument or a paragraph, judged by your criteria.
-- `apply_change` makes one accepted change, refusing if the article changed since the AI read it. `undo_change` reverses the last one, and can go back further one at a time. Placing an image, rendering a table or pull quote and renumbering figures are each one change it can reverse too. The history is kept in Draftsman's cache folder, not beside your article.
+- `apply_change` makes one accepted change, refusing if the article changed since the AI read it. `undo_change` reverses the last one, and can go back further one at a time. Placing an image or a cover, rendering a table or pull quote and renumbering figures are each one change it can reverse too. The history is kept in Draftsman's cache folder, not beside your article.
 - `build_carousel` makes a portrait slide deck (Marp markdown) and a PDF, 1080 by 1350 a page as LinkedIn carousels use, from the article's summary block and its images. Each slide with a photo carries the photo's credit.
 - `plan_batch` dry-runs a batch over a folder or file pattern, and `summarize_batch` reports what changed in each article afterward, with how many review findings each still has. See [Batches and auto-accept](#batches-and-auto-accept).
 - `review_article` is the check before publishing. It lists what's left, each with the tool that fixes it, and changes nothing: image spots still pending; placed images, table figures and pull quotes missing their file, provenance, alt text or credit; tables not yet figures; figure numbers out of order; pull quotes no longer word for word; links to missing files; and dead web links (a link that times out or answers 5xx is reported as "couldn't check", not dead). The links in a credit Draftsman wrote aren't checked, since they came from the image source itself. `checkLinks: false` skips the web links. It leaves bullet lists to the AI: the review skill judges them by your criteria.
@@ -50,6 +51,14 @@ A style's fonts are files beside it, embedded when rendering, so a figure looks 
 What makes a good pull quote, and when a list should be something else, is up to you. Draftsman ships samples in [criteria/](criteria/): `pullquotes.md` and `lists.md`. Copy one to `.draftsman/criteria/` in your project and edit it, or name another file in the config, like `"criteria": { "lists": "path/to/file.md" }`. The AI reads it through `get_criteria` before it suggests quotes.
 
 A style's `pullquote` section sets the quote's font (`text` or `heading`), size, image width, the large quote mark, the accent color and the longest quote accepted. Every field has a default.
+
+A style's `cover` section sets the title's font and largest size, the padding, the accent color, and the shade drawn over a photo. The shade is made more solid when the text needs it to stay readable. `sizes` names the image sizes, in pixels; `link-preview` is always there, and you can add your own:
+
+```json
+"cover": { "sizes": { "link-preview": { "width": 1200, "height": 630 }, "header": { "width": 1456, "height": 816 } } }
+```
+
+Every field has a default, so a style file without the section works as it is.
 
 ## Carousels
 

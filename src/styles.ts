@@ -61,6 +61,23 @@ export const Style = z.strictObject({
       maxLength: z.int().min(40).max(2000).default(300).describe('Longest quote accepted, in characters'),
     })
     .default({ font: 'heading', fontSize: 30, width: 900, padding: 48, quoteMark: true, maxLength: 300 }),
+  cover: z
+    .strictObject({
+      font: z.enum(['text', 'heading']).default('heading').describe('Which of the fonts the title is set in'),
+      fontSize: z.number().min(24).max(160).default(76).describe('Largest title size, in pixels on a 1200 by 630 cover; other sizes scale. A long title is drawn smaller'),
+      padding: z.number().min(0).max(160).default(64).describe('Space around the text, in pixels on a 1200 by 630 cover'),
+      accentColor: Color.optional().describe('The short rule above the title; default colors.strongRule'),
+      shadeColor: Color.optional().describe('Drawn over a photo so the text reads; default the darker of colors.background and colors.text'),
+      shadeOpacity: z.number().min(0).max(1).default(0.6).describe('How solid the shade is. Made more solid when the text needs it to have a contrast of 4.5 to 1'),
+      sizes: z
+        .record(
+          z.string().regex(/^[a-z0-9][a-z0-9-]*$/, 'lowercase letters, digits and dashes'),
+          z.strictObject({ width: z.int().min(300).max(4000), height: z.int().min(200).max(4000) }),
+        )
+        .default({ 'link-preview': { width: 1200, height: 630 } })
+        .describe('Named image sizes, in pixels. link-preview, 1200 by 630, is always there unless you change it here'),
+    })
+    .default({ font: 'heading', fontSize: 76, padding: 64, shadeOpacity: 0.6, sizes: { 'link-preview': { width: 1200, height: 630 } } }),
   watermark: z
     .strictObject({
       text: z.string().min(1).max(80),
@@ -71,6 +88,14 @@ export const Style = z.strictObject({
   promptStyle: z.string().optional(),
 });
 export type Style = z.infer<typeof Style>;
+
+/** The cover size used when none is named: what link previews ask for. */
+export const DEFAULT_COVER_SIZE = 'link-preview';
+
+/** A style's cover sizes by name, the built-in one first. */
+export function coverSizes(style: Style): Record<string, { width: number; height: number }> {
+  return { [DEFAULT_COVER_SIZE]: { width: 1200, height: 630 }, ...style.cover.sizes };
+}
 
 export interface LoadedStyle {
   style: Style;
