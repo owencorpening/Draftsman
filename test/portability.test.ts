@@ -165,12 +165,15 @@ describe('the portability checks themselves', () => {
   });
 });
 
-describe('tools served over stdio', () => {
+describe.each([
+  ['an app without MCP Apps', {}],
+  ['an app with MCP Apps', { extensions: { 'io.modelcontextprotocol/ui': { mimeTypes: ['text/html;profile=mcp-app'] } } }],
+])('tools served over stdio to %s', (_app, capabilities) => {
   let client: Client;
   let tools: ListedTool[];
 
   beforeAll(async () => {
-    client = new Client({ name: 'portability-test', version: '0.0.0' });
+    client = new Client({ name: 'portability-test', version: '0.0.0' }, { capabilities });
     const tsx = path.resolve('node_modules/.bin/tsx');
     await client.connect(new StdioClientTransport({ command: tsx, args: [path.resolve('src/server.ts')], stderr: 'pipe' }));
     tools = (await client.listTools()).tools as ListedTool[];
@@ -182,6 +185,10 @@ describe('tools served over stdio', () => {
   it('are all portable to Gemini CLI, Grok, Codex and OpenAI models', () => {
     expect(tools.length).toBeGreaterThan(0);
     expect(tools.flatMap((t) => toolProblems(t, serverName))).toEqual([]);
+  });
+
+  it('hold the image grid only when the app can show it', () => {
+    expect(tools.some((t) => t.name === 'show_image_grid')).toBe('extensions' in capabilities);
   });
 
   it('number few enough for Copilot and Cursor', () => {

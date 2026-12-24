@@ -18,6 +18,7 @@ It is a local [MCP](https://modelcontextprotocol.io) server, and it calls no mod
 - `find_slots` lists the image spots in an article. An image spot is a markdown image whose link is `draftsman:pending`, like `![drought map of Texas](draftsman:pending)`.
 - `mark_slot` adds an image spot at a given line.
 - `search_images` searches the image sources you've turned on.
+- `show_image_grid` shows the candidates as pictures to pick from, in apps that support MCP Apps (Claude Desktop and VS Code, by MCP's own list). Other apps list them in the chat.
 - `check_license` passes an image only when its license clearly allows both commercial use and changes.
 - `find_original` looks for where an image from your own folder came from, when its license is unknown. It reads the page the image was saved from, searches the image sources by that page's title, and compares each result's picture with yours. It offers the same picture where its license passes, and links on the saved page worth following by hand. Only on your yes does it write the original's license into the image's sidecar.
 - `place_image` fills an image spot with an image that passed: it saves the image beside the article, writes the credit and alt text, and keeps a provenance file recording where the image came from and under what license.

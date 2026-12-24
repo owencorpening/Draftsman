@@ -12,8 +12,8 @@ Draftsman marks an image spot as a markdown image whose link is `draftsman:pendi
 1. Call `find_slots` on the article. If there are none and the user wants images, read the article, propose where images would help, and call `mark_slot` only for the spots the user agrees to.
 2. For each spot, read its description and the paragraph around it, and call `search_images` with a few words saying what the image should show.
 3. Call `check_license` on each candidate you might offer. Drop any that fail, except one marked `unknown: true` (see "Images whose license is unknown" below). Never offer or place an image that hasn't passed, other than an unknown-license one the user said yes to.
-4. Offer two or three candidates per spot: title, creator, source, thumbnail link and what the license still asks for (credit, share-alike). Always say which source each one is from.
-5. Wait for the user to choose. Never pick for them.
+4. If the tool `show_image_grid` is there (only apps that can show it have it), call it with the refs that passed, best first, and the spot's description as `spot`. The user sees the pictures and picks one; don't list them again in the chat. If it isn't there, offer two or three candidates per spot in the chat: title, creator, source, thumbnail link and what the license still asks for (credit, share-alike). Always say which source each one is from.
+5. Wait for the user to choose. Never pick for them. A pick in the grid arrives as their message naming a ref; place that ref. If they ask for something else instead, search again.
 6. Call `place_image` with the spot's line and the chosen ref. Write alt text that says what the image shows for someone who can't see it; the spot's description is the default.
 7. Tell the user what was placed, the credit that was added, and anything the license still asks of them.
 
@@ -42,4 +42,4 @@ A local folder image whose sidecar says `"license": "unknown"`, or gives no lice
 
 ## In a batch with images on auto-accept
 
-Only inside a batch run, and only when `plan_batch` shows `images` on: skip steps 4 and 5. Pick the candidate that best fits the spot from those that passed `check_license`, place it, and list it with its source and credit in your report. If none pass, leave the spot empty and say so. An image whose license is unknown never counts as passing here: never set `allowUnknownLicense` in a batch.
+Only inside a batch run, and only when `plan_batch` shows `images` on: skip steps 4 and 5 (no grid). Pick the candidate that best fits the spot from those that passed `check_license`, place it, and list it with its source and credit in your report. If none pass, leave the spot empty and say so. An image whose license is unknown never counts as passing here: never set `allowUnknownLicense` in a batch.

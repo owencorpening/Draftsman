@@ -23,7 +23,7 @@ import { StdioClientTransport } from '@modelcontextprotocol/client/stdio';
 import { Ajv } from '@modelcontextprotocol/client/validators/ajv';
 import { afterAll, describe, expect, it } from 'vitest';
 
-import { PROFILES, type ClientProfile } from './clients/profiles.js';
+import { MCP_APPS_PROFILE, PROFILES, type ClientProfile } from './clients/profiles.js';
 import { testBrowserPath } from './test-browser.js';
 
 type Schema = Record<string, unknown>;
@@ -112,7 +112,8 @@ async function startSession(profile: ClientProfile, cwd: string, cacheDir: strin
   if (CAN_RENDER) Object.assign(env, { DRAFTSMAN_BROWSER: BROWSER, DRAFTSMAN_NO_SANDBOX: '1' });
 
   const t0 = Date.now();
-  const client = new Client({ name: `${profile.id}-profile`, version: '0.0.0' });
+  const capabilities = profile.apps ? { extensions: { 'io.modelcontextprotocol/ui': { mimeTypes: ['text/html;profile=mcp-app'] } } } : {};
+  const client = new Client({ name: `${profile.id}-profile`, version: '0.0.0' }, { capabilities });
   const tsx = path.resolve('node_modules/.bin/tsx');
   await client.connect(new StdioClientTransport({ command: tsx, args: [path.resolve('src/server.ts')], cwd, env, stderr: 'pipe' }));
   open.push(client);
@@ -167,7 +168,7 @@ async function startSession(profile: ClientProfile, cwd: string, cacheDir: strin
  * fill each image spot from the local folder, make both tables figures and
  * style the blockquote (when a browser can render), renumber, review again.
  */
-async function placeDemoArticle(s: Session): Promise<{ before: Record<string, number>; after: Record<string, number> }> {
+async function placeDemoArticle(s: Session, apps = false): Promise<{ before: Record<string, number>; after: Record<string, number> }> {
   await s.call('list_setup', {});
   const before = ((await s.call('review_article', { path: 'post.md' })) as { counts: Record<string, number> }).counts;
 
@@ -177,6 +178,7 @@ async function placeDemoArticle(s: Session): Promise<{ before: Record<string, nu
   for (const ref of order as string[]) {
     const { slots } = (await s.call('find_slots', { path: 'post.md' })) as { slots: { line: number }[] };
     await s.call('check_license', { ref });
+    if (apps) expect(((await s.call('show_image_grid', { refs: [ref] })) as { shown: { ref: string }[] }).shown.map((i) => i.ref)).toEqual([ref]);
     await s.call('place_image', { path: 'post.md', line: slots[0]!.line, ref });
   }
   if (CAN_RENDER) {
@@ -220,7 +222,7 @@ describe('the client profiles themselves', () => {
 
 const finished = new Map<string, { article: string; files: string[] }>();
 
-describe.each(PROFILES)('the demo article, placed through $name', (profile) => {
+describe.each([...PROFILES, MCP_APPS_PROFILE])('the demo article, placed through $name', (profile) => {
   it('works end to end', { timeout: 120_000 }, async () => {
     const ws = await writingFolder();
     const s = await startSession(profile, ws.dir, ws.cacheDir);
@@ -234,7 +236,7 @@ describe.each(PROFILES)('the demo article, placed through $name', (profile) => {
     if (profile.startupSeconds) expect(s.startedMs, `${profile.name} waits ${profile.startupSeconds} s for a server to start`).toBeLessThan((profile.startupSeconds * 1000) / 2);
     if (profile.discoverySeconds) expect(s.listedMs).toBeLessThan((profile.discoverySeconds * 1000) / 2);
 
-    const { before, after } = await placeDemoArticle(s);
+    const { before, after } = await placeDemoArticle(s, profile.apps);
     expect(before).toEqual({ placeholder: 3, 'table-not-figure': 2 });
     expect(after).toEqual(CAN_RENDER ? {} : { 'table-not-figure': 2 });
 
@@ -249,7 +251,7 @@ describe.each(PROFILES)('the demo article, placed through $name', (profile) => {
 
 describe('every app', () => {
   it('ends with the same article and the same files', () => {
-    expect([...finished.keys()].sort()).toEqual(PROFILES.map((p) => p.id).sort());
+    expect([...finished.keys()].sort()).toEqual([...PROFILES, MCP_APPS_PROFILE].map((p) => p.id).sort());
     const [first, ...rest] = [...finished.values()];
     for (const other of rest) expect(other).toEqual(first);
   });
