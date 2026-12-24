@@ -1,6 +1,6 @@
 # Getting started: Draftsman with Google Docs
 
-> **Status: in 1.0 (Jan 12).** Google Docs support is built and in version 1.0. Every job runs on a Doc you pick in Google's file picker, and a recorded run on a real Doc, checked against Google, is done. Draftsman isn't released yet, so the install steps below work from the Jan 12 release.
+> **Status: in 1.0.** Every job runs on a Doc you pick in Google's file picker, and a recorded run on a real Doc, checked against Google, is done.
 
 Draftsman takes a draft to a publish-ready post: licensed, credited images, tables turned into figures, styled pull quotes, figures kept in order, weak lists fixed, a carousel and a check before you publish. With Google Docs, you keep writing in Docs, and your AI app has Draftsman do that work on the Doc.
 
