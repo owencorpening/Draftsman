@@ -231,6 +231,52 @@ export async function fingerprintImages(images: Buffer[], options: RenderOptions
   );
 }
 
+/**
+ * Each image as a JPEG at most `width` by `height`, on white, or null for bytes
+ * Chrome can't decode. As with fingerprints, Chrome decodes them with the network off.
+ */
+export async function shrinkImages(images: Buffer[], options: RenderOptions = {}, width = 340, height = 260): Promise<(Buffer | null)[]> {
+  if (!images.length) return [];
+  const urls = images.map((b) => `data:${sniffImageType(b)};base64,${b.toString('base64')}`);
+  const out = await withPage('<!doctype html><html><body></body></html>', { ...options, allowNetwork: false, scale: 1 }, (page) =>
+    page.evaluate(
+      async (list: string[], w: number, h: number) => {
+        const small: (string | null)[] = [];
+        for (const url of list) {
+          try {
+            const img = new Image();
+            img.src = url;
+            await img.decode();
+            const by = Math.min(1, w / img.naturalWidth, h / img.naturalHeight);
+            const canvas = document.createElement('canvas');
+            canvas.width = Math.max(1, Math.round(img.naturalWidth * by));
+            canvas.height = Math.max(1, Math.round(img.naturalHeight * by));
+            const ctx = canvas.getContext('2d')!;
+            ctx.fillStyle = '#fff';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            ctx.imageSmoothingQuality = 'high';
+            ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+            small.push(canvas.toDataURL('image/jpeg', 0.8).split(',')[1]!);
+          } catch {
+            small.push(null);
+          }
+        }
+        return small;
+      },
+      urls,
+      width,
+      height,
+    ),
+  );
+  return out.map((b) => (b === null ? null : Buffer.from(b, 'base64')));
+}
+
+/** The image type of some bytes when they are a PNG, JPEG, GIF or WebP. */
+export function imageType(b: Buffer): string | undefined {
+  const type = sniffImageType(b);
+  return type.startsWith('image/') ? type : undefined;
+}
+
 /** The image type of some bytes, by their first bytes; Chrome sniffs anyway, so this only needs to be plausible. */
 export function sniffImageType(b: Buffer): string {
   if (b[0] === 0x89 && b[1] === 0x50) return 'image/png';

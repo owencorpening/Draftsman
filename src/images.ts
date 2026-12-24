@@ -285,6 +285,20 @@ export class ImageService {
     return this.candidates.get(ref);
   }
 
+  /** A candidate that passed check_license this session and still does, or why it can't be offered. */
+  passed(ref: string): { candidate: Candidate; verdict: LicenseVerdict } | { reason: string } {
+    const candidate = this.candidates.get(ref);
+    if (!candidate) return { reason: 'Not from a search in this session.' };
+    if (!this.verdicts.has(ref)) return { reason: 'It hasn’t been through check_license.' };
+    const verdict = checkLicense(candidate.license);
+    return verdict.pass ? { candidate, verdict } : { reason: `It failed check_license: ${verdict.reasons.join('; ')}.` };
+  }
+
+  /** Whether a source is the user's own folder. */
+  isFolderSource(id: string): boolean {
+    return this.o.sources.some((s) => s.def.id === id && s.def.kind === 'folder');
+  }
+
   /** The license check. A pass is remembered for this session; place_image requires it. */
   check(ref: string): LicenseVerdict & { ref: string; checkedAt: string } {
     const c = this.candidates.get(ref);
