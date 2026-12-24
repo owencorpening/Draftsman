@@ -34,10 +34,11 @@ export function searchUrl(def: ApiSourceDefinition, query: string, count: number
   return fillUrl(def.search.url, { query, count: Math.max(1, Math.min(count, def.search.maxCount)) });
 }
 
-/** Adds the key where the source wants it: a query parameter or a header. */
+/** Adds the key where the source wants it: a query parameter or a header. For client-credentials, the key is the access token. */
 export function withKey(def: ApiSourceDefinition, url: string, key: string | undefined): { url: string; headers: Record<string, string> } {
   const headers = { ...def.search.headers };
   if (def.auth.type === 'none' || !key) return { url, headers };
+  if (def.auth.type === 'client-credentials') return { url, headers: { ...headers, Authorization: `Bearer ${key}` } };
   if (def.auth.type === 'header') return { url, headers: { ...headers, [def.auth.name]: (def.auth.prefix ?? '') + key } };
   const u = new URL(url);
   u.searchParams.set(def.auth.name, key);
@@ -95,6 +96,13 @@ export function toCandidate(def: ApiSourceDefinition, item: unknown): Candidate 
   };
   for (const [k, v] of Object.entries(optional)) if (v !== undefined) (c as unknown as Record<string, unknown>)[k] = v;
   return c;
+}
+
+/** The error a source reports in a 200 response, where its definition says one can be; busy when it's worth trying again shortly. */
+export function errorOf(def: ApiSourceDefinition, body: unknown): { message: string; busy: boolean } | undefined {
+  const rule = def.search.error;
+  const message = rule && asText(getPath(body, rule.path));
+  return message ? { message, busy: !!rule.busy && new RegExp(rule.busy, 'i').test(message) } : undefined;
 }
 
 /** The list of results in a response; an object of results (like MediaWiki's) counts as a list. */

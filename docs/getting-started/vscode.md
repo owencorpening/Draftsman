@@ -11,7 +11,7 @@ Draftsman has no AI of its own and no chat window. It's a set of tools the AI yo
 - **VS Code** with **GitHub Copilot** (agent mode), or **Claude Code**. Either one is enough.
 - **Node.js 22.12 or later.** Draftsman runs on it. Get it from [nodejs.org](https://nodejs.org).
 - **Chrome or Edge**, installed as usual. Draftsman uses it to draw figures and pull quotes. It downloads no browser of its own.
-- **A free Pixabay key**, for image search. Sign up at [pixabay.com/api/docs](https://pixabay.com/api/docs/).
+- **Optional: a free Pixabay key**, for stock photos. Sign up at [pixabay.com/api/docs](https://pixabay.com/api/docs/). Without it, image search uses Wikimedia Commons, which needs no key.
 - **Optional: a Google account**, so each table figure links to a Google Sheet of its data. Without it you get the figure alone.
 
 ## Install
@@ -35,7 +35,9 @@ Type these two commands in Claude Code:
 
 Install **Draftsman: Mark Image Spot** from the VS Code Marketplace or Open VSX. Then **Ctrl+Alt+Shift+I** (**Cmd+Alt+Shift+I** on a Mac) in a markdown file asks for a few words about the picture you want and drops a placeholder, so you can keep writing and find the picture later.
 
-## Add your Pixabay key
+## Add a Pixabay key (optional)
+
+Image search already works without one, on Wikimedia Commons. A Pixabay key adds its stock photos.
 
 Draftsman reads the key from your system keychain or an environment variable. It never writes the key to a file, and you never paste it into the chat.
 
@@ -105,7 +107,7 @@ If your folder is under git, your own commits are another way back.
 
 - **Look:** pick a style for colors and fonts, or copy the sample and make your own. See [Styles](../../README.md#styles).
 - **Rules:** what makes a good pull quote, and when a list should be something else, live in plain text files you can edit. See [Criteria](../../README.md#criteria).
-- **Image sources:** Pixabay is on by default. Openverse, Wikimedia Commons and a folder of your own pictures are there to turn on. See [Image sources](../../README.md#image-sources).
+- **Image sources:** Wikimedia Commons and Pixabay are on by default, and Pixabay joins in once you add its key. Openverse and a folder of your own pictures are there to turn on; Openverse allows a few searches a day until you add your own free registration. See [Image sources](../../README.md#image-sources).
 
 ## Help
 

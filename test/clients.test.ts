@@ -49,7 +49,7 @@ async function writingFolder(): Promise<{ dir: string; cacheDir: string }> {
   const dir = await mkdtemp(path.join(tmpdir(), 'draftsman-client-'));
   await writeFile(path.join(dir, 'post.md'), readFileSync('demo/article.md', 'utf8'));
   await mkdir(path.join(dir, '.draftsman'));
-  await writeFile(path.join(dir, '.draftsman', 'config.json'), JSON.stringify({ sources: { pixabay: false, local: { folder: 'pictures' } } }, null, 2));
+  await writeFile(path.join(dir, '.draftsman', 'config.json'), JSON.stringify({ sources: { pixabay: false, wikimedia: false, local: { folder: 'pictures' } } }, null, 2));
   await mkdir(path.join(dir, 'pictures'));
   for (const [name, title] of Object.entries(PICTURES)) {
     await cp('test/fixtures/table-default.png', path.join(dir, 'pictures', `${name}.png`));

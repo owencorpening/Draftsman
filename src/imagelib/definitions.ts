@@ -55,6 +55,7 @@ export function parseDefinition(file: string, text: string): SourceDefinition {
   if (def.kind === 'api') {
     const unknown = [...def.search.url.matchAll(/\{(\w+)\}/g)].map((m) => m[1]).filter((n) => n !== 'query' && n !== 'count');
     if (unknown.length) problems.push(`  search.url: unknown marker(s) ${unknown.map((n) => `{${n}}`).join(', ')}; use {query} and {count}`);
+    if (def.search.error?.busy) regex('search.error.busy', def.search.error.busy);
     if (!def.search.url.includes('{query}')) problems.push('  search.url: needs a {query} marker');
   }
   const creditMarkers = [...def.credit.matchAll(/\{(\w+)\}/g)].map((m) => m[1]!);

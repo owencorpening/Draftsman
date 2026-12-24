@@ -6,6 +6,8 @@
 // id as the account:
 //   Linux (libsecret):  secret-tool store --label="Draftsman pixabay" service draftsman account pixabay
 //   macOS (Keychain):   security add-generic-password -s draftsman -a pixabay -w
+// A source with a registration (Openverse) has two: openverse-client-id and
+// openverse-client-secret; see registration.ts.
 // Windows has no keychain reader here yet; use the environment variable.
 
 import { execFile } from 'node:child_process';

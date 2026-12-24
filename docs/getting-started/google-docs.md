@@ -12,14 +12,14 @@ There's no Docs add-on. Draftsman runs on your computer, and the AI app you alre
 - **An AI app that runs local tools:** VS Code with GitHub Copilot (agent mode), or Claude Code. Other apps that run local MCP tools, such as Claude Desktop or Cursor, should work too but haven't been checked yet.
 - **Node.js 22.12 or later**, from [nodejs.org](https://nodejs.org).
 - **Chrome or Edge**, installed as usual, for drawing figures and pull quotes.
-- **A free Pixabay key**, for image search, from [pixabay.com/api/docs](https://pixabay.com/api/docs/).
+- **Optional: a free Pixabay key**, for stock photos, from [pixabay.com/api/docs](https://pixabay.com/api/docs/). Without it, image search uses Wikimedia Commons, which needs no key.
 
 ## Install
 
 Follow these sections of the [VS Code guide](vscode.md):
 
 1. [Install](vscode.md#install), in VS Code with Copilot or in Claude Code.
-2. [Add your Pixabay key](vscode.md#add-your-pixabay-key).
+2. [Add a Pixabay key](vscode.md#add-a-pixabay-key-optional), if you want its stock photos too.
 3. [Sign in to Google](vscode.md#sign-in-to-google-optional). For Docs this isn't optional: Draftsman needs it to open your Doc.
 
 ## What Draftsman can see in your Google account

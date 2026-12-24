@@ -100,7 +100,7 @@ Draftsman works on files on your computer, so it needs an AI app that runs local
 - **Packaging:** the server is an npm package. The repo is an agent plugin (skills plus the MCP server), installed from the repo in VS Code and Claude Code; VS Code agent plugins are their own format, not extensions, and aren't listed on the Marketplace. The same server and skills also install in other MCP clients. The one editor command ships as a small VS Code extension on the Marketplace and Open VSX.
 - **One editor command without AI:** the mark-a-spot keystroke, because opening a chat to mark a spot would break the flow of writing.
 - **Picking:** an image grid through MCP Apps where the host shows one (experimental in VS Code). Otherwise a plain list in the chat with links. Forms through MCP elicitation where the host supports it.
-- **Image sources:** generic source definitions in JSON (search URL, auth, field map, license map and rules such as download or hotlink, credit format, cache time and the URL to call when a photo is picked). Pixabay is the default source. Openverse, Wikimedia Commons and a local folder are ready-made presets, off until the user turns them on. Pexels is a preset only for people who already have a Pexels key, because Pexels paused new API keys in November 2026 with no date to resume. Users add their own keys, kept in the OS keychain or an environment variable and never shipped.
+- **Image sources:** generic source definitions in JSON (search URL, auth, field map, license map and rules such as download or hotlink, credit format, cache time and the URL to call when a photo is picked). Wikimedia Commons and Pixabay are on by default: Commons needs no key, so the first search works on a fresh install, and Pixabay joins in once the user adds a key. Openverse and a local folder are ready-made presets, off until the user turns them on. Pexels is a preset only for people who already have a Pexels key, because Pexels paused new API keys in November 2026 with no date to resume. Users add their own keys, and their own Openverse registration if they want more than its few searches a day, kept in the OS keychain or an environment variable and never shipped.
 - **Table data:** each table image links to a new Google Sheet made in the user's own Google account, viewable by anyone with the link. It asks only for Google's narrowest Drive permission, `drive.file`, which covers files the app creates. Google rates it non-sensitive, so the full verification for sensitive scopes doesn't apply, but `drive.file` still needs Google's basic (brand) verification for the consent screen to show Draftsman's name: a home page on a domain the author owns, a privacy policy, and the consent screen set up to match. That verification passed on Nov 28, 2026, so the consent screen shows Draftsman's name; it is still checked before the first release (see Milestones). A live run on Nov 25 confirmed this permission also lets it share the new sheet. People who don't sign in to Google get the styled image alone, with no link.
 - **Where files go:** a folder in the writer's project. (A git destination comes in version 2.)
 
@@ -206,25 +206,31 @@ Source definitions and presets
 
 - Each source is one JSON file: search URL, auth, field map, license map, the download or hotlink rule, credit format, cache time, an optional on-pick URL, and links to the terms its rules came from. A JSON Schema describes the format, and the committed schema matches the code.
 - Every definition, preset or the user's own, is checked when the server starts. A bad one stops it with an error naming the file, the field and what is wrong.
-- Presets: Pixabay is on by default. Openverse, Wikimedia Commons, a local folder and Pexels are off until the user turns them on. Pexels is for people who already have a key.
-- Each preset's rules follow its terms as read on Nov 25, 2026, and cite them: Pixabay images are downloaded, never hotlinked, and its searches are cached for 24 hours. No preset has an on-pick URL, because none of the five sources asks for one.
+- Presets: Wikimedia Commons and Pixabay are on by default. Openverse, a local folder and Pexels are off until the user turns them on. Pexels is for people who already have a key. A config that turns a source on or off always wins over the default.
+- With no config and no keys, `search_images` returns Wikimedia Commons results.
+- Openverse is asked only for licenses that allow commercial use and changes (`license_type=commercial,modification`). `check_license` still runs on every pick.
+- Each preset's rules follow its terms as read on Nov 25, 2026 (Openverse and Wikimedia Commons: Dec 23, 2026), and cite them: Pixabay images are downloaded, never hotlinked, and its searches are cached for 24 hours. No preset has an on-pick URL, because none of the five sources asks for one.
 
 Tests: `test/sources.test.ts`
 
 Keys
 
 - A key comes from an environment variable or the OS keychain. A source that needs a key and has none is skipped with a message saying how to add one, and the other sources still search.
-- No key appears in the repo, test recordings, logs, provenance files, the search cache or tool results. A test runs a search and a placement with a known fake key and scans all of them for it, and scans the repo for anything shaped like a Pixabay or Pexels key.
+- Openverse takes the user's own free registration, a client ID and secret, and needs none (auth type `client-credentials`). They come from `DRAFTSMAN_OPENVERSE_CLIENT_ID` and `DRAFTSMAN_OPENVERSE_CLIENT_SECRET`, or the keychain accounts `openverse-client-id` and `openverse-client-secret`. They are traded for an access token, kept in memory only, replaced when it has under a minute left, and once if Openverse refuses it early. With no registration, or half of one, searches go without a token. Draftsman never registers for the user.
+- Not yet tried against the real service: registering and the token were built from Openverse's API description and tested with a stand-in server.
+- No key, registration or token appears in the repo, test recordings, logs, provenance files, the search cache or tool results. A test runs a search and a placement with known fake ones and scans all of them, and scans the repo for anything shaped like a Pixabay or Pexels key or an Openverse secret. Error text from a source is scrubbed before it's cut short.
 
-Tests: `test/keys.test.ts`, `test/no-keys.test.ts`
+Tests: `test/keys.test.ts`, `test/registration.test.ts`, `test/no-keys.test.ts`
 
 `search_images`
 
-- It searches the enabled sources and returns candidates with source, title, creator, page and thumbnail links, size, and the license as the source states it. One source failing doesn't stop the others.
+- It searches the enabled sources and returns candidates with source, title, creator, page and thumbnail links, size, and the license as the source states it. One source failing doesn't stop the others, and a source that fails partway keeps what its earlier queries found.
+- An Openverse 429 is reported as the limit it is (without a registration, the daily one), with when it can be searched again and how to register. One reached with a registration whose email isn't verified says to click the link.
+- An error a source sends with a 200 answer (`search.error` in its definition, as Wikimedia Commons does when its search is busy) is reported as an error, not taken for no results, and isn't cached. When it says the source is busy, the search is tried again after 5, 10 and 15 seconds before it's reported.
 - A repeated search within a source's cache time is answered from the cache.
 - Tests use recorded responses only, with keys scrubbed. A request with no recording fails the test, so no test reaches a live API.
 
-Tests: `test/images.test.ts`
+Tests: `test/images.test.ts`, `test/registration.test.ts`
 
 `check_license`
 

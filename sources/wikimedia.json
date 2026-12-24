@@ -3,14 +3,15 @@
   "id": "wikimedia",
   "name": "Wikimedia Commons",
   "kind": "api",
-  "enabledByDefault": false,
+  "enabledByDefault": true,
   "terms": {
-    "read": "2026-11-25",
+    "read": "2026-12-23",
     "links": [
       { "url": "https://commons.wikimedia.org/wiki/Commons:Reusing_content_outside_Wikimedia", "about": "Reusing Commons files: licenses, credit, hotlinking" },
       { "url": "https://commons.wikimedia.org/wiki/Commons:Credit_line", "about": "What a credit line must hold" },
       { "url": "https://foundation.wikimedia.org/wiki/Policy:Wikimedia_Foundation_User-Agent_Policy", "about": "User-Agent rules for API clients" },
       { "url": "https://www.mediawiki.org/wiki/API:Etiquette", "about": "API etiquette: caching, serial requests" },
+      { "url": "https://www.mediawiki.org/wiki/Wikimedia_APIs/Rate_limits", "about": "Rate limits" },
       { "url": "https://www.mediawiki.org/wiki/Extension:CommonsMetadata", "about": "The license and author fields (extmetadata)" }
     ],
     "notes": [
@@ -19,7 +20,9 @@
       "CommonsMetadata: LicenseShortName is the \"short human-readable license name\" and more reliable than License; Artist \"might contain complex HTML\", so tags are stripped.",
       "CommonsMetadata: Restrictions lists \"reuse restrictions such as trademarks or personality rights\", and NonFree true means \"not under a free license\". Either one fails the license check.",
       "User-Agent policy: requests need a descriptive User-Agent with contact information, or they fail with 403. Draftsman sends its name, version and repository URL.",
-      "API etiquette asks clients to cache data; searches are cached for an hour.",
+      "Rate limits: \"Unauthenticated bot requests with a compliant User-Agent header\" may make 200 requests a minute. So it needs no key and is on by default.",
+      "API etiquette asks clients to cache data and to send requests one after another; searches are cached for an hour, and one search sends its queries in turn.",
+      "The API can answer 200 with an error in the body (\"Search is currently too busy\", seen often on 2026-12-23). Rate limits page: with no Retry-After header, \"clients should wait at least five seconds, or implement exponential back-off\". So search.error says where the error is, a busy answer is tried again after 5, 10 and 15 seconds, and an error is reported and never cached.",
       "No endpoint is documented to call when a file is used, so there is no on-pick URL.",
       "GFDL-only files fail: the license wants a full copy of its text alongside the image."
     ]
@@ -28,6 +31,7 @@
   "search": {
     "url": "https://commons.wikimedia.org/w/api.php?action=query&format=json&formatversion=2&generator=search&gsrsearch=filetype%3Abitmap%20{query}&gsrnamespace=6&gsrlimit={count}&prop=imageinfo&iiprop=url%7Csize%7Cextmetadata&iiurlwidth=1600&iiextmetadatafilter=LicenseShortName%7CLicenseUrl%7CArtist%7CObjectName%7CRestrictions%7CNonFree",
     "results": "query.pages",
+    "error": { "path": "error.info", "busy": "too busy" },
     "maxCount": 20
   },
   "fields": {

@@ -291,6 +291,54 @@
                 "getKeyUrl"
               ],
               "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "type": {
+                  "type": "string",
+                  "const": "client-credentials"
+                },
+                "tokenUrl": {
+                  "type": "string",
+                  "format": "starts_with",
+                  "pattern": "^https:\\/\\/.*",
+                  "description": "Where the ID and secret are traded for a token"
+                },
+                "idEnv": {
+                  "type": "string",
+                  "pattern": "^[A-Z][A-Z0-9_]*$"
+                },
+                "secretEnv": {
+                  "type": "string",
+                  "pattern": "^[A-Z][A-Z0-9_]*$"
+                },
+                "registerUrl": {
+                  "type": "string",
+                  "format": "uri",
+                  "description": "How to register"
+                },
+                "registerSteps": {
+                  "type": "string",
+                  "minLength": 1,
+                  "description": "What registering takes, as an instruction: \"send a name and email address, …\""
+                },
+                "without": {
+                  "type": "string",
+                  "minLength": 1,
+                  "description": "What the source allows with no registration, like \"a few searches a day\""
+                }
+              },
+              "required": [
+                "type",
+                "tokenUrl",
+                "idEnv",
+                "secretEnv",
+                "registerUrl",
+                "registerSteps",
+                "without"
+              ],
+              "additionalProperties": false
             }
           ]
         },
@@ -317,6 +365,26 @@
               "type": "string",
               "minLength": 1,
               "description": "Where the list of results is in the response"
+            },
+            "error": {
+              "description": "For a source that reports errors in a 200 response",
+              "type": "object",
+              "properties": {
+                "path": {
+                  "type": "string",
+                  "minLength": 1,
+                  "description": "Where the error message is"
+                },
+                "busy": {
+                  "description": "A regular expression for messages that mean \"try again shortly\"",
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "required": [
+                "path"
+              ],
+              "additionalProperties": false
             },
             "maxCount": {
               "type": "integer",

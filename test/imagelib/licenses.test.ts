@@ -57,7 +57,8 @@ describe('check_license on each preset (recorded results)', () => {
   });
 
   it('Openverse: passes CC BY, rejects non-commercial and no-derivatives licenses', async () => {
-    const vs = verdicts(await recorded('openverse', 'search-lighthouse'));
+    // Searches now leave these out; the check must still catch one that slips through.
+    const vs = verdicts(await recorded('openverse', 'search-lighthouse-any-license'));
     const by = (raw: string) => vs.find((v) => v.raw === raw)!;
     expect(by('by')).toMatchObject({ pass: true, license: { id: 'cc-by', version: '2.0' } });
     expect(by('by').obligations.join(' ')).toMatch(/Credit is required/);

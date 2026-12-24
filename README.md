@@ -111,16 +111,18 @@ Docs has no blockquote, so if you set quotes in a Doc in a paragraph style of yo
 | Source | On by default | Needs a key |
 | --- | --- | --- |
 | Pixabay | Yes | Yes, free: [pixabay.com/api/docs](https://pixabay.com/api/docs/) |
-| Openverse | No | No |
-| Wikimedia Commons | No | No |
+| Wikimedia Commons | Yes | No |
+| Openverse | No | No, but without a free registration it allows only a few searches a day: see [Openverse](#openverse) |
 | Pexels | No | Yes. Pexels has paused new keys, so this is only for people who already have one. |
 | A local folder | No | No |
+
+Image search works as soon as Draftsman is installed: Wikimedia Commons needs no key. Add a Pixabay key for stock photos too.
 
 Turn sources on or off in `.draftsman/config.json` in your project folder:
 
 ```json
 {
-  "sources": { "openverse": true, "wikimedia": true, "local": { "folder": "~/Pictures/blog" } }
+  "sources": { "openverse": true, "wikimedia": false, "local": { "folder": "~/Pictures/blog" } }
 }
 ```
 
@@ -130,10 +132,40 @@ Each source is a JSON file in [sources/](sources/), and the rules in it (downloa
 
 Draftsman reads a key from an environment variable, or else from your system keychain. It never writes a key to a file.
 
-- Environment: `DRAFTSMAN_PIXABAY_KEY`, `DRAFTSMAN_PEXELS_KEY`
+- Environment: `DRAFTSMAN_PIXABAY_KEY`, `DRAFTSMAN_PEXELS_KEY`, and for Openverse `DRAFTSMAN_OPENVERSE_CLIENT_ID` and `DRAFTSMAN_OPENVERSE_CLIENT_SECRET`
 - Linux keychain: `secret-tool store --label="Draftsman pixabay" service draftsman account pixabay`
 - macOS keychain: `security add-generic-password -s draftsman -a pixabay -w`
 - Windows: use the environment variable.
+
+### Openverse
+
+Without a registration, Openverse allows a few searches a day (10 when checked on December 23, 2026), and one image search can use several of them, because Draftsman tries shorter phrases when too few results match. When they're used up, Draftsman says so and the other sources still search.
+
+Registering is free and raises the limit. It takes two steps:
+
+1. Send Openverse a name of your own for the registration, a description and your email address. It answers with a `client_id` and a `client_secret`, which it shows only once. Then click the link it emails you; until you do, the lower limit stays.
+
+   ```sh
+   curl -X POST -H "Content-Type: application/json" \
+     -d '{"name": "YOUR NAME for Draftsman", "description": "Image search for my articles", "email": "YOU@example.com"}' \
+     https://api.openverse.org/v1/auth_tokens/register/
+   ```
+
+2. Store both in your keychain, or set the two environment variables above. On Linux:
+
+   ```sh
+   secret-tool store --label="Draftsman Openverse ID" service draftsman account openverse-client-id
+   secret-tool store --label="Draftsman Openverse secret" service draftsman account openverse-client-secret
+   ```
+
+   On a Mac:
+
+   ```sh
+   security add-generic-password -s draftsman -a openverse-client-id -w
+   security add-generic-password -s draftsman -a openverse-client-secret -w
+   ```
+
+Draftsman trades them for a short-lived token, which it keeps in memory only and renews when it runs out. This was built from Openverse's documentation and tested against a stand-in server; it hasn't been tried with a real registration yet.
 
 ### A local folder of images
 
@@ -217,9 +249,11 @@ All of these read the same tools as every other app. [docs/clients.md](docs/clie
 
 ### If something isn't working
 
-You don't need to run anything before you start. If images don't turn up, ask your AI to run `list_setup`. It shows each image source (on or off, whether it needs a key and whether one was found, and how to fix one that isn't ready) and your styles (the active one, every one available, and any style file that fails to parse, with the error), and whether you're signed in to Google. It never shows a key or token, and it makes no network calls, so it works offline.
+You don't need to run anything before you start. If images don't turn up, ask your AI to run `list_setup`. It shows each image source (on or off, whether it needs a key and whether one was found, whether it's limited until you register, and how to fix one that isn't ready) and your styles (the active one, every one available, and any style file that fails to parse, with the error), and whether you're signed in to Google. It never shows a key or token, and it makes no network calls, so it works offline.
 
-- **No images found:** a source that needs a key has none (see [Keys](#keys)), or every source is off (see [Image sources](#image-sources)).
+- **No images found:** Wikimedia Commons is turned off and a source that needs a key has none (see [Keys](#keys)), or every source is off (see [Image sources](#image-sources)).
+- **Wikimedia Commons says its search is too busy:** Draftsman already tried again for half a minute. Ask for the search again in a few minutes, or add a Pixabay key.
+- **Openverse says its daily limit is used up:** add your own free registration (see [Openverse](#openverse)), or wait until the time it gives.
 - **A local folder is skipped:** tell your AI where the folder is and it saves it, or fix the path `list_setup` says isn't there.
 - **Google says "OAuth client was not found" or "redirect_uri_mismatch":** only with your own client. Draftsman checks that your client ID looks like one before signing in, but Google still has to know it: copy the Client ID of a **Desktop app** client from the Google Cloud console (APIs & Services, Credentials). A Web application client gets `redirect_uri_mismatch`.
 - **Tables have no Sheet link:** you aren't signed in to Google. Run `npx draftsman google-sign-in` once (see [Google Sheets for tables](#google-sheets-for-tables)).
@@ -262,7 +296,7 @@ A local build has no `google-client.json` (the release workflow writes it from r
 
 - `npm run lint`, `npm run typecheck`, `npm test`
 - `UPDATE_REFERENCE=1 npm test` rewrites the reference image after a deliberate change to the sample table.
-- Tests never reach a live API: they use recorded responses in `test/fixtures/recordings/`. `npm run record` records a new one, with any key replaced by `REDACTED`. The Pixabay search is a live recording; its image download is a small placeholder, since a real photo can't be redistributed on its own. The Pexels recordings were built from its documentation, because no key was available. Each says which in its `note`.
+- Tests never reach a live API: they use recorded responses in `test/fixtures/recordings/`. `npm run record` records a new one, with any key replaced by `REDACTED`. The Pixabay search is a live recording; its image download is a small placeholder, since a real photo can't be redistributed on its own. The Pexels recordings were built from its documentation, because no key was available. Openverse is always recorded without a registration, and its token answers in the tests are hand-made. Each says which in its `note`.
 - `scripts/pre-commit.sh` is a pre-commit hook that runs the no-keys repo scan with your real keys: from `DRAFTSMAN_*` variables, the OS keychain and a generated built-in client. CI has no keychain, so only this catches a real key whose shape the scan doesn't know. Install it once per clone with `ln -s ../../scripts/pre-commit.sh .git/hooks/pre-commit`. If you set `core.hooksPath` globally, have your global pre-commit run the repo's `.git/hooks/pre-commit`.
 - `npm run schema` regenerates `sources/source.schema.json` after a change to the definition format.
 - `npm run check-clients` (after `npm run build`) starts Draftsman from each MCP app it finds installed (Claude Code, Gemini CLI, Codex) and reports whether it connected, using a throwaway home folder, so your own settings aren't read or changed. No model runs. CI runs it with Claude Code.

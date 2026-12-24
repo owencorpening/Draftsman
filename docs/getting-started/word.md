@@ -12,7 +12,7 @@ There's no Word add-in. Draftsman runs on your computer, and the AI app you alre
 - **An AI app that runs local tools:** VS Code with GitHub Copilot (agent mode), or Claude Code. Version 1 is tested with these two. Other apps that run local MCP tools, such as Claude Desktop or Cursor, should work too but haven't been checked yet.
 - **Node.js 22.12 or later**, from [nodejs.org](https://nodejs.org).
 - **Chrome or Edge**, installed as usual, for drawing figures and pull quotes.
-- **A free Pixabay key**, for image search, from [pixabay.com/api/docs](https://pixabay.com/api/docs/).
+- **Optional: a free Pixabay key**, for stock photos, from [pixabay.com/api/docs](https://pixabay.com/api/docs/). Without it, image search uses Wikimedia Commons, which needs no key.
 - **Optional: a Google account**, so each table figure links to a Google Sheet of its data.
 
 ## Install
@@ -20,7 +20,7 @@ There's no Word add-in. Draftsman runs on your computer, and the AI app you alre
 Draftsman installs the same way for Word as for markdown. Follow these sections of the [VS Code guide](vscode.md):
 
 1. [Install](vscode.md#install), in VS Code with Copilot or in Claude Code. You can skip the mark-a-spot keystroke; it works in markdown files only.
-2. [Add your Pixabay key](vscode.md#add-your-pixabay-key).
+2. [Add a Pixabay key](vscode.md#add-a-pixabay-key-optional), if you want its stock photos too.
 3. [Sign in to Google](vscode.md#sign-in-to-google-optional), if you want tables linked to sheets.
 
 ## Your first run

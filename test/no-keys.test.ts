@@ -11,6 +11,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 
 import { builtinClient, CLIENT_SECRET_KEY } from '../src/google.js';
 import { keyLookup } from '../src/keys.js';
+import { registrationKeys, takesRegistration } from '../src/registration.js';
 import { createServer } from '../src/server.js';
 import { loadSources } from '../src/config.js';
 import { fakeKeys, workspace } from './helpers.js';
@@ -20,13 +21,16 @@ import { loadRecording, replayHttp, type Recording } from './recordings.js';
 // assembled here so this file never holds one whole.
 const PIXABAY_KEY = ['48151623', 'abcdef0123456789abcdef0123456789'].join('-');
 const PEXELS_KEY = ['Zq9', 'X'.repeat(50), 'kT7'].join('');
+const OPENVERSE_SECRET = ['aB3', 'x'.repeat(122), 'Z9k'].join('');
 const GOOGLE_SECRET = ['GOCSPX', 'Ab3_dE6-gH9jK2mN5pQ8sT1vW4yZ'].join('-');
 
 /**
  * Shapes of real keys: Pixabay is digits, a dash and 32 hex; Pexels is 56
- * letters and digits; a Google OAuth client secret is GOCSPX- and 28 more.
+ * letters and digits; a Google OAuth client secret is GOCSPX- and 28 more; an
+ * Openverse client secret is 128 letters and digits, with a capital somewhere
+ * (a SHA-512 in hex is as long, but all lower case).
  */
-const KEY_SHAPES = [/\b\d{5,10}-[0-9a-f]{32}\b/, /(?<![A-Za-z0-9+/])[A-Za-z0-9]{56}(?![A-Za-z0-9+/=])/, /GOCSPX-[A-Za-z0-9_-]{24,}/];
+const KEY_SHAPES = [/\b\d{5,10}-[0-9a-f]{32}\b/, /(?<![A-Za-z0-9+/])[A-Za-z0-9]{56}(?![A-Za-z0-9+/=])/, /GOCSPX-[A-Za-z0-9_-]{24,}/, /(?<![A-Za-z0-9+/])(?=[a-z0-9]*[A-Z])[A-Za-z0-9]{128}(?![A-Za-z0-9+/=])/];
 
 const clients: Client[] = [];
 afterEach(async () => {
@@ -69,10 +73,11 @@ describe('keys never leak', () => {
     expect(PIXABAY_KEY).toMatch(KEY_SHAPES[0]!);
     expect(PEXELS_KEY).toMatch(KEY_SHAPES[1]!);
     expect(GOOGLE_SECRET).toMatch(KEY_SHAPES[2]!);
+    expect(OPENVERSE_SECRET).toMatch(KEY_SHAPES[3]!);
   });
 
   it('a search and a placement with keys leave them nowhere: files, cache, logs or tool results', async () => {
-    const ws = await workspace({ config: { sources: { pexels: true } } });
+    const ws = await workspace({ config: { sources: { pexels: true, wikimedia: false } } });
     const { call, logs, results, replay } = await connect(ws);
 
     const found = await call('search_images', { query: 'lighthouse', count: 5 });
@@ -111,6 +116,63 @@ describe('keys never leak', () => {
     expect((res.structuredContent as { errors: { message: string }[] }).errors[0]!.message).toBe('Pixabay answered 400: [ERROR 400] Invalid API key REDACTED');
     expect(logs.join('\n')).toContain('Invalid API key REDACTED');
     for (const text of [...logs, ...results]) expect(text).not.toContain(PIXABAY_KEY);
+  });
+
+  it('an Openverse registration leaves no trace either: its ID, secret and token, in a search, a placement and an error that echoes them', async () => {
+    const ID = 'test-openverse-id-' + 'i'.repeat(20);
+    const SECRET = OPENVERSE_SECRET;
+    const TOKEN = 'test-openverse-token-' + 't'.repeat(20);
+    const token: Recording = {
+      recordedAt: '2026-12-23',
+      note: 'Hand-made from the API description; never tried against the real service.',
+      request: { method: 'POST', url: 'https://api.openverse.org/v1/auth_tokens/token/' },
+      response: { status: 200, contentType: 'application/json', body: { access_token: TOKEN, scope: 'read write', expires_in: 36000, token_type: 'Bearer' } },
+    };
+    const echo = {
+      ...loadRecording('openverse', 'search-daily-limit'),
+      response: { status: 500, contentType: 'text/plain', body: `Bad request from ${ID} ${SECRET} Bearer ${TOKEN}` },
+    };
+    const ws = await workspace({ config: { sources: { openverse: true, wikimedia: false, pixabay: false } } });
+    const logs: string[] = [];
+    const replay = replayHttp([], [token, echo]);
+    const server = createServer({
+      cwd: ws.dir,
+      cacheDir: ws.cacheDir,
+      env: {},
+      http: replay.http,
+      keys: fakeKeys({ DRAFTSMAN_OPENVERSE_CLIENT_ID: ID, DRAFTSMAN_OPENVERSE_CLIENT_SECRET: SECRET }),
+      log: (m) => logs.push(m),
+    });
+    const [a, b] = InMemoryTransport.createLinkedPair();
+    await server.connect(b);
+    const client = new Client({ name: 'test', version: '0' });
+    await client.connect(a);
+    clients.push(client);
+    const results: string[] = [];
+    const call = async (name: string, args: Record<string, unknown>) => {
+      const r = await client.callTool({ name, arguments: args });
+      expect(r.isError, JSON.stringify(r)).toBeFalsy();
+      results.push(JSON.stringify(r));
+      return r.structuredContent as Record<string, unknown>;
+    };
+
+    const found = (await call('search_images', { query: 'lighthouse', count: 5 })) as { results: { ref: string }[] };
+    const ref = found.results[0]!.ref;
+    await call('check_license', { ref });
+    await call('place_image', { path: 'post.md', line: 5, ref });
+    const failed = (await call('search_images', { query: 'small-town water tower', count: 5 })) as { errors: { message: string }[] };
+    expect(failed.errors[0]!.message).toBe('Openverse answered 500: Bad request from REDACTED REDACTED Bearer REDACTED');
+    await call('list_setup', {});
+
+    // They were really sent.
+    expect(replay.requests.some((r) => r.request.body?.includes(SECRET))).toBe(true);
+    expect(replay.requests.some((r) => r.request.headers['Authorization'] === `Bearer ${TOKEN}`)).toBe(true);
+    const written = filesUnder(ws.dir);
+    expect(written.some((f) => f.endsWith('.provenance.json'))).toBe(true);
+    expect(written.some((f) => f.includes(`${path.sep}.cache${path.sep}`))).toBe(true);
+    for (const text of [...results, ...logs, ...written.map((f) => readFileSync(f).toString('latin1'))]) {
+      for (const secret of [ID, SECRET, TOKEN]) expect(text).not.toContain(secret);
+    }
   });
 
   it('Google tokens leave no trace either: a table rendered with a sheet, and an error that echoes the token', async () => {
@@ -227,7 +289,10 @@ describe('keys never leak', () => {
       .map(([, value]) => value!);
     const keychain = keyLookup({});
     const stored = [
-      ...loadSources(process.cwd()).sources.flatMap(({ def }) => (def.kind === 'api' && def.auth.type !== 'none' ? [{ id: def.id, env: def.auth.env }] : [])),
+      ...loadSources(process.cwd()).sources.flatMap(({ def }) => {
+        if (def.kind !== 'api' || def.auth.type === 'none') return [];
+        return takesRegistration(def) ? Object.values(registrationKeys(def)) : 'env' in def.auth ? [{ id: def.id, env: def.auth.env }] : [];
+      }),
       { id: 'google', env: 'DRAFTSMAN_GOOGLE_REFRESH_TOKEN' },
       CLIENT_SECRET_KEY,
     ];
