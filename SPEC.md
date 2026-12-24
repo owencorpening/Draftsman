@@ -232,6 +232,17 @@ Tests: `test/keys.test.ts`, `test/registration.test.ts`, `test/no-keys.test.ts`
 
 Tests: `test/images.test.ts`, `test/registration.test.ts`
 
+`show_image_grid`
+
+- Listed only to an app that says it supports MCP Apps (extension `io.modelcontextprotocol/ui`, specification 2026-01-26), decided per request. Every other app gets the same tools and the same results as without it.
+- It shows only refs that passed `check_license` in this session and still pass. The others come back under `notShown` with the reason. Showing an image doesn't check it, and `place_image` keeps every check.
+- A pick sends the AI one message naming the ref. The page calls no tool, and no title or name from a source goes into the message.
+- The page is one self-contained document that may load nothing from the network, by its own content security policy and by the one it gives the app. The server fetches the thumbnails, without any key, and sends them as data in the result's `_meta`, which the MCP Apps specification keeps from the model. One that can't be had shows "No preview".
+- Titles, creators and licenses are shown as text, never HTML. Each picture has alt text, and the grid works by keyboard and in light and dark.
+- Display terms, read Dec 24, 2026: Pixabay allows its image addresses for "temporarily displaying search results" and asks that users see where images are from; Pexels asks for a prominent link to Pexels and credit for the photographer; Openverse asks that a product say it uses Openverse and isn't endorsed by it; Wikimedia serves thumbnails only in its [standard sizes](https://www.mediawiki.org/wiki/Common_thumbnail_sizes). So each image names its source and creator and links its page, the grid says Draftsman isn't endorsed, and Commons thumbnails are asked for at 330 pixels. Openverse's terms say nothing about thumbnails. Pexels' separate terms page couldn't be read, only its API documentation.
+
+Tests: `test/image-grid.test.ts`, `test/portability.test.ts`, `test/clients.test.ts`
+
 `check_license`
 
 - It passes only when the license is known and allows both commercial use and changes. Unknown or missing licenses, non-commercial, no-derivatives and sampling licenses fail, with the reason. So does a file the source flags as restricted (trademarks, personality rights) or non-free.

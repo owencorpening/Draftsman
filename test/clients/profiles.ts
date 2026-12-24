@@ -24,6 +24,8 @@ export interface ClientProfile {
   toolSeconds?: number;
   /** The app passes the model only a result's content blocks, not structuredContent (a doc says so). */
   textOnly?: boolean;
+  /** The app shows MCP Apps pages, so it's also offered show_image_grid. */
+  apps?: boolean;
 }
 
 const clone = (s: Schema): Schema => JSON.parse(JSON.stringify(s)) as Schema;
@@ -116,3 +118,14 @@ export const PROFILES: ClientProfile[] = [
     view: clone,
   },
 ];
+
+// Claude Desktop and VS Code both show MCP Apps (modelcontextprotocol.io,
+// extension support). A stand-in for them: neither's docs give the
+// capabilities it sends, so this uses the MCP Apps spec's own.
+export const MCP_APPS_PROFILE: ClientProfile = {
+  id: 'mcp-apps',
+  name: 'an app with MCP Apps',
+  callName: (_server, tool) => tool,
+  view: clone,
+  apps: true,
+};

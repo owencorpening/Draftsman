@@ -5,7 +5,7 @@
 import { realpathSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
-import { McpServer } from '@modelcontextprotocol/server';
+import { CLIENT_CAPABILITIES_META_KEY, McpServer, type ServerContext } from '@modelcontextprotocol/server';
 import { serveStdio } from '@modelcontextprotocol/server/stdio';
 import * as z from 'zod';
 
@@ -27,13 +27,15 @@ import { findLists } from './lists.js';
 import { Originals } from './originals.js';
 import { PullQuotes } from './pullquotes.js';
 import { FINDING_KINDS, Review } from './review.js';
-import { fingerprintImages, type RenderOptions } from './render/index.js';
+import { fingerprintImages, shrinkImages, type RenderOptions } from './render/index.js';
 import { SlotError } from './slots.js';
 import { listSetup } from './setup.js';
 import { DefinitionError, PRESETS_DIR } from './imagelib/index.js';
 import { FolderError, loadConfig, loadSources, setImageFolder } from './config.js';
 import { loadStyle, STYLES_DIR } from './styles.js';
 import { TableFigures, type Render } from './table-figures.js';
+import { GRID_MAX, IMAGE_GRID_URI, ImageGrid, showsApps, THUMBNAILS_META, UI_MIME } from './ui/image-grid.js';
+import { IMAGE_GRID_HTML } from './ui/image-grid-page.js';
 import { VERSION } from './version.js';
 
 export { VERSION } from './version.js';
@@ -48,7 +50,7 @@ const slotShape = z.object({
   after: z.string().describe('The block after it, or empty'),
 });
 
-type Result = { content: { type: 'text'; text: string }[]; structuredContent?: Record<string, unknown>; isError?: boolean };
+type Result = { content: { type: 'text'; text: string }[]; structuredContent?: Record<string, unknown>; _meta?: Record<string, unknown>; isError?: boolean };
 
 /**
  * Runs a tool body. Bad input from the AI (SlotError, ImageError, an article
@@ -85,6 +87,8 @@ export interface ServerOptions {
   render?: Render;
   /** Picture fingerprints for find_original; Chrome's by default. */
   fingerprint?: (images: Buffer[]) => Promise<(string | null)[]>;
+  /** Makes image grid thumbnails small; Chrome's by default. */
+  shrink?: (images: Buffer[]) => Promise<(Buffer | null)[]>;
   renderOptions?: RenderOptions;
   log?: (message: string) => void;
   now?: () => Date;
@@ -109,6 +113,28 @@ export interface ServerOptions {
 export const PICK_CALL_WAIT_MS = 45_000;
 /** While a call waits, it sends progress this often, for AI apps that start their timeout again on progress. */
 export const PICK_PROGRESS_MS = 10_000;
+
+/**
+ * Lists the named tools and resources only to AI apps that say they show MCP
+ * Apps pages, so every other app gets the same lists as if they weren't there.
+ * An app says so once at `initialize`, or from protocol 2026-07-28 in each
+ * request, so it's decided per request. Call before registering any tool.
+ */
+function onlyForApps(mcp: McpServer, tools: string[], resources: string[]): void {
+  type Handler = (request: unknown, ctx: ServerContext) => unknown;
+  const { server } = mcp;
+  const set = server.setRequestHandler.bind(server) as (method: string, ...rest: unknown[]) => void;
+  const shown = (ctx: ServerContext) => showsApps((ctx.mcpReq.envelope as Record<string, unknown> | undefined)?.[CLIENT_CAPABILITIES_META_KEY] ?? server.getClientCapabilities());
+  server.setRequestHandler = ((method: string, ...rest: unknown[]) => {
+    if (method !== 'tools/list' && method !== 'resources/list') return set(method, ...rest);
+    const handler = rest[0] as Handler;
+    return set(method, async (request: unknown, ctx: ServerContext) => {
+      const all = (await handler(request, ctx)) as { tools?: { name: string }[]; resources?: { uri: string }[] };
+      if (shown(ctx)) return all;
+      return all.tools ? { ...all, tools: all.tools.filter((t) => !tools.includes(t.name)) } : { ...all, resources: (all.resources ?? []).filter((r) => !resources.includes(r.uri)) };
+    });
+  }) as typeof server.setRequestHandler;
+}
 
 /**
  * Builds the server. Every source definition and style is checked here; a
@@ -146,6 +172,12 @@ export function createServer(options: ServerOptions = {}): McpServer {
     http,
     fingerprint: options.fingerprint ?? ((bytes) => fingerprintImages(bytes, options.renderOptions ?? {})),
     ...(options.now ? { now: options.now } : {}),
+  });
+  const imageGrid = new ImageGrid({
+    images,
+    http,
+    shrink: options.shrink ?? ((bytes) => shrinkImages(bytes, options.renderOptions ?? {})),
+    log: (m) => log(images.scrub(m)),
   });
   const tables = new TableFigures({
     cwd,
@@ -226,8 +258,10 @@ export function createServer(options: ServerOptions = {}): McpServer {
       return undoable === null ? out : { ...out, undoable };
     };
 
-  const server = new McpServer({ name: 'draftsman', version: VERSION }, { capabilities: { tools: {} } });
+  // No capabilities here: with tools given, the SDK sets its list handler before onlyForApps can wrap it. Registering a tool declares them.
+  const server = new McpServer({ name: 'draftsman', version: VERSION });
   const scrub = (s: string) => images.scrub(scrubKeys(s, google.secrets));
+  onlyForApps(server, ['show_image_grid'], [IMAGE_GRID_URI]);
 
   // The pick in progress, if any: it outlives the call that started it, so the next call picks it up.
   let picking: Promise<PickedDoc> | undefined;
@@ -387,6 +421,34 @@ export function createServer(options: ServerOptions = {}): McpServer {
     },
     ({ ref }) => run(async () => ({ ...images.check(ref) }), scrub),
   );
+
+  server.registerTool(
+    'show_image_grid',
+    {
+      title: 'Show images to pick from',
+      description:
+        'Show the user candidates for one image spot as a grid of pictures they pick from, instead of listing them in the chat. ' +
+        'Give it refs from search_images that passed check_license; any other is left out and listed under notShown with the ' +
+        'reason. The pick arrives as the user’s next message, naming a ref: wait for it, then call place_image with that ref. ' +
+        'Don’t use it in a batch with images on auto-accept.',
+      inputSchema: z.object({
+        refs: z.array(z.string().min(1)).min(1).max(GRID_MAX).describe('Refs from search_images that passed check_license, best first'),
+        spot: z.string().max(300).optional().describe('What the image spot should show, as its description says'),
+      }),
+      annotations: { readOnlyHint: true, openWorldHint: true },
+      _meta: { ui: { resourceUri: IMAGE_GRID_URI, visibility: ['model'] } },
+    },
+    async ({ refs, spot }) => {
+      const grid = imageGrid.grid(refs, spot);
+      const result: Result = await run(async () => ({ ...grid }), scrub);
+      return { ...result, _meta: { [THUMBNAILS_META]: await imageGrid.thumbnails(grid.shown.map((i) => i.ref)) } };
+    },
+  );
+  // The page asks for nothing from the network: the empty lists say so to the app, and its own policy repeats it.
+  const uiMeta = { ui: { csp: { connectDomains: [], resourceDomains: [], frameDomains: [], baseUriDomains: [] }, prefersBorder: true } };
+  server.registerResource('image-grid', IMAGE_GRID_URI, { title: 'Image grid', description: 'The page show_image_grid is shown in.', mimeType: UI_MIME, _meta: uiMeta }, () => ({
+    contents: [{ uri: IMAGE_GRID_URI, mimeType: UI_MIME, text: IMAGE_GRID_HTML, _meta: uiMeta }],
+  }));
 
   server.registerTool(
     'place_image',

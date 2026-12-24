@@ -30,7 +30,8 @@ const skills = readdirSync(SKILLS, { withFileTypes: true })
 async function serverTools(): Promise<string[]> {
   const [clientSide, serverSide] = InMemoryTransport.createLinkedPair();
   await createServer().connect(serverSide);
-  const client = new Client({ name: 'test', version: '0.0.0' });
+  // As an app that shows MCP Apps, so show_image_grid is listed too.
+  const client = new Client({ name: 'test', version: '0.0.0' }, { capabilities: { extensions: { 'io.modelcontextprotocol/ui': { mimeTypes: ['text/html;profile=mcp-app'] } } } });
   await client.connect(clientSide);
   const { tools } = await client.listTools();
   await client.close();
