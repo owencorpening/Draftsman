@@ -2,7 +2,7 @@
 // only what's recorded here, and fails on anything else.
 //
 // A recording is one JSON file in test/fixtures/recordings/<source>/:
-//   { recordedAt, note, request: { method, url }, response: { status, contentType, body | bodyBase64 } }
+//   { recordedAt, note, request: { method, url }, response: { status, contentType, headers?, body | bodyBase64 } }
 // Keys are never in a recording: the URL and body have every key replaced
 // with REDACTED when recorded (scripts/record.ts).
 
@@ -17,7 +17,7 @@ export interface Recording {
   recordedAt: string;
   note: string;
   request: { method: 'GET' | 'POST' | 'PUT' | 'HEAD'; url: string };
-  response: { status: number; contentType: string; body?: unknown; bodyBase64?: string };
+  response: { status: number; contentType: string; headers?: Record<string, string>; body?: unknown; bodyBase64?: string };
   /** A request that got no answer: replayed as the NetworkError liveHttp throws. The response is then unused. */
   error?: { kind: 'dns' | 'timeout' | 'other'; message: string };
 }
@@ -64,7 +64,7 @@ export function replayHttp(keys: string[] = [], extra: Recording[] = []): Replay
       r.response.bodyBase64 !== undefined
         ? Buffer.from(r.response.bodyBase64, 'base64')
         : Buffer.from(typeof r.response.body === 'string' ? r.response.body : JSON.stringify(r.response.body));
-    return { status: r.response.status, contentType: r.response.contentType, body };
+    return { status: r.response.status, contentType: r.response.contentType, body, ...(r.response.headers ? { headers: r.response.headers } : {}) };
   };
   return { http, requests };
 }

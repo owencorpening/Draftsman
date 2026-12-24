@@ -14,7 +14,7 @@ import { tsx } from './commands.js';
 const preset = (id: string) => JSON.parse(readFileSync(path.join(PRESETS_DIR, `${id}.json`), 'utf8')) as Record<string, unknown>;
 
 describe('presets', () => {
-  it('are all valid, with Pixabay on and the others off by default', async () => {
+  it('are all valid, with Pixabay and Wikimedia Commons on and the others off by default', async () => {
     const { dir } = await workspace();
     const { sources } = loadSources(dir);
     expect(sources.map((s) => [s.def.id, s.enabled]).sort()).toEqual([
@@ -22,14 +22,14 @@ describe('presets', () => {
       ['openverse', false],
       ['pexels', false],
       ['pixabay', true],
-      ['wikimedia', false],
+      ['wikimedia', true],
     ]);
   });
 
   it('cite the terms they follow, with the date they were read', async () => {
     const { sources } = loadSources((await workspace()).dir);
     for (const { def } of sources) {
-      expect(def.terms.read, def.id).toBe('2026-11-25');
+      expect(def.terms.read, def.id).toBe(['openverse', 'wikimedia'].includes(def.id) ? '2026-12-23' : '2026-11-25');
       expect(def.terms.links.length, def.id).toBeGreaterThan(0);
       expect(def.terms.notes.length, def.id).toBeGreaterThan(0);
     }
@@ -42,6 +42,11 @@ describe('presets', () => {
     expect(by['pixabay']!.terms.notes.join(' ')).toMatch(/permanent hotlinking .* is not allowed/);
     expect(by['pixabay']!.terms.notes.join(' ')).toMatch(/must be cached for 24 hours/);
     expect(by['pexels']!.terms.notes.join(' ')).toMatch(/New API key issuance is currently paused/);
+    // Openverse is asked only for licenses that could pass the check, and its terms note is the current wording.
+    const openverse = by['openverse']!;
+    expect(openverse.kind === 'api' && new URL(openverse.search.url).searchParams.get('license_type')).toBe('commercial,modification');
+    expect(openverse.terms.notes.join(' ')).toMatch(/you can make a few searches a day/);
+    expect(openverse.terms.notes.join(' ')).not.toMatch(/sufficient for most users/);
     expect(by['wikimedia']!.terms.notes.join(' ')).toMatch(/hotlinking .*not recommended/);
     for (const def of Object.values(by)) {
       expect(def.use.mode, def.id).toBe('download');
@@ -54,7 +59,7 @@ describe('presets', () => {
     const auth = Object.fromEntries(sources.filter((s) => s.def.kind === 'api').map((s) => [s.def.id, s.def.kind === 'api' ? s.def.auth : undefined]));
     expect(auth['pixabay']).toMatchObject({ type: 'query', name: 'key', env: 'DRAFTSMAN_PIXABAY_KEY' });
     expect(auth['pexels']).toMatchObject({ type: 'header', name: 'Authorization', env: 'DRAFTSMAN_PEXELS_KEY' });
-    expect(auth['openverse']).toEqual({ type: 'none' });
+    expect(auth['openverse']).toMatchObject({ type: 'client-credentials', idEnv: 'DRAFTSMAN_OPENVERSE_CLIENT_ID', secretEnv: 'DRAFTSMAN_OPENVERSE_CLIENT_SECRET' });
     expect(auth['wikimedia']).toEqual({ type: 'none' });
   });
 });
@@ -111,7 +116,7 @@ describe('the definition format', () => {
   });
 
   it('loads a user’s own source and applies on/off settings, and refuses unknown source ids', async () => {
-    const { dir } = await workspace({ config: { sources: { pixabay: false, openverse: true, mine: true }, extraSources: ['mine.json'] } });
+    const { dir } = await workspace({ config: { sources: { pixabay: false, wikimedia: false, openverse: true, mine: true }, extraSources: ['mine.json'] } });
     await writeFile(path.join(dir, 'mine.json'), JSON.stringify({ ...valid(), id: 'mine', name: 'Mine', enabledByDefault: false }));
     const enabled = loadSources(dir).sources.filter((s) => s.enabled).map((s) => s.def.id);
     expect(enabled.sort()).toEqual(['mine', 'openverse']);

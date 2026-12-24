@@ -75,7 +75,7 @@ describe('list_setup', () => {
   });
 
   it('a key missing: the enabled source needs a key, with how to add one', async () => {
-    const ws = await workspace();
+    const ws = await workspace({ config: { sources: { wikimedia: false } } });
     const { setup, text } = await (await listSetup(ws, fakeKeys({})))();
     const fix = howToAddKey({ id: 'pixabay', name: 'Pixabay', env: 'DRAFTSMAN_PIXABAY_KEY', getKeyUrl: 'https://pixabay.com/api/docs/' });
     expect(source(setup, 'pixabay')).toMatchObject({ enabled: true, needsKey: true, keyFound: false, status: 'needs a key', fix });
@@ -85,18 +85,43 @@ describe('list_setup', () => {
   });
 
   it('a source off: reported off, with no fix, whether or not it has a key', async () => {
-    const ws = await workspace({ config: { sources: { pixabay: false, openverse: true } } });
+    const ws = await workspace({ config: { sources: { pixabay: false } } });
     const { setup, text } = await (await listSetup(ws, fakeKeys({})))();
     expect(source(setup, 'pixabay')).toMatchObject({ enabled: false, keyFound: false, status: 'off' });
     expect(source(setup, 'pixabay').fix).toBeUndefined();
     expect(source(setup, 'pexels')).toMatchObject({ enabled: false, status: 'off' }); // off by default
-    expect(source(setup, 'openverse')).toMatchObject({ enabled: true, needsKey: false, keyFound: null, status: 'ready' });
+    expect(source(setup, 'openverse')).toMatchObject({ enabled: false, status: 'off' });
+    expect(source(setup, 'openverse').fix).toBeUndefined();
+    expect(source(setup, 'wikimedia')).toMatchObject({ enabled: true, needsKey: false, keyFound: null, status: 'ready' }); // on by default
     expect(text).toContain('- Pixabay (pixabay): off; no key');
-    expect(text).toContain('- Openverse (openverse): on, no key needed, ready');
+    expect(text).toContain('- Openverse (openverse): off; no registration');
+    expect(text).toContain('- Wikimedia Commons (wikimedia): on, no key needed, ready');
+    expect(text).not.toContain('No source is ready');
+  });
+
+  it('Openverse with no registration is limited, with how to add one; with half of one, says which half is missing; with both, ready', async () => {
+    const ws = await workspace({ config: { sources: { openverse: true, wikimedia: false, pixabay: false } } });
+    const none = await (await listSetup(ws, keychain({}, {})))();
+    expect(source(none.setup, 'openverse')).toMatchObject({ enabled: true, needsKey: false, keyFound: false, status: 'limited' });
+    const fix = source(none.setup, 'openverse').fix!;
+    expect(fix).toContain('Without a registration, Openverse allows a few searches a day.');
+    expect(fix).toContain('https://api.openverse.org/v1/#tag/auth');
+    expect(fix).toContain('DRAFTSMAN_OPENVERSE_CLIENT_ID and DRAFTSMAN_OPENVERSE_CLIENT_SECRET');
+    expect(fix).toContain('accounts "openverse-client-id" and "openverse-client-secret"');
+    expect(none.text).toContain(`- Openverse (openverse): on, limited. ${fix}`);
+    expect(none.text).not.toContain('No source is ready'); // limited still searches
+
+    const half = await (await listSetup(ws, keychain({ DRAFTSMAN_OPENVERSE_CLIENT_ID: ENV_KEY }, {})))();
+    expect(source(half.setup, 'openverse')).toMatchObject({ keyFound: false, status: 'limited', fix: expect.stringContaining('the client secret is missing') });
+
+    const both = await (await listSetup(ws, keychain({ DRAFTSMAN_OPENVERSE_CLIENT_ID: ENV_KEY }, { 'openverse-client-secret': KEYCHAIN_KEY })))();
+    expect(source(both.setup, 'openverse')).toEqual({ id: 'openverse', name: 'Openverse', kind: 'api', added: false, enabled: true, needsKey: false, keyFound: true, keyFrom: 'keychain', status: 'ready' });
+    expect(both.text).toContain('- Openverse (openverse): on, registration found (keychain), ready');
+    for (const r of [half.raw, both.raw]) for (const key of [ENV_KEY, KEYCHAIN_KEY]) expect(r).not.toContain(key);
   });
 
   it('a local folder: needs one set, then the folder must exist; a source the user added is marked as theirs', async () => {
-    const own = { ...JSON.parse(await readFile(path.join(PRESETS_DIR, 'openverse.json'), 'utf8')), $schema: undefined, id: 'my-library', name: 'My library', enabledByDefault: true };
+    const own = { ...JSON.parse(await readFile(path.join(PRESETS_DIR, 'wikimedia.json'), 'utf8')), $schema: undefined, id: 'my-library', name: 'My library', enabledByDefault: true };
     const ws = await workspace({
       config: { sources: { local: { folder: 'pictures' } }, extraSources: ['my-library.json'] },
       files: { 'my-library.json': JSON.stringify(own) },

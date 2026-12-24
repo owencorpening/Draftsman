@@ -1,108 +1,27 @@
 {
-  "recordedAt": "2026-11-25",
+  "recordedAt": "2026-12-23",
   "note": "Live response from Openverse, recorded with scripts/record.ts.",
   "request": {
     "method": "GET",
-    "url": "https://api.openverse.org/v1/images/?q=lighthouse&page_size=5&mature=false"
+    "url": "https://api.openverse.org/v1/images/?q=lighthouse&page_size=5&mature=false&license_type=commercial,modification"
   },
   "response": {
     "status": 200,
     "contentType": "application/json",
+    "headers": {
+      "x-ratelimit-available-anon_burst": "99",
+      "x-ratelimit-available-anon_search": "8",
+      "x-ratelimit-available-anon_sustained": "998",
+      "x-ratelimit-limit-anon_burst": "100/min",
+      "x-ratelimit-limit-anon_search": "10/day",
+      "x-ratelimit-limit-anon_sustained": "1000/day"
+    },
     "body": {
       "result_count": 240,
       "page_count": 48,
       "page_size": 5,
       "page": 1,
       "results": [
-        {
-          "id": "ca2f84d6-b8e1-42d5-b269-2ea488282840",
-          "title": "Wollongong Breakwater Lighthouse",
-          "indexed_on": "2020-04-17T06:40:21.338837Z",
-          "foreign_landing_url": "https://www.flickr.com/photos/53368913@N05/6038356446",
-          "url": "https://live.staticflickr.com/6149/6038356446_164f13867f_b.jpg",
-          "creator": "Pandora's Perspective",
-          "creator_url": "https://www.flickr.com/photos/53368913@N05",
-          "license": "by-nc-sa",
-          "license_version": "2.0",
-          "license_url": "https://creativecommons.org/licenses/by-nc-sa/2.0/",
-          "provider": "flickr",
-          "source": "flickr",
-          "category": null,
-          "filesize": null,
-          "filetype": null,
-          "tags": [
-            {
-              "name": "lighthouse",
-              "accuracy": null,
-              "unstable__provider": "flickr"
-            },
-            {
-              "name": "odc",
-              "accuracy": null,
-              "unstable__provider": "flickr"
-            }
-          ],
-          "attribution": "\"Wollongong Breakwater Lighthouse\" by Pandora's Perspective is licensed under CC BY-NC-SA 2.0. To view a copy of this license, visit https://creativecommons.org/licenses/by-nc-sa/2.0/.",
-          "fields_matched": [
-            "description",
-            "title",
-            "tags.name"
-          ],
-          "mature": false,
-          "height": 683,
-          "width": 1024,
-          "thumbnail": "https://api.openverse.org/v1/images/ca2f84d6-b8e1-42d5-b269-2ea488282840/thumb/",
-          "detail_url": "https://api.openverse.org/v1/images/ca2f84d6-b8e1-42d5-b269-2ea488282840/",
-          "related_url": "https://api.openverse.org/v1/images/ca2f84d6-b8e1-42d5-b269-2ea488282840/related/",
-          "unstable__sensitivity": []
-        },
-        {
-          "id": "f7ccade7-4807-40d7-a116-e4ab0a314639",
-          "title": "Lighthouse",
-          "indexed_on": "2020-04-04T22:54:22.978971Z",
-          "foreign_landing_url": "https://www.flickr.com/photos/36053919@N02/14962295372",
-          "url": "https://live.staticflickr.com/5554/14962295372_4dc7e72138_b.jpg",
-          "creator": "ErikLevin",
-          "creator_url": "https://www.flickr.com/photos/36053919@N02",
-          "license": "by-nc",
-          "license_version": "2.0",
-          "license_url": "https://creativecommons.org/licenses/by-nc/2.0/",
-          "provider": "flickr",
-          "source": "flickr",
-          "category": null,
-          "filesize": null,
-          "filetype": null,
-          "tags": [
-            {
-              "name": "building",
-              "accuracy": null,
-              "unstable__provider": "flickr"
-            },
-            {
-              "name": "lighthouse",
-              "accuracy": null,
-              "unstable__provider": "flickr"
-            },
-            {
-              "name": "town",
-              "accuracy": null,
-              "unstable__provider": "flickr"
-            }
-          ],
-          "attribution": "\"Lighthouse\" by ErikLevin is licensed under CC BY-NC 2.0. To view a copy of this license, visit https://creativecommons.org/licenses/by-nc/2.0/.",
-          "fields_matched": [
-            "description",
-            "title",
-            "tags.name"
-          ],
-          "mature": false,
-          "height": 664,
-          "width": 1024,
-          "thumbnail": "https://api.openverse.org/v1/images/f7ccade7-4807-40d7-a116-e4ab0a314639/thumb/",
-          "detail_url": "https://api.openverse.org/v1/images/f7ccade7-4807-40d7-a116-e4ab0a314639/",
-          "related_url": "https://api.openverse.org/v1/images/f7ccade7-4807-40d7-a116-e4ab0a314639/related/",
-          "unstable__sensitivity": []
-        },
         {
           "id": "94f51e61-f870-47f7-bdec-49cd2eb5f173",
           "title": "Lighthouse",
@@ -145,16 +64,16 @@
           "unstable__sensitivity": []
         },
         {
-          "id": "e9e5abc8-43bf-4e54-83e8-802e889f4f3c",
-          "title": "Up the Lighthouse 2",
-          "indexed_on": "2020-04-03T10:48:30.008882Z",
-          "foreign_landing_url": "https://www.flickr.com/photos/8628862@N05/13805504034",
-          "url": "https://live.staticflickr.com/5013/13805504034_467e4e90cd_b.jpg",
-          "creator": "MTSOfan",
-          "creator_url": "https://www.flickr.com/photos/8628862@N05",
-          "license": "by-nc-sa",
+          "id": "bf8a5968-c8cb-4e7c-85f7-766d759addd7",
+          "title": "Cape May Lighthouse",
+          "indexed_on": "2018-12-10T13:54:18.444361Z",
+          "foreign_landing_url": "https://www.flickr.com/photos/56767128@N02/42286725184",
+          "url": "https://live.staticflickr.com/1776/42286725184_697c10579d_b.jpg",
+          "creator": "Cape May MAC",
+          "creator_url": "https://www.flickr.com/photos/56767128@N02",
+          "license": "by",
           "license_version": "2.0",
-          "license_url": "https://creativecommons.org/licenses/by-nc-sa/2.0/",
+          "license_url": "https://creativecommons.org/licenses/by/2.0/",
           "provider": "flickr",
           "source": "flickr",
           "category": null,
@@ -162,12 +81,7 @@
           "filetype": null,
           "tags": [
             {
-              "name": "assateagueisland",
-              "accuracy": null,
-              "unstable__provider": "flickr"
-            },
-            {
-              "name": "chincoteaguenationalwildliferefuge",
+              "name": "cape",
               "accuracy": null,
               "unstable__provider": "flickr"
             },
@@ -177,36 +91,35 @@
               "unstable__provider": "flickr"
             },
             {
-              "name": "virginia",
+              "name": "may",
               "accuracy": null,
               "unstable__provider": "flickr"
             }
           ],
-          "attribution": "\"Up the Lighthouse 2\" by MTSOfan is licensed under CC BY-NC-SA 2.0. To view a copy of this license, visit https://creativecommons.org/licenses/by-nc-sa/2.0/.",
+          "attribution": "\"Cape May Lighthouse\" by Cape May MAC is licensed under CC BY 2.0. To view a copy of this license, visit https://creativecommons.org/licenses/by/2.0/.",
           "fields_matched": [
-            "description",
             "title",
             "tags.name"
           ],
           "mature": false,
-          "height": 683,
-          "width": 1024,
-          "thumbnail": "https://api.openverse.org/v1/images/e9e5abc8-43bf-4e54-83e8-802e889f4f3c/thumb/",
-          "detail_url": "https://api.openverse.org/v1/images/e9e5abc8-43bf-4e54-83e8-802e889f4f3c/",
-          "related_url": "https://api.openverse.org/v1/images/e9e5abc8-43bf-4e54-83e8-802e889f4f3c/related/",
+          "height": 1024,
+          "width": 683,
+          "thumbnail": "https://api.openverse.org/v1/images/bf8a5968-c8cb-4e7c-85f7-766d759addd7/thumb/",
+          "detail_url": "https://api.openverse.org/v1/images/bf8a5968-c8cb-4e7c-85f7-766d759addd7/",
+          "related_url": "https://api.openverse.org/v1/images/bf8a5968-c8cb-4e7c-85f7-766d759addd7/related/",
           "unstable__sensitivity": []
         },
         {
-          "id": "9569187e-5b4e-46aa-8864-f00f89d337ca",
-          "title": "Cuckolds Lighthouse, ME",
-          "indexed_on": "2019-04-23T15:13:28.647580Z",
-          "foreign_landing_url": "https://www.flickr.com/photos/8752845@N04/5769029218",
-          "url": "https://live.staticflickr.com/5070/5769029218_f57c556429_b.jpg",
-          "creator": "hatchski",
-          "creator_url": "https://www.flickr.com/photos/8752845@N04",
-          "license": "by-nc-nd",
+          "id": "9b27c4a8-514b-490a-9249-eae9a60531d6",
+          "title": "Lighthouse",
+          "indexed_on": "2016-11-16T20:43:03.352558Z",
+          "foreign_landing_url": "https://www.flickr.com/photos/14738242@N00/5607325231",
+          "url": "https://live.staticflickr.com/5304/5607325231_af074632a5_b.jpg",
+          "creator": "Jonas B",
+          "creator_url": "https://www.flickr.com/photos/14738242@N00",
+          "license": "by",
           "license_version": "2.0",
-          "license_url": "https://creativecommons.org/licenses/by-nc-nd/2.0/",
+          "license_url": "https://creativecommons.org/licenses/by/2.0/",
           "provider": "flickr",
           "source": "flickr",
           "category": null,
@@ -214,32 +127,200 @@
           "filetype": null,
           "tags": [
             {
-              "name": "atlantic",
+              "name": "beacon",
               "accuracy": null,
               "unstable__provider": "flickr"
             },
             {
-              "name": "beach",
+              "name": "lighthouse",
               "accuracy": null,
               "unstable__provider": "flickr"
             },
             {
-              "name": "coast",
-              "accuracy": null,
-              "unstable__provider": "flickr"
+              "name": "architecture",
+              "accuracy": 0.9856,
+              "unstable__provider": "clarifai"
             },
             {
-              "name": "cuckolds",
-              "accuracy": null,
-              "unstable__provider": "flickr"
+              "name": "building",
+              "accuracy": 0.95311,
+              "unstable__provider": "clarifai"
             },
             {
-              "name": "fog",
-              "accuracy": null,
-              "unstable__provider": "flickr"
+              "name": "city",
+              "accuracy": 0.91507,
+              "unstable__provider": "clarifai"
             },
             {
               "name": "light",
+              "accuracy": 0.91635,
+              "unstable__provider": "clarifai"
+            },
+            {
+              "name": "lighthouse",
+              "accuracy": 0.98118,
+              "unstable__provider": "clarifai"
+            },
+            {
+              "name": "sky",
+              "accuracy": 0.96978,
+              "unstable__provider": "clarifai"
+            },
+            {
+              "name": "tower",
+              "accuracy": 0.97721,
+              "unstable__provider": "clarifai"
+            },
+            {
+              "name": "travel",
+              "accuracy": 0.95899,
+              "unstable__provider": "clarifai"
+            }
+          ],
+          "attribution": "\"Lighthouse\" by Jonas B is licensed under CC BY 2.0. To view a copy of this license, visit https://creativecommons.org/licenses/by/2.0/.",
+          "fields_matched": [
+            "title",
+            "tags.name"
+          ],
+          "mature": false,
+          "height": 1024,
+          "width": 683,
+          "thumbnail": "https://api.openverse.org/v1/images/9b27c4a8-514b-490a-9249-eae9a60531d6/thumb/",
+          "detail_url": "https://api.openverse.org/v1/images/9b27c4a8-514b-490a-9249-eae9a60531d6/",
+          "related_url": "https://api.openverse.org/v1/images/9b27c4a8-514b-490a-9249-eae9a60531d6/related/",
+          "unstable__sensitivity": []
+        },
+        {
+          "id": "b1f21c33-f137-4894-8e5d-2c8cd38431dd",
+          "title": "Lighthouse",
+          "indexed_on": "2020-05-06T13:27:28.689038Z",
+          "foreign_landing_url": "https://www.flickr.com/photos/97633753@N00/330695598",
+          "url": "https://live.staticflickr.com/162/330695598_b1518a7587_b.jpg",
+          "creator": "dawnhops",
+          "creator_url": "https://www.flickr.com/photos/97633753@N00",
+          "license": "by",
+          "license_version": "2.0",
+          "license_url": "https://creativecommons.org/licenses/by/2.0/",
+          "provider": "flickr",
+          "source": "flickr",
+          "category": null,
+          "filesize": null,
+          "filetype": null,
+          "tags": [
+            {
+              "name": "lighthouse",
+              "accuracy": null,
+              "unstable__provider": "flickr"
+            },
+            {
+              "name": "daylight",
+              "accuracy": 0.95532,
+              "unstable__provider": "clarifai"
+            },
+            {
+              "name": "lighthouse",
+              "accuracy": 0.95142,
+              "unstable__provider": "clarifai"
+            },
+            {
+              "name": "ocean",
+              "accuracy": 0.91722,
+              "unstable__provider": "clarifai"
+            },
+            {
+              "name": "outdoors",
+              "accuracy": 0.94394,
+              "unstable__provider": "clarifai"
+            },
+            {
+              "name": "sea",
+              "accuracy": 0.95321,
+              "unstable__provider": "clarifai"
+            },
+            {
+              "name": "seashore",
+              "accuracy": 0.95004,
+              "unstable__provider": "clarifai"
+            },
+            {
+              "name": "sky",
+              "accuracy": 0.92441,
+              "unstable__provider": "clarifai"
+            },
+            {
+              "name": "transportation system",
+              "accuracy": 0.91889,
+              "unstable__provider": "clarifai"
+            },
+            {
+              "name": "travel",
+              "accuracy": 0.94599,
+              "unstable__provider": "clarifai"
+            },
+            {
+              "name": "vehicle",
+              "accuracy": 0.93508,
+              "unstable__provider": "clarifai"
+            },
+            {
+              "name": "water",
+              "accuracy": 0.9846,
+              "unstable__provider": "clarifai"
+            },
+            {
+              "name": "watercraft",
+              "accuracy": 0.94275,
+              "unstable__provider": "clarifai"
+            }
+          ],
+          "attribution": "\"Lighthouse\" by dawnhops is licensed under CC BY 2.0. To view a copy of this license, visit https://creativecommons.org/licenses/by/2.0/.",
+          "fields_matched": [
+            "description",
+            "title",
+            "tags.name"
+          ],
+          "mature": false,
+          "height": 1024,
+          "width": 683,
+          "thumbnail": "https://api.openverse.org/v1/images/b1f21c33-f137-4894-8e5d-2c8cd38431dd/thumb/",
+          "detail_url": "https://api.openverse.org/v1/images/b1f21c33-f137-4894-8e5d-2c8cd38431dd/",
+          "related_url": "https://api.openverse.org/v1/images/b1f21c33-f137-4894-8e5d-2c8cd38431dd/related/",
+          "unstable__sensitivity": []
+        },
+        {
+          "id": "b1fbd0a8-1cc8-4fc0-9478-7f63b0739713",
+          "title": "Sunset at the Lorain lighthouse",
+          "indexed_on": "2020-05-05T20:16:23.357622Z",
+          "foreign_landing_url": "https://www.flickr.com/photos/38729188@N00/152309719",
+          "url": "https://live.staticflickr.com/54/152309719_66b2597eeb_b.jpg",
+          "creator": "ronnie44052",
+          "creator_url": "https://www.flickr.com/photos/38729188@N00",
+          "license": "by-sa",
+          "license_version": "2.0",
+          "license_url": "https://creativecommons.org/licenses/by-sa/2.0/",
+          "provider": "flickr",
+          "source": "flickr",
+          "category": null,
+          "filesize": null,
+          "filetype": null,
+          "tags": [
+            {
+              "name": "cotcpersonalfavorite",
+              "accuracy": null,
+              "unstable__provider": "flickr"
+            },
+            {
+              "name": "flush",
+              "accuracy": null,
+              "unstable__provider": "flickr"
+            },
+            {
+              "name": "greatlakes",
+              "accuracy": null,
+              "unstable__provider": "flickr"
+            },
+            {
+              "name": "lakeerie",
               "accuracy": null,
               "unstable__provider": "flickr"
             },
@@ -254,43 +335,42 @@
               "unstable__provider": "flickr"
             },
             {
-              "name": "maine",
+              "name": "lorain",
               "accuracy": null,
               "unstable__provider": "flickr"
             },
             {
-              "name": "me",
+              "name": "mosaic",
               "accuracy": null,
               "unstable__provider": "flickr"
             },
             {
-              "name": "ocean",
+              "name": "ohio",
               "accuracy": null,
               "unstable__provider": "flickr"
             },
             {
-              "name": "rain",
+              "name": "sunset",
               "accuracy": null,
               "unstable__provider": "flickr"
             },
             {
-              "name": "sea",
+              "name": "sunsets",
               "accuracy": null,
               "unstable__provider": "flickr"
             }
           ],
-          "attribution": "\"Cuckolds Lighthouse, ME\" by hatchski is licensed under CC BY-NC-ND 2.0. To view a copy of this license, visit https://creativecommons.org/licenses/by-nc-nd/2.0/.",
+          "attribution": "\"Sunset at the Lorain lighthouse\" by ronnie44052 is licensed under CC BY-SA 2.0. To view a copy of this license, visit https://creativecommons.org/licenses/by-sa/2.0/.",
           "fields_matched": [
-            "description",
             "title",
             "tags.name"
           ],
           "mature": false,
-          "height": 680,
+          "height": 768,
           "width": 1024,
-          "thumbnail": "https://api.openverse.org/v1/images/9569187e-5b4e-46aa-8864-f00f89d337ca/thumb/",
-          "detail_url": "https://api.openverse.org/v1/images/9569187e-5b4e-46aa-8864-f00f89d337ca/",
-          "related_url": "https://api.openverse.org/v1/images/9569187e-5b4e-46aa-8864-f00f89d337ca/related/",
+          "thumbnail": "https://api.openverse.org/v1/images/b1fbd0a8-1cc8-4fc0-9478-7f63b0739713/thumb/",
+          "detail_url": "https://api.openverse.org/v1/images/b1fbd0a8-1cc8-4fc0-9478-7f63b0739713/",
+          "related_url": "https://api.openverse.org/v1/images/b1fbd0a8-1cc8-4fc0-9478-7f63b0739713/related/",
           "unstable__sensitivity": []
         }
       ]

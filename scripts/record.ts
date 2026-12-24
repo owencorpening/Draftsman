@@ -27,7 +27,8 @@ const def = sources.find((s) => s.def.id === sourceId)?.def;
 if (!def || def.kind !== 'api') throw new Error(`no API source "${sourceId}"`);
 
 let key: string | undefined;
-if (def.auth.type !== 'none') {
+// A source with an optional registration is recorded without one, so no real token is ever near a recording.
+if (def.auth.type !== 'none' && def.auth.type !== 'client-credentials') {
   key = (await keyLookup()({ id: def.id, env: def.auth.env }))?.key;
   if (!key) throw new Error(howToAddKey({ id: def.id, name: def.name, env: def.auth.env, getKeyUrl: def.auth.getKeyUrl }));
 }
@@ -45,6 +46,7 @@ const recording: Recording = {
   response: {
     status: res.status,
     contentType: res.contentType,
+    ...(res.headers && Object.keys(res.headers).length ? { headers: res.headers } : {}),
     ...(isJson ? { body: JSON.parse(scrubKeys(res.body.toString('utf8'), keys)) } : { bodyBase64: res.body.toString('base64') }),
   },
 };

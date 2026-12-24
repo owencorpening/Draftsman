@@ -40,12 +40,16 @@ export interface HttpResponse {
   status: number;
   contentType: string;
   body: Buffer;
+  /** The rate-limit headers (X-RateLimit-* and Retry-After), names in lower case. */
+  headers?: Record<string, string>;
 }
 
 export type Http = (url: string, request: HttpRequest) => Promise<HttpResponse>;
 
 /** Largest response accepted, images included. */
 export const MAX_BYTES = 25 * 1024 * 1024;
+
+const rateLimitHeaders = (headers: Headers) => Object.fromEntries([...headers].filter(([name]) => name.startsWith('x-ratelimit-') || name === 'retry-after'));
 
 export const liveHttp: Http = async (url, request) => {
   let res: Response;
@@ -71,5 +75,5 @@ export const liveHttp: Http = async (url, request) => {
     throw n.kind === 'timeout' ? n : new NetworkError(`the connection closed before the whole answer arrived (${n.message})`, 'other');
   }
   if (body.length > MAX_BYTES) throw new Error(`response too large (${body.length} bytes)`);
-  return { status: res.status, contentType: res.headers.get('content-type') ?? '', body };
+  return { status: res.status, contentType: res.headers.get('content-type') ?? '', body, headers: rateLimitHeaders(res.headers) };
 };

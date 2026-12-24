@@ -24,7 +24,8 @@ Searching:
 | Export | What it does |
 | --- | --- |
 | `searchQueries(description)` | The queries to try for an image spot's description, best first: the subject before style and time-of-day words, then shorter phrases. |
-| `searchUrl(def, query, count)`, `withKey(def, url, key)` | The URL to fetch for a search, and the same with the caller's key where the source wants it. |
+| `searchUrl(def, query, count)`, `withKey(def, url, key)` | The URL to fetch for a search, and the same with the caller's key where the source wants it. For a source with `client-credentials` auth (Openverse), the key is the access token the caller got for its user's client ID and secret; without one it is still searched. |
+| `errorOf(def, body)` | The error a source reports in a 200 answer, where its definition says one can be (`search.error`), and whether it means the source is busy and worth trying again shortly. Check it before reading results. |
 | `resultsOf(def, body)`, `toCandidate(def, item)` | The results in a source's answer, and one result as a `Candidate`: page, image and thumbnail links, title, creator and the license facts. |
 | `searchFolder(def, folder, query, count)` | Searches a folder of images on disk, reading each image's sidecar (`<image>.json`, or CreditLine's `<image>.meta.json`). |
 | `rankByTitle(results, query)`, `titleScore(title, query)` | Puts results whose title has every word searched for first. |

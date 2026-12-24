@@ -1,0 +1,24 @@
+{
+  "recordedAt": "2026-12-23",
+  "note": "Live response from Openverse, fetched with curl after the day's 10 searches without a registration were used up. Only the rate-limit headers are kept, as in Draftsman.",
+  "request": {
+    "method": "GET",
+    "url": "https://api.openverse.org/v1/images/?q=small-town%20water%20tower&page_size=5&mature=false&license_type=commercial,modification"
+  },
+  "response": {
+    "status": 429,
+    "contentType": "application/json",
+    "headers": {
+      "retry-after": "86147",
+      "x-ratelimit-limit-anon_burst": "100/min",
+      "x-ratelimit-available-anon_burst": "90",
+      "x-ratelimit-limit-anon_sustained": "1000/day",
+      "x-ratelimit-available-anon_sustained": "989",
+      "x-ratelimit-limit-anon_search": "10/day",
+      "x-ratelimit-available-anon_search": "0"
+    },
+    "body": {
+      "detail": "Request was throttled. Please register with our API and respect the rate limits. See https://api.openverse.org/v1/#tag/auth for how to register. Expected available in 86147 seconds."
+    }
+  }
+}

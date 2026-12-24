@@ -17,6 +17,7 @@ import { howToAddKey, scrubKeys, type KeyLookup } from './keys.js';
 import {
   checkLicense,
   creditFor,
+  errorOf,
   markdownUrl,
   provenanceRecord,
   rankByTitle,
@@ -31,11 +32,22 @@ import {
   type LicenseVerdict,
 } from './imagelib/index.js';
 import { findBlocks, formatDoc, isBlank, parseDoc } from './markdown.js';
+import { findRegistration, limitReached, Registrations, takesRegistration } from './registration.js';
 import { findSlots } from './slots.js';
 import { howToSetFolder, type Config, type LoadedSource } from './config.js';
 import { VERSION } from './version.js';
 
 export class ImageError extends Error {}
+
+/** The source is up but too busy to search just now. */
+class BusyError extends ImageError {}
+
+/**
+ * How long to wait before each new try when a source says it's busy, in
+ * seconds. Wikimedia asks for at least five. Half a minute in all, for one
+ * source in one search: some AI apps give a tool only a minute.
+ */
+const BUSY_WAITS = [5, 10, 15];
 
 export interface ImageServiceOptions {
   sources: LoadedSource[];
@@ -49,6 +61,8 @@ export interface ImageServiceOptions {
   /** Where warnings go; every message passes through key scrubbing first. */
   log?: (message: string) => void;
   now?: () => Date;
+  /** Waits before trying a busy source again; tests skip the wait. */
+  sleep?: (ms: number) => Promise<void>;
 }
 
 export interface SearchResult {
@@ -60,7 +74,7 @@ export interface SearchResult {
    */
   searched: { source: string; queries: string[]; used: string; matched: number }[];
   results: CandidateSummary[];
-  /** Sources that were searched but failed. */
+  /** Sources that were searched but failed. One that failed partway may still have results. */
   errors: { source: string; message: string }[];
   /** Enabled sources that couldn't be searched, such as a missing key. */
   skipped: { source: string; reason: string }[];
@@ -87,6 +101,7 @@ export class ImageService {
   /** Every key used this session, so anything written or logged can be scrubbed of them. */
   private readonly usedKeys = new Set<string>();
   private readonly cache: SearchCache;
+  private readonly registrations: Registrations;
   private readonly now: () => Date;
   private readonly articles: Articles;
 
@@ -94,6 +109,7 @@ export class ImageService {
     this.now = o.now ?? (() => new Date());
     this.articles = o.articles ?? new Articles(o.cwd);
     this.cache = new SearchCache(o.cacheDir, () => this.now().getTime());
+    this.registrations = new Registrations({ http: o.http, keys: o.keys, now: () => this.now().getTime(), secret: (s) => this.usedKeys.add(s) });
   }
 
   private log(message: string): void {
@@ -132,9 +148,7 @@ export class ImageService {
             result.results.push({ ...rest, license: license.raw || 'none given' });
           }
         } catch (e) {
-          const message = this.scrub((e as Error).message);
-          this.log(`search ${s.def.id}: ${message}`);
-          result.errors.push({ source: s.def.id, message });
+          this.failed(s, e, result);
         }
       }),
     );
@@ -151,17 +165,32 @@ export class ImageService {
     return result;
   }
 
+  private failed(s: LoadedSource, e: unknown, result: SearchResult): void {
+    const message = this.scrub((e as Error).message);
+    this.log(`search ${s.def.id}: ${message}`);
+    result.errors.push({ source: s.def.id, message });
+  }
+
   /**
    * Searches one source query by query until one brings back enough results
    * whose title has every word searched for; those come first. If none does,
-   * the query with the most such results wins.
+   * the query with the most such results wins. If a later query fails (a daily
+   * limit reached partway), what the earlier ones found is kept.
    */
   private async searchPlan(s: LoadedSource, plan: string[], count: number, result: SearchResult): Promise<{ c: Candidate; query: string }[]> {
     const enough = Math.min(3, count);
     const tried: string[] = [];
+    const waits = [...BUSY_WAITS];
     let best: { ranked: Candidate[]; matching: number; query: string } | undefined;
     for (const query of plan) {
-      const found = await this.searchOne(s, query, count, result);
+      let found: Candidate[];
+      try {
+        found = await this.searchOne(s, query, count, result, best?.ranked.length ? [] : waits);
+      } catch (e) {
+        if (!best?.ranked.length) throw e;
+        this.failed(s, e, result);
+        break;
+      }
       if (result.skipped.some((x) => x.source === s.def.id)) return [];
       tried.push(query);
       const { ranked, matching } = rankByTitle(found, query);
@@ -172,7 +201,7 @@ export class ImageService {
     return (best?.ranked ?? []).slice(0, count).map((c) => ({ c, query: best!.query }));
   }
 
-  private async searchOne(s: LoadedSource, query: string, count: number, result: SearchResult): Promise<Candidate[]> {
+  private async searchOne(s: LoadedSource, query: string, count: number, result: SearchResult, waits: number[]): Promise<Candidate[]> {
     const def = s.def;
     if (def.kind === 'folder') {
       if (!s.folder) {
@@ -182,19 +211,16 @@ export class ImageService {
       return searchFolder(def, s.folder, query, count);
     }
 
-    let key: string | undefined;
-    if (def.auth.type !== 'none') {
-      key = (await this.o.keys({ id: def.id, env: def.auth.env }))?.key;
-      if (!key) {
+    if (def.auth.type === 'query' || def.auth.type === 'header') {
+      if (!(await this.credential(def))) {
         result.skipped.push({ source: def.id, reason: howToAddKey({ id: def.id, name: def.name, env: def.auth.env, getKeyUrl: def.auth.getKeyUrl }) });
         return [];
       }
-      this.usedKeys.add(key);
     }
 
     const url = searchUrl(def, query, count);
     const cached = await this.cache.get(`${def.id} ${url}`);
-    const body = cached ?? (await this.fetchJson(def, url, key));
+    const body = cached ?? (await this.fetchPatiently(def, url, waits));
     if (cached === undefined) await this.cache.set(`${def.id} ${url}`, body, def.use.cacheSeconds);
     return resultsOf(def, body)
       .map((item) => toCandidate(def, item))
@@ -202,16 +228,56 @@ export class ImageService {
       .slice(0, count);
   }
 
-  private async fetchJson(def: ApiSourceDefinition, url: string, key: string | undefined): Promise<unknown> {
-    const req = withKey(def, url, key);
-    const res = await this.o.http(req.url, { method: 'GET', headers: req.headers });
+  /** What to send a source as its key: the user's key, or a token from their registration. Undefined when there is none. */
+  private async credential(def: ApiSourceDefinition): Promise<string | undefined> {
+    if (takesRegistration(def)) return this.registrations.token(def);
+    if (def.auth.type !== 'query' && def.auth.type !== 'header') return undefined;
+    const key = (await this.o.keys({ id: def.id, env: def.auth.env }))?.key;
+    if (key) this.usedKeys.add(key);
+    return key;
+  }
+
+  /** Fetches, waiting and trying again while the source says it's busy, until the waits run out. */
+  private async fetchPatiently(def: ApiSourceDefinition, url: string, waits: number[]): Promise<unknown> {
+    for (;;) {
+      try {
+        return await this.fetchJson(def, url);
+      } catch (e) {
+        const seconds = e instanceof BusyError ? waits.shift() : undefined;
+        if (seconds === undefined) throw e;
+        await (this.o.sleep ?? ((ms: number) => new Promise((resolve) => setTimeout(resolve, ms))))(seconds * 1000);
+      }
+    }
+  }
+
+  private async fetchJson(def: ApiSourceDefinition, url: string): Promise<unknown> {
+    const send = async () => {
+      const key = await this.credential(def);
+      const req = withKey(def, url, key);
+      return { key, res: await this.o.http(req.url, { method: 'GET', headers: req.headers }) };
+    };
+    const first = await send();
+    let res = first.res;
+    if (takesRegistration(def)) {
+      // A token can end before its time; ask for a new one, once.
+      if (res.status === 401 && first.key) {
+        this.registrations.forget(def, first.key);
+        res = (await send()).res;
+      }
+      if (res.status === 429) throw new ImageError(limitReached(def, res, await findRegistration(def, this.o.keys)));
+    }
     const text = res.body.toString('utf8');
-    if (res.status !== 200) throw new ImageError(`${def.name} answered ${res.status}: ${text.slice(0, 200)}`);
+    // Scrubbed before it's cut short, so no key is cut in half and missed.
+    if (res.status !== 200) throw new ImageError(`${def.name} answered ${res.status}: ${this.scrub(text).slice(0, 200)}`);
+    let body: unknown;
     try {
-      return JSON.parse(text);
+      body = JSON.parse(text);
     } catch {
       throw new ImageError(`${def.name} sent a response that isn't JSON`);
     }
+    const error = errorOf(def, body);
+    if (error) throw new (error.busy ? BusyError : ImageError)(`${def.name} answered with an error: ${this.scrub(error.message).slice(0, 200)}`);
+    return body;
   }
 
   /** A search result from this session, by its ref. */
@@ -303,8 +369,7 @@ export class ImageService {
         const url = c.onPickUrl;
         if (!url) throw new ImageError(`${def.name} asks for a call when an image is used, but this result has no address for it.`);
         try {
-          const key = def.kind === 'api' && def.auth.type !== 'none' ? (await this.o.keys({ id: def.id, env: def.auth.env }))?.key : undefined;
-          if (key) this.usedKeys.add(key);
+          const key = def.kind === 'api' ? await this.credential(def) : undefined;
           const req = def.kind === 'api' ? withKey(def, url, key) : { url, headers: {} };
           const res = await this.o.http(req.url, { method: def.use.onPick.method, headers: req.headers });
           onPick = { url: this.scrub(url), method: def.use.onPick.method, status: res.status };

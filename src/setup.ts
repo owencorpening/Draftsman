@@ -9,10 +9,12 @@ import path from 'node:path';
 
 import { NOT_SET_UP, REFRESH_TOKEN_KEY } from './google.js';
 import { howToAddKey, scrubKeys, type KeyLookup } from './keys.js';
+import { findRegistration, howToRegister, takesRegistration } from './registration.js';
 import { howToSetFolder, type LoadedSource } from './config.js';
 import { parseStyle, type LoadedStyle } from './styles.js';
 
-export type SourceStatus = 'ready' | 'off' | 'needs a key' | 'needs a folder' | 'folder not found';
+/** 'limited': it can be searched, but only a little until the user adds their own registration. */
+export type SourceStatus = 'ready' | 'limited' | 'off' | 'needs a key' | 'needs a folder' | 'folder not found';
 
 export interface SourceSetup {
   id: string;
@@ -22,13 +24,13 @@ export interface SourceSetup {
   added: boolean;
   enabled: boolean;
   needsKey: boolean;
-  /** Whether a key was found; null when the source needs none. */
+  /** Whether a key, or the user's registration where the source takes one, was found; null when the source takes neither. */
   keyFound: boolean | null;
   /** Where the key was found: the environment variable or the OS keychain. Never the key itself. */
   keyFrom?: 'env' | 'keychain';
   folder?: string;
   status: SourceStatus;
-  /** What to do, for an enabled source that isn't ready. */
+  /** What to do, for an enabled source that isn't ready, or is limited. */
   fix?: string;
 }
 
@@ -91,7 +93,21 @@ async function sourceSetup(s: LoadedSource, keys: KeyLookup, presetsDir: string,
     const fix = status === 'needs a folder' ? howToSetFolder(def.id) : status === 'folder not found' ? `The folder ${s.folder} doesn't exist. ${howToSetFolder(def.id)}` : undefined;
     return { ...base, needsKey: false, keyFound: null, ...(s.folder ? { folder: s.folder } : {}), status, ...(fix ? { fix } : {}) };
   }
-  if (def.auth.type === 'none') return { ...base, needsKey: false, keyFound: null, status: s.enabled ? 'ready' : 'off' };
+  if (takesRegistration(def)) {
+    const { id, secret } = await findRegistration(def, keys);
+    for (const k of [id, secret]) if (k) found.push(k.key);
+    const both = !!id && !!secret;
+    const status: SourceStatus = !s.enabled ? 'off' : both ? 'ready' : 'limited';
+    return {
+      ...base,
+      needsKey: false,
+      keyFound: both,
+      ...(both ? { keyFrom: secret.from } : {}),
+      status,
+      ...(status === 'limited' ? { fix: `Without a registration, ${def.name} allows ${def.auth.without}. ${howToRegister(def, { id, secret })}` } : {}),
+    };
+  }
+  if (def.auth.type !== 'query' && def.auth.type !== 'header') return { ...base, needsKey: false, keyFound: null, status: s.enabled ? 'ready' : 'off' };
   const key = await keys({ id: def.id, env: def.auth.env });
   if (key) found.push(key.key);
   const status: SourceStatus = !s.enabled ? 'off' : key ? 'ready' : 'needs a key';
@@ -129,11 +145,12 @@ async function googleSetup(clientSetUp: boolean, keys: KeyLookup, found: string[
 function summarize(sources: SourceSetup[], styles: Setup['styles'], google: GoogleSetup): string {
   const lines = ['Image sources:'];
   for (const s of sources) {
-    const key = s.needsKey ? (s.keyFound ? `key found (${s.keyFrom === 'env' ? 'environment variable' : 'keychain'})` : 'no key') : 'no key needed';
+    const kind = s.needsKey ? 'key' : 'registration';
+    const key = s.keyFound === null ? 'no key needed' : s.keyFound ? `${kind} found (${s.keyFrom === 'env' ? 'environment variable' : 'keychain'})` : `no ${kind}`;
     const what = s.status === 'off' ? `off; ${key}` : s.status === 'ready' ? `on, ${key}, ready` : `on, ${s.status}. ${s.fix}`;
     lines.push(`- ${s.name} (${s.id}${s.added ? ', yours' : ''}): ${what}`);
   }
-  if (!sources.some((s) => s.status === 'ready')) lines.push('No source is ready, so image search will find nothing until one is.');
+  if (!sources.some((s) => s.status === 'ready' || s.status === 'limited')) lines.push('No source is ready, so image search will find nothing until one is.');
   lines.push('', `Active style: ${styles.active.name} (${styles.active.id}).`, 'Styles available:');
   for (const s of styles.available) {
     const where = s.shipped ? 'shipped' : `yours, ${s.file}`;

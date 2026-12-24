@@ -19,7 +19,7 @@ It costs whatever the app charges for one short session. Gemini CLI is free with
    ```
 
 3. Set the app up as [works-with.md](works-with.md) says. Before the release, use `node /home/YOU/dev/Draftsman/dist/server.js` (the full path) in place of `npx -y draftsman`.
-4. Make sure an image source works: a Pixabay key, or a local folder (see the README's [Image sources](../README.md#image-sources)).
+4. Image search works with no key, on Wikimedia Commons. Add a Pixabay key or a local folder if you want those too (see the README's [Image sources](../README.md#image-sources)).
 
 ## The run
 

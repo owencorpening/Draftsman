@@ -14,5 +14,6 @@ export {
   type ApiSourceDefinition,
   type FieldSpec,
   type FolderSourceDefinition,
+  type RegisteredSourceDefinition,
 } from './schema.js';
-export { licenseOf, resultsOf, searchFolder, searchUrl, toCandidate, withKey, type Candidate } from './search.js';
+export { licenseOf, errorOf, resultsOf, searchFolder, searchUrl, toCandidate, withKey, type Candidate } from './search.js';

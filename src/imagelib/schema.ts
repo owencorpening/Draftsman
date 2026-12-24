@@ -19,6 +19,8 @@ const Field = z.union([
   z.strictObject({ template: z.string().min(1).describe('Text with {path} markers, e.g. "https://pixabay.com/users/{user}-{user_id}/"') }),
 ]);
 
+const EnvName = z.string().regex(/^[A-Z][A-Z0-9_]*$/, 'an environment variable name in capitals, like DRAFTSMAN_PIXABAY_KEY');
+
 const Auth = z.discriminatedUnion('type', [
   z.strictObject({ type: z.literal('none') }),
   z.strictObject({
@@ -28,9 +30,24 @@ const Auth = z.discriminatedUnion('type', [
     /** Text before the key in a header, such as "Bearer ". */
     prefix: z.string().optional(),
     /** Environment variable that may hold the key. */
-    env: z.string().regex(/^[A-Z][A-Z0-9_]*$/, 'an environment variable name in capitals, like DRAFTSMAN_PIXABAY_KEY'),
+    env: EnvName,
     /** Where to get a key, shown when none is set. */
     getKeyUrl: z.url(),
+  }),
+  /**
+   * The user's own registration, a client ID and secret traded for a
+   * short-lived token (OAuth 2 client credentials), sent as a bearer token.
+   * Optional: without one the source is still searched, within a lower limit.
+   */
+  z.strictObject({
+    type: z.literal('client-credentials'),
+    tokenUrl: z.string().startsWith('https://').describe('Where the ID and secret are traded for a token'),
+    /** Environment variables that may hold the client ID and secret. */
+    idEnv: EnvName,
+    secretEnv: EnvName,
+    registerUrl: z.url().describe('How to register'),
+    registerSteps: z.string().min(1).describe('What registering takes, as an instruction: "send a name and email address, …"'),
+    without: z.string().min(1).describe('What the source allows with no registration, like "a few searches a day"'),
   }),
 ]);
 
@@ -122,6 +139,13 @@ const ApiSource = z.strictObject({
     url: z.string().startsWith('https://').describe('Template: {query} and {count} are filled in, URL-encoded'),
     headers: z.record(z.string(), z.string()).default({}),
     results: Path.describe('Where the list of results is in the response'),
+    error: z
+      .strictObject({
+        path: Path.describe('Where the error message is'),
+        busy: z.string().min(1).optional().describe('A regular expression for messages that mean "try again shortly"'),
+      })
+      .optional()
+      .describe('For a source that reports errors in a 200 response'),
     maxCount: z.int().min(1),
   }),
   fields: Fields,
@@ -142,6 +166,8 @@ export const SourceDefinition = z.discriminatedUnion('kind', [ApiSource, FolderS
 
 export type SourceDefinition = z.infer<typeof SourceDefinition>;
 export type ApiSourceDefinition = z.infer<typeof ApiSource>;
+/** An API source that takes the user's own registration. */
+export type RegisteredSourceDefinition = ApiSourceDefinition & { auth: Extract<ApiSourceDefinition['auth'], { type: 'client-credentials' }> };
 export type FolderSourceDefinition = z.infer<typeof FolderSource>;
 export type FieldSpec = z.infer<typeof Field>;
 

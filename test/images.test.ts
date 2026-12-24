@@ -11,8 +11,10 @@ import { fakeKeys, workspace } from './helpers.js';
 import { loadRecording, replayHttp, type Recording } from './recordings.js';
 
 const PIXABAY_KEY = 'test-pixabay-key-0000';
+/** What Wikimedia Commons answered, with status 200, on 2026-12-23. */
+const TOO_BUSY = JSON.stringify({ error: { code: 'cirrussearch-too-busy-error', info: 'Search is currently too busy. Please try again later.' }, servedby: 'mw-api-ext' });
 
-async function setup(options: { config?: object; extra?: Recording[]; keys?: Record<string, string>; files?: Record<string, string>; article?: string } = {}) {
+async function setup(options: { config?: object; extra?: Recording[]; keys?: Record<string, string>; files?: Record<string, string>; article?: string; busyFirst?: number } = {}) {
   const ws = await workspace({
     config: options.config ?? { sources: { openverse: true, wikimedia: true } },
     ...(options.files ? { files: options.files } : {}),
@@ -23,27 +25,89 @@ async function setup(options: { config?: object; extra?: Recording[]; keys?: Rec
   const { sources, config } = loadSources(ws.dir);
   let now = new Date('2026-11-25T12:00:00Z');
   const logs: string[] = [];
+  const waited: number[] = [];
+  let busy = options.busyFirst ?? 0;
   const images = new ImageService({
     sources,
     config,
     cwd: ws.dir,
-    http: replay.http,
+    http: async (url, req) => (busy-- > 0 ? { status: 200, contentType: 'application/json', body: Buffer.from(TOO_BUSY) } : replay.http(url, req)),
     keys: fakeKeys(keys),
     cacheDir: ws.cacheDir,
     log: (m) => logs.push(m),
     now: () => now,
+    sleep: async (ms) => void waited.push(ms / 1000),
   });
-  return { ...ws, images, replay, logs, advance: (ms: number) => (now = new Date(now.getTime() + ms)) };
+  return { ...ws, images, replay, logs, waited, advance: (ms: number) => (now = new Date(now.getTime() + ms)) };
 }
 
 const openverseBy = () => {
   const r = loadRecording('openverse', 'search-lighthouse').response.body as { results: { id: string; license: string }[] };
   return `openverse:${r.results.find((x) => x.license === 'by')!.id}`;
 };
-const openverseNc = () => {
-  const r = loadRecording('openverse', 'search-lighthouse').response.body as { results: { id: string; license: string }[] };
-  return `openverse:${r.results.find((x) => x.license === 'by-nc')!.id}`;
+/** Openverse's answer with its last result made non-commercial, as if one slipped past the license filter. */
+const withNc = (): { recording: Recording; ref: string } => {
+  const recording = loadRecording('openverse', 'search-lighthouse');
+  const last = (recording.response.body as { results: { id: string; license: string }[] }).results.at(-1)!;
+  last.license = 'by-nc';
+  return { recording, ref: `openverse:${last.id}` };
 };
+
+const wikimediaError = (body: unknown): Recording => ({ ...loadRecording('wikimedia', 'search-lighthouse'), response: { status: 200, contentType: 'application/json', body } });
+
+describe('search_images on a fresh install', () => {
+  it('with no config and no keys, returns Wikimedia Commons results that can be checked and placed', async () => {
+    const ws = await workspace(); // no .draftsman/config.json at all
+    const { sources, config } = loadSources(ws.dir);
+    const replay = replayHttp();
+    const images = new ImageService({ sources, config, cwd: ws.dir, http: replay.http, keys: fakeKeys({}), cacheDir: ws.cacheDir });
+    const res = await images.search('lighthouse', 5);
+    expect(res.results).toHaveLength(5);
+    expect(new Set(res.results.map((r) => r.sourceName))).toEqual(new Set(['Wikimedia Commons']));
+    expect(res.errors).toEqual([]);
+    // Pixabay is on too, and says how to add its key.
+    expect(res.skipped.map((s) => s.source).sort()).toEqual(['local', 'pixabay']);
+    expect(replay.requests.map((r) => new URL(r.url).host)).toEqual(['commons.wikimedia.org']);
+
+    const ref = res.results[0]!.ref;
+    await expect(images.place({ path: 'post.md', line: 5, ref })).rejects.toThrow(/hasn't been through check_license/);
+    expect(images.check(ref).pass).toBe(true);
+  });
+
+  it('a config that turns Wikimedia Commons off still wins', async () => {
+    for (const off of [false, { enabled: false }]) {
+      const { images, replay } = await setup({ config: { sources: { wikimedia: off } }, keys: {} });
+      const res = await images.search('lighthouse', 5);
+      expect(res.results).toEqual([]);
+      expect(res.skipped.map((s) => s.source).sort()).toEqual(['local', 'pixabay']);
+      expect(replay.requests).toEqual([]);
+    }
+  });
+
+  it('an error Wikimedia sends with a 200 is reported, not taken for no results, and not cached', async () => {
+    const busy = wikimediaError(JSON.parse(TOO_BUSY));
+    const { images, replay, waited } = await setup({ config: {}, keys: {}, extra: [busy] });
+    const res = await images.search('lighthouse', 5);
+    expect(res.errors).toEqual([{ source: 'wikimedia', message: 'Wikimedia Commons answered with an error: Search is currently too busy. Please try again later.' }]);
+    expect(waited).toEqual([5, 10, 15]); // tried again, further apart each time, then gave up
+    expect(replay.requests).toHaveLength(4);
+    await images.search('lighthouse', 5);
+    expect(replay.requests).toHaveLength(8);
+  });
+
+  it('a busy Wikimedia is tried again, and the search then works; another error is reported at once', async () => {
+    const { images, replay, waited } = await setup({ config: {}, keys: {}, busyFirst: 2 });
+    const res = await images.search('lighthouse', 5);
+    expect(res.results).toHaveLength(5);
+    expect(res.errors).toEqual([]);
+    expect(waited).toEqual([5, 10]);
+    expect(replay.requests).toHaveLength(1); // the two busy answers never reached the recordings
+
+    const other = await setup({ config: {}, keys: {}, extra: [wikimediaError({ error: { code: 'badvalue', info: 'Unrecognized value' } })] });
+    expect((await other.images.search('lighthouse', 5)).errors[0]!.message).toBe('Wikimedia Commons answered with an error: Unrecognized value');
+    expect(other.waited).toEqual([]);
+  });
+});
 
 describe('search_images', () => {
   it('searches every enabled source and says where each result is from', async () => {
@@ -90,7 +154,7 @@ describe('search_images', () => {
       pixabay('small-town tower', [hit(3, 'tower, sunrise')]),
       pixabay('water tower', [hit(4, 'paris, eiffel-tower, fountain, water'), hit(5, 'lighthouse, tower'), hit(6, 'kansas, water tower'), hit(7, 'watertower, iowa')]),
     ];
-    const { images, replay } = await setup({ config: { sources: {} }, extra });
+    const { images, replay } = await setup({ config: { sources: { wikimedia: false } }, extra });
     const res = await images.search('a small-town water tower at sunrise', 5);
     expect(res.errors).toEqual([]);
     expect(replay.requests.map((r) => new URL(r.url).searchParams.get('q'))).toEqual(['small-town water tower', 'small-town tower', 'water tower']);
@@ -99,13 +163,13 @@ describe('search_images', () => {
   });
 
   it('stops at the first query with enough matching results', async () => {
-    const { images, replay } = await setup({ config: { sources: { pixabay: true } } });
+    const { images, replay } = await setup({ config: { sources: { pixabay: true, wikimedia: false } } });
     await images.search('lighthouse', 5);
     expect(replay.requests).toHaveLength(1);
   });
 
   it('sends the Pexels key in the Authorization header', async () => {
-    const { images, replay } = await setup({ config: { sources: { pixabay: false, pexels: true } }, keys: { DRAFTSMAN_PEXELS_KEY: 'test-pexels-key-0000' } });
+    const { images, replay } = await setup({ config: { sources: { pixabay: false, wikimedia: false, pexels: true } }, keys: { DRAFTSMAN_PEXELS_KEY: 'test-pexels-key-0000' } });
     const res = await images.search('lighthouse', 5);
     expect(res.results).toHaveLength(2);
     expect(replay.requests[0]!.request.headers).toEqual({ Authorization: 'test-pexels-key-0000' });
@@ -121,7 +185,7 @@ describe('search_images', () => {
   });
 
   it('answers a repeated search from the cache within the source’s cache time', async () => {
-    const { images, replay, advance } = await setup({ config: { sources: { openverse: true } } });
+    const { images, replay, advance } = await setup({ config: { sources: { openverse: true, wikimedia: false } } });
     await images.search('lighthouse', 5);
     expect(replay.requests).toHaveLength(2);
     advance(30 * 60 * 1000); // 30 minutes: both cached
@@ -135,13 +199,14 @@ describe('search_images', () => {
 
 describe('place_image', () => {
   it('refuses an image no search returned, one not yet checked, and one that failed the check', async () => {
-    const { images, article } = await setup();
+    const nc = withNc();
+    const { images, article } = await setup({ extra: [nc.recording] });
     const before = await readFile(article, 'utf8');
     await expect(images.place({ path: 'post.md', line: 5, ref: 'openverse:nope' })).rejects.toThrow(/No image "openverse:nope" from a search/);
     await images.search('lighthouse', 5);
     await expect(images.place({ path: 'post.md', line: 5, ref: openverseBy() })).rejects.toThrow(/hasn't been through check_license/);
-    expect(images.check(openverseNc()).pass).toBe(false);
-    await expect(images.place({ path: 'post.md', line: 5, ref: openverseNc() })).rejects.toThrow(/failed check_license: CC BY-NC: no commercial use/);
+    expect(images.check(nc.ref).pass).toBe(false);
+    await expect(images.place({ path: 'post.md', line: 5, ref: nc.ref })).rejects.toThrow(/failed check_license: CC BY-NC: no commercial use/);
     expect(await readFile(article, 'utf8')).toBe(before);
   });
 
@@ -177,7 +242,7 @@ describe('place_image', () => {
       placedAt: '2026-11-25T12:00:00.000Z',
       article: { file: '../post.md', line: 5 },
       image: { file: path.basename(placed.image.file!), contentType: 'image/jpeg', bytes: recorded.length, alt: 'A white lighthouse on a rocky point' },
-      source: { id: 'openverse', name: 'Openverse', termsRead: '2026-11-25', use: 'download' },
+      source: { id: 'openverse', name: 'Openverse', termsRead: '2026-12-23', use: 'download' },
       license: { pass: true, id: 'cc-by', name: 'CC BY', version: '2.0', asStated: 'by', checkedAt: '2026-11-25T12:00:00.000Z' },
       credit: placed.credit,
       search: { query: 'lighthouse' },

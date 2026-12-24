@@ -5,24 +5,35 @@
   "kind": "api",
   "enabledByDefault": false,
   "terms": {
-    "read": "2026-11-25",
+    "read": "2026-12-23",
     "links": [
       { "url": "https://docs.openverse.org/terms_of_service.html", "about": "Terms of service" },
-      { "url": "https://api.openverse.org/v1/schema/", "about": "API description: anonymous access, rate limits, search parameters and fields" }
+      { "url": "https://api.openverse.org/v1/schema/", "about": "API description: registration, rate limits, search parameters and fields" }
     ],
     "notes": [
-      "API description: \"Openverse provides free and open access to the Openverse API to anonymous and registered users.\" \"Anonymous requests should be sufficient for most users.\" So no key is used.",
+      "API description: \"Without an API key, you can make a few searches a day to try out the API. If you are building an app, please register and authenticate your requests.\" So it works with no registration, a few searches a day (its answers said 10 on 2026-12-23), and a user can add their own free one.",
+      "API description: \"You must verify your email address by clicking the link sent to you in an email. Until you do that, the application will be subject to the same rate limits as an anonymous user.\" So the message about registering says to click the link.",
+      "API description: client_secret must be kept confidential, and an access token is asked for with it and sent as a bearer token until it expires. So the ID and secret come from the keychain or environment variables, and the token is kept in memory only.",
+      "API description: license_type takes \"a comma separated list of license types\", among them commercial and modification. So searches ask only for licenses that allow commercial use and changes; the license check still runs on every pick.",
       "Terms: users must respect the terms of each work's Creative Commons license, \"including by providing proper attribution\". So the license comes from each result, and the credit names title, creator and license with links.",
       "The terms and API description say nothing about hotlinking. Images are downloaded, so a post doesn't depend on the many third-party servers Openverse indexes.",
-      "No cache time is stated; searches are cached for an hour so repeated searches in one session aren't sent again. The terms forbid scraping and working around rate limits.",
+      "No cache time is stated; searches are cached for an hour so repeated searches in one session aren't sent again. The terms forbid scraping and working around rate limits, and ask users to keep to registration requirements.",
       "Terms: a product built on the API must say it uses Openverse and is not endorsed by it. Draftsman's README says so.",
       "No endpoint is documented to call when an image is used, so there is no on-pick URL.",
       "License values, from the API description: by, by-nc, by-nc-nd, by-nc-sa, by-nd, by-sa, cc0, nc-sampling+, pdm, sampling+."
     ]
   },
-  "auth": { "type": "none" },
+  "auth": {
+    "type": "client-credentials",
+    "tokenUrl": "https://api.openverse.org/v1/auth_tokens/token/",
+    "idEnv": "DRAFTSMAN_OPENVERSE_CLIENT_ID",
+    "secretEnv": "DRAFTSMAN_OPENVERSE_CLIENT_SECRET",
+    "registerUrl": "https://api.openverse.org/v1/#tag/auth",
+    "registerSteps": "send Openverse a name, a description and your email address, keep the client ID and secret it answers with, and click the link it emails you",
+    "without": "a few searches a day"
+  },
   "search": {
-    "url": "https://api.openverse.org/v1/images/?q={query}&page_size={count}&mature=false",
+    "url": "https://api.openverse.org/v1/images/?q={query}&page_size={count}&mature=false&license_type=commercial,modification",
     "results": "results",
     "maxCount": 20
   },
