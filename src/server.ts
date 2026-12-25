@@ -798,8 +798,8 @@ export function createServer(options: ServerOptions = {}): McpServer {
     {
       title: 'Undo the last change',
       description:
-        'Reverse the last change on an article made by apply_change, place_image, render_table, render_pullquote, render_cover or ' +
-        'renumber_figures, putting the original lines back where the new text still stands, ' +
+        'Reverse the last change on an article made by apply_change, place_image, render_table, render_pullquote, render_cover, ' +
+        'save_table (its link) or renumber_figures, putting the original lines back where the new text still stands, ' +
         'even if other parts of the file were edited since. Call it again to undo earlier changes, one at a time. If the ' +
         'new text itself was edited, it refuses and changes nothing.',
       inputSchema: z.object({ path: z.string().describe(ARTICLE_PATH) }),
