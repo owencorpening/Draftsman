@@ -32,7 +32,7 @@ import { fingerprintImages, shrinkImages, type RenderOptions } from './render/in
 import { SlotError } from './slots.js';
 import { listSetup } from './setup.js';
 import { DefinitionError, PRESETS_DIR, SHAPES } from './imagelib/index.js';
-import { FolderError, loadConfig, loadSources, setImageFolder } from './config.js';
+import { dropUnfilledSettings, FolderError, loadConfig, loadSources, setImageFolder, workingFolder } from './config.js';
 import { loadStyle, STYLES_DIR } from './styles.js';
 import { TableFiles, TABLE_FORMATS } from './table-files.js';
 import { TableFigures, type Render } from './table-figures.js';
@@ -1003,6 +1003,15 @@ async function googleSignInCommand(pick: boolean): Promise<void> {
 // Start serving when run as a program, not when imported by tests.
 const entry = process.argv[1];
 if (entry && realpathSync(entry) === realpathSync(fileURLToPath(import.meta.url))) {
+  try {
+    dropUnfilledSettings(process.env);
+    const folder = workingFolder(process.env);
+    if (folder) process.chdir(folder);
+  } catch (e) {
+    if (!(e instanceof FolderError)) throw e;
+    console.error(`draftsman: can't start.\n${e.message}`);
+    process.exit(1);
+  }
   if (process.argv[2] === 'google-sign-in') {
     const args = process.argv.slice(3);
     const unknown = args.filter((a) => a !== '--pick');

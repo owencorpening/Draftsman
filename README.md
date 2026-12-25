@@ -309,7 +309,7 @@ npm test
 npm run build
 ```
 
-To try it in an MCP client, point the client at `node /path/to/Draftsman/dist/server.js` over stdio. To render with a browser in a non-standard place, set `DRAFTSMAN_BROWSER` to its path.
+To try it in an MCP client, point the client at `node /path/to/Draftsman/dist/server.js` over stdio. Draftsman works in the folder it is started in; if your app starts it somewhere else, set `DRAFTSMAN_FOLDER` to your writing folder. To render with a browser in a non-standard place, set `DRAFTSMAN_BROWSER` to its path.
 
 ### Run from source
 
@@ -337,6 +337,7 @@ A local build has no `google-client.json` (the release workflow writes it from r
 - `UPDATE_REFERENCE=1 npm test` rewrites the reference image after a deliberate change to the sample table.
 - Tests never reach a live API: they use recorded responses in `test/fixtures/recordings/`. `npm run record` records a new one, with any key replaced by `REDACTED`. The Pixabay search is a live recording; its image download is a small placeholder, since a real photo can't be redistributed on its own. The Pexels recordings were built from its documentation, because no key was available. Openverse is always recorded without a registration, and its token answers in the tests are hand-made. Each says which in its `note`.
 - `scripts/pre-commit.sh` is a pre-commit hook that runs the no-keys repo scan with your real keys: from `DRAFTSMAN_*` variables, the OS keychain and a generated built-in client. CI has no keychain, so only this catches a real key whose shape the scan doesn't know. Install it once per clone with `ln -s ../../scripts/pre-commit.sh .git/hooks/pre-commit`. If you set `core.hooksPath` globally, have your global pre-commit run the repo's `.git/hooks/pre-commit`.
+- `npm run mcpb` builds the Claude Desktop package and its MCP registry entry; see [docs/claude-desktop-package.md](docs/claude-desktop-package.md). Neither is released yet.
 - `npm run schema` regenerates `sources/source.schema.json` after a change to the definition format.
 - `npm run check-clients` (after `npm run build`) starts Draftsman from each MCP app it finds installed (Claude Code, Gemini CLI, Codex) and reports whether it connected, using a throwaway home folder, so your own settings aren't read or changed. No model runs. CI runs it with Claude Code.
 - `scripts/render-agents-demo.sh` cuts the agents demo video from two screen recordings; see [docs/agents-demo-video.md](docs/agents-demo-video.md). `--self-test` checks it with made-up clips.

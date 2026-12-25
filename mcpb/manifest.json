@@ -1,0 +1,102 @@
+{
+  "$schema": "https://raw.githubusercontent.com/modelcontextprotocol/mcpb/main/schemas/mcpb-manifest-v0.3.schema.json",
+  "manifest_version": "0.3",
+  "name": "draftsman",
+  "display_name": "Draftsman",
+  "description": "Takes a markdown or Word draft to a publish-ready post: licensed images, table figures, pull quotes and figure numbers.",
+  "long_description": "Ask Claude to work on a draft in your writing folder. Draftsman finds images whose license allows commercial use and changes, places them with their credit, turns tables into figures, styles pull quotes, numbers figures and checks the article before you publish. It runs on your computer and calls no AI model of its own.\n\nImage search works without a key. Drawing tables, pull quotes, covers and carousels needs Google Chrome or Microsoft Edge installed.",
+  "author": {
+    "name": "Owen Corpening",
+    "url": "https://github.com/owencorpening"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/owencorpening/Draftsman.git"
+  },
+  "homepage": "https://github.com/owencorpening/Draftsman",
+  "documentation": "https://github.com/owencorpening/Draftsman/blob/main/docs/README.md",
+  "support": "https://github.com/owencorpening/Draftsman/issues",
+  "license": "MIT",
+  "keywords": [
+    "writing",
+    "publishing",
+    "markdown",
+    "word",
+    "images"
+  ],
+  "privacy_policies": [
+    "https://pixabay.com/service/privacy/",
+    "https://foundation.wikimedia.org/wiki/Policy:Privacy_policy",
+    "https://wordpress.org/about/privacy/",
+    "https://www.pexels.com/privacy-policy/",
+    "https://policies.google.com/privacy"
+  ],
+  "tools_generated": true,
+  "server": {
+    "type": "node",
+    "entry_point": "dist/server.js",
+    "mcp_config": {
+      "command": "node",
+      "args": [
+        "${__dirname}/dist/server.js"
+      ],
+      "env": {
+        "DRAFTSMAN_FOLDER": "${user_config.writing_folder}",
+        "DRAFTSMAN_PIXABAY_KEY": "${user_config.pixabay_key}",
+        "DRAFTSMAN_OPENVERSE_CLIENT_ID": "${user_config.openverse_client_id}",
+        "DRAFTSMAN_OPENVERSE_CLIENT_SECRET": "${user_config.openverse_client_secret}",
+        "DRAFTSMAN_PEXELS_KEY": "${user_config.pexels_key}"
+      }
+    }
+  },
+  "compatibility": {
+    "platforms": [
+      "darwin",
+      "win32",
+      "linux"
+    ],
+    "runtimes": {
+      "node": ">=22.12.0"
+    }
+  },
+  "user_config": {
+    "writing_folder": {
+      "type": "directory",
+      "title": "Writing folder",
+      "description": "The folder your drafts are in. Images go beside the draft that uses them, and Draftsman's own settings go in a .draftsman folder here.",
+      "required": true
+    },
+    "pixabay_key": {
+      "type": "string",
+      "title": "Pixabay key (optional)",
+      "description": "Adds Pixabay's stock photos to image search. Free: sign in at pixabay.com/api/docs and copy the key shown there. Without it, Draftsman searches Wikimedia Commons.",
+      "sensitive": true,
+      "required": false,
+      "default": ""
+    },
+    "openverse_client_id": {
+      "type": "string",
+      "title": "Openverse client ID (optional)",
+      "description": "Only if you have turned Openverse on (see Image sources in Draftsman's README). A free registration allows more searches a day. Fill in this and the secret below, or neither.",
+      "sensitive": false,
+      "required": false,
+      "default": ""
+    },
+    "openverse_client_secret": {
+      "type": "string",
+      "title": "Openverse client secret (optional)",
+      "description": "The secret that came with the Openverse client ID.",
+      "sensitive": true,
+      "required": false,
+      "default": ""
+    },
+    "pexels_key": {
+      "type": "string",
+      "title": "Pexels key (optional)",
+      "description": "Only if you already have a key and have turned Pexels on (see Image sources in Draftsman's README). Pexels has paused new keys.",
+      "sensitive": true,
+      "required": false,
+      "default": ""
+    }
+  }
+}

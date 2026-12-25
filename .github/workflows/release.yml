@@ -170,3 +170,31 @@ jobs:
             echo "No OVSX_PAT secret: publishing with Trusted Publishing"
             npx ovsx publish --trusted-publishing draftsman-mark.vsix
           fi
+
+  claude-desktop:
+    name: Build the Claude Desktop package
+    # Built, not published: attaching the file to a GitHub release and
+    # submitting server.json to the MCP registry are done by hand
+    # (docs/claude-desktop-package.md). Only a build here has the built-in
+    # Google client. A job of its own, so a failure can't stop the stores.
+    needs: npm
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Write the built-in Google client
+        run: npm run google-client
+        env:
+          DRAFTSMAN_RELEASE_GOOGLE_CLIENT_ID: ${{ secrets.GOOGLE_CLIENT_ID }}
+          DRAFTSMAN_RELEASE_GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
+      - run: npm run mcpb
+      - run: npx vitest run test/mcpb.test.ts
+      - uses: actions/upload-artifact@v7
+        with:
+          name: claude-desktop
+          path: mcpb-out/
+          if-no-files-found: error

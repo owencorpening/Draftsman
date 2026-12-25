@@ -13,4 +13,5 @@ Each guide covers what you need, installing, a first run on the demo article, wh
 - [Recording the walkthroughs](recording.md): tools, what to keep off screen, where the videos go, and a prompt that sets up a clean demo.
 - The [README](../README.md) is the full reference: styles, criteria, image sources, keys, Google Sheets and batches.
 - [Works with](works-with.md): setup for Claude Code, Claude Desktop, Copilot, Cursor, Gemini CLI, Grok and Codex, and how far each is checked. [Checking an app with a real model](manual-client-checks.md) and [the agents demo video](agents-demo-video.md) go with it.
+- [The Claude Desktop package](claude-desktop-package.md): building it and the steps to release it. Not released yet.
 - [Apps other than Claude](clients.md): what Gemini CLI, Grok, Codex, ChatGPT, Copilot and Cursor reject in a tool's schema, and how the tests check Draftsman against it.

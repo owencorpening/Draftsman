@@ -1,5 +1,7 @@
 node_modules/
 dist/
+# The Claude Desktop package and its registry entry (npm run mcpb).
+mcpb-out/
 # The pinned browser the render test uses (npm run test-browser).
 .cache/
 # Written by the render test on a mismatch, for a look at what changed.
