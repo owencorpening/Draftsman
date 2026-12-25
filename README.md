@@ -24,6 +24,7 @@ It is a local [MCP](https://modelcontextprotocol.io) server, and it calls no mod
 - `place_image` fills an image spot with an image that passed: it saves the image beside the article, writes the credit and alt text, and keeps a provenance file recording where the image came from and under what license.
 - `find_tables` lists the markdown tables in an article.
 - `render_table` turns a table into a styled image with a numbered caption. If you're signed in to Google, the data also goes into a new Google Sheet that anyone with the link can view, and the image links to it. Without Google you get the image alone.
+- `save_table` saves a table's data beside the article as CSV or an Excel workbook, with no Google account. See [Tables as CSV or Excel](#tables-as-csv-or-excel).
 - `renumber_figures` puts figure captions back in order after you add, move or delete one, and updates "Figure 3"-style references to match.
 - `get_criteria` gives the AI your rules for picking pull quotes.
 - `render_pullquote` turns a sentence from the article into a styled image placed after its paragraph. The quote must be word for word from one paragraph; anything else is refused. It can also turn an existing blockquote into the same kind of image.
@@ -99,6 +100,18 @@ Nothing changes until you say go after the dry run. By default the AI still asks
 ```
 
 `"autoAccept": true` turns those four on. Tables have their own switch, `"tables": true`, and `true` alone never turns it on, because each table makes a Google Sheet that anyone with the link can open. Images placed without asking are always ones that passed the license check. Every change made without asking is one edit that `undo_change` reverses; undoing a table can't delete its sheet, so remove that in Drive. Auto-accept only applies inside a batch.
+
+## Tables as CSV or Excel
+
+Ask your AI to save a table as a file. It needs no Google account, and works in a markdown file, a Word file or a Google Doc, on a table or on a table figure Draftsman already made, from the data kept in the provenance file beside its image. If that file is gone, it says so.
+
+- **CSV** is the default: UTF-8, marked so Excel reads accents and other scripts correctly. In countries where Excel separates columns with semicolons, a CSV opens as one column; save as Excel instead.
+- **Excel** (`.xlsx`) keeps plain numbers and percentages as numbers. Anything in doubt, such as `007` or `12 kg`, stays text.
+- **Cells are plain text**, without markdown marks. In CSV, a cell a spreadsheet could run as a formula, such as `=1+1` or `@name`, gets an apostrophe in front, and your AI tells you which. Negative numbers are left alone. An Excel file needs no apostrophe: its cells are stored as text.
+- **Nothing is overwritten** unless you say so, and your article isn't changed. The file goes beside the article, inside your working folder (for a Google Doc, in the Doc's own folder there).
+- **A figure can link to the file** if you ask, where the Google Sheet link would go. `undo_change` reverses that. Readers can open it only if you publish the file beside the article. In a Google Doc a figure can't link to a file on your computer, so use a Sheet there.
+
+There's no PDF: the figure's image shows the table, and the Sheet or file holds its data.
 
 ## Google Sheets for tables
 

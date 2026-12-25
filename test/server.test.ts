@@ -29,6 +29,7 @@ const TOOLS = [
   'render_table',
   'renumber_figures',
   'review_article',
+  'save_table',
   'search_images',
   'set_image_folder',
   'summarize_batch',

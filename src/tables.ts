@@ -1,5 +1,6 @@
 // Markdown pipe tables (the GitHub kind): finding them, and reading their cells.
 
+import { parseInline, plainInline } from './formats/blocks.js';
 import { findBlocks, findFences, isBlank, maskInlineCode, parseDoc } from './markdown.js';
 
 export type Align = 'left' | 'center' | 'right' | null;
@@ -94,16 +95,19 @@ export function findTables(text: string): Table[] {
   return tables;
 }
 
-/** A cell as plain text: markdown emphasis, code and links reduced to their text. */
+/**
+ * A cell as plain text, as a reader sees it: emphasis, code, links and escapes
+ * reduced to their text, and anything that only looks like markdown (snake_case,
+ * 2 * 3) left as it is.
+ */
 export function plainText(cell: string): string {
-  return cell
-    .replace(/!\[([^\]]*)\]\([^)]*\)/g, '$1')
-    .replace(/\[([^\]]*)\]\([^)]*\)/g, '$1')
-    .replace(/(`+)(.+?)\1/g, '$2')
-    .replace(/(\*\*|__)(.+?)\1/g, '$2')
-    .replace(/(\*|_)(.+?)\1/g, '$2')
-    .replace(/~~(.+?)~~/g, '$1')
-    .replace(/\\([\\`*_{}[\]()#+\-.!|~])/g, '$1')
+  // What parseInline doesn't read, outside inline code: strikethrough, line breaks, and links whose address has parentheses.
+  const code: string[] = [];
+  const text = cell
+    .replace(/(`+)([^`]|[^`][\s\S]*?[^`])\1(?!`)/g, (m) => `\uE000${code.push(m) - 1}\uE000`)
+    .replace(/(?<!\\)~~(.+?)~~/g, '$1')
     .replace(/<br\s*\/?>/gi, ' ')
-    .trim();
+    .replace(/\]\(((?:[^()\s]|\([^()\s]*\))+)\)/g, '](x)')
+    .replace(/\uE000(\d+)\uE000/g, (_, n: string) => code[Number(n)]!);
+  return plainInline(parseInline(text)).trim();
 }

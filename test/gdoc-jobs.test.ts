@@ -308,3 +308,22 @@ describe('tracing a Doc’s pictures', () => {
     expect(res.warnings).toContain('images/lighthouse.png: its license asks: credit the photographer');
   });
 });
+
+describe('save_table on a Doc', () => {
+  it('saves a table, then its figure’s data, in the Doc’s own folder; the figure can’t link to a file on this computer', async () => {
+    const { google, call, folder } = await connect();
+    await append(call, google.docs, '| Item | Cost |\n| --- | --- |\n| Tank | -40 |');
+    const { tables } = (await call('find_tables', { path: LINK })) as { tables: { startLine: number }[] };
+    const line = tables.at(-1)!.startLine;
+    const doc = viewOf(google.docs);
+    expect(await call('save_table', { path: LINK, line })).toMatchObject({ from: 'table', file: path.join(folder, 'google-doc-table.csv') });
+    expect(viewOf(google.docs)).toBe(doc);
+    await call('render_table', { path: LINK, line, caption: 'Costs' });
+    const figure = viewOf(google.docs).split('\n').findIndex((l) => /^\*?Figure \d+\. Costs/.test(l)) + 1;
+    expect(figure).toBeGreaterThan(0);
+    const r = await call('save_table', { path: LINK, line: figure });
+    expect(r).toMatchObject({ from: 'figure', file: path.join(folder, 'costs-table.csv') });
+    expect(await readFile(r.file as string, 'utf8')).toBe('\uFEFFItem,Cost\r\nTank,-40\r\n');
+    await expect(call('save_table', { path: LINK, line: figure, link: true })).rejects.toThrow(/nobody else could open it/);
+  });
+});
