@@ -2,7 +2,7 @@
 
 # Draftsman’s tools
 
-Draftsman gives your AI app 25 tools. You don’t call them yourself: you ask for something in your own words, and the AI picks the tool. This page is for looking up what a tool does, what it needs and what it can change. To get started, see the [guides](README.md).
+Draftsman gives your AI app 26 tools. You don’t call them yourself: you ask for something in your own words, and the AI picks the tool. This page is for looking up what a tool does, what it needs and what it can change. To get started, see the [guides](README.md).
 
 Every example here is run on the [demo article](../demo/article.md) by Draftsman’s tests, which also check what each tool changes and which services it uses. The people and numbers in the demo are made up.
 
@@ -52,6 +52,7 @@ A dash means never. “Only if asked” means one of the tool’s inputs has to 
 | [`apply_change`](#apply_change) | changes it | changes it | – | – | – |
 | [`undo_change`](#undo_change) | changes it | changes it | – | – | – |
 | [`review_article`](#review_article) | – | – | – | – | The article’s links |
+| [`export_article`](#export_article) | – | – | writes them | – | – |
 | [`build_carousel`](#build_carousel) | – | – | writes them | – | – |
 | [`plan_batch`](#plan_batch) | – | – | – | – | – |
 | [`summarize_batch`](#summarize_batch) | – | – | – | – | – |
@@ -445,6 +446,23 @@ Lists what’s left to do before you publish: empty image spots, missing credits
 > **You ask:** “Is article.md ready to publish?”
 >
 > **What comes back:** Not yet, five things are left: 3 image spots are empty and 2 tables aren’t figures.
+
+### export_article
+
+Makes a copy of a finished article to publish from, in a folder beside it: a web page to open and copy from, the same article as markdown, the pictures numbered in order, and a list of where each one goes. It says what’s missing or not yet known, such as a picture’s license. It never publishes.
+
+Markdown files only, so far: not a Word file or a Google Doc.
+
+| It takes | Kind | If left out | What it is |
+| --- | --- | --- | --- |
+| `path` | text | **needed** | The article: a markdown file (.md or .markdown), absolute or relative to the working folder. Not a Word file or a Google Doc. |
+
+- **Writes files:** the folder `<article>-export`. A second export replaces only the files the first one wrote. If you’ve changed one of them, or put a file of your own in the way, it stops and says which.
+- **Network:** none.
+
+> **You ask:** “Make a copy of article.md I can publish from.”
+>
+> **What comes back:** A folder, article-export, with article.html, article.md and image-list.txt. It isn’t ready to publish: 3 images are missing, and the review still finds 5 things.
 
 ### build_carousel
 

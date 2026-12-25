@@ -13,6 +13,7 @@ const TOOLS = [
   'apply_change',
   'build_carousel',
   'check_license',
+  'export_article',
   'find_blockquotes',
   'find_lists',
   'find_original',
