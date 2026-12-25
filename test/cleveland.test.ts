@@ -78,6 +78,9 @@ describe('The Cleveland Museum of Art', () => {
     expect(await by([{ description: 'Rembrandt van Rijn (Dutch, 1606–1669)', qualifier: 'studio of' }])).toBe('studio of Rembrandt van Rijn (Dutch, 1606–1669)');
     expect(await by([{ description: 'Edward Hopper (American, 1882–1967)', qualifier: null }])).toBe('Edward Hopper (American, 1882–1967)');
     expect(await by([])).toBeUndefined();
+    expect(await by([{ description: null, qualifier: 'studio of' }])).toBeUndefined();
+    // A value is text, never a template of its own.
+    expect(await by([{ description: '[?x?]', qualifier: '{title}' }])).toBe('{title} [?x?]');
   });
 
   it.each([
