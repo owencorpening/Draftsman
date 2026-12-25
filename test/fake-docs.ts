@@ -24,6 +24,8 @@ type Char =
   | { t: 'cs'; extra: Style }
   | { t: 'te' };
 
+/** Text as the Docs API counts it: an emoji is two or more units, not one. */
+const units = (s: string): string[] => s.split('');
 const clone = <T>(v: T): T => structuredClone(v);
 /** A size as Google stores it: a 0 is given as the unit alone, with no magnitude (seen in w2-restore-after, #50). */
 const stored = <T>(v: T): T => {
@@ -67,7 +69,7 @@ export class FakeDocs implements DocsClient {
       for (const e of elements) {
         if (e.textRun) {
           const { content, textStyle, ...extra } = e.textRun as { content: string; textStyle?: Style } & Style;
-          for (const c of content) {
+          for (const c of units(content)) {
             if (c === '\n') this.chars.push({ t: 'nl', style: clone(textStyle ?? {}), para: clone(para) });
             else this.chars.push({ t: 'text', c, style: clone(textStyle ?? {}), ...(Object.keys(extra).length ? { extra: clone(extra) } : {}) });
           }
@@ -295,7 +297,7 @@ export class FakeDocs implements DocsClient {
         if (!p) this.fail(n, `index ${index} isn't inside a paragraph`);
         const para = (this.chars[p.nl] as { para: Style }).para;
         const style = this.textStyleNear(index);
-        this.insertAt(n, index, [...text].map((c) => (c === '\n' ? { t: 'nl', style: clone(style), para: clone(para) } : { t: 'text', c, style: clone(style) })));
+        this.insertAt(n, index, units(text).map((c) => (c === '\n' ? { t: 'nl', style: clone(style), para: clone(para) } : { t: 'text', c, style: clone(style) })));
         return;
       }
       case 'insertInlineImage': {

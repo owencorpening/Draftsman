@@ -66,6 +66,8 @@ export interface Paragraph {
   elements?: ParagraphElement[];
   paragraphStyle?: { namedStyleType?: NamedStyleType; alignment?: 'START' | 'CENTER' | 'END' | 'JUSTIFIED' | 'ALIGNMENT_UNSPECIFIED'; [other: string]: unknown };
   bullet?: { listId?: string; nestingLevel?: number };
+  /** Pictures and drawings that float beside it. */
+  positionedObjectIds?: string[];
 }
 
 export interface TableCell {
@@ -271,6 +273,56 @@ function tableLines(parts: Parts, table: Table): TableLines | undefined {
   return tableMarkdown(rows);
 }
 
+/** Parts of a paragraph the view leaves out, by their name in the Docs API, with what to call them. */
+const UNSEEN: Record<string, string> = {
+  footnoteReference: 'a footnote',
+  equation: 'an equation',
+  person: 'a smart chip',
+  richLink: 'a smart chip',
+  dateElement: 'a smart chip',
+  horizontalRule: 'a horizontal line',
+  pageBreak: 'a page break',
+  columnBreak: 'a column break',
+  autoText: 'a page number',
+};
+
+/**
+ * What an element holds that its markdown doesn't, and that writing it again
+ * would drop. The Docs API can't put any of these back as they were.
+ * `rebuilt` is for a paragraph rewritten in place, which keeps one overall look.
+ */
+export function hiddenInDoc(el: StructuralElement, how: 'rebuilt' | 'replaced' | 'deleted'): string[] {
+  const found: string[] = [];
+  const runs: TextStyle[] = [];
+  const walk = (e: StructuralElement, inCell: boolean) => {
+    if (e.sectionBreak) found.push('a section break');
+    if (e.tableOfContents) found.push('a table of contents');
+    if (e.table) {
+      if (inCell) found.push('a table inside a table');
+      for (const row of e.table.tableRows ?? []) for (const cell of row.tableCells ?? []) for (const c of cell.content ?? []) walk(c, true);
+    }
+    if (e.paragraph?.positionedObjectIds?.length) found.push('a floating picture or drawing');
+    for (const part of e.paragraph?.elements ?? []) {
+      for (const [name, value] of Object.entries(part)) {
+        if (UNSEEN[name]) found.push(UNSEEN[name]);
+        const v = value as (Suggested & { suggestedTextStyleChanges?: object; textStyle?: TextStyle }) | undefined;
+        if (v?.suggestedInsertionIds?.length || v?.suggestedDeletionIds?.length || v?.suggestedTextStyleChanges) found.push('a suggestion');
+        const link = v?.textStyle?.link;
+        if (link && !link.url) found.push('a link to another place in the Doc');
+      }
+      if (part.textRun?.content?.trim()) runs.push(part.textRun.textStyle ?? {});
+    }
+  };
+  walk(el, false);
+  if (how !== 'deleted') {
+    const raised = new Set(runs.map((s) => (s.baselineOffset === 'SUPERSCRIPT' || s.baselineOffset === 'SUBSCRIPT' ? s.baselineOffset : '')));
+    const struck = new Set(runs.map((s) => !!s.strikethrough));
+    if (raised.size > 1 || (how === 'replaced' && raised.size && !raised.has(''))) found.push('superscript or subscript text');
+    if (struck.size > 1 || (how === 'replaced' && struck.has(true))) found.push('struck-through text');
+  }
+  return found;
+}
+
 /** A Doc's JSON (from documents.get) as a markdown view. */
 export function gdocViewOf(doc: GoogleDocument, options: GdocOptions = {}): ArticleView {
   if (!doc.documentId) throw new FormatError("The Docs API's answer has no document ID.");
@@ -290,5 +342,10 @@ export function gdocViewOf(doc: GoogleDocument, options: GdocOptions = {}): Arti
   }
 
   const { text, source } = view.build();
-  return { kind: 'gdoc', target: doc.documentId, text, version: doc.revisionId, source, ...(doc.title ? { title: doc.title } : {}) };
+  const hidden = (line: number) => {
+    const from = source(line);
+    const el = from && parts.content.find((e) => (e.startIndex ?? 0) === from.startIndex);
+    return el ? hiddenInDoc(el, 'replaced') : [];
+  };
+  return { kind: 'gdoc', target: doc.documentId, text, version: doc.revisionId, source, hidden, ...(doc.title ? { title: doc.title } : {}) };
 }

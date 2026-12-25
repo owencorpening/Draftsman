@@ -139,7 +139,7 @@ describe('writing a job’s edit into a Word file', () => {
     expect(p).toContain('<w:jc w:val="center"/>');
     expect(p).toContain('<w:spacing w:after="400"/>');
     // rFonts comes before i, as the schema orders run properties.
-    expect(p).toMatch(/<w:rPr><w:rFonts w:ascii="Georgia" w:hAnsi="Georgia"\/><w:i\/><w:color w:val="1F4E79"\/><w:sz w:val="28"\/><\/w:rPr><w:t xml:space="preserve">emphasis<\/w:t>/);
+    expect(p).toMatch(/<w:rPr><w:rFonts w:ascii="Georgia" w:hAnsi="Georgia"\/><w:i\/><w:iCs\/><w:color w:val="1F4E79"\/><w:sz w:val="28"\/><\/w:rPr><w:t xml:space="preserve">emphasis<\/w:t>/);
     expect((await readDocx(file, dir)).view.text).toBe('A styled opening line, now with *emphasis*.\n');
   });
 

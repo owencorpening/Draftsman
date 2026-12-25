@@ -9,6 +9,7 @@ import path from 'node:path';
 import { Articles, articleRef } from './articles.js';
 import { tablePixelsPerPoint, withPrintSize } from './figure-size.js';
 import { renumberFigures, type Renumbered } from './figures.js';
+import { refuseLoss } from './formats/index.js';
 import { GoogleError, type Google, type Sheet } from './google.js';
 import { ImageError } from './images.js';
 import { formatDoc, isBlank, parseDoc } from './markdown.js';
@@ -93,6 +94,9 @@ export class TableFigures {
     if (!table) throw new ImageError(`There's no table at line ${args.line} of ${args.path}. Use find_tables to list them.`);
     const caption = args.caption.trim().replace(/\.$/, '');
     if (!caption || /[\r\n]/.test(caption)) throw new ImageError('The caption must be one line of text.');
+
+    // Before anything is made: a refusal at the end would leave a shared sheet behind.
+    refuseLoss(opened.view.hidden?.(table.startLine) ?? [], [table.header.join(' ')], opened.kind === 'gdoc' ? 'Google Docs' : 'Word');
 
     const dir = opened.dir;
     const imagesDir = path.join(dir, this.o.imagesFolder);

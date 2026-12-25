@@ -56,6 +56,8 @@ export interface ArticleView {
   source(line: number): SourceRef | undefined;
   /** The document's own title, for a format that has one apart from its file name (a Google Doc). */
   readonly title?: string;
+  /** What the block at a line (1-based) holds that this markdown doesn't, and replacing it would drop. Absent for markdown, which holds nothing else. */
+  hidden?(line: number): string[];
 }
 
 /** One change to a view: lines removed at `start`, lines inserted in their place. */

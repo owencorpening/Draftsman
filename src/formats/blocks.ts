@@ -150,8 +150,13 @@ function joinLines(lines: string[]): Inline[] {
 // Inline markdown
 
 const ESCAPABLE = /[!"#$%&'()*+,\-./:;<=>?@[\\\]^_`{|}~]/;
-const IMAGE = /^!\[((?:\\.|[^\]\\])*)\]\(\s*<?([^)\s>]+)>?(?:\s+"(?:[^"\\]|\\.)*")?\s*\)/;
-const LINK = /^\[((?:\\.|[^\]\\])*)\]\(\s*<?([^)\s>]+)>?(?:\s+"(?:[^"\\]|\\.)*")?\s*\)/;
+/** A link's address: brackets in it come in pairs, as in a Wikipedia address ending "_(film)". */
+const ADDRESS = String.raw`<?((?:[^()\s<>]|\((?:[^()\s<>]|\([^()\s<>]*\))*\))+)>?`;
+const TITLE = String.raw`(?:\s+"(?:[^"\\]|\\.)*")?`;
+const LABEL = String.raw`\[((?:\\.|[^\]\\])*)\]`;
+const LINK = new RegExp(String.raw`^${LABEL}\(\s*${ADDRESS}${TITLE}\s*\)`);
+const IMAGE = new RegExp(`^!${LINK.source.slice(1)}`);
+const LINK_END = new RegExp(String.raw`^\]\(\s*${ADDRESS}\s*\)`);
 
 const unescape = (s: string) => s.replace(/\\(.)/g, (m, c: string) => (ESCAPABLE.test(c) ? c : m));
 
@@ -184,6 +189,12 @@ function closing(s: string, from: number, marker: string): number {
     if (s[j] === '`') {
       const end = s.indexOf('`', j + 1);
       if (end > 0) j = end;
+      continue;
+    }
+    // A link's address may hold a "*" or "_" of its own.
+    const address = s[j] === ']' ? LINK_END.exec(s.slice(j)) : null;
+    if (address) {
+      j += address[0].length - 1;
       continue;
     }
     if (s.startsWith(marker, j) && j > from && !/\s/.test(s[j - 1]!)) {
@@ -246,7 +257,7 @@ function walk(s: string, style: Style, out: Inline[]): void {
       // A linked picture: [![alt](src)](url).
       const image = s[i + 1] === '!' ? IMAGE.exec(s.slice(i + 1)) : null;
       if (image && image[2] !== 'draftsman:pending') {
-        const tail = /^\]\(\s*<?([^)\s>]+)>?\s*\)/.exec(s.slice(i + 1 + image[0].length));
+        const tail = LINK_END.exec(s.slice(i + 1 + image[0].length));
         if (tail) {
           flush();
           out.push({ type: 'image', alt: unescape(image[1]!), src: image[2]!, link: tail[1]! });

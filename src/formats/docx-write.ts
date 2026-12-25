@@ -18,7 +18,7 @@ import { CAPTION } from '../figures.js';
 import { type Align } from '../tables.js';
 import { plainInline, type Block, type Inline } from './blocks.js';
 import { lineSplices } from './diff.js';
-import { linesOf, planRegions, takeRestore } from './regions.js';
+import { linesOf, planRegions, refuseLoss, takeRestore } from './regions.js';
 import {
   A,
   bodyBlocks,
@@ -26,6 +26,7 @@ import {
   docxViewOf,
   readDocx,
   elements,
+  hiddenInWord,
   IMAGE_REL,
   is,
   kids,
@@ -372,7 +373,7 @@ class Editor {
       const p = el ? child(el, 'pPr') : undefined;
       return p ? this.serializer.serializeToString(p) : '';
     };
-    const baseRun = like ? firstTextRun(like) : undefined;
+    const baseRun = like ? mainTextRun(like) : undefined;
     switch (block.kind) {
       case 'heading':
         return `<w:p>${like ? pPrOf(like) : `<w:pPr><w:pStyle w:val="${xml(this.headingStyle(block.level))}"/></w:pPr>`}${await this.runs(block.inline, baseRun, 'none')}</w:p>`;
@@ -434,6 +435,13 @@ class Editor {
     const restoreLeft = [...restore];
     for (const region of planRegions(view, splices, elementAt)) {
       const { units, fresh, kept, pairs } = region;
+      const paired = new Set(pairs.values());
+      const all = new Set(kept.values());
+      units.forEach((u, i) => {
+        if (all.has(i)) return;
+        const how = paired.has(i) && is(u.element, W, 'p') ? 'rebuilt' : fresh.length > kept.size ? 'replaced' : 'deleted';
+        refuseLoss(hiddenInWord(this.pkg, u.element, how), u.lines, 'Word');
+      });
       let anchor: Element | null = units[0]?.element ?? null;
       if (!anchor) {
         for (let l = region.hi + 1; l <= old.length && !anchor; l++) anchor = elementAt(l) ?? null;
@@ -442,6 +450,8 @@ class Editor {
       const end = anchor ?? sectionEnd(this.pkg.body);
 
       let prev: Element | null = null;
+      /** Old paragraphs whose section break the paragraph written in their place now holds. */
+      const sectionMoved = new Set<number>();
       let list: { numId?: string } = {};
       for (let i = 0; i < fresh.length; i++) {
         const block = fresh[i]!;
@@ -456,8 +466,13 @@ class Editor {
             list = before && (block.level > 0 || before.ordered === block.ordered) ? { numId: before.numId } : {};
           }
           el = fragment(restored ?? (await this.render(block, like, list)), this.pkg.document)[0]!;
+          if (like && !restored && is(like, W, 'p')) carryMarks(like, el);
+          // The empty paragraph a section break was left in goes when the paragraph that held it comes back.
+          const holder = prev ? nextElement(prev) : end ? previousElement(end) : elements(parent).pop();
+          if (restored && holder && sectionBreak(el) && sectionBreak(holder) && !elements(holder).some((c) => !is(c, W, 'pPr'))) holder.parentNode?.removeChild(holder);
           if (prev) parent.insertBefore(el, prev.nextSibling);
           else (anchor ? anchor.parentNode! : parent).insertBefore(el, end);
+          if (like && sectionBreak(el)) sectionMoved.add(pairs.get(i)!);
         }
         prev = el;
       }
@@ -467,8 +482,7 @@ class Editor {
       units.forEach((u, i) => {
         if (keptUnits.has(i)) return;
         saved.push({ lines: u.lines, data: this.serializer.serializeToString(u.element) });
-        const sect = is(u.element, W, 'p') ? child(child(u.element, 'pPr'), 'sectPr') : undefined;
-        if (sect) {
+        if (sectionBreak(u.element) && !sectionMoved.has(i)) {
           // A section break lives in this paragraph; keep an empty one that holds it.
           for (const c of elements(u.element)) if (!is(c, W, 'pPr')) u.element.removeChild(c);
         } else u.element.parentNode?.removeChild(u.element);
@@ -533,19 +547,134 @@ function textRun(text: string, rPr: string): string {
     .join('');
 }
 
-/** The first run with text in a paragraph (or the first cell of a table), whose look new text takes on. */
-function firstTextRun(el: Element): Element | undefined {
+const sectionBreak = (el: Element) => (is(el, W, 'p') ? child(child(el, 'pPr'), 'sectPr') : undefined);
+
+function nextElement(el: Element): Element | undefined {
+  const all = elements(el.parentNode);
+  return all[all.indexOf(el) + 1];
+}
+
+function previousElement(el: Element): Element | undefined {
+  const all = elements(el.parentNode);
+  return all[all.indexOf(el) - 1];
+}
+
+/** A paragraph's runs, in order, wherever they sit (in a link, a content control), but not deleted ones. */
+function runsOf(el: Element): Element[] {
+  return elements(el).flatMap((c) => (is(c, W, 'r') ? [c] : is(c, W, 'del') || is(c, W, 'pPr') ? [] : runsOf(c)));
+}
+
+const runText = (r: Element) => kids(r, 't').map((t) => t.textContent ?? '').join('');
+
+/** The run with the most text in a paragraph, whose look new text takes on: a first word set apart doesn't speak for the rest. */
+function mainTextRun(el: Element): Element | undefined {
   if (!is(el, W, 'p')) return undefined;
-  const walk = (e: Element): Element | undefined => {
-    for (const c of elements(e)) {
-      if (is(c, W, 'r') && child(c, 't')) return c;
-      if (is(c, W, 'del') || is(c, W, 'pPr')) continue;
-      const deeper = walk(c);
-      if (deeper) return deeper;
+  let main: Element | undefined;
+  for (const r of runsOf(el)) if (child(r, 't') && (!main || runText(r).length > runText(main).length)) main = r;
+  return main;
+}
+
+// ---------------------------------------------------------------------------
+// Notes, comments and bookmarks, which a rebuilt paragraph takes with it
+
+const NOTES = new Set(['footnoteReference', 'endnoteReference', 'commentReference']);
+const MARKS = new Set(['bookmarkStart', 'bookmarkEnd', 'commentRangeStart', 'commentRangeEnd']);
+
+/** The characters one piece of a run counts for, so a place in the old text can be found in the new. */
+function charsOf(c: Element): string {
+  if (is(c, W, 't')) return c.textContent ?? '';
+  if (is(c, W, 'tab')) return ' ';
+  if (is(c, W, 'noBreakHyphen')) return '-';
+  if (is(c, W, 'br') || is(c, W, 'cr')) return '\n';
+  return is(c, W, 'drawing') ? '\ufffc' : '';
+}
+
+/** A paragraph's text, and each mark in it with how much text comes before it. */
+function marksOf(p: Element): { text: string; marks: { node: Element; at: number }[] } {
+  let text = '';
+  const marks: { node: Element; at: number }[] = [];
+  const walk = (el: Element) => {
+    for (const c of elements(el)) {
+      if (is(c, W, 'pPr')) continue;
+      if (c.namespaceURI === W && MARKS.has(c.localName ?? '')) marks.push({ node: c, at: text.length });
+      else if (is(c, W, 'r')) {
+        for (const piece of elements(c)) {
+          if (piece.namespaceURI === W && NOTES.has(piece.localName ?? '')) {
+            // The mark's own run, with its look and nothing else in it.
+            const run = c.cloneNode(false) as Element;
+            const look = child(c, 'rPr');
+            if (look) run.appendChild(look.cloneNode(true));
+            run.appendChild(piece.cloneNode(true));
+            marks.push({ node: run, at: text.length });
+          } else text += charsOf(piece);
+        }
+      } else walk(c);
     }
-    return undefined;
   };
-  return walk(el);
+  walk(p);
+  return { text, marks };
+}
+
+/** Puts `node` where `at` characters of the paragraph's text come before it, splitting a run if it has to. */
+function insertAt(p: Element, node: Element, at: number): void {
+  let left = at;
+  for (const r of runsOf(p)) {
+    for (const piece of elements(r)) {
+      const { length } = charsOf(piece);
+      if (left >= length) {
+        left -= length;
+        continue;
+      }
+      // This piece holds the place: what comes before stays in this run, the rest goes in a copy of it.
+      const rest = r.cloneNode(false) as Element;
+      const look = child(r, 'rPr');
+      if (look) rest.appendChild(look.cloneNode(true));
+      if (left > 0) {
+        const tail = piece.cloneNode(true) as Element;
+        const text = piece.textContent ?? '';
+        piece.textContent = text.slice(0, left);
+        tail.textContent = text.slice(left);
+        rest.appendChild(tail);
+        while (piece.nextSibling) rest.appendChild(piece.nextSibling);
+      } else {
+        const before = elements(r).slice(0, elements(r).indexOf(piece)).filter((c) => !is(c, W, 'rPr'));
+        if (!before.length) {
+          r.parentNode!.insertBefore(node, r);
+          return;
+        }
+        while (piece.nextSibling) rest.appendChild(piece.nextSibling);
+        rest.insertBefore(piece, look ? rest.firstChild!.nextSibling : rest.firstChild);
+      }
+      r.parentNode!.insertBefore(rest, r.nextSibling);
+      r.parentNode!.insertBefore(node, rest);
+      return;
+    }
+  }
+  p.appendChild(node);
+}
+
+/**
+ * Moves the notes, comments and bookmarks of the paragraph being replaced into
+ * the one written in its place. One in text that reads the same stays at that
+ * text; one inside the words that changed goes to their start or end.
+ */
+function carryMarks(from: Element, to: Element): void {
+  const { text: old, marks } = marksOf(from);
+  if (!marks.length) return;
+  const now = marksOf(to).text;
+  let head = 0;
+  while (head < old.length && head < now.length && old[head] === now[head]) head++;
+  let tail = 0;
+  while (tail < old.length - head && tail < now.length - head && old[old.length - 1 - tail] === now[now.length - 1 - tail]) tail++;
+  // Never between the two halves of an emoji.
+  const halves = (s: string, i: number) => /[\ud800-\udbff]/.test(s[i - 1] ?? '') && /[\udc00-\udfff]/.test(s[i] ?? '');
+  while (head > 0 && halves(now, head)) head--;
+  while (tail > 0 && halves(now, now.length - tail)) tail--;
+  for (const { node, at } of marks) {
+    const opens = /Start$/.test(node.localName ?? '');
+    const place = at <= head ? at : at >= old.length - tail ? now.length - (old.length - at) : opens ? head : now.length - tail;
+    insertAt(to, node.cloneNode(true) as Element, place);
+  }
 }
 
 // Run properties in schema order: rStyle and rFonts come before b, bCs, i, iCs.
@@ -557,7 +686,8 @@ function runProperties(base: Element | undefined, bold: boolean, italic: boolean
   const props = own ? elements(own).filter((c) => !EMPHASIS.has(c.localName ?? '') && !is(c, W, 'rStyle')) : [];
   const head = props.filter((c) => BEFORE_EMPHASIS.has(c.localName ?? '')).map((c) => serializer.serializeToString(c));
   const tail = props.filter((c) => !BEFORE_EMPHASIS.has(c.localName ?? '')).map((c) => serializer.serializeToString(c));
-  const emphasis = `${bold ? '<w:b/>' : ''}${italic ? '<w:i/>' : ''}`;
+  // The second of each pair is for right-to-left text, which takes no notice of the first.
+  const emphasis = `${bold ? '<w:b/><w:bCs/>' : ''}${italic ? '<w:i/><w:iCs/>' : ''}`;
   const all = head.join('') + emphasis + tail.join('');
   return all ? `<w:rPr>${all}</w:rPr>` : '';
 }
