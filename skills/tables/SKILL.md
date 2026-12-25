@@ -1,6 +1,6 @@
 ---
 name: tables
-description: Turn the tables in a markdown, Word or Google Docs article into numbered, styled figure images linked to a Google Sheet of the data, using the Draftsman tools. Use when the user wants tables made publish-ready, made into figures, or figure numbers fixed.
+description: Turn the tables in a markdown, Word or Google Docs article into numbered, styled figure images linked to a Google Sheet of the data, or save a table as CSV or Excel, using the Draftsman tools. Use when the user wants tables made publish-ready, made into figures or saved as a data file, or figure numbers fixed.
 ---
 
 # Tables
@@ -12,7 +12,7 @@ Many platforms can't show a markdown table. Draftsman turns each one into a styl
 1. Call `find_tables` on the article.
 2. For each table, write a short caption saying what it shows, from the table and the paragraph before it. Show the captions to the user and let them change any before rendering.
 3. Call `render_table` for each table with its line and caption. Line numbers change after each one, so call `find_tables` again before the next.
-4. Pass on any warnings. If there's no sheet because Google isn't set up or the user isn't signed in, say so once and tell them they can run `npx draftsman google-sign-in` in a terminal. The image still goes in.
+4. Pass on any warnings. If there's no sheet because Google isn't set up or the user isn't signed in, say so once and tell them they can run `npx draftsman google-sign-in` in a terminal. The image still goes in, and `save_table` can give them the data as a file.
 5. After adding, moving or deleting any figure by hand, call `renumber_figures`, and tell the user about any reference it couldn't match.
 
 ## Rules
@@ -23,6 +23,15 @@ Many platforms can't show a markdown table. Draftsman turns each one into a styl
 - For a Google Doc, call `pick_google_doc` first: tell the user a browser window is opening where they pick the Doc and click Insert (Google's name for the button; it only lets Draftsman open the Doc, nothing is inserted), then pass the link it returns as the path. If it answers with status "waiting", the user hasn't picked yet: call it again, which keeps waiting on the same window. Draftsman can open only a Doc the user picked this way; if a tool says to pick it first, do the same. If no browser can open, ask the user to run `npx draftsman google-sign-in --pick` in a terminal and paste the link it prints.
 - If a result has `notes`, tell the user each one. In a Google Doc they say which pictures need their alt text added by hand (Google doesn't take it from Draftsman) and whether a picture's copy in Drive is still shared by link.
 - Each `render_table` and each `renumber_figures` is one edit that `undo_change` reverses. Undoing a table puts it back but can't delete its Google Sheet; tell the user it's still in their Drive.
+
+## A table as a file
+
+When the user wants the data as CSV or Excel, call `save_table` with the table's line, or the line of a figure's image or caption. It needs no Google account.
+
+- If a named file exists, ask before passing `overwrite`.
+- Tell the user where the file is, and which cells got an apostrophe (`apostrophes`).
+- Pass `link` only if the user asks for the figure to link to the file. It takes the place of a Google Sheet link (`replacedLink`), and readers can open it only if the file is published beside the article.
+- There's no PDF: the figure's image shows the table.
 
 ## In a batch on auto-accept
 

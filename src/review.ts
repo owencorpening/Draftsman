@@ -99,6 +99,12 @@ interface Ref {
   url: string;
 }
 
+/** An image, with the columns of its line it stands in. */
+export interface ImageRef extends Ref {
+  start: number;
+  end: number;
+}
+
 const LINK_TARGET = String.raw`\(\s*(<[^>\n]*>|[^\s)]+)(?:\s+(?:"[^"]*"|'[^']*'|\([^)]*\)))?\s*\)`;
 const IMAGE = new RegExp(String.raw`!\[((?:\\.|[^\]\\])*)\]` + LINK_TARGET, 'g');
 const LINK = new RegExp(String.raw`(?<!!)\[((?:\\.|[^\]\\])*)\]` + LINK_TARGET, 'g');
@@ -111,7 +117,7 @@ const isHttp = (url: string) => /^https?:\/\//i.test(url);
 const hasScheme = (url: string) => /^[a-z][a-z0-9+.-]*:/i.test(url);
 
 /** The file a relative link points at: query and fragment dropped, %-escapes decoded. */
-function localPath(url: string): string {
+export function localPath(url: string): string {
   const bare = url.replace(/[?#].*$/, '');
   try {
     return decodeURIComponent(bare);
@@ -121,15 +127,15 @@ function localPath(url: string): string {
 }
 
 /** Images and links, outside fenced and inline code. Images are masked before links are read, so a linked image yields both. */
-export function findRefs(text: string): { images: Ref[]; links: Ref[] } {
+export function findRefs(text: string): { images: ImageRef[]; links: Ref[] } {
   const { lines } = parseDoc(text);
   const { fenceOf } = findFences(lines);
-  const images: Ref[] = [];
+  const images: ImageRef[] = [];
   const links: Ref[] = [];
   lines.forEach((raw, i) => {
     if (fenceOf[i]) return;
     let line = maskInlineCode(raw);
-    for (const m of line.matchAll(IMAGE)) images.push({ line: i + 1, text: unescapeText(m[1]!), url: unwrap(m[2]!) });
+    for (const m of line.matchAll(IMAGE)) images.push({ line: i + 1, text: unescapeText(m[1]!), url: unwrap(m[2]!), start: m.index, end: m.index + m[0].length });
     line = line.replace(IMAGE, (m) => ' '.repeat(m.length));
     for (const m of line.matchAll(LINK)) links.push({ line: i + 1, text: unescapeText(m[1]!).trim(), url: unwrap(m[2]!) });
     for (const m of line.matchAll(AUTOLINK)) links.push({ line: i + 1, text: m[1]!, url: m[1]! });

@@ -112,6 +112,7 @@ Draftsman works on files on your computer, so it needs an AI app that runs local
 | `search_images`, `check_license` | Search the enabled sources, and pass only images where commercial use and changes are both clearly allowed |
 | `place_image` | Download or hotlink as the source requires, write the credit and alt text, save provenance, call the on-pick URL |
 | `find_tables`, `render_table` | List tables, and turn one into a clickable styled image with a caption, linked to a new Google Sheet of its data |
+| `save_table` | Save a table's data, or a table figure's, as CSV or Excel beside the article, and link the figure to it if asked |
 | `render_pullquote` | Turn a quote into a styled image placed by its source, refusing any text not found word for word in the article |
 | `render_cover` | Make the header or link-preview image from the article's title, with an optional subtitle and a photo already in the article that passed the license check |
 | `find_blockquotes` | List blockquotes so they can be styled the same way |

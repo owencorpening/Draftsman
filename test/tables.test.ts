@@ -75,5 +75,12 @@ describe('cells', () => {
 
   it('reduce to plain text for the sheet', () => {
     expect(plainText('**North** _basin_ `code` [link](https://x.test) ~~old~~ a\\|b')).toBe('North basin code link old a|b');
+    expect(plainText('***both*** ![logo](x.png) [wiki](https://x.test/a_(b)) a<br>b')).toBe('both logo wiki a b');
+  });
+
+  it('keep text that only looks like markdown, and what was escaped or in code', () => {
+    for (const same of ['snake_case_name', '2 * 3 * 4', 'a~b', '-5', '<https', 'x_1 and x_2']) expect(plainText(same)).toBe(same);
+    expect(plainText('a\\_b\\_c \\*note\\*')).toBe('a_b_c *note*');
+    expect(plainText('`**x** ~~y~~ <br>`')).toBe('**x** ~~y~~ <br>');
   });
 });

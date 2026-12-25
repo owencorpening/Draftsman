@@ -34,6 +34,7 @@ import { listSetup } from './setup.js';
 import { DefinitionError, PRESETS_DIR, SHAPES } from './imagelib/index.js';
 import { FolderError, loadConfig, loadSources, setImageFolder } from './config.js';
 import { loadStyle, STYLES_DIR } from './styles.js';
+import { TableFiles, TABLE_FORMATS } from './table-files.js';
 import { TableFigures, type Render } from './table-figures.js';
 import { GRID_MAX, IMAGE_GRID_URI, ImageGrid, showsApps, THUMBNAILS_META, UI_MIME } from './ui/image-grid.js';
 import { IMAGE_GRID_HTML } from './ui/image-grid-page.js';
@@ -191,6 +192,7 @@ export function createServer(options: ServerOptions = {}): McpServer {
     log: (m) => log(scrubKeys(m, google.secrets)),
     ...(options.now ? { now: options.now } : {}),
   });
+  const tableFiles = new TableFiles({ cwd, articles, imagesFolder: config.imagesFolder });
   const changes = new Changes({ cwd, articles, cacheDir: options.cacheDir ?? defaultCacheDir(env), ...(options.now ? { now: options.now } : {}) });
   const carousel = new Carousel({
     cwd,
@@ -601,6 +603,38 @@ export function createServer(options: ServerOptions = {}): McpServer {
     },
     ({ path, line, caption, alt }) =>
       run(recorded('render_table', path, async () => ({ ...(await tables.render({ path, line, caption, ...(alt ? { alt } : {}) })) })), scrub),
+  );
+
+  server.registerTool(
+    'save_table',
+    {
+      title: 'Save a table as CSV or Excel',
+      description:
+        'Save the data of one table to a file beside the article: CSV, or an Excel workbook (.xlsx). Works on a table in ' +
+        'the article, and on a table figure render_table made, from the data kept with its image. Needs no Google ' +
+        'account. Cells are plain text without markdown marks. In CSV, a cell a spreadsheet could run as a formula gets a ' +
+        'leading apostrophe, listed under apostrophes: tell the user. Never replaces a file unless overwrite is true, ' +
+        'which you pass only after the user says yes. The article isn’t changed unless link is true: then the figure’s ' +
+        'image links to the file, in place of any Google Sheet link, as one change undo_change can reverse. Pass link only ' +
+        'if the user asks, and tell them the file must be published beside the article for readers to open it. No PDF: the ' +
+        'figure’s image does that job.',
+      inputSchema: z.object({
+        path: z.string().describe(ARTICLE_PATH),
+        line: z.number().int().min(1).describe('Any line of the table, or the line of a table figure’s image or caption'),
+        format: z.enum(TABLE_FORMATS).optional().describe('csv (the default) or xlsx'),
+        file: z
+          .string()
+          .optional()
+          .describe('The file’s name, without a folder, ending in .csv or .xlsx. By default it is named after the figure or the article, with a number if that name is taken'),
+        overwrite: z.boolean().optional().describe('Replace the file named in file if it exists. Only after the user says yes'),
+        link: z.boolean().optional().describe('Link the table figure’s image to the file. Only for a table that is already a figure, and not in a Google Doc'),
+      }),
+      annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: false },
+    },
+    (args) => {
+      const save = async () => ({ ...(await tableFiles.save(args)) });
+      return run(args.link ? recorded('save_table', args.path, save) : save, scrub);
+    },
   );
 
   server.registerTool(
