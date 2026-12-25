@@ -107,7 +107,7 @@ If your folder is under git, your own commits are another way back.
 
 - **Look:** pick a style for colors and fonts, or copy the sample and make your own. See [Styles](../../README.md#styles).
 - **Rules:** what makes a good pull quote, and when a list should be something else, live in plain text files you can edit. See [Criteria](../../README.md#criteria).
-- **Image sources:** Wikimedia Commons and Pixabay are on by default, and Pixabay joins in once you add its key. Openverse and a folder of your own pictures are there to turn on; Openverse allows a few searches a day until you add your own free registration. See [Image sources](../../README.md#image-sources).
+- **Image sources:** Wikimedia Commons and Pixabay are on by default, and Pixabay joins in once you add its key. Openverse, The Cleveland Museum of Art and a folder of your own pictures are there to turn on; Openverse allows a few searches a day until you add your own free registration. See [Image sources](../../README.md#image-sources).
 
 ## Help
 

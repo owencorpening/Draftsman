@@ -16,7 +16,7 @@ const Path = z.string().min(1).describe('Dot path into one search result, e.g. "
 const Field = z.union([
   Path,
   z.strictObject({ path: Path, html: z.boolean().optional() }),
-  z.strictObject({ template: z.string().min(1).describe('Text with {path} markers, e.g. "https://pixabay.com/users/{user}-{user_id}/"') }),
+  z.strictObject({ template: z.string().min(1).describe('Text with {path} markers, e.g. "https://pixabay.com/users/{user}-{user_id}/"; a part in [? ?] is left out when a value in it is missing') }),
 ]);
 
 const EnvName = z.string().regex(/^[A-Z][A-Z0-9_]*$/, 'an environment variable name in capitals, like DRAFTSMAN_PIXABAY_KEY');

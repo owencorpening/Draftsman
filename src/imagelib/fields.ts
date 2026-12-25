@@ -34,10 +34,14 @@ export function stripHtml(html: string): string {
     .trim();
 }
 
-/** Fills {path} markers from a result; a marker whose value is missing makes the whole template missing. */
+/**
+ * Fills {path} markers from a result; a marker whose value is missing makes the
+ * whole template missing, unless it's in a [? ... ?] segment, which is then dropped.
+ */
 export function fillFromResult(template: string, item: unknown): string | undefined {
   let missing = false;
-  const out = template.replace(/\{([^{}]+)\}/g, (_, path: string) => {
+  const out = template.replace(/\[\?([\s\S]*?)\?\]|\{([^{}]+)\}/g, (_, optional: string | undefined, path: string | undefined) => {
+    if (path === undefined) return fillFromResult(optional ?? '', item) ?? '';
     const v = asText(getPath(item, path.trim()));
     if (v === undefined) missing = true;
     return v ?? '';

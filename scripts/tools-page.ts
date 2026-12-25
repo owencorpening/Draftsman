@@ -75,7 +75,7 @@ export const GROUPS: { title: string; tools: Record<string, Entry> }[] = [
       list_setup: {
         seen: 'fab10391',
         does: 'Shows which image sources, styles and Google sign-in are ready, and how to fix one that isn’t. It never shows a key.',
-        example: { ask: 'What’s set up in Draftsman?', args: {}, back: 'Ready: Local folder and Pixabay. Off: Openverse, Pexels and Wikimedia Commons. Style: Neutral. Google: not signed in.' },
+        example: { ask: 'What’s set up in Draftsman?', args: {}, back: 'Ready: Local folder and Pixabay. Off: The Cleveland Museum of Art, Openverse, Pexels and Wikimedia Commons. Style: Neutral. Google: not signed in.' },
       },
       set_image_folder: {
         seen: '67d3beb3',

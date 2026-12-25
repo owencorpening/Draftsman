@@ -138,6 +138,7 @@ Docs has no blockquote, so if you set quotes in a Doc in a paragraph style of yo
 | Pixabay | Yes | Yes, free: [pixabay.com/api/docs](https://pixabay.com/api/docs/) |
 | Wikimedia Commons | Yes | No |
 | Openverse | No | No, but without a free registration it allows only a few searches a day: see [Openverse](#openverse) |
+| The Cleveland Museum of Art | No | No. Pictures of artworks the museum has released under CC0: see [The Cleveland Museum of Art](#the-cleveland-museum-of-art) |
 | Pexels | No | Yes. Pexels has paused new keys, so this is only for people who already have one. |
 | A local folder | No | No |
 
@@ -163,11 +164,12 @@ Ask for "a wide photo for the header" or "at least 1200 pixels wide", and your A
 | Wikimedia Commons | smallest width and height | shape |
 | Openverse | shape | smallest width and height |
 | Pexels | shape | smallest width and height |
+| The Cleveland Museum of Art | | all, from the size it gives |
 | A local folder | | all, from the size in each image file |
 
-This is from each source's documentation, read December 24, 2026; the source's file in [sources/](sources/) says what it is asked. Draftsman also checks every result's own width and height. It tells the AI how many results it left out and why, including any whose size isn't known. With no filter, nothing is left out.
+This is from each source's documentation, read December 24, 2026 (the museum's: December 25); the source's file in [sources/](sources/) says what it is asked. Draftsman also checks every result's own width and height. It tells the AI how many results it left out and why, including any whose size isn't known. With no filter, nothing is left out.
 
-Sizes are those of the original. The copy Draftsman saves can be smaller: Pixabay's is at most 1280 pixels on its longer side, and a Wikimedia Commons one is about 1600 pixels wide.
+Sizes are those of the original. The copy Draftsman saves can be smaller: Pixabay's is at most 1280 pixels on its longer side, and a Wikimedia Commons one is about 1600 pixels wide. For The Cleveland Museum of Art, the size shown is that of the copy saved: a JPEG of up to 3400 pixels on its longer side.
 
 ### Keys
 
@@ -207,6 +209,15 @@ Registering is free and raises the limit. It takes two steps:
    ```
 
 Draftsman trades them for a short-lived token, which it keeps in memory only and renews when it runs out. This was built from Openverse's documentation and tested against a stand-in server; it hasn't been tried with a real registration yet.
+
+### The Cleveland Museum of Art
+
+Paintings, prints, photographs and objects from the [museum's open access collection](https://www.clevelandart.org/open-access), with no key. Turn it on with `"cleveland": true` under `"sources"`.
+
+It is off by default because it has only artworks: a search for "water meter" brings back a Buddha, which would crowd the photos most articles need. Sources are searched at the same time, so it adds a wait only when it is the slowest to answer.
+
+- **License:** only a picture whose own record says CC0 passes the license check. Anything else, or nothing, fails. CC0 covers the museum's rights, not those of a person or brand in the picture, so your AI is told to pass that on.
+- **Credit:** the museum doesn't require one, but would like it. Draftsman writes title, artist, museum and license, and keeps the record's caution about who made it: "studio of Rembrandt van Rijn", not "Rembrandt van Rijn".
 
 ### A local folder of images
 
