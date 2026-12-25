@@ -222,6 +222,13 @@ const SAID: Record<string, (r: Result, s: Sandbox) => string | Promise<string>> 
     expect(r['findings']).toHaveLength(5);
     return `Not yet, five things are left: ${counts['placeholder']} image spots are empty and ${counts['table-not-figure']} tables aren’t figures.`;
   },
+  export_article: async (r, s) => {
+    const made = Object.keys(await s.files()).filter((f) => f.startsWith('article-export/')).map((f) => f.slice('article-export/'.length));
+    expect(made).toEqual(['.draftsman-export.json', 'article.html', 'article.md', 'image-list.txt']);
+    const missing = (r['images'] as { status: string }[]).filter((i) => i.status === 'not chosen yet').length;
+    expect([r['ready'], (r['warnings'] as string[]).length]).toEqual([false, missing]);
+    return `A folder, article-export, with article.html, article.md and image-list.txt. It isn’t ready to publish: ${missing} images are missing, and the review still finds ${(r['findings'] as unknown[]).length} things.`;
+  },
   build_carousel: (r) => `${path.basename(r['deck'] as string)} and ${path.basename(r['pdf'] as string)}, with ${String(r['slides'])} slides.`,
   plan_batch: (r) => {
     const [a] = r['articles'] as { work: { imageSpots: number; tables: number; lists: number; blockquotes: number; summaryBlock: boolean } }[];
@@ -321,6 +328,11 @@ describe('a tool that can change things', () => {
       // Signed in, so render_table makes its Sheet.
       const s = await start({ kind, signedIn: true, folderSet: tool !== 'set_image_folder' });
       const args = asked ? await ASKED[tool]!(s) : await ready(tool, s);
+      if (e.markdownOnly && kind !== 'markdown') {
+        const did = await changes(s, () => expect(s.call(tool, args)).rejects.toThrow(/markdown articles only/));
+        expect(did).toMatchObject({ doc: false, touched: [], hosts: [] });
+        continue;
+      }
       if (asked && kind === 'doc' && e.article && e.article.doc === 'no') {
         const did = await changes(s, () => expect(s.call(tool, args)).rejects.toThrow());
         expect(did.doc).toBe(false);
@@ -381,7 +393,7 @@ describe('the network', () => {
     expect((await changes(linked, () => linked.call('review_article', { path: 'article.md', checkLinks: false }))).hosts).toEqual([]);
   });
 
-  it.each(names.filter((n) => 'path' in ENTRIES[n]!.example.args || 'target' in ENTRIES[n]!.example.args))('with a Google Doc, %s goes through Google and nowhere else', { timeout: 60_000 }, async (tool) => {
+  it.each(names.filter((n) => !ENTRIES[n]!.markdownOnly).filter((n) => 'path' in ENTRIES[n]!.example.args || 'target' in ENTRIES[n]!.example.args))('with a Google Doc, %s goes through Google and nowhere else', { timeout: 60_000 }, async (tool) => {
     const s = await start({ kind: 'doc' });
     const args = await ready(tool, s);
     const { hosts } = await changes(s, () => s.call(tool, args));

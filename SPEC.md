@@ -122,6 +122,7 @@ Draftsman works on files on your computer, so it needs an AI app that runs local
 | `build_carousel` | Make the slide deck and PDF from the summary block and the article's images |
 | `plan_batch`, `summarize_batch` | Dry-run a batch over a folder or file pattern, and report what changed in each file afterward |
 | `review_article` | List every problem the jobs above would catch |
+| `export_article` | Write a publish-ready copy of a markdown article in a folder beside it: a page to copy from, the markdown, the images numbered in order and a list of where each goes |
 | `list_setup` | Show which sources, styles and Google sign-in are set up and ready |
 | `pick_google_doc` | Open Google's Picker in the browser, sign in, and return the picked Doc's link and title for the other tools |
 
@@ -495,6 +496,14 @@ The skill and batches
 - `summarize_batch` adds each article's finding count, from a review without link checks, so a batch summary makes no network calls.
 
 Link checks in tests use recorded responses only, including recorded DNS failures and timeouts; no test reaches the network.
+
+### Export: `export_article`
+
+- For markdown articles. Word files, a skill that hands the export to a Substack server the user has, and the check in real editors ([docs/paste-check.md](docs/paste-check.md)) come later (#82).
+- It writes `<article>-export/` beside the article: `<article>.html`, `<article>.md`, `images/01-….png` and so on in the article's order, `image-list.txt`, and `files/` for a CSV or Excel file the article links to. The article isn't changed, nothing is published, no login is kept and no network request is made.
+- `.draftsman-export.json` in that folder records each file written and its hash. A later export replaces a file only if the record has it and it hasn't changed since; otherwise it stops, names the file and writes nothing. `plan_batch` skips a folder with that record.
+- The page holds its pictures itself and has a policy that allows nothing else: no script, nothing from the web. HTML in the article is shown as text, and HTML comments are left out. A picture used from the web is named in its place, not loaded.
+- Warnings are in the answer, in a box on top of the page (which isn't selected when the page is copied) and in the list: a missing or unchosen image, a license that is unknown or has no record, a file that isn't the one its record describes, a lost credit, a link to a file on the writer's computer, a picture inside HTML. `review_article`'s findings are added, with links not checked. `ready` is true only when there are none of either.
 
 Tests: `test/review.test.ts`, `test/demo.test.ts`, `test/batch.test.ts`, `test/skills.test.ts`
 

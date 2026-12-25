@@ -26,6 +26,7 @@ import { FormatError, quoteStyleOf, StaleViewError } from './formats/index.js';
 import { findLists } from './lists.js';
 import { Originals } from './originals.js';
 import { Covers } from './cover.js';
+import { Exporter } from './export.js';
 import { PullQuotes } from './pullquotes.js';
 import { FINDING_KINDS, Review } from './review.js';
 import { fingerprintImages, shrinkImages, type RenderOptions } from './render/index.js';
@@ -222,6 +223,13 @@ export function createServer(options: ServerOptions = {}): McpServer {
     ...(options.now ? { now: options.now } : {}),
   });
   const review = new Review({ cwd, articles, imagesFolder: config.imagesFolder, http });
+  const exporter = new Exporter({
+    cwd,
+    articles,
+    imagesFolder: config.imagesFolder,
+    // Without link checks, so an export makes no network calls.
+    review: (p) => review.review({ path: p, checkLinks: false }),
+  });
   const batch = new Batch({
     cwd,
     cacheDir: options.cacheDir ?? defaultCacheDir(env),
@@ -964,6 +972,57 @@ export function createServer(options: ServerOptions = {}): McpServer {
       annotations: { readOnlyHint: true, openWorldHint: true },
     },
     ({ path, checkLinks }) => run(async () => ({ ...(await review.review({ path, ...(checkLinks !== undefined ? { checkLinks } : {}) })) }), scrub),
+  );
+
+  server.registerTool(
+    'export_article',
+    {
+      title: 'Export a copy to publish',
+      description:
+        'Write a publish-ready copy of a finished markdown article in a folder beside it, <article>-export: one HTML page to ' +
+        'open in a browser and copy from, the same article as markdown, its image files numbered in order, and image-list.txt, ' +
+        'which says where each image goes, with its alt text, caption, credit and link. Changes nothing in the article, ' +
+        'publishes nothing and uses no network. A second export replaces only the files the first one wrote. Markdown ' +
+        'files only, so far. If ready is false, the copy isn’t fit to publish yet: tell the user every warning, and each ' +
+        'finding by its message, before anything else. They are what review_article finds without checking web links, so run ' +
+        'review_article first when the links haven’t been checked. Then tell the user where the page and the image list are. ' +
+        'What a site’s editor keeps when the page is pasted isn’t known, so don’t promise it: tell the user to compare the ' +
+        'draft with the page and the image list.',
+      inputSchema: z.object({
+        path: z.string().describe('The article: a markdown file (.md or .markdown), absolute or relative to the working folder. Not a Word file or a Google Doc'),
+      }),
+      outputSchema: z.object({
+        path: z.string(),
+        folder: z.string(),
+        page: z.string(),
+        markdown: z.string(),
+        imageList: z.string(),
+        images: z.array(
+          z.object({
+            number: z.number(),
+            line: z.number(),
+            place: z.string(),
+            header: z.boolean(),
+            status: z.enum(['copied', 'on the web', 'missing', 'not chosen yet']),
+            file: z.string().nullable(),
+            source: z.string(),
+            alt: z.string(),
+            caption: z.string().nullable(),
+            credit: z.string().nullable(),
+            link: z.string().nullable(),
+            license: z.string(),
+          }),
+        ),
+        dataFiles: z.array(z.string()),
+        ready: z.boolean(),
+        warnings: z.array(z.string()),
+        findings: z.array(z.object({ line: z.number(), kind: z.enum(FINDING_KINDS), message: z.string(), fix: z.string().nullable() })),
+        notes: z.array(z.string()),
+        replaced: z.boolean(),
+      }),
+      annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+    },
+    ({ path }) => run(async () => ({ ...(await exporter.export({ path })) }), scrub),
   );
 
   return server;

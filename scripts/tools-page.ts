@@ -47,6 +47,8 @@ export interface Entry {
   /** The fingerprint of the definition this entry was written for. */
   seen: string;
   does: string;
+  /** Set when it takes markdown files only. */
+  markdownOnly?: true;
   /** What each optional input is when left out: its value, or words for it. */
   defaults?: Record<string, { value: string | number | boolean } | { words: string }>;
   /** Whether it changes the article, as a file and as a Google Doc, and how. */
@@ -296,6 +298,13 @@ export const GROUPS: { title: string; tools: Record<string, Entry> }[] = [
         network: { short: 'The article’s links', what: 'asks each site the article links to whether the page is there. With `checkLinks` off, none', hosts: ['example.org'] },
         example: { ask: 'Is article.md ready to publish?', args: { path: article }, back: 'Not yet, five things are left: 3 image spots are empty and 2 tables aren’t figures.' },
       },
+      export_article: {
+        seen: '368285f3',
+        does: 'Makes a copy of a finished article to publish from, in a folder beside it: a web page to open and copy from, the same article as markdown, the pictures numbered in order, and a list of where each one goes. It says what’s missing or not yet known, such as a picture’s license. It never publishes.',
+        markdownOnly: true,
+        files: { when: 'yes', what: 'the folder `<article>-export`. A second export replaces only the files the first one wrote. If you’ve changed one of them, or put a file of your own in the way, it stops and says which' },
+        example: { ask: 'Make a copy of article.md I can publish from.', args: { path: article }, back: 'A folder, article-export, with article.html, article.md and image-list.txt. It isn’t ready to publish: 3 images are missing, and the review still finds 5 things.' },
+      },
       build_carousel: {
         seen: '5c0bd490',
         does: 'Makes a slide deck and a PDF, in the size LinkedIn carousels use, from the article’s summary and pictures.',
@@ -445,6 +454,7 @@ export function toolsPage(tools: ToolDefinition[], everywhere: string[]): string
       const t = byName.get(name)!;
       out.push(`### ${name}`, '', e.does, '');
       if (!everywhere.includes(name)) out.push('Only in apps that can show Draftsman’s own pages in the chat (MCP Apps). In other apps, the AI lists the pictures instead.', '');
+      if (e.markdownOnly) out.push('Markdown files only, so far: not a Word file or a Google Doc.', '');
       out.push(...inputs(t, e, articlePath));
       if (t.annotations?.readOnlyHint) out.push(`- **Changes:** nothing; it only reads.${e.cache ? ` In Draftsman’s cache folder, not beside your article, it keeps ${e.cache}.` : ''}`);
       if (e.article) {

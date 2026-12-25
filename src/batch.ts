@@ -10,6 +10,7 @@ import { mkdir, readdir, readFile, rename, stat, writeFile } from 'node:fs/promi
 import path from 'node:path';
 
 import { DEFAULT_SUMMARY_HEADINGS, findSummary } from './carousel.js';
+import { EXPORT_RECORD } from './export.js';
 import type { Changes, ChangeTool } from './changes.js';
 import { renumberFigures } from './figures.js';
 import { Articles } from './articles.js';
@@ -90,6 +91,8 @@ async function walk(dir: string, out: string[]): Promise<void> {
   } catch {
     return;
   }
+  // A copy export_article made isn't an article to work on.
+  if (entries.some((e) => e.name === EXPORT_RECORD)) return;
   for (const e of entries) {
     const full = path.join(dir, e.name);
     // Symlinks aren't followed, so a link can't loop or lead out of the tree.
