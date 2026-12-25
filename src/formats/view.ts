@@ -22,10 +22,22 @@ export const escapeInline = (s: string) => s.replace(/[\\`*_[\]<>]/g, '\\$&');
 
 export const escapeAlt = (s: string) => s.replace(/[\\[\]]/g, '\\$&').replace(/[\r\n]+/g, ' ');
 
+/** An address as a markdown link's target: spaces, angle brackets and brackets without a partner are percent-encoded, so the link ends where it should. */
+export function linkTarget(url: string): string {
+  const open: number[] = [];
+  const alone = new Set<number>();
+  [...url].forEach((c, i) => {
+    if (c === '(') open.push(i);
+    else if (c === ')' && open.pop() === undefined) alone.add(i);
+  });
+  for (const i of open) alone.add(i);
+  return [...url].map((c, i) => (/[\s<>]/.test(c) || alone.has(i) ? `%${c.charCodeAt(0).toString(16).toUpperCase().padStart(2, '0')}` : c)).join('');
+}
+
 /** A picture as markdown, linked when it has a link. */
 export function imageMarkdown(alt: string, src: string, link?: string): string {
   const image = `![${escapeAlt(alt)}](${src})`;
-  return link ? `[${image}](${link})` : image;
+  return link ? `[${image}](${linkTarget(link)})` : image;
 }
 
 /** Segments as one markdown string: emphasis and links kept, text escaped. An image placeholder in the text stays as typed. */
@@ -69,7 +81,7 @@ export function inlineMarkdown(segs: Segment[]): string {
       }
       const lead = /^\s*/.exec(text)![0];
       const trail = /\s*$/.exec(text.slice(lead.length))![0];
-      inner += `${lead}[${escapeInline(text.slice(lead.length, text.length - trail.length))}](${link})${trail}`;
+      inner += `${lead}[${escapeInline(text.slice(lead.length, text.length - trail.length))}](${linkTarget(link)})${trail}`;
     }
     i = j;
     const lead = /^\s*/.exec(inner)![0];
@@ -144,7 +156,8 @@ export class ViewBuilder<S> {
     const oneLine = md.replace(/\s*\n\s*/g, ' ').trim();
     if (shape.heading) {
       this.blank();
-      this.lines.push({ text: `${'#'.repeat(Math.min(6, shape.heading))} ${oneLine}`, source: source(0) });
+      // A "#" that ends the text would read as markdown's closing marks, and be dropped.
+      this.lines.push({ text: `${'#'.repeat(Math.min(6, shape.heading))} ${oneLine.replace(/(\s)(#+)$/, '$1\\$2')}`, source: source(0) });
       this.previous = { quote: false };
     } else if (shape.list) {
       if (this.previous.list !== shape.list.id) this.blank();

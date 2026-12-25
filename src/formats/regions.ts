@@ -9,7 +9,7 @@
 
 import { CAPTION } from '../figures.js';
 import { parseBlocks, plainInline, type Block } from './blocks.js';
-import type { ArticleView, SavedBlock, Splice } from './types.js';
+import { FormatError, type ArticleView, type SavedBlock, type Splice } from './types.js';
 
 export const linesOf = (text: string) => (text === '' ? [] : text.replace(/\n$/, '').split('\n'));
 
@@ -155,6 +155,18 @@ export function pairUp<E>(units: Unit<E>[], fresh: Block[], kept: Map<number, nu
   }
   flush(units.length);
   return pairs;
+}
+
+/** Refuses a change that would drop something the markdown view can't show, so it is never lost without a word. */
+export function refuseLoss(hidden: Iterable<string>, lines: string[], app: 'Word' | 'Google Docs'): void {
+  const what = [...new Set(hidden)];
+  if (!what.length) return;
+  const text = [...lines.join(' ').trim()];
+  const start = text.length > 60 ? `${text.slice(0, 60).join('')}…` : text.join('');
+  throw new FormatError(
+    `The change would lose something the markdown can't show: ${what.join(', ')}, in the part that reads “${start}”. Nothing was changed. ` +
+      `Make this change in ${app} yourself, or deal with that first (accept or reject tracked changes and suggestions, for example) and try again.`,
+  );
 }
 
 /** A saved block whose lines match exactly, taken from the list so it's used once. */

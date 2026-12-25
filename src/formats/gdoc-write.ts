@@ -21,8 +21,8 @@
 
 import { type Block, type Inline } from './blocks.js';
 import { lineSplices } from './diff.js';
-import { gdocViewOf, OBJECT_PREFIX, partsOf, type GdocOptions, type GoogleDocument, type NamedStyleType, type Parts, type StructuralElement, type Table, type TableCell } from './gdoc.js';
-import { pairUp, planRegions, takeRestore, type Unit } from './regions.js';
+import { gdocViewOf, hiddenInDoc, OBJECT_PREFIX, partsOf, type GdocOptions, type GoogleDocument, type NamedStyleType, type Parts, type StructuralElement, type Table, type TableCell } from './gdoc.js';
+import { pairUp, planRegions, refuseLoss, takeRestore, type Unit } from './regions.js';
 import { FormatError, StaleViewError, type ArticleView, type SavedBlock, type Splice, type WriteOptions, type WriteResult } from './types.js';
 
 /** One request of a batchUpdate, as the Docs API takes it. */
@@ -272,10 +272,12 @@ class Planner {
   /** The look a rebuilt block takes from the one it replaces. */
   private look(like: StructuralElement | undefined, list: boolean) {
     const p = like?.paragraph;
-    const first = p?.elements?.find((e) => e.textRun?.content?.trim())?.textRun?.textStyle;
+    // The look of most of the text: a first word set apart doesn't speak for the rest.
+    const runs = (p?.elements ?? []).flatMap((e) => (e.textRun?.content?.trim() ? [e.textRun] : []));
+    const main = runs.reduce<(typeof runs)[number] | undefined>((a, r) => (a && a.content!.length >= r.content!.length ? a : r), undefined)?.textStyle;
     return {
       paragraphStyle: pick(p?.paragraphStyle, list ? LIST_PARAGRAPH_FIELDS : PARAGRAPH_FIELDS),
-      base: pick(first, TEXT_FIELDS.filter((f) => f !== 'bold' && f !== 'italic' && f !== 'link')),
+      base: pick(main, TEXT_FIELDS.filter((f) => f !== 'bold' && f !== 'italic' && f !== 'link')),
     };
   }
 
@@ -580,9 +582,11 @@ class Planner {
     }
     const pairs = pairUp(units, fresh, kept);
     const keptUnits = new Set(kept.values());
+    const paired = new Set(pairs.values());
     this.keptHere = new Set(units.filter((_, i) => keptUnits.has(i)).map((u) => u.element));
     units.forEach((u, i) => {
       if (keptUnits.has(i)) return;
+      refuseLoss(hiddenInDoc(u.element, paired.has(i) && u.element.paragraph ? 'rebuilt' : fresh.length > kept.size ? 'replaced' : 'deleted'), u.lines, 'Google Docs');
       const listId = u.element.paragraph?.bullet?.listId;
       const level = u.element.paragraph?.bullet?.nestingLevel ?? 0;
       const glyph = listId ? (this.parts.lists[listId]?.listProperties?.nestingLevels ?? [])[level] : undefined;
@@ -614,6 +618,12 @@ class Planner {
       if (gap.removed.length) {
         const first = units[gap.removed[0]!]!.element;
         const last = units[gap.removed.at(-1)!]!.element;
+        // Everything from the first to the last goes, so nothing the view skips may sit between them.
+        const own = new Set(units.map((x) => x.element));
+        for (const el of this.parts.content) {
+          if (own.has(el) || isEmpty(el) || (el.startIndex ?? 0) < (first.startIndex ?? 0) || (el.endIndex ?? 0) > (last.endIndex ?? 0)) continue;
+          refuseLoss(hiddenInDoc(el, 'deleted'), units[gap.removed[0]!]!.lines, 'Google Docs');
+        }
         this.replace(first.startIndex ?? 0, last.endIndex ?? 0, blocks);
       } else {
         const at = gap.next !== undefined ? (units[gap.next]!.element.startIndex ?? 0) : gap.prev !== undefined ? (units[gap.prev]!.element.endIndex ?? 0) : insertAt;

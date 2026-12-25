@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Word files and Google Docs: nothing the markdown can't show is lost without a word. Rewriting a Word paragraph used to drop its footnotes, comments and bookmarks; they now stay at their words. A change that would lose a tracked change or suggestion, an equation, a citation, superscript, struck-through text and the like is refused with the reason, in both. In a Google Doc that includes footnotes, which can't be written back. `render_table` checks before it makes a Google Sheet.
+- Word files: a sentence with an index entry in it is read to its end, where the words after the entry used to be missing and an edit deleted them. Text in a table's form fields is read, and a row whose deletion is tracked is left out. Rewriting the last paragraph of a section no longer adds a second section break. Bold and italic work in Hebrew and Arabic.
+- A link whose address has brackets, like Wikipedia's "Tower_(structure)", stays whole in Word files and Google Docs; before, part of the address ended up in the sentence. A heading that ends in "#" keeps it, and a rewritten paragraph takes the look of most of its text, not of its first word.
 - For the release, and not offered yet: a package Claude Desktop installs on a double-click, with a form for your writing folder and optional image keys, and an entry for the MCP registry. `npm run mcpb` builds both ([docs/claude-desktop-package.md](docs/claude-desktop-package.md)).
 - `DRAFTSMAN_FOLDER` sets the working folder, for apps that can't start Draftsman in the folder you write in.
 - For version 2, and not switched on: code that pushes a finished image and its provenance file to a git repo you own and returns the image's public address ([design note](docs/git-destination.md)). No tool or setting uses it yet, and nothing changes in this version.

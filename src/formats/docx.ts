@@ -23,6 +23,7 @@ export const W = 'http://schemas.openxmlformats.org/wordprocessingml/2006/main';
 export const R = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships';
 export const WP = 'http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing';
 export const A = 'http://schemas.openxmlformats.org/drawingml/2006/main';
+const M = 'http://schemas.openxmlformats.org/officeDocument/2006/math';
 export const PR = 'http://schemas.openxmlformats.org/package/2006/relationships';
 
 export const IMAGE_REL = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships/image';
@@ -250,21 +251,25 @@ export function paragraphKind(pkg: DocxPackage, p: Element): ParagraphKind {
 
 function segments(pkg: DocxPackage, p: Element): Segment[] {
   const out: Segment[] = [];
-  // A complex field (w:fldChar) shows only its result: skip from "begin" to "separate".
-  let inInstruction = 0;
+  // A complex field (w:fldChar) shows only its result: skip from "begin" to "separate", or to "end" for a
+  // field with no result, such as an index entry. Fields nest; each open one says whether its result has begun.
+  const fields: boolean[] = [];
 
   const run = (r: Element, link: string | undefined) => {
     const rPr = child(r, 'rPr');
-    const bold = toggle(child(rPr, 'b'));
-    const italic = toggle(child(rPr, 'i'));
+    // Right-to-left text has its own bold and italic.
+    const rtl = toggle(child(rPr, 'rtl')) || toggle(child(rPr, 'cs'));
+    const bold = toggle(child(rPr, rtl ? 'bCs' : 'b'));
+    const italic = toggle(child(rPr, rtl ? 'iCs' : 'i'));
     for (const c of elements(r)) {
       if (is(c, W, 'fldChar')) {
         const type = (c.getAttributeNS(W, 'fldCharType') ?? '');
-        if (type === 'begin') inInstruction++;
-        else if (type === 'separate' || type === 'end') inInstruction = Math.max(0, inInstruction - (type === 'separate' ? 1 : 0));
+        if (type === 'begin') fields.push(false);
+        else if (type === 'separate' && fields.length) fields[fields.length - 1] = true;
+        else if (type === 'end') fields.pop();
         continue;
       }
-      if (inInstruction) continue;
+      if (fields.includes(false)) continue;
       if (is(c, W, 't')) out.push({ text: c.textContent ?? '', bold, italic, link });
       else if (is(c, W, 'tab')) out.push({ text: ' ', bold, italic, link });
       else if (is(c, W, 'noBreakHyphen')) out.push({ text: '-', bold, italic, link });
@@ -309,15 +314,88 @@ function drawing(pkg: DocxPackage, d: Element, link: string | undefined): string
 // ---------------------------------------------------------------------------
 // Tables
 
+/** Children by name, with content controls (w:sdt) opened: one can hold a row, a cell or a cell's text. */
+const kidsOpened = (el: Element, local: string): Element[] =>
+  elements(el).flatMap((c) => (is(c, W, local) ? [c] : is(c, W, 'sdt') ? kidsOpened(child(c, 'sdtContent') ?? c, local) : []));
+
 function tableLines(pkg: DocxPackage, tbl: Element): TableLines | undefined {
-  const rows = kids(tbl, 'tr').map((tr) =>
-    kids(tr, 'tc').map((tc) => ({
-      text: cellText(kids(tc, 'p').map((p) => inlineMarkdown(segments(pkg, p)))),
+  // A row whose deletion is tracked is gone, as deleted text is.
+  const kept = kidsOpened(tbl, 'tr').filter((tr) => !child(child(tr, 'trPr'), 'del'));
+  const rows = kept.map((tr) =>
+    kidsOpened(tr, 'tc').map((tc) => ({
+      text: cellText(kidsOpened(tc, 'p').map((p) => inlineMarkdown(segments(pkg, p)))),
       span: Number(wval(child(child(tc, 'tcPr'), 'gridSpan')) ?? 1),
-      align: wval(child(child(kids(tc, 'p')[0], 'pPr'), 'jc')),
+      align: wval(child(child(kidsOpened(tc, 'p')[0], 'pPr'), 'jc')),
     })),
   );
   return tableMarkdown(rows);
+}
+
+// ---------------------------------------------------------------------------
+// What the view can't show
+
+/** Looks that change what text says ("10²" is not "102"), with what to call them. */
+const TELLING_LOOKS: [string, string][] = [
+  ['vertAlign', 'superscript or subscript text'],
+  ['strike', 'struck-through text'],
+  ['dstrike', 'struck-through text'],
+  ['vanish', 'hidden text'],
+];
+
+const lookOf = (r: Element, name: string) => {
+  const el = child(child(r, 'rPr'), name);
+  return name === 'vertAlign' ? (wval(el) ?? 'baseline') : String(toggle(el));
+};
+
+/**
+ * What a paragraph or table holds that its markdown doesn't, and a rebuilt
+ * one would drop. `rebuilt` is for a paragraph rewritten in place: it carries
+ * its notes, comments and one overall look with it (docx-write.ts).
+ */
+export function hiddenInWord(pkg: DocxPackage, el: Element, how: 'rebuilt' | 'replaced' | 'deleted'): string[] {
+  const found: string[] = [];
+  const runs: Element[] = [];
+  let instruction = '';
+  const walk = (e: Element) => {
+    for (const c of elements(e)) {
+      if (c.namespaceURI === M) found.push('an equation');
+      else if (c.localName === 'AlternateContent') found.push('a drawing or embedded object');
+      else if (c.namespaceURI !== W) continue;
+      else {
+        const name = c.localName ?? '';
+        if (name === 'trPr') {
+          if (child(c, 'ins') || child(c, 'del')) found.push('a tracked change');
+        } else if (/^(p|r|tbl|tc)Pr$/.test(name)) continue;
+        else if (['ins', 'del', 'moveFrom', 'moveTo'].includes(name)) found.push('a tracked change');
+        else if (name === 'footnoteReference' || name === 'endnoteReference') {
+          if (how !== 'rebuilt') found.push('a footnote or endnote');
+        } else if (name === 'commentReference') {
+          if (how !== 'rebuilt') found.push('a comment');
+        } else if (name === 'instrText') instruction += c.textContent ?? '';
+        else if (name === 'sym') found.push('a symbol');
+        else if (name === 'ruby') found.push('a pronunciation guide');
+        else if (name === 'object' || name === 'pict' || (name === 'drawing' && !drawing(pkg, c, undefined))) found.push('a drawing or embedded object');
+        else if (name === 'drawing') continue;
+        else {
+          if (name === 'tbl') found.push('a table inside a table');
+          if (name === 'hyperlink' && !c.getAttributeNS(R, 'id')) found.push('a link to another place in the document');
+          if (name === 'fldSimple') instruction += c.getAttributeNS(W, 'instr') ?? '';
+          if (name === 'r' && child(c, 't')) runs.push(c);
+          walk(c);
+        }
+      }
+    }
+  };
+  walk(el);
+  // A caption's number is a field too; the writer makes that one again.
+  if (instruction.replace(/^\s*SEQ\s+\w+(\s+\\\*\s+\w+)*\s*$/, '').trim()) found.push('a field, such as a citation, cross-reference or index entry');
+  if (how !== 'deleted') {
+    for (const [name, label] of TELLING_LOOKS) {
+      const looks = new Set(runs.map((r) => lookOf(r, name)));
+      if (looks.size > 1 || (how === 'replaced' && looks.size && !looks.has(name === 'vertAlign' ? 'baseline' : 'false'))) found.push(label);
+    }
+  }
+  return found;
 }
 
 // ---------------------------------------------------------------------------
@@ -340,7 +418,11 @@ export function docxViewOf(file: string, pkg: DocxPackage): ArticleView {
     );
   });
   const { text, source } = view.build();
-  return { kind: 'docx', target: file, text, version: createHash('sha256').update(pkg.documentXml).digest('hex'), source };
+  const hidden = (line: number) => {
+    const from = source(line);
+    return from ? hiddenInWord(pkg, bodyBlocks(pkg.body)[from.block]!, 'replaced') : [];
+  };
+  return { kind: 'docx', target: file, text, version: createHash('sha256').update(pkg.documentXml).digest('hex'), source, hidden };
 }
 
 export async function readDocx(target: string, cwd: string): Promise<{ view: ArticleView; pkg: DocxPackage }> {

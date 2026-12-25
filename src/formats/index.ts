@@ -17,6 +17,7 @@ export { insertedPictures, planGdocEdit, writeGdoc, type InsertedPicture, type D
 export { parseBlocks, parseInline, type Block, type Inline } from './blocks.js';
 export { escapeViewLine, escapeViewText } from './escape.js';
 export { markdownAdapter, markdownView } from './markdown.js';
+export { refuseLoss } from './regions.js';
 export * from './types.js';
 
 const ADAPTERS: FormatAdapter[] = [markdownAdapter, docxAdapter];
