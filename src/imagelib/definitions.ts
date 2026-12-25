@@ -56,6 +56,10 @@ export function parseDefinition(file: string, text: string): SourceDefinition {
     const unknown = [...def.search.url.matchAll(/\{(\w+)\}/g)].map((m) => m[1]).filter((n) => n !== 'query' && n !== 'count');
     if (unknown.length) problems.push(`  search.url: unknown marker(s) ${unknown.map((n) => `{${n}}`).join(', ')}; use {query} and {count}`);
     if (def.search.error?.busy) regex('search.error.busy', def.search.error.busy);
+    for (const name of ['minWidth', 'minHeight'] as const) {
+      const rule = def.search.filters?.[name];
+      if (rule && !rule.value.includes('{n}')) problems.push(`  search.filters.${name}.value: needs a {n} marker for the number of pixels`);
+    }
     if (!def.search.url.includes('{query}')) problems.push('  search.url: needs a {query} marker');
   }
   const creditMarkers = [...def.credit.matchAll(/\{(\w+)\}/g)].map((m) => m[1]!);

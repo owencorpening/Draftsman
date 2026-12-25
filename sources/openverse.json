@@ -35,7 +35,19 @@
   "search": {
     "url": "https://api.openverse.org/v1/images/?q={query}&page_size={count}&mature=false&license_type=commercial,modification",
     "results": "results",
-    "maxCount": 20
+    "maxCount": 20,
+    "filters": {
+      "read": "2026-12-24",
+      "docs": "https://api.openverse.org/v1/schema/",
+      "notes": [
+        "aspect_ratio: \"available aspect ratios include: square, tall, and wide\".",
+        "size takes only large, medium and small, with no pixel sizes given, so a smallest width or height is filtered from the results.",
+        "width and height: \"Not always available.\""
+      ],
+      "landscape": { "param": "aspect_ratio", "value": "wide" },
+      "portrait": { "param": "aspect_ratio", "value": "tall" },
+      "square": { "param": "aspect_ratio", "value": "square" }
+    }
   },
   "fields": {
     "id": "id",

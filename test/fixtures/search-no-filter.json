@@ -1,0 +1,336 @@
+{
+  "requests": [
+    {
+      "url": "https://api.openverse.org/v1/images/?q=lighthouse&page_size=5&mature=false&license_type=commercial,modification",
+      "method": "GET",
+      "headers": {}
+    },
+    {
+      "url": "https://api.pexels.com/v1/search?query=lighthouse&per_page=5",
+      "method": "GET",
+      "headers": {
+        "Authorization": "test-pexels-key-0000"
+      }
+    },
+    {
+      "url": "https://commons.wikimedia.org/w/api.php?action=query&format=json&formatversion=2&generator=search&gsrsearch=filetype%3Abitmap%20lighthouse&gsrnamespace=6&gsrlimit=5&prop=imageinfo&iiprop=url%7Csize%7Cextmetadata&iiurlwidth=1600&iiextmetadatafilter=LicenseShortName%7CLicenseUrl%7CArtist%7CObjectName%7CRestrictions%7CNonFree",
+      "method": "GET",
+      "headers": {}
+    },
+    {
+      "url": "https://pixabay.com/api/?q=lighthouse&per_page=5&image_type=photo&safesearch=true&key=test-pixabay-key-0000",
+      "method": "GET",
+      "headers": {}
+    }
+  ],
+  "result": {
+    "query": "lighthouse",
+    "searched": [
+      {
+        "source": "local",
+        "queries": [
+          "lighthouse"
+        ],
+        "used": "lighthouse",
+        "matched": 1
+      },
+      {
+        "source": "openverse",
+        "queries": [
+          "lighthouse"
+        ],
+        "used": "lighthouse",
+        "matched": 5
+      },
+      {
+        "source": "pexels",
+        "queries": [
+          "lighthouse"
+        ],
+        "used": "lighthouse",
+        "matched": 2
+      },
+      {
+        "source": "pixabay",
+        "queries": [
+          "lighthouse"
+        ],
+        "used": "lighthouse",
+        "matched": 5
+      },
+      {
+        "source": "wikimedia",
+        "queries": [
+          "lighthouse"
+        ],
+        "used": "lighthouse",
+        "matched": 4
+      }
+    ],
+    "results": [
+      {
+        "ref": "local:lighthouse.png",
+        "source": "local",
+        "sourceName": "Local folder",
+        "id": "lighthouse.png",
+        "pageUrl": "file:///WORKSPACE/pictures/lighthouse.png",
+        "imageUrl": "file:///WORKSPACE/pictures/lighthouse.png",
+        "thumbnailUrl": "file:///WORKSPACE/pictures/lighthouse.png",
+        "title": "Lighthouse",
+        "license": "own"
+      },
+      {
+        "ref": "openverse:94f51e61-f870-47f7-bdec-49cd2eb5f173",
+        "source": "openverse",
+        "sourceName": "Openverse",
+        "id": "94f51e61-f870-47f7-bdec-49cd2eb5f173",
+        "pageUrl": "https://www.flickr.com/photos/50276595@N03/8486376375",
+        "imageUrl": "https://live.staticflickr.com/8530/8486376375_6ba6d387a8_b.jpg",
+        "title": "Lighthouse",
+        "thumbnailUrl": "https://api.openverse.org/v1/images/94f51e61-f870-47f7-bdec-49cd2eb5f173/thumb/",
+        "width": 664,
+        "height": 1000,
+        "creator": "Kenneth Moore Photography",
+        "creatorUrl": "https://www.flickr.com/photos/50276595@N03",
+        "license": "by"
+      },
+      {
+        "ref": "openverse:bf8a5968-c8cb-4e7c-85f7-766d759addd7",
+        "source": "openverse",
+        "sourceName": "Openverse",
+        "id": "bf8a5968-c8cb-4e7c-85f7-766d759addd7",
+        "pageUrl": "https://www.flickr.com/photos/56767128@N02/42286725184",
+        "imageUrl": "https://live.staticflickr.com/1776/42286725184_697c10579d_b.jpg",
+        "title": "Cape May Lighthouse",
+        "thumbnailUrl": "https://api.openverse.org/v1/images/bf8a5968-c8cb-4e7c-85f7-766d759addd7/thumb/",
+        "width": 683,
+        "height": 1024,
+        "creator": "Cape May MAC",
+        "creatorUrl": "https://www.flickr.com/photos/56767128@N02",
+        "license": "by"
+      },
+      {
+        "ref": "openverse:9b27c4a8-514b-490a-9249-eae9a60531d6",
+        "source": "openverse",
+        "sourceName": "Openverse",
+        "id": "9b27c4a8-514b-490a-9249-eae9a60531d6",
+        "pageUrl": "https://www.flickr.com/photos/14738242@N00/5607325231",
+        "imageUrl": "https://live.staticflickr.com/5304/5607325231_af074632a5_b.jpg",
+        "title": "Lighthouse",
+        "thumbnailUrl": "https://api.openverse.org/v1/images/9b27c4a8-514b-490a-9249-eae9a60531d6/thumb/",
+        "width": 683,
+        "height": 1024,
+        "creator": "Jonas B",
+        "creatorUrl": "https://www.flickr.com/photos/14738242@N00",
+        "license": "by"
+      },
+      {
+        "ref": "openverse:b1f21c33-f137-4894-8e5d-2c8cd38431dd",
+        "source": "openverse",
+        "sourceName": "Openverse",
+        "id": "b1f21c33-f137-4894-8e5d-2c8cd38431dd",
+        "pageUrl": "https://www.flickr.com/photos/97633753@N00/330695598",
+        "imageUrl": "https://live.staticflickr.com/162/330695598_b1518a7587_b.jpg",
+        "title": "Lighthouse",
+        "thumbnailUrl": "https://api.openverse.org/v1/images/b1f21c33-f137-4894-8e5d-2c8cd38431dd/thumb/",
+        "width": 683,
+        "height": 1024,
+        "creator": "dawnhops",
+        "creatorUrl": "https://www.flickr.com/photos/97633753@N00",
+        "license": "by"
+      },
+      {
+        "ref": "openverse:b1fbd0a8-1cc8-4fc0-9478-7f63b0739713",
+        "source": "openverse",
+        "sourceName": "Openverse",
+        "id": "b1fbd0a8-1cc8-4fc0-9478-7f63b0739713",
+        "pageUrl": "https://www.flickr.com/photos/38729188@N00/152309719",
+        "imageUrl": "https://live.staticflickr.com/54/152309719_66b2597eeb_b.jpg",
+        "title": "Sunset at the Lorain lighthouse",
+        "thumbnailUrl": "https://api.openverse.org/v1/images/b1fbd0a8-1cc8-4fc0-9478-7f63b0739713/thumb/",
+        "width": 1024,
+        "height": 768,
+        "creator": "ronnie44052",
+        "creatorUrl": "https://www.flickr.com/photos/38729188@N00",
+        "license": "by-sa"
+      },
+      {
+        "ref": "pexels:3000001",
+        "source": "pexels",
+        "sourceName": "Pexels",
+        "id": "3000001",
+        "pageUrl": "https://www.pexels.com/photo/sample-lighthouse-3000001/",
+        "imageUrl": "https://images.pexels.com/photos/3000001/sample.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940",
+        "title": "White lighthouse on a rocky coast",
+        "thumbnailUrl": "https://images.pexels.com/photos/3000001/sample.jpeg?auto=compress&cs=tinysrgb&h=350",
+        "width": 4000,
+        "height": 6000,
+        "creator": "Sample Photographer",
+        "creatorUrl": "https://www.pexels.com/@sample-photographer",
+        "license": "pexels"
+      },
+      {
+        "ref": "pexels:3000002",
+        "source": "pexels",
+        "sourceName": "Pexels",
+        "id": "3000002",
+        "pageUrl": "https://example.com/not-pexels/3000002",
+        "imageUrl": "https://example.com/3000002-large2x.jpeg",
+        "title": "Lighthouse at night",
+        "thumbnailUrl": "https://example.com/3000002-medium.jpeg",
+        "width": 3000,
+        "height": 2000,
+        "creator": "Elsewhere",
+        "creatorUrl": "https://example.com/elsewhere",
+        "license": "none given"
+      },
+      {
+        "ref": "pixabay:820431",
+        "source": "pixabay",
+        "sourceName": "Pixabay",
+        "id": "820431",
+        "pageUrl": "https://pixabay.com/photos/lighthouse-shore-coast-water-820431/",
+        "imageUrl": "https://pixabay.com/get/gdd05bf271793d8425ebed1f654f1d5fac2ca821e4c41b29c580ad3bfe90eb9da2b39be85870e0c0bd75b90573344fae9d4947d4e147ff01f45f2d3c97d0d57be_1280.jpg",
+        "title": "lighthouse, shore, coast, water, coastline, light, navigation, ocean, beach, travel, maritime, nature, seascape, seashore, marine",
+        "thumbnailUrl": "https://cdn.pixabay.com/photo/2015/06/24/16/54/lighthouse-820431_150.jpg",
+        "width": 2900,
+        "height": 4334,
+        "creator": "fancycrave1",
+        "creatorUrl": "https://pixabay.com/users/fancycrave1-1115284/",
+        "license": "pixabay"
+      },
+      {
+        "ref": "pixabay:2372461",
+        "source": "pixabay",
+        "sourceName": "Pixabay",
+        "id": "2372461",
+        "pageUrl": "https://pixabay.com/photos/lighthouse-sea-sunset-evening-2372461/",
+        "imageUrl": "https://pixabay.com/get/g8e4403622b78454508939587a4c01249f43d8cc048765485a4b8f668179c2c298c7836415a4cfce9def5991e178773c958b7298c3280bee56db6bc286e545639_1280.jpg",
+        "title": "lighthouse, sea, 4k wallpaper, mac wallpaper, sunset, free wallpaper, wallpaper hd, beautiful wallpaper, windows wallpaper, nature wallpaper, nature, desktop backgrounds, laptop wallpaper, evening, ocean, free background, cool backgrounds, full hd wallpaper, horizon, nature background, island, dusk, twilight, wallpaper 4k, landscape, 4k wallpaper 1920x1080, hd wallpaper, beautiful nature, background, wallpaper",
+        "thumbnailUrl": "https://cdn.pixabay.com/photo/2017/06/04/23/17/lighthouse-2372461_150.jpg",
+        "width": 3500,
+        "height": 2246,
+        "creator": "PIRO4D",
+        "creatorUrl": "https://pixabay.com/users/PIRO4D-2707530/",
+        "license": "pixabay"
+      },
+      {
+        "ref": "pixabay:168132",
+        "source": "pixabay",
+        "sourceName": "Pixabay",
+        "id": "168132",
+        "pageUrl": "https://pixabay.com/photos/lighthouse-cliff-sea-ocean-beacon-168132/",
+        "imageUrl": "https://pixabay.com/get/g3bd0b3237b406a463aee166b69545dadec1df71b98c42c560ad7423888f586e2ffee913e3cd4df5269d838599df595e2da0a3c12b8f91bb95c12cf0a4160442f_1280.jpg",
+        "title": "lighthouse, cliff, sea, ocean, beacon, tower, scenery, nature, scenic, portsmouth, new england, usa",
+        "thumbnailUrl": "https://cdn.pixabay.com/photo/2013/07/27/05/13/lighthouse-168132_150.jpg",
+        "width": 12192,
+        "height": 15240,
+        "creator": "44833",
+        "creatorUrl": "https://pixabay.com/users/44833-44833/",
+        "license": "pixabay"
+      },
+      {
+        "ref": "pixabay:3120484",
+        "source": "pixabay",
+        "sourceName": "Pixabay",
+        "id": "3120484",
+        "pageUrl": "https://pixabay.com/photos/sunset-lighthouse-dawn-dusk-sky-3120484/",
+        "imageUrl": "https://pixabay.com/get/g206f59f88e0064e373befcc538be36661ddb94a1a54d7a2eeea169e02970e801b42f835adb94130abbcde581c81313504f7c3782a84f65ec27b68a1e40a4663b_1280.jpg",
+        "title": "sunset, nature background, hd wallpaper, lighthouse, dawn, dusk, sky, abendstimmung, nature wallpaper, clouds, rays, light, evening sky, afterglow, landscape, water, sea, ocean, beautiful nature, nature, lake, mood, mirroring, reflection, cool wallpaper",
+        "thumbnailUrl": "https://cdn.pixabay.com/photo/2018/01/31/07/36/sunset-3120484_150.jpg",
+        "width": 6000,
+        "height": 3375,
+        "creator": "jplenio",
+        "creatorUrl": "https://pixabay.com/users/jplenio-7645255/",
+        "license": "pixabay"
+      },
+      {
+        "ref": "pixabay:2287588",
+        "source": "pixabay",
+        "sourceName": "Pixabay",
+        "id": "2287588",
+        "pageUrl": "https://pixabay.com/photos/santa-cruz-lighthouse-california-2287588/",
+        "imageUrl": "https://pixabay.com/get/ge577a2de4011f13c76bf22bec3e99eee65437dab7bb74abbe2742b6f68a4704ac7490cf111cf4f0cc1d406ccfff91011fa3a2236c9ba027a3ac409f5ec5d5a11_1280.jpg",
+        "title": "santa cruz, lighthouse, california, light, sea, ocean, bay, water, sky, clouds, sunset, dusk, beautiful, rocks, rocky, nature, outdoors, nature wallpaper, lighthouse, lighthouse, lighthouse, lighthouse, lighthouse, california",
+        "thumbnailUrl": "https://cdn.pixabay.com/photo/2017/05/05/16/11/santa-cruz-2287588_150.jpg",
+        "width": 2000,
+        "height": 1333,
+        "creator": "12019",
+        "creatorUrl": "https://pixabay.com/users/12019-12019/",
+        "license": "pixabay"
+      },
+      {
+        "ref": "wikimedia:40139206",
+        "source": "wikimedia",
+        "sourceName": "Wikimedia Commons",
+        "id": "40139206",
+        "pageUrl": "https://commons.wikimedia.org/wiki/File:Osmussaar._Lighthouse..jpg",
+        "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/0d/Osmussaar._Lighthouse..jpg/1920px-Osmussaar._Lighthouse..jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+        "title": "Osmussaar. Lighthouse.",
+        "thumbnailUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/0d/Osmussaar._Lighthouse..jpg/1920px-Osmussaar._Lighthouse..jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+        "width": 3746,
+        "height": 2487,
+        "creator": "Aleksandr Abrosimov",
+        "license": "CC BY-SA 3.0 ee"
+      },
+      {
+        "ref": "wikimedia:42048641",
+        "source": "wikimedia",
+        "sourceName": "Wikimedia Commons",
+        "id": "42048641",
+        "pageUrl": "https://commons.wikimedia.org/wiki/File:Port_and_lighthouse_overnight_storm_with_lightning_in_Port-la-Nouvelle.jpg",
+        "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c2/Port_and_lighthouse_overnight_storm_with_lightning_in_Port-la-Nouvelle.jpg/1920px-Port_and_lighthouse_overnight_storm_with_lightning_in_Port-la-Nouvelle.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+        "title": "Port and lighthouse overnight storm with lightning in Port-la-Nouvelle",
+        "thumbnailUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c2/Port_and_lighthouse_overnight_storm_with_lightning_in_Port-la-Nouvelle.jpg/1920px-Port_and_lighthouse_overnight_storm_with_lightning_in_Port-la-Nouvelle.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+        "width": 5681,
+        "height": 3196,
+        "creator": "Maxime Raynal from France",
+        "license": "CC BY 2.0"
+      },
+      {
+        "ref": "wikimedia:84936754",
+        "source": "wikimedia",
+        "sourceName": "Wikimedia Commons",
+        "id": "84936754",
+        "pageUrl": "https://commons.wikimedia.org/wiki/File:Point_Reyes_Lighthouse_in_December_2019.jpg",
+        "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d4/Point_Reyes_Lighthouse_in_December_2019.jpg/1920px-Point_Reyes_Lighthouse_in_December_2019.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+        "title": "Point Reyes Lighthouse in December 2019",
+        "thumbnailUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d4/Point_Reyes_Lighthouse_in_December_2019.jpg/1920px-Point_Reyes_Lighthouse_in_December_2019.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+        "width": 5191,
+        "height": 4153,
+        "creator": "Frank Schulenburg",
+        "license": "CC BY-SA 4.0"
+      },
+      {
+        "ref": "wikimedia:93211401",
+        "source": "wikimedia",
+        "sourceName": "Wikimedia Commons",
+        "id": "93211401",
+        "pageUrl": "https://commons.wikimedia.org/wiki/File:2016-11-13_01_Kjeungskj%C3%A6r_Lighthouse,_S%C3%B8r-Tr%C3%B8ndelag,_Norway.jpg",
+        "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/92/2016-11-13_01_Kjeungskj%C3%A6r_Lighthouse%2C_S%C3%B8r-Tr%C3%B8ndelag%2C_Norway.jpg/1920px-2016-11-13_01_Kjeungskj%C3%A6r_Lighthouse%2C_S%C3%B8r-Tr%C3%B8ndelag%2C_Norway.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+        "title": "2016-11-13 01 Kjeungskjær Lighthouse, Sør-Trøndelag, Norway",
+        "thumbnailUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/92/2016-11-13_01_Kjeungskj%C3%A6r_Lighthouse%2C_S%C3%B8r-Tr%C3%B8ndelag%2C_Norway.jpg/1920px-2016-11-13_01_Kjeungskj%C3%A6r_Lighthouse%2C_S%C3%B8r-Tr%C3%B8ndelag%2C_Norway.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+        "width": 6000,
+        "height": 3257,
+        "creator": "Gordon Leggett",
+        "license": "CC BY-SA 4.0"
+      },
+      {
+        "ref": "wikimedia:46794124",
+        "source": "wikimedia",
+        "sourceName": "Wikimedia Commons",
+        "id": "46794124",
+        "pageUrl": "https://commons.wikimedia.org/wiki/File:Leuchtturm_in_Westerheversand_crop.jpg",
+        "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/02/Leuchtturm_in_Westerheversand_crop.jpg/1920px-Leuchtturm_in_Westerheversand_crop.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+        "title": "Leuchtturm in Westerheversand crop",
+        "thumbnailUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/02/Leuchtturm_in_Westerheversand_crop.jpg/1920px-Leuchtturm_in_Westerheversand_crop.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+        "width": 3606,
+        "height": 2894,
+        "creator": "Marco Leiter",
+        "license": "CC BY-SA 4.0"
+      }
+    ],
+    "errors": [],
+    "skipped": []
+  }
+}

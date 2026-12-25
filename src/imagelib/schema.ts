@@ -131,6 +131,24 @@ const Base = {
     .describe('Markdown with markers: {title}, {creator}, {creatorLink}, {page}, {licenseName}, {licenseLink}, {sourceName}, {subjectLink} (the title, or “Image”, linked to the page the image came from)'),
 };
 
+const FilterRule = z.strictObject({
+  param: z.string().min(1).describe('The query parameter of the search URL to set'),
+  value: z.string().min(1).describe('Its value; for minWidth and minHeight, {n} is the number of pixels'),
+  append: z.boolean().optional().describe('Add the value to the end of what the parameter already holds, for a source that takes filters inside its search text'),
+});
+
+/** The shape and size filters the source can apply itself. One it hasn't is applied to its results by their width and height. */
+const Filters = z.strictObject({
+  read: z.iso.date().describe('When the source’s documentation of these was read, YYYY-MM-DD'),
+  docs: z.url().describe('Where they are documented'),
+  notes: z.array(z.string().min(1)).min(1).describe('What the documentation says, briefly'),
+  landscape: FilterRule.optional(),
+  portrait: FilterRule.optional(),
+  square: FilterRule.optional(),
+  minWidth: FilterRule.optional(),
+  minHeight: FilterRule.optional(),
+});
+
 const ApiSource = z.strictObject({
   ...Base,
   kind: z.literal('api'),
@@ -147,6 +165,7 @@ const ApiSource = z.strictObject({
       .optional()
       .describe('For a source that reports errors in a 200 response'),
     maxCount: z.int().min(1),
+    filters: Filters.optional(),
   }),
   fields: Fields,
 });

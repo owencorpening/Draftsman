@@ -5,7 +5,9 @@ import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 
 import { mapLicense, type LicenseInput } from './licenses.js';
+import { sourceFilters, withFilter, type SizeFilter } from './filter.js';
 import { asText, fillFromResult, fillUrl, getPath, readField } from './fields.js';
+import { filePixels } from './pixels.js';
 import type { ApiSourceDefinition, FolderSourceDefinition, SourceDefinition } from './schema.js';
 
 export interface Candidate {
@@ -29,9 +31,18 @@ export interface Candidate {
   onPickUrl?: string;
 }
 
-/** The search URL for a query, without any key. */
-export function searchUrl(def: ApiSourceDefinition, query: string, count: number): string {
-  return fillUrl(def.search.url, { query, count: Math.max(1, Math.min(count, def.search.maxCount)) });
+/** How many times as many results to ask for when some will be left out by a filter the source can't apply. */
+const FILTER_EXTRA = 5;
+
+/**
+ * The search URL for a query, without any key. A filter the source can apply
+ * goes into it; for one it can't, more results are asked for, since the caller
+ * will leave some out (filterBySize).
+ */
+export function searchUrl(def: ApiSourceDefinition, query: string, count: number, filter?: SizeFilter): string {
+  const ask = filter && !sourceFilters(def, filter) ? count * FILTER_EXTRA : count;
+  const url = fillUrl(def.search.url, { query, count: Math.max(1, Math.min(ask, def.search.maxCount)) });
+  return filter ? withFilter(def, url, filter) : url;
 }
 
 /** Adds the key where the source wants it: a query parameter or a header. For client-credentials, the key is the access token. */
@@ -115,8 +126,11 @@ export function resultsOf(def: ApiSourceDefinition, body: unknown): unknown[] {
 
 const IMAGE_FILE = /\.(jpe?g|png|webp|gif)$/i;
 
-/** Searches a folder of images: every word of the query must appear in the file name or the sidecar's title. */
-export async function searchFolder(def: FolderSourceDefinition, folder: string, query: string, count: number): Promise<Candidate[]> {
+/**
+ * Searches a folder of images: every word of the query must appear in the file name or the sidecar's title.
+ * With `sizes`, each image's width and height are read from the file, for filterBySize; one that can't be read has none.
+ */
+export async function searchFolder(def: FolderSourceDefinition, folder: string, query: string, count: number, options: { sizes?: boolean } = {}): Promise<Candidate[]> {
   const words = query.toLowerCase().split(/\s+/).filter(Boolean);
   const files: string[] = [];
   const walk = async (dir: string, depth: number) => {
@@ -160,6 +174,7 @@ export async function searchFolder(def: FolderSourceDefinition, folder: string, 
     const creator = asText(getPath(sidecar, s.creator));
     const creatorUrl = asText(getPath(sidecar, s.creatorUrl));
     if (title) c.title = title;
+    if (options.sizes) Object.assign(c, await filePixels(file));
     if (creator) c.creator = creator;
     if (creatorUrl) c.creatorUrl = creatorUrl;
     if (sourceUrl) c.sourceUrl = sourceUrl;

@@ -17,7 +17,7 @@ It is a local [MCP](https://modelcontextprotocol.io) server, and it calls no mod
 
 - `find_slots` lists the image spots in an article. An image spot is a markdown image whose link is `draftsman:pending`, like `![drought map of Texas](draftsman:pending)`.
 - `mark_slot` adds an image spot at a given line.
-- `search_images` searches the image sources you've turned on.
+- `search_images` searches the image sources you've turned on. It can ask for a shape (landscape, portrait or square) and a smallest width and height: see [Shape and size](#shape-and-size).
 - `show_image_grid` shows the candidates as pictures to pick from, in apps that support MCP Apps (Claude Desktop and VS Code, by MCP's own list). Other apps list them in the chat.
 - `check_license` passes an image only when its license clearly allows both commercial use and changes.
 - `find_original` looks for where an image from your own folder came from, when its license is unknown. It reads the page the image was saved from, searches the image sources by that page's title, and compares each result's picture with yours. It offers the same picture where its license passes, and links on the saved page worth following by hand. Only on your yes does it write the original's license into the image's sidecar.
@@ -137,6 +137,22 @@ Turn sources on or off in `.draftsman/config.json` in your project folder:
 ```
 
 Each source is a JSON file in [sources/](sources/), and the rules in it (download or link, how long to cache, how to credit) come from that source's own terms, which the file links to. You can add your own source: write a file in the same format ([sources/source.schema.json](sources/source.schema.json)) and list it under `"extraSources"` in the config.
+
+### Shape and size
+
+Ask for "a wide photo for the header" or "at least 1200 pixels wide", and your AI passes it to `search_images` as `shape` (`landscape`, `portrait` or `square`, where square means sides within 5% of each other), `minWidth` and `minHeight`. For a cover image it is told to ask for landscape, at least 1200 wide.
+
+| Source | Filters itself | Filtered by Draftsman |
+| --- | --- | --- |
+| Pixabay | landscape, portrait, smallest width and height | square |
+| Wikimedia Commons | smallest width and height | shape |
+| Openverse | shape | smallest width and height |
+| Pexels | shape | smallest width and height |
+| A local folder | | all, from the size in each image file |
+
+This is from each source's documentation, read December 24, 2026; the source's file in [sources/](sources/) says what it is asked. Draftsman also checks every result's own width and height. It tells the AI how many results it left out and why, including any whose size isn't known. With no filter, nothing is left out.
+
+Sizes are those of the original. The copy Draftsman saves can be smaller: Pixabay's is at most 1280 pixels on its longer side, and a Wikimedia Commons one is about 1600 pixels wide.
 
 ### Keys
 

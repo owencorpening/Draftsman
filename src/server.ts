@@ -31,7 +31,7 @@ import { FINDING_KINDS, Review } from './review.js';
 import { fingerprintImages, shrinkImages, type RenderOptions } from './render/index.js';
 import { SlotError } from './slots.js';
 import { listSetup } from './setup.js';
-import { DefinitionError, PRESETS_DIR } from './imagelib/index.js';
+import { DefinitionError, PRESETS_DIR, SHAPES } from './imagelib/index.js';
 import { FolderError, loadConfig, loadSources, setImageFolder } from './config.js';
 import { loadStyle, STYLES_DIR } from './styles.js';
 import { TableFigures, type Render } from './table-figures.js';
@@ -399,6 +399,11 @@ export function createServer(options: ServerOptions = {}): McpServer {
         'the subject is searched first, and shorter phrases are tried if too few results match; searched lists what each source ' +
         'was asked for and how many results matched; those come first. If few or none matched, say so and search again with ' +
         'other words for the subject (a more general or more common name), rather than offering results that don’t fit. ' +
+        'Set shape, minWidth or minHeight when the spot needs them, and leave them out otherwise: for a cover, header or ' +
+        'link-preview image use shape landscape and minWidth 1200; for a phone screen or a tall slide use portrait; for an avatar or ' +
+        'a square tile use square. Results that don’t fit are left out, and leftOut says how many from each source and why, ' +
+        'including those whose size isn’t known. If too few are left, tell the user that and offer to search again with a looser ' +
+        'filter. Sizes are the original’s; the copy place_image saves can be smaller. ' +
         'When you show results to the user, always ' +
         'say which source each one is from. Sources ' +
         'that need a key and have none are listed under skipped, with how to add one. A source that failed or reached its daily ' +
@@ -409,11 +414,14 @@ export function createServer(options: ServerOptions = {}): McpServer {
         query: z.string().min(1).describe('What the image should show, in a few words'),
         count: z.number().int().min(1).max(50).optional().describe('Results per source; default 10'),
         sources: z.array(z.string()).optional().describe('Only these source ids; default all enabled sources'),
+        shape: z.enum(SHAPES).optional().describe('Only images wider than tall (landscape), taller than wide (portrait) or with sides within 5% of each other (square)'),
+        minWidth: z.number().int().min(1).optional().describe('Only images at least this many pixels wide'),
+        minHeight: z.number().int().min(1).optional().describe('Only images at least this many pixels high'),
       }),
       annotations: { readOnlyHint: true, openWorldHint: true },
     },
-    ({ query, count, sources: only }) =>
-      run(async () => ({ ...(await images.search(query, count ?? 10, only)) }), scrub),
+    ({ query, count, sources: only, shape, minWidth, minHeight }) =>
+      run(async () => ({ ...(await images.search(query, count ?? 10, only, { shape, minWidth, minHeight })) }), scrub),
   );
 
   server.registerTool(
