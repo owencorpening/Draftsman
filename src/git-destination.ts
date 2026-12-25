@@ -394,18 +394,20 @@ export class GitDestination {
   private async commit(root: string, target: { image: string; record: string }, image: Buffer, record: Buffer): Promise<string> {
     const files = [target.image, target.record];
     const made: string[] = [];
-    let madeFolder: string | undefined;
+    const dir = path.dirname(path.join(root, target.image));
+    // Worked out here, because on Windows mkdir reports the folders it made in another form.
+    const madeFolders: string[] = [];
+    for (let d = dir; !existsSync(d); d = path.dirname(d)) madeFolders.push(d);
     const undo = async () => {
       await this.run(root, ['reset', '--quiet', '--', ...files]);
       for (const f of made) await rm(f, { force: true });
       // Only the folders made just now, and only while they're empty.
-      for (let d = path.dirname(path.join(root, target.image)); madeFolder && d.startsWith(madeFolder); d = path.dirname(d)) {
+      for (const d of madeFolders) {
         if (!(await rmdir(d).then(() => true, () => false))) break;
       }
     };
-    const dir = path.dirname(path.join(root, target.image));
     try {
-      madeFolder = await mkdir(dir, { recursive: true });
+      await mkdir(dir, { recursive: true });
       for (const [f, b] of [[target.image, image], [target.record, record]] as const) {
         const full = path.join(root, f);
         if (existsSync(full)) continue; // the same bytes, checked above

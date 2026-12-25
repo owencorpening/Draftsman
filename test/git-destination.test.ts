@@ -172,7 +172,7 @@ describe('pushing an image', () => {
 
   it('passes names as arguments, never to a shell or as a pattern or an option', async () => {
     const w = await world();
-    const names = ['$(touch pwned).png', '; touch pwned;.png', '--force.png', ':(top)*.png', "it's `x` é.png"];
+    const names = ['$(touch pwned).png', '; touch pwned;.png', '--force.png', ...(process.platform === 'win32' ? [] : [':(top)*.png']), "it's `x` é.png"];
     await writeFile(path.join(w.clone, 'mine.png'), 'mine');
     for (const n of names) expect(await w.destination({ settings: { folder: '.' } }).push(await w.image(n))).toMatchObject({ image: n, opens: true });
     expect(existsSync(path.join(w.clone, 'pwned')) || existsSync('pwned')).toBe(false);
