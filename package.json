@@ -35,6 +35,7 @@
     "test-browser": "tsx scripts/install-test-browser.ts",
     "record": "tsx scripts/record.ts",
     "schema": "tsx scripts/write-schema.ts",
+    "tools-page": "tsx scripts/write-tools-page.ts",
     "check-names": "bash scripts/check-private-names.sh",
     "check-clients": "bash scripts/check-clients.sh",
     "google-client": "tsx scripts/write-google-client.ts",

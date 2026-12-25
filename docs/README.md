@@ -11,6 +11,7 @@ Draftsman takes a draft to a publish-ready post, driven by the AI app you alread
 Each guide covers what you need, installing, a first run on the demo article, what each job does, undo and where to get help. Each ends with a video script for a 2 to 3 minute walkthrough.
 
 - [Recording the walkthroughs](recording.md): tools, what to keep off screen, where the videos go, and a prompt that sets up a clean demo.
+- [Draftsman’s tools](tools.md): every tool, with what it does, what it needs, what it can change and an example.
 - The [README](../README.md) is the full reference: styles, criteria, image sources, keys, Google Sheets and batches.
 - [Works with](works-with.md): setup for Claude Code, Claude Desktop, Copilot, Cursor, Gemini CLI, Grok and Codex, and how far each is checked. [Checking an app with a real model](manual-client-checks.md) and [the agents demo video](agents-demo-video.md) go with it.
 - [The Claude Desktop package](claude-desktop-package.md): building it and the steps to release it. Not released yet.
