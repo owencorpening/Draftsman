@@ -4,7 +4,6 @@ import { pathToFileURL } from 'node:url';
 
 import { Client } from '@modelcontextprotocol/client';
 import { InMemoryTransport } from '@modelcontextprotocol/server';
-import { builtinClient, CLIENT_SECRET_KEY } from '../src/google.js';
 import { describe, expect, it } from 'vitest';
 
 import { loadSources } from '../src/config.js';
