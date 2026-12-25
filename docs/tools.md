@@ -70,7 +70,7 @@ Shows which image sources, styles and Google sign-in are ready, and how to fix o
 
 > **You ask:** “What’s set up in Draftsman?”
 >
-> **What comes back:** Ready: Local folder and Pixabay. Off: Openverse, Pexels and Wikimedia Commons. Style: Neutral. Google: not signed in.
+> **What comes back:** Ready: Local folder and Pixabay. Off: The Cleveland Museum of Art, Openverse, Pexels and Wikimedia Commons. Style: Neutral. Google: not signed in.
 
 ### set_image_folder
 
@@ -150,7 +150,7 @@ Searches your image sources for pictures that could fill a spot, with the creato
 | `minHeight` | a number | any height | Only images at least this many pixels high. |
 
 - **Changes:** nothing; it only reads. In Draftsman’s cache folder, not beside your article, it keeps what each online source answered, for as long as the source asks, so the same search isn’t sent twice.
-- **Network:** the image sources you’ve turned on: Pixabay and Wikimedia Commons, unless you turn them off, and Openverse and Pexels if you turn them on. A search of your own folder uses no network.
+- **Network:** the image sources you’ve turned on: Pixabay and Wikimedia Commons, unless you turn them off, and Openverse, Pexels and The Cleveland Museum of Art if you turn them on. A search of your own folder uses no network.
 
 > **You ask:** “Look in my own pictures for a water tower.”
 >

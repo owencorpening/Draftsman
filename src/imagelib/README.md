@@ -16,7 +16,7 @@ Source definitions (one JSON file per image source, described by `sources/source
 | Export | What it does |
 | --- | --- |
 | `parseDefinition(file, text)` | Reads one definition and checks it against the schema and the rules the schema can't express. Throws `DefinitionError`. |
-| `PRESETS_DIR` | The folder of shipped presets: Pixabay, Openverse, Wikimedia Commons, Pexels and a local folder. |
+| `PRESETS_DIR` | The folder of shipped presets: Pixabay, Openverse, Wikimedia Commons, The Cleveland Museum of Art, Pexels and a local folder. |
 | `SourceDefinition`, `sourceJsonSchema()` | The definition's schema, and its JSON Schema. |
 
 Searching:

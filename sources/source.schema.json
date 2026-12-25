@@ -583,7 +583,7 @@
                     "template": {
                       "type": "string",
                       "minLength": 1,
-                      "description": "Text with {path} markers, e.g. \"https://pixabay.com/users/{user}-{user_id}/\""
+                      "description": "Text with {path} markers, e.g. \"https://pixabay.com/users/{user}-{user_id}/\"; a part in [? ?] is left out when a value in it is missing"
                     }
                   },
                   "required": [
@@ -623,7 +623,7 @@
                     "template": {
                       "type": "string",
                       "minLength": 1,
-                      "description": "Text with {path} markers, e.g. \"https://pixabay.com/users/{user}-{user_id}/\""
+                      "description": "Text with {path} markers, e.g. \"https://pixabay.com/users/{user}-{user_id}/\"; a part in [? ?] is left out when a value in it is missing"
                     }
                   },
                   "required": [
@@ -663,7 +663,7 @@
                     "template": {
                       "type": "string",
                       "minLength": 1,
-                      "description": "Text with {path} markers, e.g. \"https://pixabay.com/users/{user}-{user_id}/\""
+                      "description": "Text with {path} markers, e.g. \"https://pixabay.com/users/{user}-{user_id}/\"; a part in [? ?] is left out when a value in it is missing"
                     }
                   },
                   "required": [
@@ -703,7 +703,7 @@
                     "template": {
                       "type": "string",
                       "minLength": 1,
-                      "description": "Text with {path} markers, e.g. \"https://pixabay.com/users/{user}-{user_id}/\""
+                      "description": "Text with {path} markers, e.g. \"https://pixabay.com/users/{user}-{user_id}/\"; a part in [? ?] is left out when a value in it is missing"
                     }
                   },
                   "required": [
@@ -744,7 +744,7 @@
                     "template": {
                       "type": "string",
                       "minLength": 1,
-                      "description": "Text with {path} markers, e.g. \"https://pixabay.com/users/{user}-{user_id}/\""
+                      "description": "Text with {path} markers, e.g. \"https://pixabay.com/users/{user}-{user_id}/\"; a part in [? ?] is left out when a value in it is missing"
                     }
                   },
                   "required": [
@@ -784,7 +784,7 @@
                     "template": {
                       "type": "string",
                       "minLength": 1,
-                      "description": "Text with {path} markers, e.g. \"https://pixabay.com/users/{user}-{user_id}/\""
+                      "description": "Text with {path} markers, e.g. \"https://pixabay.com/users/{user}-{user_id}/\"; a part in [? ?] is left out when a value in it is missing"
                     }
                   },
                   "required": [
@@ -824,7 +824,7 @@
                     "template": {
                       "type": "string",
                       "minLength": 1,
-                      "description": "Text with {path} markers, e.g. \"https://pixabay.com/users/{user}-{user_id}/\""
+                      "description": "Text with {path} markers, e.g. \"https://pixabay.com/users/{user}-{user_id}/\"; a part in [? ?] is left out when a value in it is missing"
                     }
                   },
                   "required": [
@@ -864,7 +864,7 @@
                     "template": {
                       "type": "string",
                       "minLength": 1,
-                      "description": "Text with {path} markers, e.g. \"https://pixabay.com/users/{user}-{user_id}/\""
+                      "description": "Text with {path} markers, e.g. \"https://pixabay.com/users/{user}-{user_id}/\"; a part in [? ?] is left out when a value in it is missing"
                     }
                   },
                   "required": [
@@ -904,7 +904,7 @@
                     "template": {
                       "type": "string",
                       "minLength": 1,
-                      "description": "Text with {path} markers, e.g. \"https://pixabay.com/users/{user}-{user_id}/\""
+                      "description": "Text with {path} markers, e.g. \"https://pixabay.com/users/{user}-{user_id}/\"; a part in [? ?] is left out when a value in it is missing"
                     }
                   },
                   "required": [

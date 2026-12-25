@@ -18,6 +18,7 @@ describe('presets', () => {
     const { dir } = await workspace();
     const { sources } = loadSources(dir);
     expect(sources.map((s) => [s.def.id, s.enabled]).sort()).toEqual([
+      ['cleveland', false],
       ['local', false],
       ['openverse', false],
       ['pexels', false],
@@ -28,8 +29,9 @@ describe('presets', () => {
 
   it('cite the terms they follow, with the date they were read', async () => {
     const { sources } = loadSources((await workspace()).dir);
+    const read: Record<string, string> = { openverse: '2026-12-23', wikimedia: '2026-12-23', cleveland: '2026-12-25' };
     for (const { def } of sources) {
-      expect(def.terms.read, def.id).toBe(['openverse', 'wikimedia'].includes(def.id) ? '2026-12-23' : '2026-11-25');
+      expect(def.terms.read, def.id).toBe(read[def.id] ?? '2026-11-25');
       expect(def.terms.links.length, def.id).toBeGreaterThan(0);
       expect(def.terms.notes.length, def.id).toBeGreaterThan(0);
     }
@@ -61,6 +63,7 @@ describe('presets', () => {
     expect(auth['pexels']).toMatchObject({ type: 'header', name: 'Authorization', env: 'DRAFTSMAN_PEXELS_KEY' });
     expect(auth['openverse']).toMatchObject({ type: 'client-credentials', idEnv: 'DRAFTSMAN_OPENVERSE_CLIENT_ID', secretEnv: 'DRAFTSMAN_OPENVERSE_CLIENT_SECRET' });
     expect(auth['wikimedia']).toEqual({ type: 'none' });
+    expect(auth['cleveland']).toEqual({ type: 'none' });
   });
 });
 

@@ -53,8 +53,11 @@ const answers: Record<string, (sizes: Size[]) => object> = {
       })),
     },
   }),
+  'openaccess-api.clevelandart.org': (sizes) => ({
+    data: sizes.map((s, i) => ({ id: i, title: 'Lighthouse', url: `https://clevelandart.org/art/${i}`, share_license_status: 'CC0', images: { print: { url: `https://x.test/${i}.jpg`, width: s ? String(s[0]) : '', height: s ? String(s[1]) : '' } } })),
+  }),
 };
-const HOSTS: Record<string, string> = { pixabay: 'pixabay.com', openverse: 'api.openverse.org', pexels: 'api.pexels.com', wikimedia: 'commons.wikimedia.org' };
+const HOSTS: Record<string, string> = { cleveland: 'openaccess-api.clevelandart.org', pixabay: 'pixabay.com', openverse: 'api.openverse.org', pexels: 'api.pexels.com', wikimedia: 'commons.wikimedia.org' };
 
 /** Searches one source that answers every request with the sizes given. */
 async function searchOf(source: string, filter: SizeFilter | undefined, sizes: Size[] = [[1600, 900]], count = 10) {
@@ -104,6 +107,7 @@ describe('search_images with a filter: what each source is asked', () => {
     expect([square.get('orientation'), square.get('per_page')]).toEqual([null, '50']);
     expect(await asked('pexels', { shape: 'landscape', minWidth: 1200 }, 'per_page')).toBe('50');
     expect(await asked('wikimedia', { shape: 'landscape' }, 'gsrlimit')).toBe('20');
+    expect(await asked('cleveland', { minWidth: 1200 }, 'limit')).toBe('50');
   });
 
   it('a filtered search isn’t answered from the cache of an unfiltered one', async () => {

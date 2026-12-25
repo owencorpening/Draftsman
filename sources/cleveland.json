@@ -1,0 +1,74 @@
+{
+  "$schema": "./source.schema.json",
+  "id": "cleveland",
+  "name": "The Cleveland Museum of Art",
+  "kind": "api",
+  "enabledByDefault": false,
+  "terms": {
+    "read": "2026-12-25",
+    "links": [
+      { "url": "https://openaccess-api.clevelandart.org/api/docs", "about": "API documentation, version 5.0" },
+      { "url": "https://openaccess-api.clevelandart.org/", "about": "The version 4 documentation, which lists the license values and image sizes" },
+      { "url": "https://www.clevelandart.org/open-access", "about": "Open access: what CC0 covers, and citations" },
+      { "url": "https://www.clevelandart.org/terms-and-conditions", "about": "Terms and conditions, for the API too" }
+    ],
+    "notes": [
+      "Open access page: \"No key or token is required for access.\"",
+      "Version 4 documentation: share_license_status has \"values of 'CC0', 'Copyrighted', or 'Other'\", and \"only artworks with the CC0 share_license_status will additionally provide access to CC0 images\". So only CC0 passes the license check; any other value, or none, fails.",
+      "API documentation: has_image=1 \"also restricts to CC0 works, the only ones whose images are public\". Searches ask for that and cc0=1, and the license check still runs on every pick.",
+      "A CC0 record that also has a copyright line contradicts itself, so it fails the check.",
+      "Terms: CC0 content may be used \"for both commercial and non-commercial purposes without the prior consent or permission of CMA, including copying, modification, distribution\". So images are downloaded. Nothing is said about hotlinking.",
+      "Terms: the museum disclaims \"any responsibility for any Third Party's rights\" in CC0 content. The records have no field for people or trademarks shown, so that is passed on with every image that passes.",
+      "Open access page: citations are appreciated \"but they are not required\". A citation names artist, title, museum and address, so the credit does too.",
+      "Open access page: citing the museum \"does not imply endorsement\" and doesn't give permission to use its trademarks.",
+      "A record says when a work is only \"attributed to\", \"studio of\" or \"after\" an artist (creators.qualifier). The credit keeps those words, so it doesn't name an artist who didn't make the work. It names the first maker only.",
+      "Three sizes are offered: web (900 pixels on the longer side), print (3400) and the original as a TIFF. Draftsman saves the print one, a JPEG, and the sizes shown are its own.",
+      "No request limit is given; the terms say the museum may limit the number of requests. Users are \"encouraged to refresh API data regularly\", so searches are cached for an hour.",
+      "The API answers a failure with status 422 or 500. In case one comes with status 200, search.error looks for the \"detail\" its errors carry. The documentation says a wrong filter gives no results and status 200; Draftsman sends only the two filters above.",
+      "No endpoint is documented to call when an image is used, so there is no on-pick URL."
+    ]
+  },
+  "auth": { "type": "none" },
+  "search": {
+    "url": "https://openaccess-api.clevelandart.org/api/artworks?q={query}&has_image=1&cc0=1&limit={count}&fields=id,title,url,share_license_status,copyright,creators,images",
+    "results": "data",
+    "error": { "path": "detail" },
+    "maxCount": 50,
+    "filters": {
+      "read": "2026-12-25",
+      "docs": "https://openaccess-api.clevelandart.org/api/docs",
+      "notes": [
+        "There is no filter for an image's shape or pixels, so both are filtered from the results. The dimensions filters are the artwork's own size, in metres."
+      ]
+    }
+  },
+  "fields": {
+    "id": "id",
+    "title": "title",
+    "pageUrl": "url",
+    "imageUrl": "images.print.url",
+    "thumbnailUrl": "images.web.url",
+    "width": "images.print.width",
+    "height": "images.print.height",
+    "creator": { "template": "[?{creators.0.qualifier} ?]{creators.0.description}" }
+  },
+  "license": {
+    "field": "share_license_status",
+    "map": [{ "match": "^CC0$", "license": "cc0" }]
+  },
+  "reject": [
+    {
+      "field": "copyright",
+      "when": "present",
+      "reason": "the record has a copyright line, so a person needs to judge it"
+    }
+  ],
+  "use": {
+    "mode": "download",
+    "cacheSeconds": 3600,
+    "prohibited": [
+      "CC0 covers the museum's rights only: if the picture shows a recognisable person, a logo or a brand, check that the use is fine. Don't suggest that the museum endorses the article."
+    ]
+  },
+  "credit": "[{title}]({page})[?, {creator}?], The Cleveland Museum of Art[?, {licenseLink}?]"
+}

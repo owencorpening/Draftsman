@@ -35,7 +35,7 @@ A build on your computer has no built-in Google client, so Google sign-in doesn'
 
 The writing folder is needed because Claude Desktop doesn't start a server in the folder you write in. Draftsman gets it as `DRAFTSMAN_FOLDER`. If the folder is later moved or deleted, Draftsman doesn't start, and its log says which folder is missing. With no key, image search uses Wikimedia Commons.
 
-Openverse and Pexels are off until you turn them on in `.draftsman/config.json` (see [Image sources](../README.md#image-sources)); the form has no switch for that.
+Openverse, The Cleveland Museum of Art and Pexels are off until you turn them on in `.draftsman/config.json` (see [Image sources](../README.md#image-sources)); the form has no switch for that.
 
 ## With no Chrome or Edge
 
