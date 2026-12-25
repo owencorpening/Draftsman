@@ -32,7 +32,17 @@
     "url": "https://commons.wikimedia.org/w/api.php?action=query&format=json&formatversion=2&generator=search&gsrsearch=filetype%3Abitmap%20{query}&gsrnamespace=6&gsrlimit={count}&prop=imageinfo&iiprop=url%7Csize%7Cextmetadata&iiurlwidth=1600&iiextmetadatafilter=LicenseShortName%7CLicenseUrl%7CArtist%7CObjectName%7CRestrictions%7CNonFree",
     "results": "query.pages",
     "error": { "path": "error.info", "busy": "too busy" },
-    "maxCount": 20
+    "maxCount": 20,
+    "filters": {
+      "read": "2026-12-24",
+      "docs": "https://www.mediawiki.org/wiki/Help:CirrusSearch",
+      "notes": [
+        "File measures: filew and fileh inside the search text; \"{measure}:>{number} – file with measure that is at least given number\".",
+        "There is no measure for shape, so that is filtered from the results."
+      ],
+      "minWidth": { "param": "gsrsearch", "value": " filew:>{n}", "append": true },
+      "minHeight": { "param": "gsrsearch", "value": " fileh:>{n}", "append": true }
+    }
   },
   "fields": {
     "id": "pageid",

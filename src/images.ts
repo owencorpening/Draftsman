@@ -18,6 +18,7 @@ import {
   checkLicense,
   creditFor,
   errorOf,
+  filterBySize,
   markdownUrl,
   provenanceRecord,
   rankByTitle,
@@ -29,7 +30,9 @@ import {
   withKey,
   type ApiSourceDefinition,
   type Candidate,
+  type LeftOut,
   type LicenseVerdict,
+  type SizeFilter,
 } from './imagelib/index.js';
 import { findBlocks, formatDoc, isBlank, parseDoc } from './markdown.js';
 import { findRegistration, limitReached, Registrations, takesRegistration } from './registration.js';
@@ -78,6 +81,14 @@ export interface SearchResult {
   errors: { source: string; message: string }[];
   /** Enabled sources that couldn't be searched, such as a missing key. */
   skipped: { source: string; reason: string }[];
+  /** Only when a shape or size was asked for: how many results of the search used were left out for it, and why. */
+  leftOut?: ({ source: string } & LeftOut)[];
+}
+
+/** What one query of one source brought back, after any filter. */
+interface Found {
+  results: Candidate[];
+  leftOut: LeftOut[];
 }
 
 /** What the AI sees of a candidate. Every result names its source, as Pixabay's terms ask. */
@@ -125,7 +136,8 @@ export class ImageService {
     return this.o.sources.filter((s) => s.enabled);
   }
 
-  async search(query: string, count = 10, only?: string[]): Promise<SearchResult> {
+  async search(query: string, count = 10, only?: string[], filter?: SizeFilter): Promise<SearchResult> {
+    if (!filter?.shape && !filter?.minWidth && !filter?.minHeight) filter = undefined;
     const q = query.trim();
     if (!q) throw new ImageError('The search is empty.');
     const enabled = this.enabledSources().filter((s) => !only?.length || only.includes(s.def.id));
@@ -133,14 +145,14 @@ export class ImageService {
       const unknown = only.filter((id) => !this.enabledSources().some((s) => s.def.id === id));
       if (unknown.length) throw new ImageError(`Not enabled or unknown source(s): ${unknown.join(', ')}. Enabled: ${this.enabledSources().map((s) => s.def.id).join(', ') || 'none'}.`);
     }
-    const result: SearchResult = { query: q, searched: [], results: [], errors: [], skipped: [] };
+    const result: SearchResult = { query: q, searched: [], results: [], errors: [], skipped: [], ...(filter ? { leftOut: [] } : {}) };
     const plan = searchQueries(q);
     if (!plan.length) plan.push(q);
 
     await Promise.all(
       enabled.map(async (s) => {
         try {
-          const found = await this.searchPlan(s, plan, count, result);
+          const found = await this.searchPlan(s, plan, count, result, filter);
           for (const { c, query } of found) {
             this.candidates.set(c.ref, c);
             this.queries.set(c.ref, query);
@@ -162,6 +174,7 @@ export class ImageService {
     const order = enabled.map((s) => s.def.id);
     result.results.sort((a, b) => order.indexOf(a.source) - order.indexOf(b.source));
     result.searched.sort((a, b) => order.indexOf(a.source) - order.indexOf(b.source));
+    result.leftOut?.sort((a, b) => order.indexOf(a.source) - order.indexOf(b.source));
     return result;
   }
 
@@ -177,15 +190,15 @@ export class ImageService {
    * the query with the most such results wins. If a later query fails (a daily
    * limit reached partway), what the earlier ones found is kept.
    */
-  private async searchPlan(s: LoadedSource, plan: string[], count: number, result: SearchResult): Promise<{ c: Candidate; query: string }[]> {
+  private async searchPlan(s: LoadedSource, plan: string[], count: number, result: SearchResult, filter?: SizeFilter): Promise<{ c: Candidate; query: string }[]> {
     const enough = Math.min(3, count);
     const tried: string[] = [];
     const waits = [...BUSY_WAITS];
-    let best: { ranked: Candidate[]; matching: number; query: string } | undefined;
+    let best: { ranked: Candidate[]; matching: number; query: string; leftOut: LeftOut[] } | undefined;
     for (const query of plan) {
-      let found: Candidate[];
+      let found: Found;
       try {
-        found = await this.searchOne(s, query, count, result, best?.ranked.length ? [] : waits);
+        found = await this.searchOne(s, query, count, result, best?.ranked.length ? [] : waits, filter);
       } catch (e) {
         if (!best?.ranked.length) throw e;
         this.failed(s, e, result);
@@ -193,39 +206,46 @@ export class ImageService {
       }
       if (result.skipped.some((x) => x.source === s.def.id)) return [];
       tried.push(query);
-      const { ranked, matching } = rankByTitle(found, query);
-      if (!best || matching > best.matching) best = { ranked, matching, query };
+      const { ranked, matching } = rankByTitle(found.results, query);
+      if (!best || matching > best.matching) best = { ranked, matching, query, leftOut: found.leftOut };
       if (matching >= enough) break;
     }
+    result.leftOut?.push(...(best?.leftOut ?? []).map((x) => ({ source: s.def.id, ...x })));
     if (best) result.searched.push({ source: s.def.id, queries: tried, used: best.query, matched: best.matching });
     return (best?.ranked ?? []).slice(0, count).map((c) => ({ c, query: best!.query }));
   }
 
-  private async searchOne(s: LoadedSource, query: string, count: number, result: SearchResult, waits: number[]): Promise<Candidate[]> {
+  private async searchOne(s: LoadedSource, query: string, count: number, result: SearchResult, waits: number[], filter?: SizeFilter): Promise<Found> {
+    // With a filter, the count applies to what's kept, so nothing is cut before it.
+    const keep = (all: Candidate[]): Found => {
+      const { kept, leftOut } = filter ? filterBySize(all, filter) : { kept: all, leftOut: [] };
+      return { results: kept.slice(0, count), leftOut };
+    };
     const def = s.def;
     if (def.kind === 'folder') {
       if (!s.folder) {
         result.skipped.push({ source: def.id, reason: howToSetFolder(def.id) });
-        return [];
+        return { results: [], leftOut: [] };
       }
-      return searchFolder(def, s.folder, query, count);
+      return keep(await searchFolder(def, s.folder, query, filter ? Infinity : count, { sizes: !!filter }));
     }
 
     if (def.auth.type === 'query' || def.auth.type === 'header') {
       if (!(await this.credential(def))) {
         result.skipped.push({ source: def.id, reason: howToAddKey({ id: def.id, name: def.name, env: def.auth.env, getKeyUrl: def.auth.getKeyUrl }) });
-        return [];
+        return { results: [], leftOut: [] };
       }
     }
 
-    const url = searchUrl(def, query, count);
+    const url = searchUrl(def, query, count, filter);
     const cached = await this.cache.get(`${def.id} ${url}`);
     const body = cached ?? (await this.fetchPatiently(def, url, waits));
     if (cached === undefined) await this.cache.set(`${def.id} ${url}`, body, def.use.cacheSeconds);
-    return resultsOf(def, body)
-      .map((item) => toCandidate(def, item))
-      .filter((c): c is Candidate => !!c)
-      .slice(0, count);
+    return keep(
+      resultsOf(def, body)
+        .map((item) => toCandidate(def, item))
+        .filter((c): c is Candidate => !!c),
+    );
   }
 
   /** What to send a source as its key: the user's key, or a token from their registration. Undefined when there is none. */

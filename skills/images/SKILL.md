@@ -10,7 +10,7 @@ Draftsman marks an image spot as a markdown image whose link is `draftsman:pendi
 ## Steps
 
 1. Call `find_slots` on the article. If there are none and the user wants images, read the article, propose where images would help, and call `mark_slot` only for the spots the user agrees to.
-2. For each spot, read its description and the paragraph around it, and call `search_images` with a few words saying what the image should show.
+2. For each spot, read its description and the paragraph around it, and call `search_images` with a few words saying what the image should show. If the spot needs a shape or size, set it: a cover, header or link-preview image is `shape: landscape` with `minWidth: 1200`; otherwise leave the filters out. If `leftOut` leaves too few to choose from, say how many were left out and why, and offer a looser filter.
 3. Call `check_license` on each candidate you might offer. Drop any that fail, except one marked `unknown: true` (see "Images whose license is unknown" below). Never offer or place an image that hasn't passed, other than an unknown-license one the user said yes to.
 4. If the tool `show_image_grid` is there (only apps that can show it have it), call it with the refs that passed, best first, and the spot's description as `spot`. The user sees the pictures and picks one; don't list them again in the chat. If it isn't there, offer two or three candidates per spot in the chat: title, creator, source, thumbnail link and what the license still asks for (credit, share-alike). Always say which source each one is from.
 5. Wait for the user to choose. Never pick for them. A pick in the grid arrives as their message naming a ref; place that ref. If they ask for something else instead, search again.

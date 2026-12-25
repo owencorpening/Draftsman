@@ -30,7 +30,20 @@
   "search": {
     "url": "https://pixabay.com/api/?q={query}&per_page={count}&image_type=photo&safesearch=true",
     "results": "hits",
-    "maxCount": 200
+    "maxCount": 200,
+    "filters": {
+      "read": "2026-12-24",
+      "docs": "https://pixabay.com/api/docs/",
+      "notes": [
+        "orientation: \"Whether an image is wider than it is tall, or taller than it is wide.\" Accepted values: all, horizontal, vertical. There is no value for square, so that is filtered from the results.",
+        "min_width and min_height: \"Minimum image width\" and \"Minimum image height\".",
+        "They go by the original’s size (imageWidth, imageHeight). largeImageURL, the copy Draftsman saves, has \"a maximum width/height of 1280px\"."
+      ],
+      "landscape": { "param": "orientation", "value": "horizontal" },
+      "portrait": { "param": "orientation", "value": "vertical" },
+      "minWidth": { "param": "min_width", "value": "{n}" },
+      "minHeight": { "param": "min_height", "value": "{n}" }
+    }
   },
   "fields": {
     "id": "id",

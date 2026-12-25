@@ -30,7 +30,19 @@
   "search": {
     "url": "https://api.pexels.com/v1/search?query={query}&per_page={count}",
     "results": "photos",
-    "maxCount": 80
+    "maxCount": 80,
+    "filters": {
+      "read": "2026-12-24",
+      "docs": "https://www.pexels.com/api/documentation/",
+      "notes": [
+        "orientation: \"The current supported orientations are: landscape, portrait or square.\"",
+        "size is a smallest size in megapixels (large 24MP, medium 12MP, small 4MP), not a width or height, so those are filtered from the results.",
+        "The page refused a plain request on that date, so this was read from a web search’s copy of its translated versions, and orientation also from the README of Pexels’ own Ruby client."
+      ],
+      "landscape": { "param": "orientation", "value": "landscape" },
+      "portrait": { "param": "orientation", "value": "portrait" },
+      "square": { "param": "orientation", "value": "square" }
+    }
   },
   "fields": {
     "id": "id",

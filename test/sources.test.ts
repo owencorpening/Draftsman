@@ -99,6 +99,13 @@ describe('the definition format', () => {
     expect(errorOf({ ...valid(), search: { url: 'https://x.test/?q={q}', results: 'r', maxCount: 5 } })).toMatch(/search\.url: unknown marker\(s\) \{q\}/);
   });
 
+  it('refuses a size filter that has nowhere for the size, or one it doesn’t know', () => {
+    const v = valid() as { search: { filters: object } };
+    const withFilters = (extra: object) => ({ ...v, search: { ...v.search, filters: { ...v.search.filters, ...extra } } });
+    expect(errorOf(withFilters({ minWidth: { param: 'w', value: '800' } }))).toMatch(/search\.filters\.minWidth\.value: needs a \{n\} marker/);
+    expect(errorOf(withFilters({ panorama: { param: 'x', value: 'y' } }))).toMatch(/search\.filters: .*panorama/);
+  });
+
   it('stops the server at startup when any definition is bad, listing every bad file', async () => {
     const { dir } = await workspace({ config: { extraSources: ['mine/a.json', 'mine/b.json'] } });
     await mkdir(path.join(dir, 'mine'));

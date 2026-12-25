@@ -390,6 +390,157 @@
               "type": "integer",
               "minimum": 1,
               "maximum": 9007199254740991
+            },
+            "filters": {
+              "type": "object",
+              "properties": {
+                "read": {
+                  "type": "string",
+                  "format": "date",
+                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+                  "description": "When the source’s documentation of these was read, YYYY-MM-DD"
+                },
+                "docs": {
+                  "type": "string",
+                  "format": "uri",
+                  "description": "Where they are documented"
+                },
+                "notes": {
+                  "minItems": 1,
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "description": "What the documentation says, briefly"
+                },
+                "landscape": {
+                  "type": "object",
+                  "properties": {
+                    "param": {
+                      "type": "string",
+                      "minLength": 1,
+                      "description": "The query parameter of the search URL to set"
+                    },
+                    "value": {
+                      "type": "string",
+                      "minLength": 1,
+                      "description": "Its value; for minWidth and minHeight, {n} is the number of pixels"
+                    },
+                    "append": {
+                      "description": "Add the value to the end of what the parameter already holds, for a source that takes filters inside its search text",
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "param",
+                    "value"
+                  ],
+                  "additionalProperties": false
+                },
+                "portrait": {
+                  "type": "object",
+                  "properties": {
+                    "param": {
+                      "type": "string",
+                      "minLength": 1,
+                      "description": "The query parameter of the search URL to set"
+                    },
+                    "value": {
+                      "type": "string",
+                      "minLength": 1,
+                      "description": "Its value; for minWidth and minHeight, {n} is the number of pixels"
+                    },
+                    "append": {
+                      "description": "Add the value to the end of what the parameter already holds, for a source that takes filters inside its search text",
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "param",
+                    "value"
+                  ],
+                  "additionalProperties": false
+                },
+                "square": {
+                  "type": "object",
+                  "properties": {
+                    "param": {
+                      "type": "string",
+                      "minLength": 1,
+                      "description": "The query parameter of the search URL to set"
+                    },
+                    "value": {
+                      "type": "string",
+                      "minLength": 1,
+                      "description": "Its value; for minWidth and minHeight, {n} is the number of pixels"
+                    },
+                    "append": {
+                      "description": "Add the value to the end of what the parameter already holds, for a source that takes filters inside its search text",
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "param",
+                    "value"
+                  ],
+                  "additionalProperties": false
+                },
+                "minWidth": {
+                  "type": "object",
+                  "properties": {
+                    "param": {
+                      "type": "string",
+                      "minLength": 1,
+                      "description": "The query parameter of the search URL to set"
+                    },
+                    "value": {
+                      "type": "string",
+                      "minLength": 1,
+                      "description": "Its value; for minWidth and minHeight, {n} is the number of pixels"
+                    },
+                    "append": {
+                      "description": "Add the value to the end of what the parameter already holds, for a source that takes filters inside its search text",
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "param",
+                    "value"
+                  ],
+                  "additionalProperties": false
+                },
+                "minHeight": {
+                  "type": "object",
+                  "properties": {
+                    "param": {
+                      "type": "string",
+                      "minLength": 1,
+                      "description": "The query parameter of the search URL to set"
+                    },
+                    "value": {
+                      "type": "string",
+                      "minLength": 1,
+                      "description": "Its value; for minWidth and minHeight, {n} is the number of pixels"
+                    },
+                    "append": {
+                      "description": "Add the value to the end of what the parameter already holds, for a source that takes filters inside its search text",
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "param",
+                    "value"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "required": [
+                "read",
+                "docs",
+                "notes"
+              ],
+              "additionalProperties": false
             }
           },
           "required": [
