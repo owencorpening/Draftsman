@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- For the release, and not offered yet: a package Claude Desktop installs on a double-click, with a form for your writing folder and optional image keys, and an entry for the MCP registry. `npm run mcpb` builds both ([docs/claude-desktop-package.md](docs/claude-desktop-package.md)).
+- `DRAFTSMAN_FOLDER` sets the working folder, for apps that can't start Draftsman in the folder you write in.
 - For version 2, and not switched on: code that pushes a finished image and its provenance file to a git repo you own and returns the image's public address ([design note](docs/git-destination.md)). No tool or setting uses it yet, and nothing changes in this version.
 - New tool `save_table`: a table's data as a CSV file or an Excel workbook beside the article, with no Google account. It works on a table in a markdown file, a Word file or a Google Doc, and on a table figure already made, from its provenance file. A CSV cell that a spreadsheet could run as a formula gets a leading apostrophe; negative numbers are left alone. Nothing is overwritten unless you say so. If you ask, a table figure links to the file where its Sheet link would go, as one change `undo_change` reverses. The Excel file is written with the zip library Draftsman already had, so there is no new dependency.
 - Table cells keep their text in a Google Sheet and in a table figure's alt text. `snake_case` lost its underscores, `2 * 3 * 4` its asterisks, and escaped characters came out wrong.

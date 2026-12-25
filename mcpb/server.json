@@ -1,0 +1,54 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.owencorpening/draftsman",
+  "title": "Draftsman",
+  "description": "Takes a draft to a publish-ready post: licensed images, table figures, pull quotes.",
+  "repository": {
+    "url": "https://github.com/owencorpening/Draftsman",
+    "source": "github"
+  },
+  "packages": [
+    {
+      "registryType": "mcpb",
+      "identifier": "https://github.com/owencorpening/Draftsman/releases/download/v{version}/draftsman-{version}.mcpb",
+      "transport": {
+        "type": "stdio"
+      }
+    },
+    {
+      "registryType": "npm",
+      "registryBaseUrl": "https://registry.npmjs.org",
+      "identifier": "draftsman",
+      "runtimeHint": "npx",
+      "transport": {
+        "type": "stdio"
+      },
+      "environmentVariables": [
+        {
+          "name": "DRAFTSMAN_FOLDER",
+          "description": "The folder your drafts are in. Without it, Draftsman works in the folder it is started in.",
+          "format": "filepath"
+        },
+        {
+          "name": "DRAFTSMAN_PIXABAY_KEY",
+          "description": "Optional. A free Pixabay API key, to add Pixabay's stock photos to image search.",
+          "isSecret": true
+        },
+        {
+          "name": "DRAFTSMAN_OPENVERSE_CLIENT_ID",
+          "description": "Optional. The client ID of a free Openverse registration, if you turn Openverse on."
+        },
+        {
+          "name": "DRAFTSMAN_OPENVERSE_CLIENT_SECRET",
+          "description": "Optional. The secret that came with the Openverse client ID.",
+          "isSecret": true
+        },
+        {
+          "name": "DRAFTSMAN_PEXELS_KEY",
+          "description": "Optional. A Pexels API key you already have, if you turn Pexels on.",
+          "isSecret": true
+        }
+      ]
+    }
+  ]
+}

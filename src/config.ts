@@ -124,6 +124,31 @@ export class FolderError extends Error {}
 const expandHome = (p: string) => p.replace(/^~(?=$|[/\\])/, os.homedir());
 
 /**
+ * Forgets settings the user left empty in an app that installs the .mcpb package.
+ * The app fills "${user_config.pixabay_key}" in from its settings form, and may
+ * pass that text on as it stands when the field is empty: it must not count as a key.
+ */
+export function dropUnfilledSettings(env: NodeJS.ProcessEnv): void {
+  for (const [name, value] of Object.entries(env)) {
+    if (name.startsWith('DRAFTSMAN_') && /^\$\{user_config\.[^}]*\}$/.test(value?.trim() ?? '')) delete env[name];
+  }
+}
+
+/**
+ * The working folder DRAFTSMAN_FOLDER names, for an app that can't start the
+ * server in the user's writing folder (Claude Desktop); undefined when it isn't set.
+ */
+export function workingFolder(env: NodeJS.ProcessEnv): string | undefined {
+  const given = env['DRAFTSMAN_FOLDER']?.trim();
+  if (!given) return undefined;
+  const folder = path.resolve(expandHome(given));
+  if (!statSync(folder, { throwIfNoEntry: false })?.isDirectory()) {
+    throw new FolderError(`The writing folder ${folder} (from DRAFTSMAN_FOLDER) isn't a folder on this computer. Choose another in Draftsman's settings.`);
+  }
+  return folder;
+}
+
+/**
  * set_image_folder: writes sources.local in .draftsman/config.json, keeping the
  * rest of the file as it is. With a folder: sets its folder and turns it on;
  * the folder must exist. With none: turns it off, so the user isn't asked again.
