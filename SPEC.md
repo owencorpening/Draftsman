@@ -549,10 +549,10 @@ Google Docs (in 1.0, Decision 9: reading, writing, the image uploader, opening a
 
 ## Version 2
 
-Planned after 1.0 (Decision 8). These are the design notes as written for 1.0, kept for when the work starts. Nothing here is built.
+Planned after 1.0 (Decision 8). These are the design notes as written for 1.0, kept for when the work starts. Only the git destination is built, and it's switched off: no tool or setting reaches it.
 
 - **Image generators.** When stock fails, the AI writes a prompt in the user's style (the style file's `promptStyle`) and Draftsman generates the image if the user has set up a generator. Generators use the same generic approach as image sources, starting with OpenAI-style image endpoints, always on the user's own key.
-- **Git destination.** Images go to a folder in the writer's project by default. An optional destination pushes images to a git repo the user owns and uses its public file links, for platforms that take image links.
+- **Git destination.** Images go to a folder in the writer's project by default. An optional destination pushes images to a git repo the user owns and uses its public file links, for platforms that take image links. Built Dec 24 behind the door, as Decision 7 did for the format adapters: `src/git-destination.ts`, with the design in [docs/git-destination.md](docs/git-destination.md).
 - **Tools.** `style_prompt` writes a generation prompt in the chosen style, and `generate_image` generates through a generator the user has set up. `list_setup` also shows which generators and destinations are set up and ready.
 
 ## Milestones
