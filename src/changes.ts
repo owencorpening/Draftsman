@@ -88,7 +88,7 @@ export class Changes {
     const current = doc.lines.slice(startLine - 1, endLine);
     if (!same(current, linesOf(args.original))) {
       throw new ImageError(
-        `Lines ${startLine}–${endLine} no longer read as expected, so nothing was changed. Read the article again. They now read:\n${current.join('\n')}`,
+        `Lines ${startLine}–${endLine} no longer read as expected, so nothing was changed. Read the article again with read_article. They now read:\n${current.join('\n')}`,
       );
     }
     const replacement = linesOf(args.replacement);

@@ -9,7 +9,7 @@ Many platforms can't show a markdown table. Draftsman turns each one into a styl
 
 ## Steps
 
-1. Call `find_tables` on the article.
+1. Call `find_tables` on the article. When you need more of the text than it gives, call `read_article`. If the draft has a picture of a table, look at it with `view_picture`; if you can't see it, ask the user what it shows.
 2. For each table, write a short caption saying what it shows, from the table and the paragraph before it. Show the captions to the user and let them change any before rendering.
 3. Call `render_table` for each table with its line and caption. Line numbers change after each one, so call `find_tables` again before the next.
 4. Pass on any warnings. If there's no sheet because Google isn't set up or the user isn't signed in, say so once and tell them they can run `npx draftsman google-sign-in` in a terminal. The image still goes in, and `save_table` can give them the data as a file.

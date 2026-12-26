@@ -9,7 +9,7 @@ Draftsman builds the carousel from the article's summary block: the section unde
 
 ## Steps
 
-1. Read the article and find its summary block. Show the user the points that will become slides and which image goes with each.
+1. Read the article with `read_article` and find its summary block. Show the user the points that will become slides and which image goes with each.
 2. If there's no summary block, offer to draft one from the article for the user to review. Add it only after they accept it, with `apply_change`.
 3. Ask for the published article's link if the user has it, for the closing slide.
 4. Wait for the user to confirm, then call `build_carousel`.
