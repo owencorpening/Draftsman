@@ -9,7 +9,8 @@ import { describe, expect, it } from 'vitest';
 
 import { Changes } from '../src/changes.js';
 import { Covers, type RenderCoverArgs } from '../src/cover.js';
-import { contrast, coverHtml, fitCover, MIN_CONTRAST, photoColors, type CoverContent } from '../src/render/cover.js';
+import { contrast, MIN_CONTRAST } from '../src/contrast.js';
+import { coverHtml, fitCover, photoColors, type CoverContent } from '../src/render/cover.js';
 import { renderHtml, type RenderOptions } from '../src/render/index.js';
 import { coverSizes, loadStyle, parseStyle, STYLES_DIR, type LoadedStyle } from '../src/styles.js';
 import { workspace } from './helpers.js';

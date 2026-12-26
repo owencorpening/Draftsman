@@ -19,3 +19,4 @@ Each guide covers what you need, installing, a first run on the demo article, wh
 - [The Claude Desktop package](claude-desktop-package.md): building it and the steps to release it. Not released yet.
 - [Apps other than Claude](clients.md): what Gemini CLI, Grok, Codex, ChatGPT, Copilot and Cursor reject in a tool's schema, and how the tests check Draftsman against it.
 - [The mailbox](mailbox.md): the format of what the Word and Google Docs side panels will read and write in a document. Nothing uses it yet.
+- [The document checks](document-checks.md): what blockiness, color drift, font drift, spacing, contrast and alt text count, for the side panels. Nothing runs them yet.
