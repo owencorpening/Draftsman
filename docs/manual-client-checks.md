@@ -63,6 +63,30 @@ If the app shows a list instead, ask it which Draftsman tools it has. No `show_i
 | | Claude Desktop | | | | | | |
 | | VS Code | | | | | | |
 
+## The handoff to a private Substack draft
+
+The tests use a stand-in for the Substack server. This is the one run with a real one, for [issue #82](https://github.com/owencorpening/Draftsman/issues/82). It takes about 15 minutes. It makes one private draft and uploads the article's images; nothing is published. **The uploaded images have public addresses that can't be taken back,** so use the demo article and a test publication if you have one.
+
+1. Set up a Substack MCP server in your AI app by its own instructions. The skill was written for [substack-mcp](https://github.com/conorbronsdon/substack-mcp) 1.7.0. Its login stays with that server; Draftsman never sees it.
+2. Finish the demo article first: do [the run](#the-run) above, so that `post.md` has its images, credits, table figures with Sheet links and a pull quote.
+3. In a new chat, in the demo folder, paste:
+
+   ```text
+   Export post.md with Draftsman and hand it over to Substack as a private draft.
+   ```
+
+4. Before you say yes, check that it listed what is still open, the images by name, and that uploads are public. Your app may also ask about each tool: allow `upload_image` and `create_draft`, and nothing else of that server.
+5. Say yes. It should upload each image once, make one draft and say where it is.
+6. Open the draft in Substack, with `post-export/image-list.txt` beside it. Reload it once, then fill in a row below.
+7. Delete the draft. Don't publish it.
+8. For the way without a server: turn the Substack server off, start a new chat and paste the same text. It should give the steps by hand and make no draft.
+
+Record the run in `demo/runs/` as the other runs there are, without the publication's name or any address of a private draft.
+
+| Date | App and version | Server and version | Listed what is open | Asked first | Every image there after a reload | Table links to its Sheet | Credits there | Caption: alt text, or the article's own? | One draft, not published | Without a server: steps by hand |
+| :--- | :--- | :--- | :---: | :---: | :---: | :---: | :---: | :--- | :---: | :---: |
+| | | | | | | | | | | |
+
 ## Results
 
 | Date | App and version | Model | Tools listed | Images | Tables | Pull quote | Review clean | Notes |

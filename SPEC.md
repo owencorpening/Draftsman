@@ -357,9 +357,9 @@ Tests: `test/cover.test.ts`
 
 ### Skills
 
-- `skills/` holds one skill per job: `images`, `tables`, `pull-quotes`, `cover`, `lists`, `carousel`, `batch` and `review`.
+- `skills/` holds one skill per job: `images`, `tables`, `pull-quotes`, `cover`, `lists`, `carousel`, `batch`, `review` and `handoff`.
 - Each is a `skills/<name>/SKILL.md` in the open Agent Skills format: `name` matches the folder, lowercase letters, digits and hyphens, at most 64 characters; `description` at most 1024 characters. A test checks every skill.
-- Every tool a skill names exists on the server, and a test cross-checks the two lists, so a renamed tool can't leave a skill pointing at nothing.
+- Every tool a skill names exists on the server (the `handoff` skill also names two of a Substack server's), and a test cross-checks the two lists, so a renamed tool can't leave a skill pointing at nothing.
 - Each skill says when to ask the user before acting. The images skill never places an image that hasn't passed `check_license`; the pull-quotes skill calls `get_criteria` first and offers candidates for the user to pick, never placing one unasked.
 
 Tests: `test/skills.test.ts`
@@ -499,13 +499,14 @@ Link checks in tests use recorded responses only, including recorded DNS failure
 
 ### Export: `export_article`
 
-- For markdown articles. Word files, a skill that hands the export to a Substack server the user has, and the check in real editors ([docs/paste-check.md](docs/paste-check.md)) come later (#82).
+- For markdown articles. Word files and the check in real editors ([docs/paste-check.md](docs/paste-check.md)) come later (#82).
 - It writes `<article>-export/` beside the article: `<article>.html`, `<article>.md`, `images/01-….png` and so on in the article's order, `image-list.txt`, and `files/` for a CSV or Excel file the article links to. The article isn't changed, nothing is published, no login is kept and no network request is made.
 - `.draftsman-export.json` in that folder records each file written and its hash. A later export replaces a file only if the record has it and it hasn't changed since; otherwise it stops, names the file and writes nothing. `plan_batch` skips a folder with that record.
 - The page holds its pictures itself and has a policy that allows nothing else: no script, nothing from the web. HTML in the article is shown as text, and HTML comments are left out. A picture used from the web is named in its place, not loaded.
 - Warnings are in the answer, in a box on top of the page (which isn't selected when the page is copied) and in the list: a missing or unchosen image, a license that is unknown or has no record, a file that isn't the one its record describes, a lost credit, a link to a file on the writer's computer, a picture inside HTML. `review_article`'s findings are added, with links not checked. `ready` is true only when there are none of either.
+- The `handoff` skill takes the export to a private draft through a Substack MCP server the user set up, using only that server's `upload_image` and `create_draft`, as [substack-mcp](https://github.com/conorbronsdon/substack-mcp) 1.7.0 defines them. It lists what is open, asks once before the first upload, stops without a draft when an upload fails, and never publishes. With no such server, or one with other names or inputs, it gives the steps in [skills/handoff/by-hand.md](skills/handoff/by-hand.md). Draftsman itself holds no Substack login and no Substack address, and `test/handoff.test.ts` keeps it so.
 
-Tests: `test/review.test.ts`, `test/demo.test.ts`, `test/batch.test.ts`, `test/skills.test.ts`
+Tests: `test/export.test.ts`, `test/handoff.test.ts`, `test/review.test.ts`, `test/demo.test.ts`, `test/batch.test.ts`, `test/skills.test.ts`
 
 ### Word and Google Docs in 1.0 (Decisions 7 and 9)
 
