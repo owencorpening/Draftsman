@@ -17,3 +17,7 @@ console.log('wrote styles/style.schema.json');
 const { generatorJsonSchema } = await import('../src/image-generator.js');
 await writeFile('generators/generator.schema.json', JSON.stringify(generatorJsonSchema(), null, 2) + '\n');
 console.log('wrote generators/generator.schema.json');
+
+const { mailboxJsonSchema } = await import('../src/mailbox.js');
+await writeFile('schemas/mailbox.schema.json', JSON.stringify(mailboxJsonSchema(), null, 2) + '\n');
+console.log('wrote schemas/mailbox.schema.json');

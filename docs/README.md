@@ -18,3 +18,4 @@ Each guide covers what you need, installing, a first run on the demo article, wh
 - [Works with](works-with.md): setup for Claude Code, Claude Desktop, Copilot, Cursor, Gemini CLI, Grok and Codex, and how far each is checked. [Checking an app with a real model](manual-client-checks.md) and [the agents demo video](agents-demo-video.md) go with it.
 - [The Claude Desktop package](claude-desktop-package.md): building it and the steps to release it. Not released yet.
 - [Apps other than Claude](clients.md): what Gemini CLI, Grok, Codex, ChatGPT, Copilot and Cursor reject in a tool's schema, and how the tests check Draftsman against it.
+- [The mailbox](mailbox.md): the format of what the Word and Google Docs side panels will read and write in a document. Nothing uses it yet.
