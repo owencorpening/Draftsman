@@ -195,9 +195,9 @@ Tests: `test/render.test.ts`
 
 ### Private names check and CI
 
-- `scripts/check-private-names.sh` fails if any pattern in `PRIVATE_NAMES` (one per line, any case) appears in a file's contents or path, or in a commit message. Files git ignores are skipped; new files that aren't ignored are checked.
+- `scripts/check-private-names.sh` fails if any pattern in `PRIVATE_NAMES` (one per line, any case) appears in a file's contents or path, in where a symbolic link points, or in a new commit message, however long. A line that isn't valid UTF-8 is checked too. Files git ignores are skipped; new files that aren't ignored are checked.
 - Its output says where a match is, never the matching text or the pattern.
-- It fails when `PRIVATE_NAMES` is empty or unset, or holds an invalid pattern, so a missing secret can't pass.
+- It fails when `PRIVATE_NAMES` is empty or unset, or holds an invalid pattern, so a missing secret can't pass. It also fails when a file can't be read.
 - The patterns are never written into the repo.
 - CI runs lint, the type check, the tests and the name check on every push. The name check reads the `PRIVATE_NAMES` repository secret.
 
