@@ -1,0 +1,20 @@
+Images in article.md, in the order they appear.
+
+1. images/01-soil-moisture-and-days-until-dry-for-four-tomato-b-table.png
+   Goes: under "What the meter said", after "The bare bed had lost most of its…"
+   Alt text: Table of four tomato beds. Bare soil: moisture 38% on day 1, 14% on day 3, dry in 2 days. Grass clippings, 3 cm: 41%, 22%, 3 days. Wood chips, 5 cm: 40%, 27%, 4 days. Straw, 8 cm: 42%, 31%, 5 days.
+   Caption: Figure 1. Soil moisture and days until dry for four tomato beds, by cover.
+   The image links to: files/soil-moisture-and-days-until-dry-for-four-tomato-b-table.csv
+   License: made by Draftsman from the article
+
+2. images/02-mulch-screenshot.png
+   Goes: under "The same numbers, straight from the spreadsheet", after "This is the picture the members passed around…"
+   Alt text: Spreadsheet screenshot with the same mulch test numbers as the table above: cover, depth, moisture on days 1 and 3, and days until dry for four beds
+   License: UNKNOWN: no record
+
+BEFORE YOU PUBLISH
+
+- The link "Table of four tomato beds. Bare soil: moisture 38% on day 1…" on line 9 goes to a file, files/soil-moisture-and-days-until-dry-for-four-tomato-b-table.csv, that readers can't open yet. Put the file online, then change the link in the post to its address.
+- LICENSE UNKNOWN: Image 2 ("Spreadsheet screenshot with the same mulch test numbers as …"), line 19, has no record of where it came from beside its file, so its license isn't known. Don't publish it until you know you may.
+
+Note: Links to web pages were not checked. review_article checks them.

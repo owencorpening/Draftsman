@@ -1,0 +1,56 @@
+{
+  "draftsman": "0.0.0",
+  "placedAt": "2026-12-26T08:55:16.176Z",
+  "article": {
+    "file": "../article.docx",
+    "line": 11
+  },
+  "image": {
+    "file": "rain-barrel-collecting-water-from-a-roof-wikimedia-1171603.jpg",
+    "sha256": "c569ac8a68c505c8b1c9ba1be9502e25101db18f21fe7772ff72e1bc292a76e3",
+    "bytes": 3379938,
+    "contentType": "image/jpeg",
+    "alt": "Rain barrel collecting water from a roof"
+  },
+  "source": {
+    "id": "wikimedia",
+    "name": "Wikimedia Commons",
+    "termsRead": "2026-12-23",
+    "terms": [
+      "https://commons.wikimedia.org/wiki/Commons:Reusing_content_outside_Wikimedia",
+      "https://commons.wikimedia.org/wiki/Commons:Credit_line",
+      "https://foundation.wikimedia.org/wiki/Policy:Wikimedia_Foundation_User-Agent_Policy",
+      "https://www.mediawiki.org/wiki/API:Etiquette",
+      "https://www.mediawiki.org/wiki/Wikimedia_APIs/Rate_limits",
+      "https://www.mediawiki.org/wiki/Extension:CommonsMetadata"
+    ],
+    "use": "download"
+  },
+  "original": {
+    "id": "1171603",
+    "title": "Rain barrel",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:Rain_barrel.jpg",
+    "imageUrl": "https://upload.wikimedia.org/wikipedia/commons/3/34/Rain_barrel.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled",
+    "creator": "Jan Tik",
+    "creatorUrl": null,
+    "width": 1536,
+    "height": 2048
+  },
+  "license": {
+    "pass": true,
+    "id": "cc-by",
+    "name": "CC BY",
+    "version": null,
+    "url": "https://creativecommons.org/licenses/by/2.0",
+    "asStated": "CC BY 2.0",
+    "checkedAt": "2026-12-26T08:55:02.668Z",
+    "obligations": [
+      "Credit is required by the license; keep the credit line with the image."
+    ]
+  },
+  "credit": "[Rain barrel](https://commons.wikimedia.org/wiki/File:Rain_barrel.jpg) by Jan Tik, [CC BY](https://creativecommons.org/licenses/by/2.0), via Wikimedia Commons",
+  "search": {
+    "query": "rain barrel"
+  },
+  "onPick": null
+}

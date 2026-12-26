@@ -1,0 +1,29 @@
+Images in article.md, in the order they appear.
+
+1. images/01-garden-plan.png
+   Goes: under "What a season of rain barrels taught one garden", after "A shared vegetable garden ran out of patience…"
+   Alt text: Plan of the garden: four rain barrels beside the tool shed, the tap in the opposite corner, and eight beds below, four with straw and four bare
+   License: UNKNOWN: no record
+
+2. images/02-drums-collecting-rainwater-wikimedia-34082411.jpg
+   Goes: under "Catching the rain", after "The shed roof is small, about 20 square…"
+   Alt text: Two blue plastic barrels standing under the downpipes of brightly painted buildings
+   Credit: Marennes 17 Bidons eaux pluviales La Cayenne 2014 by JLPC, CC BY-SA, via Wikimedia Commons
+     Marennes 17 Bidons eaux pluviales La Cayenne 2014 links to https://commons.wikimedia.org/wiki/File:Marennes_17_Bidons_eaux_pluviales_La_Cayenne_2014.jpg
+     CC BY-SA links to https://creativecommons.org/licenses/by-sa/3.0
+   License: CC BY-SA
+
+3. images/03-straw-mulch-around-tomato-plants-in-a-home-garden-wikimedia-113948366.jpg
+   Goes: under "Keeping the water in the soil", after "Catching water was half of the work. The…"
+   Alt text: Straw mulch around tomato plants in a home garden
+   Credit: Mulcsolás háztáji kertben by Oprienko, CC BY-SA, via Wikimedia Commons
+     Mulcsolás háztáji kertben links to https://commons.wikimedia.org/wiki/File:Mulcsol%C3%A1s_h%C3%A1zt%C3%A1ji_kertben.jpg
+     CC BY-SA links to https://creativecommons.org/licenses/by-sa/4.0
+   License: CC BY-SA
+
+BEFORE YOU PUBLISH
+
+- LICENSE UNKNOWN: Image 1 ("Plan of the garden: four rain barrels beside the tool shed,…"), line 5, has no record of where it came from beside its file, so its license isn't known. Don't publish it until you know you may.
+
+Note: Links to web pages were not checked. review_article checks them.
+Note: The cover images/what-a-season-of-rain-barrels-taught-one-cover.png was made for this article but isn't in it, so it isn't in this copy.
