@@ -82,7 +82,7 @@ jobs:
       # The Word writer's tests open what it writes in LibreOffice; here they
       # must, rather than skip when it isn't installed.
       - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libreoffice-writer
-      - run: npx vitest run test/docx-write.test.ts test/docx.test.ts
+      - run: npx vitest run test/docx-write.test.ts test/docx.test.ts test/word-undo-picture.test.ts
         env:
           DRAFTSMAN_REQUIRE_LIBREOFFICE: '1'
 

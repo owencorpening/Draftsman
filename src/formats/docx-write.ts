@@ -41,12 +41,15 @@ import {
   WP,
   type DocxPackage,
 } from './docx.js';
-import { FormatError, StaleViewError, type ArticleView, type FormatAdapter, type SavedBlock, type Splice, type WriteOptions, type WriteResult } from './types.js';
+import { FormatError, StaleViewError, type ArticleView, type FormatAdapter, type SavedBlock, type SavedPicture, type Splice, type WriteOptions, type WriteResult } from './types.js';
 
 const PIC = 'http://schemas.openxmlformats.org/drawingml/2006/picture';
 const CT = 'http://schemas.openxmlformats.org/package/2006/content-types';
 const NUMBERING_REL = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships/numbering';
 const STYLES_REL = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles';
+const DOCUMENT_RELS = 'word/_rels/document.xml.rels';
+/** The name Draftsman gives a picture it puts in: the first 12 hex digits of its bytes' SHA-256. */
+const OUR_PICTURE = /^word\/media\/draftsman-([0-9a-f]{12})\.[a-z]+$/;
 const NS = `xmlns:w="${W}" xmlns:r="${R}" xmlns:wp="${WP}" xmlns:a="${A}" xmlns:pic="${PIC}"`;
 
 /** 6.5 inches, the text width of a Letter page with 1-inch margins, in EMU. */
@@ -123,6 +126,8 @@ class Editor {
   private readonly textWidth: number;
   /** Lists this write made, by numId, so a nested level can take its own kind. */
   private madeLists = new Map<string, Element>();
+  /** Pictures that left the file with the blocks being put back, by part, for a block that has to be rebuilt from its markdown. */
+  private savedPictures = new Map<string, SavedPicture>();
 
   constructor(
     private readonly pkg: DocxPackage,
@@ -193,6 +198,79 @@ class Editor {
     el.setAttribute('ContentType', type);
     root.appendChild(el);
     this.dirty.add('types');
+  }
+
+  /** The relationship id for a picture part of the document. */
+  private pictureRel(part: string): string {
+    return this.addRel(IMAGE_REL, path.posix.relative('word', part), false);
+  }
+
+  /** Puts a picture an earlier write took out back into the package. */
+  private putBack(p: SavedPicture): void {
+    if (this.pkg.zip.file(p.part)) return;
+    const bytes = Buffer.from(p.bytes, 'base64');
+    const { type } = imageSize(bytes);
+    this.pkg.zip.file(p.part, bytes);
+    this.ensureDefault(path.posix.extname(p.part).slice(1), `image/${type}`);
+  }
+
+  /** Gives a block being put back its pictures again, under new ids if its old ones are taken by now. */
+  private restorePictures(el: Element, block: SavedBlock): void {
+    const ids = new Map<string, string>();
+    for (const p of block.pictures ?? []) {
+      this.putBack(p);
+      ids.set(p.id, this.pictureRel(p.part));
+    }
+    for (const a of attributesIn(el)) if (a.namespaceURI === R && ids.has(a.value)) a.value = ids.get(a.value)!;
+    for (const blip of descendants(el)) {
+      const id = is(blip, A, 'blip') ? blip.getAttributeNS(R, 'embed') : null;
+      if (id && !this.pkg.rels.has(id)) throw new FormatError(`The part that reads “${block.lines.join(' ')}” had a picture that isn't in the Word file any more, so it can't be put back. Nothing was changed.`);
+    }
+  }
+
+  /**
+   * Takes out of the package each picture Draftsman had put in that only the
+   * blocks just taken out showed, and keeps it with them for undo. A picture
+   * still shown anywhere (the text, a text box, a header, a comment) stays,
+   * and so does every picture Draftsman didn't put in.
+   */
+  private async dropPictures(taken: { block: SavedBlock; ids: Set<string> }[]): Promise<void> {
+    const inUse = new Set(attributesIn(this.pkg.document.documentElement!).map((a) => a.value));
+    let elsewhere: Set<string> | undefined;
+    for (const id of new Set(taken.flatMap((t) => [...t.ids]))) {
+      const rel = this.pkg.rels.get(id);
+      if (!rel || rel.type !== IMAGE_REL || rel.external || inUse.has(id)) continue;
+      const part = partOf('word', rel.target);
+      const hex = OUR_PICTURE.exec(part)?.[1];
+      const bytes = hex ? await this.pkg.zip.file(part)?.async('nodebuffer') : undefined;
+      if (!bytes || createHash('sha256').update(bytes).digest('hex').slice(0, 12) !== hex) continue;
+
+      for (const t of taken) if (t.ids.has(id)) (t.block.pictures ??= []).push({ id, part, bytes: bytes.toString('base64') });
+      for (const el of elements(this.rels.documentElement)) if (el.getAttribute('Id') === id) el.parentNode?.removeChild(el);
+      this.pkg.rels.delete(id);
+      this.dirty.add('rels');
+
+      elsewhere ??= await this.partsUsedElsewhere();
+      if (elsewhere.has(part) || [...this.pkg.rels.values()].some((r) => !r.external && partOf('word', r.target) === part)) continue;
+      this.pkg.zip.remove(part);
+      for (const el of kidsAny(this.types.documentElement!, 'Override')) {
+        if (el.getAttribute('PartName') !== `/${part}`) continue;
+        el.parentNode?.removeChild(el);
+        this.dirty.add('types');
+      }
+    }
+  }
+
+  /** Every part that something other than the document's own text points at: headers, footers, comments, notes. */
+  private async partsUsedElsewhere(): Promise<Set<string>> {
+    const used = new Set<string>();
+    for (const name of Object.keys(this.pkg.zip.files)) {
+      const m = /^(.*?)\/?_rels\/[^/]*\.rels$/.exec(name);
+      if (!m || name === DOCUMENT_RELS) continue;
+      const rels = parseXml(await this.pkg.zip.file(name)!.async('string'), name);
+      for (const r of elements(rels.documentElement)) if (r.getAttribute('TargetMode') !== 'External') used.add(partOf(m[1]!, r.getAttribute('Target') ?? ''));
+    }
+    return used;
   }
 
   // -- styles --------------------------------------------------------------
@@ -290,8 +368,14 @@ class Editor {
     let bytes: Buffer;
     if (src.startsWith(MEDIA_PREFIX)) {
       part = src.slice(MEDIA_PREFIX.length);
+      const was = this.savedPictures.get(part);
+      if (was) this.putBack(was);
       const entry = this.pkg.zip.file(part);
-      if (!entry) throw new FormatError(`The picture ${src} isn't in the Word file.`);
+      if (!entry) {
+        throw new FormatError(
+          `The picture ${src} isn't in the Word file.${OUR_PICTURE.test(part) ? ' A picture Draftsman put in leaves the file with the last place that shows it. To put it in again, use its file in the images folder.' : ''}`,
+        );
+      }
       bytes = await entry.async('nodebuffer');
     } else {
       if (/^[a-z][a-z0-9+.-]*:/i.test(src) && !/^file:/i.test(src)) throw new FormatError(`Pictures in a Word file have to be files on this computer; ${src} isn't one.`);
@@ -314,7 +398,7 @@ class Editor {
       cy = Math.round((cy * this.textWidth) / cx);
       cx = this.textWidth;
     }
-    return { rel: this.addRel(IMAGE_REL, path.posix.relative('word', part), false), cx, cy, name: path.posix.basename(part) };
+    return { rel: this.pictureRel(part), cx, cy, name: path.posix.basename(part) };
   }
 
   private link(url: string): string {
@@ -432,6 +516,8 @@ class Editor {
 
     const old = linesOf(view.text);
     const saved: SavedBlock[] = [];
+    const taken: { block: SavedBlock; ids: Set<string> }[] = [];
+    for (const p of restore.flatMap((b) => b.pictures ?? [])) this.savedPictures.set(p.part, p);
     const restoreLeft = [...restore];
     for (const region of planRegions(view, splices, elementAt)) {
       const { units, fresh, kept, pairs } = region;
@@ -465,7 +551,8 @@ class Editor {
             const before = prev && is(prev, W, 'p') ? paragraphKind(this.pkg, prev).list : undefined;
             list = before && (block.level > 0 || before.ordered === block.ordered) ? { numId: before.numId } : {};
           }
-          el = fragment(restored ?? (await this.render(block, like, list)), this.pkg.document)[0]!;
+          el = fragment(restored?.data ?? (await this.render(block, like, list)), this.pkg.document)[0]!;
+          if (restored) this.restorePictures(el, restored);
           if (like && !restored && is(like, W, 'p')) carryMarks(like, el);
           // The empty paragraph a section break was left in goes when the paragraph that held it comes back.
           const holder = prev ? nextElement(prev) : end ? previousElement(end) : elements(parent).pop();
@@ -481,13 +568,16 @@ class Editor {
       const keptUnits = new Set(kept.values());
       units.forEach((u, i) => {
         if (keptUnits.has(i)) return;
-        saved.push({ lines: u.lines, data: this.serializer.serializeToString(u.element) });
+        const block: SavedBlock = { lines: u.lines, data: this.serializer.serializeToString(u.element) };
+        saved.push(block);
+        taken.push({ block, ids: new Set(attributesIn(u.element).filter((a) => a.namespaceURI === R).map((a) => a.value)) });
         if (sectionBreak(u.element) && !sectionMoved.has(i)) {
           // A section break lives in this paragraph; keep an empty one that holds it.
           for (const c of elements(u.element)) if (!is(c, W, 'pPr')) u.element.removeChild(c);
         } else u.element.parentNode?.removeChild(u.element);
       });
     }
+    await this.dropPictures(taken);
     return saved;
   }
 
@@ -504,7 +594,7 @@ class Editor {
         zip.file(name, s);
       }
     };
-    put('word/_rels/document.xml.rels', this.rels, 'rels');
+    put(DOCUMENT_RELS, this.rels, 'rels');
     put('[Content_Types].xml', this.types, 'types');
     put('word/styles.xml', this.styles, 'styles');
     put('word/numbering.xml', this.numbering, 'numbering');
@@ -518,6 +608,15 @@ class Editor {
 function kidsAny(el: Element, local: string): Element[] {
   return elements(el).filter((c) => c.localName === local);
 }
+
+/** An element and everything in it. */
+const descendants = (el: Element): Element[] => [el, ...elements(el).flatMap(descendants)];
+
+/** Every attribute of an element and of everything in it. */
+const attributesIn = (el: Element) => descendants(el).flatMap((e) => Array.from(e.attributes));
+
+/** The part a relationship points at, from the folder of the part that has it. */
+const partOf = (folder: string, target: string): string => (target.startsWith('/') ? path.posix.normalize(target.slice(1)) : path.posix.join(folder, target));
 
 const DECLARED = new Map([...NS.matchAll(/xmlns:(\w+)="([^"]+)"/g)].map((m) => [m[1]!, m[2]!]));
 
@@ -723,7 +822,7 @@ export async function writeDocx(view: ArticleView, newText: string, options: Wri
   const part = async (name: string) => pkg.zip.file(name)?.async('string');
   const types = await part('[Content_Types].xml');
   if (!types) throw new FormatError(`${file} has no [Content_Types].xml, so it isn't a Word file Draftsman can change.`);
-  const editor = new Editor(pkg, path.dirname(file), await part('word/_rels/document.xml.rels'), types, await part('word/styles.xml'), await part('word/numbering.xml'));
+  const editor = new Editor(pkg, path.dirname(file), await part(DOCUMENT_RELS), types, await part('word/styles.xml'), await part('word/numbering.xml'));
   const saved = await editor.apply(now, splices, options.restore ?? []);
   const out = await editor.save(pkg.documentXml);
 
