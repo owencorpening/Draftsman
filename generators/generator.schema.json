@@ -1,0 +1,182 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "$schema": {
+      "type": "string"
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9-]*$",
+      "description": "Also the keychain account the key is stored under"
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 60,
+      "pattern": "^[^\\r\\n]*$",
+      "description": "The service’s name, as the credit gives it"
+    },
+    "kind": {
+      "type": "string",
+      "const": "openai-images",
+      "description": "An endpoint that takes and answers what OpenAI’s images/generations does"
+    },
+    "docs": {
+      "type": "object",
+      "properties": {
+        "read": {
+          "type": "string",
+          "format": "date",
+          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+          "description": "When the documentation was read, YYYY-MM-DD"
+        },
+        "links": {
+          "minItems": 1,
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "url": {
+                "type": "string",
+                "format": "uri"
+              },
+              "about": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "required": [
+              "url",
+              "about"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "notes": {
+          "default": [],
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      },
+      "required": [
+        "read",
+        "links"
+      ],
+      "additionalProperties": false
+    },
+    "address": {
+      "type": "string"
+    },
+    "model": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 100,
+      "pattern": "^\\S+$"
+    },
+    "auth": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "type": "string",
+          "const": "bearer"
+        },
+        "env": {
+          "type": "string",
+          "pattern": "^[A-Z][A-Z0-9_]*$",
+          "description": "The environment variable that holds the user’s key. Never the key itself"
+        },
+        "getKeyUrl": {
+          "type": "string",
+          "format": "uri"
+        }
+      },
+      "required": [
+        "type",
+        "env",
+        "getKeyUrl"
+      ],
+      "additionalProperties": false
+    },
+    "params": {
+      "default": {},
+      "description": "Sent with every request as they are, such as quality",
+      "type": "object",
+      "propertyNames": {
+        "type": "string"
+      },
+      "additionalProperties": {
+        "type": [
+          "string",
+          "number",
+          "boolean"
+        ]
+      }
+    },
+    "sizes": {
+      "type": "object",
+      "propertyNames": {
+        "type": "string",
+        "pattern": "^[a-z0-9][a-z0-9-]*$"
+      },
+      "additionalProperties": {
+        "type": "object",
+        "properties": {
+          "width": {
+            "type": "integer",
+            "minimum": 64,
+            "maximum": 8192
+          },
+          "height": {
+            "type": "integer",
+            "minimum": 64,
+            "maximum": 8192
+          },
+          "usd": {
+            "description": "The estimated price of one picture of this size, in US dollars, with these params. Leave it out if the service doesn’t say",
+            "type": "number",
+            "exclusiveMinimum": 0
+          }
+        },
+        "required": [
+          "width",
+          "height"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "priceNote": {
+      "description": "What the prices leave out, shown after the price",
+      "type": "string",
+      "minLength": 1
+    },
+    "maxPrompt": {
+      "default": 4000,
+      "description": "Longest prompt accepted, in characters",
+      "type": "integer",
+      "minimum": 100,
+      "maximum": 9007199254740991
+    },
+    "timeoutSeconds": {
+      "default": 180,
+      "type": "integer",
+      "minimum": 5,
+      "maximum": 600
+    }
+  },
+  "required": [
+    "id",
+    "name",
+    "kind",
+    "docs",
+    "address",
+    "model",
+    "auth",
+    "sizes"
+  ],
+  "additionalProperties": false,
+  "title": "Draftsman image generator"
+}
