@@ -197,7 +197,8 @@ describe('the handoff skill, followed to the letter', () => {
     const r = await follow(d.client, [s.client]);
     expect(r.end, r.said).toBe('draft');
     expect(s.calls.map((c) => c.tool)).toEqual(['upload_image', 'upload_image', 'upload_image', 'create_draft']);
-    expect(s.calls.slice(0, 3).map((c) => c.args)).toEqual(['01-cover', '02-tower', '03-costs'].map((n) => ({ image_path: path.join(d.ws.dir, 'post-export', 'images', `${n}.png`) })));
+    // Windows takes "/" and "\\" in one path, as the skill's call gives it.
+    expect(s.calls.slice(0, 3).map((c) => Object.entries(c.args).map(([k, v]) => [k, path.normalize(String(v))]))).toEqual(['01-cover', '02-tower', '03-costs'].map((n) => [['image_path', path.join(d.ws.dir, 'post-export', 'images', `${n}.png`)]]));
     // The article word for word, but for its settings, title, private note and image addresses.
     expect(s.calls[3]!.args).toEqual({
       title: 'Lights of the coast',
