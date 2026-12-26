@@ -114,10 +114,15 @@ function checkedTable(typed: string): { lines: string[]; unread: { row: number; 
   return { lines, unread, rows: table.rows.length, columns: table.header.length };
 }
 
+/** Refuses anything but a markdown file, by its name alone: before a Google Doc is asked for. */
+export function markdownOnly(p: string): void {
+  if (!/\.(md|markdown)$/i.test(p)) throw new ImageError('picture_to_table works on markdown articles only, so far. Nothing was changed.');
+}
+
 /** Puts a typed table where a picture stands. The picture's file is left alone. */
 export async function pictureToTable(articles: Articles, args: { path: string; line: number; picture: string; table: string }) {
+  markdownOnly(args.path);
   const article = await articles.open(args.path);
-  if (article.kind !== 'markdown') throw new ImageError('picture_to_table takes markdown articles only, so far. Nothing was changed.');
   const doc = parseDoc(article.text);
   const { lines } = doc;
   const { images } = findRefs(article.text);

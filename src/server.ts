@@ -37,7 +37,7 @@ import { dropUnfilledSettings, FolderError, loadConfig, loadSources, setImageFol
 import { loadStyle, STYLES_DIR } from './styles.js';
 import { TableFiles, TABLE_FORMATS } from './table-files.js';
 import { TableFigures, type Render } from './table-figures.js';
-import { pictureToTable } from './table-pictures.js';
+import { markdownOnly, pictureToTable } from './table-pictures.js';
 import { GRID_MAX, IMAGE_GRID_URI, ImageGrid, showsApps, THUMBNAILS_META, UI_MIME } from './ui/image-grid.js';
 import { IMAGE_GRID_HTML } from './ui/image-grid-page.js';
 import { VERSION } from './version.js';
@@ -632,7 +632,11 @@ export function createServer(options: ServerOptions = {}): McpServer {
       }),
       annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: false },
     },
-    (args) => run(recorded('picture_to_table', args.path, async () => ({ ...(await pictureToTable(articles, args)) })), scrub),
+    (args) =>
+      run(async () => {
+        markdownOnly(args.path); // before recorded, which opens the article
+        return recorded('picture_to_table', args.path, async () => ({ ...(await pictureToTable(articles, args)) }))();
+      }, scrub),
   );
 
   server.registerTool(
