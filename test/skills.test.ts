@@ -27,6 +27,9 @@ const skills = readdirSync(SKILLS, { withFileTypes: true })
   .filter((d) => d.isDirectory())
   .map((d) => ({ dir: d.name, ...parse(path.join(SKILLS, d.name, 'SKILL.md')) }));
 
+/** Tools of the Substack server a user may have, which only the handoff skill may name. */
+const SUBSTACK_TOOLS = ['upload_image', 'create_draft'];
+
 async function serverTools(): Promise<string[]> {
   const [clientSide, serverSide] = InMemoryTransport.createLinkedPair();
   await createServer().connect(serverSide);
@@ -40,7 +43,7 @@ async function serverTools(): Promise<string[]> {
 
 describe('skills', () => {
   it('ship one per job built so far', () => {
-    expect(skills.map((s) => s.dir).sort()).toEqual(['batch', 'carousel', 'cover', 'images', 'lists', 'pull-quotes', 'review', 'tables']);
+    expect(skills.map((s) => s.dir).sort()).toEqual(['batch', 'carousel', 'cover', 'handoff', 'images', 'lists', 'pull-quotes', 'review', 'tables']);
   });
 
   for (const s of skills) {
@@ -58,11 +61,12 @@ describe('skills', () => {
     });
   }
 
-  it('name only tools the server has, and every tool is in some skill', async () => {
+  it('name only tools the server has, except the handoff to a Substack server, and every tool is in some skill', async () => {
     const tools = await serverTools();
     const named = new Set<string>();
     for (const s of skills) {
       for (const m of s.body.matchAll(/`([a-z]+(?:_[a-z]+)+)`/g)) {
+        if (s.dir === 'handoff' && [...SUBSTACK_TOOLS, 'image_path', 'image_url', 'allow_unsupported'].includes(m[1]!)) continue;
         expect(tools, `${s.dir} names ${m[1]}`).toContain(m[1]);
         named.add(m[1]!);
       }

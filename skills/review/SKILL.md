@@ -21,7 +21,7 @@ The last check before publishing. Draftsman finds what it can check for itself; 
    - No tool (`fix` is null): tell the user what to check or do by hand. For a picture in a Google Doc with no alt text, that's adding it in Docs (right-click the picture, Alt text), using the alt text the finding quotes. Don't try `apply_change` for it: Google Docs doesn't take alt text from Draftsman, and the edit would put the picture in again, still without.
 5. Call `get_criteria` with job `lists`, then `find_lists` on the article, and judge each list by the criteria, as the lists skill does. Show only the lists worth changing, each as it is and as proposed, with one line on why.
 6. After any fix, call `review_article` again and show what's left. Each change Draftsman makes is one edit that `undo_change` reverses.
-7. When the user is done with a markdown article, offer a copy to publish from, and call `export_article` if they want it. Read out its `warnings` and `findings` first, then say where the page and the image list are. Nobody has checked what a site's editor keeps when the page is pasted, so ask them to compare the draft with the list. It never publishes, and neither do you.
+7. When the user is done with a markdown article, offer a copy to publish from, and call `export_article` if they want it. Read out its `warnings` and `findings` first, then say where the page and the image list are. Nobody has checked what a site's editor keeps when the page is pasted, so ask them to compare the draft with the list. If they want it in Substack as a draft, or the steps for WordPress or Medium, use the handoff skill. It never publishes, and neither do you.
 
 ## Rules
 
