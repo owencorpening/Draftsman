@@ -179,7 +179,7 @@ async function placeDemoArticle(s: Session, apps = false): Promise<{ before: Rec
     const { slots } = (await s.call('find_slots', { path: 'post.md' })) as { slots: { line: number }[] };
     await s.call('check_license', { ref });
     if (apps) expect(((await s.call('show_image_grid', { refs: [ref] })) as { shown: { ref: string }[] }).shown.map((i) => i.ref)).toEqual([ref]);
-    await s.call('place_image', { path: 'post.md', line: slots[0]!.line, ref });
+    await s.call('place_image', { path: 'post.md', line: slots[0]!.line, ref, caption: 'A picture for the spot' });
   }
   if (CAN_RENDER) {
     for (const caption of ['Operators by town size', 'Where a small system’s budget goes']) {

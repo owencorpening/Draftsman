@@ -147,7 +147,7 @@ describe('the demo article as a Google Doc', () => {
     for (const h of hits) {
       const { slots } = (await call('find_slots', { path: LINK })) as { slots: { line: number }[] };
       await call('check_license', { ref: `pixabay:${h.id}` });
-      await call('place_image', { path: LINK, line: slots[0]!.line, ref: `pixabay:${h.id}` });
+      await call('place_image', { path: LINK, line: slots[0]!.line, ref: `pixabay:${h.id}`, caption: `Photo ${h.id}` });
     }
     for (const caption of ['Operators by town size', 'Where a small system’s budget goes']) {
       const { tables } = (await call('find_tables', { path: LINK })) as { tables: { startLine: number }[] };
@@ -177,8 +177,8 @@ describe('the demo article as a Google Doc', () => {
 
     const text = viewOf(google.docs);
     expect(text).not.toContain('draftsman:pending');
-    expect(text).toMatch(/Figure 1\. Operators by town size/);
-    expect(text).toMatch(/Figure 2\. Where a small system’s budget goes/);
+    expect(text).toMatch(/Figure 2\. Operators by town size/);
+    expect(text).toMatch(/Figure 4\. Where a small system’s budget goes/);
     expect(text.match(/\(gdoc:/g)).toHaveLength(6);
 
     // Every file went into the Doc's own folder, and every picture shared by link for the upload was unshared.
@@ -193,12 +193,12 @@ describe('the demo article as a Google Doc', () => {
     expect(path.dirname(deck.deck)).toBe(folder);
     expect(deck.warnings ?? []).not.toContain('The article has no local images, so the slides have none.');
 
-    // #31, as in the recorded run: a placed picture deleted, its credit left behind. Review says so.
+    // #31, as in the recorded run: a placed picture deleted, its caption and credit left behind. Review says so.
     const placed = viewOf(google.docs).split('\n');
-    const picture = placed.findIndex((l, i) => l.includes('(gdoc:') && /Pixabay/.test(placed[i + 2] ?? '')) + 1;
+    const picture = placed.findIndex((l, i) => l.includes('(gdoc:') && /Pixabay/.test(placed[i + 4] ?? '')) + 1;
     await call('apply_change', { path: LINK, startLine: picture, endLine: picture + 1, original: `${placed[picture - 1]}\n\n`, replacement: '' });
     const orphaned = (await call('review_article', { path: LINK, checkLinks: false })) as { findings: Finding[] };
-    const credit = viewOf(google.docs).split('\n').findIndex((l) => l === placed[picture + 1]) + 1;
+    const credit = viewOf(google.docs).split('\n').findIndex((l) => l === placed[picture + 3]) + 1;
     expect(orphaned.findings.map((f) => [f.kind, f.line, f.fix])).toEqual([['credit-orphaned', credit, 'apply_change']]);
   });
 
