@@ -82,7 +82,7 @@ describe('the finished demo article', () => {
     for (const h of hits) {
       const { slots } = (await call('find_slots', { path: 'post.md' })) as { slots: { line: number }[] };
       await call('check_license', { ref: `pixabay:${h.id}` });
-      await call('place_image', { path: 'post.md', line: slots[0]!.line, ref: `pixabay:${h.id}` });
+      await call('place_image', { path: 'post.md', line: slots[0]!.line, ref: `pixabay:${h.id}`, caption: `Photo ${h.id}` });
     }
     // Tables, then the blockquote.
     for (const caption of ['Operators by town size', 'Where a small system’s budget goes']) {
@@ -101,7 +101,7 @@ describe('the finished demo article', () => {
 
     // And it reviews something left undone: drop a credit and a caption.
     const text = await readFile(ws.article, 'utf8');
-    await writeFile(ws.article, text.replace(/\n\*Image by [^\n]*\n/, '\n').replace(/\*Figure 2\. [^\n]*\*\n/, 'Prose.\n'));
+    await writeFile(ws.article, text.replace(/\n\*Image by [^\n]*\n/, '\n').replace(/\*Figure \d\. Where a small[^\n]*\*\n/, 'Prose.\n'));
     const broken = createServer({ cwd: ws.dir, cacheDir: ws.cacheDir, env: {}, http: replayHttp([KEY], extra).http, builtinGoogleClient: null });
     const [c, d] = InMemoryTransport.createLinkedPair();
     await broken.connect(d);
@@ -109,6 +109,6 @@ describe('the finished demo article', () => {
     await client2.connect(c);
     const again = await client2.callTool({ name: 'review_article', arguments: { path: 'post.md' } });
     await client2.close();
-    expect((again.structuredContent as { counts: Record<string, number> }).counts).toEqual({ 'credit-missing': 1, 'figure-caption-missing': 1 });
+    expect((again.structuredContent as { counts: Record<string, number> }).counts).toEqual({ 'credit-missing': 1, 'figure-caption-missing': 1, 'figure-order': 1 });
   });
 });

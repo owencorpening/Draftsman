@@ -15,6 +15,7 @@ The last check before publishing. Draftsman finds what it can check for itself; 
 4. For each group, offer the tool that fixes it, named in the finding's `fix`, and wait for the user to agree before running anything:
    - `place_image` for image spots: use the images skill, which searches with `search_images`, checks with `check_license` and places only what passed.
    - `render_table` for tables, and `renumber_figures` for figure numbers: use the tables skill.
+   - A picture with no "Figure N." caption in an article that numbers the others: offer a caption that says what it shows, add it with `apply_change` as its own line below the picture (`*Figure ?. What it shows.*`), then call `renumber_figures`. The user may want it left without one; that's fine.
    - `render_pullquote` for a pull quote that no longer matches: offer to re-render it from the article's current text, or to remove it.
    - `render_cover` for a cover whose file or provenance is missing: use the cover skill to make it again.
    - `apply_change` for alt text, a missing credit, a caption, a reference or a link: show the line as it is and as it would be, and apply only the version the user accepts.
