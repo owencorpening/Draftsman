@@ -41,6 +41,8 @@ Openverse, The Cleveland Museum of Art and Pexels are off until you turn them on
 
 Draftsman installs, starts and lists all its tools. Finding and placing images, finding tables, saving a table as CSV or Excel, and numbering figures don't need a browser. Drawing a table, pull quote, cover or carousel does. It stops with "No Chrome or Edge found to render images with. Install Google Chrome or Microsoft Edge…" and the places it looked, and the article isn't changed.
 
+A browser that is installed but doesn't start stops it too, with the reason.
+
 Draftsman never downloads a browser. After Chrome or Edge is installed in its usual place, ask again: it looks each time. The message also mentions `DRAFTSMAN_BROWSER`, which the form doesn't have; a browser in an unusual place needs the [config file setup](works-with.md#claude-desktop) instead.
 
 ## Steps for Owen

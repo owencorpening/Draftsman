@@ -9,7 +9,7 @@ import pixelmatch from 'pixelmatch';
 import { PNG } from 'pngjs';
 import { describe, expect, it } from 'vitest';
 
-import { BrowserNotFoundError, fillTemplate, findBrowser, renderHtml, type RenderOptions } from '../src/render/index.js';
+import { fillTemplate, renderHtml, type RenderOptions } from '../src/render/index.js';
 import { COMPARES_PIXELS, TEST_CHROME, testBrowserPath } from './test-browser.js';
 
 const fixtures = path.resolve('test/fixtures');
@@ -123,22 +123,5 @@ describe('render', () => {
     } finally {
       server.close();
     }
-  });
-});
-
-describe('findBrowser', () => {
-  it('fails with what to install when no Chrome or Edge is found, and downloads nothing', () => {
-    expect(() => findBrowser({}, () => false)).toThrow(BrowserNotFoundError);
-    expect(() => findBrowser({}, () => false)).toThrow(/Install Google Chrome or Microsoft Edge/);
-  });
-
-  it('uses DRAFTSMAN_BROWSER when set, and fails if that path is missing', () => {
-    expect(findBrowser({ DRAFTSMAN_BROWSER: '/opt/x/chrome' }, (p) => p === '/opt/x/chrome')).toBe('/opt/x/chrome');
-    expect(() => findBrowser({ DRAFTSMAN_BROWSER: '/opt/x/chrome' }, () => false)).toThrow(/DRAFTSMAN_BROWSER/);
-  });
-
-  it('takes the first installed Chrome or Edge', () => {
-    const edge = '/usr/bin/microsoft-edge-stable';
-    if (process.platform === 'linux') expect(findBrowser({}, (p) => p === edge)).toBe(edge);
   });
 });

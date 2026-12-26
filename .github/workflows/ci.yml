@@ -54,6 +54,12 @@ jobs:
       - run: npm test
         env:
           DRAFTSMAN_TEST_PACK: '1'
+      # One picture with the browser this machine came with, found the way
+      # Draftsman finds a user's, and not the one downloaded above.
+      - if: runner.os != 'Linux'
+        run: npx vitest run test/installed-browser.test.ts
+        env:
+          DRAFTSMAN_TEST_INSTALLED_BROWSER: '1'
       # On a render mismatch, keep what CI drew and the diff for a look.
       - if: failure()
         uses: actions/upload-artifact@v7
