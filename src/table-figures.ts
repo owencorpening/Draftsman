@@ -8,14 +8,14 @@ import path from 'node:path';
 
 import { Articles, articleRef } from './articles.js';
 import { tablePixelsPerPoint, withPrintSize } from './figure-size.js';
-import { renumberFigures, type Renumbered } from './figures.js';
+import { newCaption, renumberFigures, type Renumbered } from './figures.js';
 import { refuseLoss } from './formats/index.js';
 import { GoogleError, type Google, type Sheet } from './google.js';
 import { ImageError } from './images.js';
 import { formatDoc, isBlank, parseDoc } from './markdown.js';
 import { renderHtml, type RenderOptions } from './render/index.js';
 import { tableHtml } from './render/table.js';
-import { escapeMarkdown, markdownUrl } from './imagelib/index.js';
+import { markdownUrl } from './imagelib/index.js';
 import type { LoadedStyle } from './styles.js';
 import { findTables, plainText, type Table } from './tables.js';
 import { VERSION } from './version.js';
@@ -143,7 +143,7 @@ export class TableFigures {
       const rel = path.relative(dir, imageFile).split(path.sep).join('/');
       const image = `![${alt.replace(/[\\[\]]/g, '\\$&')}](${markdownUrl(rel)})`;
       const imageLine = linked ? `[${image}](${markdownUrl(sheet!.url)})` : image;
-      const captionLine = `*Figure ?. ${escapeMarkdown(caption)}.*`;
+      const captionLine = newCaption(caption);
 
       const doc = parseDoc(text);
       const start = table.startLine - 1;

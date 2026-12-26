@@ -81,17 +81,19 @@ const FULL = [
   '',
   '![A tower <at> dawn & "dusk"](images/photo.jpg)',
   '',
+  '*Figure 1. A tower.*',
+  '',
   `*${CREDIT}*`,
   '',
   '## Costs',
   '',
   `[![Table: costs](images/costs-table.png)](${SHEET})`,
   '',
-  '*Figure 1. Costs & "shares".*',
+  '*Figure 2. Costs & "shares".*',
   '',
   '[![Table: towns](<other pictures/photo.jpg>)](post-table.csv)',
   '',
-  '*Figure 2. Towns.*',
+  '*Figure 3. Towns.*',
   '',
   'The end.',
   '',
@@ -120,9 +122,9 @@ describe('export_article', () => {
       [3, 'images/03-costs-table.png', false, 'copied'],
       [4, 'images/04-photo.png', false, 'copied'],
     ]);
-    expect(r.images[1]).toMatchObject({ line: 7, alt: 'A tower <at> dawn & "dusk"', credit: CREDIT, caption: null, link: null, license: 'CC BY 4.0', place: 'under "Water & "Power"", after "First words of the story."' });
-    expect(r.images[2]).toMatchObject({ caption: 'Figure 1. Costs & "shares".', link: SHEET, license: 'made by Draftsman from the article' });
-    expect(r.images[3]).toMatchObject({ caption: 'Figure 2. Towns.', link: 'files/post-table.csv' });
+    expect(r.images[1]).toMatchObject({ line: 7, alt: 'A tower <at> dawn & "dusk"', credit: CREDIT, caption: 'Figure 1. A tower.', link: null, license: 'CC BY 4.0', place: 'under "Water & "Power"", after "First words of the story."' });
+    expect(r.images[2]).toMatchObject({ caption: 'Figure 2. Costs & "shares".', link: SHEET, license: 'made by Draftsman from the article' });
+    expect(r.images[3]).toMatchObject({ caption: 'Figure 3. Towns.', link: 'files/post-table.csv' });
     expect(r.dataFiles).toEqual(['files/post-table.csv']);
     // The one thing left: a CSV file is of no use to a reader until it's online.
     expect(r.findings).toEqual([]);
@@ -139,7 +141,7 @@ describe('export_article', () => {
     ]);
     expect(html).toContain('<em>Photo by <a href="https://example.org/kim?a=1&amp;b=2">Kim &amp; &quot;Co&quot;</a>, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a></em>');
     expect(html).toMatch(/<a href="https:\/\/docs\.google\.com\/spreadsheets\/d\/abc\/edit\?usp=sharing&amp;x=1"><img /);
-    expect(html).toContain('<em>Figure 1. Costs &amp; &quot;shares&quot;.</em>');
+    expect(html).toContain('<em>Figure 2. Costs &amp; &quot;shares&quot;.</em>');
     expect(html).toMatch(/<a href="files\/post-table\.csv"><img /);
 
     // The markdown copy is the article with new addresses, and nothing else changed.
@@ -152,8 +154,8 @@ describe('export_article', () => {
     );
     const list = await s.read('image-list.txt');
     expect(list).toContain('1. images/01-cover.png\n   Goes: header image, ');
-    expect(list).toContain(['   Alt text: A tower <at> dawn & "dusk"', '   Credit: Photo by Kim & "Co", CC BY 4.0', '     Kim & "Co" links to https://example.org/kim?a=1&b=2', '     CC BY 4.0 links to https://creativecommons.org/licenses/by/4.0/', '   License: CC BY 4.0'].join('\n'));
-    expect(list).toContain(`   Caption: Figure 1. Costs & "shares".\n   The image links to: ${SHEET}`);
+    expect(list).toContain(['   Alt text: A tower <at> dawn & "dusk"', '   Caption: Figure 1. A tower.', '   Credit: Photo by Kim & "Co", CC BY 4.0', '     Kim & "Co" links to https://example.org/kim?a=1&b=2', '     CC BY 4.0 links to https://creativecommons.org/licenses/by/4.0/', '   License: CC BY 4.0'].join('\n'));
+    expect(list).toContain(`   Caption: Figure 2. Costs & "shares".\n   The image links to: ${SHEET}`);
 
     // The article and its files are as they were.
     const after = await s.all();

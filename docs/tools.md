@@ -191,7 +191,7 @@ Only in apps that can show Draftsman’s own pages in the chat (MCP Apps). In ot
 
 ### place_image
 
-Puts a picture that passed the license check into a spot, with its alt text and credit.
+Puts a picture that passed the license check into a spot, with its alt text and credit. Give it a caption and it becomes a numbered figure, like the table figures.
 
 | It takes | Kind | If left out | What it is |
 | --- | --- | --- | --- |
@@ -199,9 +199,10 @@ Puts a picture that passed the license check into a spot, with its alt text and 
 | `line` | a number | **needed** | The line of the placeholder, from find_slots. |
 | `ref` | text | **needed** | A ref from search_images that passed check_license. |
 | `alt` | text | the spot’s own description | Alt text describing the image for readers who can’t see it; default is the placeholder’s description. |
+| `caption` | text | no caption and no number | What the picture shows, in one line, without “Figure N.”: makes it a numbered figure. Left out, the picture has no caption. |
 | `allowUnknownLicense` | yes or no | no | Only after the user said yes to this specific image with its license unknown. Never set it on your own or in a batch. |
 
-- **Changes in the article:** replaces the spot with the picture and adds the credit under it.
+- **Changes in the article:** replaces the spot with the picture and adds the credit under it. With a caption, that goes between them as “Figure N.”, every figure is numbered in order again, and mentions such as “see Figure 2” are updated to match. A mention that fits no figure is left as you wrote it, and you’re told.
 - **Undo:** yes, with `undo_change`. The picture’s files stay in the images folder.
 - **Writes files:** the picture, and a record of where it came from and its license, in the images folder.
 - **Network:** the site the picture is downloaded from. A picture from your own folder uses no network.
@@ -433,7 +434,7 @@ Takes back the last change Draftsman made to the article, other than an image sp
 
 ### review_article
 
-Lists what’s left to do before you publish: empty image spots, missing credits or alt text, figure numbers out of order, dead links and more.
+Lists what’s left to do before you publish: empty image spots, missing credits or alt text, figure numbers out of order, pictures without a number when others have one, dead links and more.
 
 | It takes | Kind | If left out | What it is |
 | --- | --- | --- | --- |

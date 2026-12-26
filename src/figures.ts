@@ -3,7 +3,8 @@
 // document order, and references in the text ("Figure 3", "Figures 2 and 3",
 // "Figs. 2–4") are rewritten so they still point at the same figures.
 
-import { findFences, formatDoc, parseDoc } from './markdown.js';
+import { escapeMarkdown } from './imagelib/index.js';
+import { findBlocks, findFences, formatDoc, parseDoc } from './markdown.js';
 
 /**
  * A caption: an optional emphasis marker, then Figure/Fig., a number or "?"
@@ -11,6 +12,48 @@ import { findFences, formatDoc, parseDoc } from './markdown.js';
  * caption ("Figure 2. Storage") from prose that starts a line ("Figure 2 shows…").
  */
 export const CAPTION = /^(\s*(?:\*\*|__|\*|_)?\s*)(Figure|Fig\.)(\s+)(\d+|\?)(?=[.:])/;
+
+/** A new figure's caption line, numbered by renumberFigures once it's in the article. */
+export const newCaption = (words: string): string => `*Figure ?. ${escapeMarkdown(words)}${/[?!…]$/.test(words) ? '' : '.'}*`;
+
+/** A caption's words as given, without a final period or a "Figure N." of their own: Draftsman writes both. */
+export const captionWords = (given: string): string => given.trim().replace(CAPTION, '').replace(/^[.:]\s*/, '').replace(/(?<!\.)\.$/, '').trim();
+
+/**
+ * The line (1-based) of each block of pictures' caption, by the picture's
+ * line. A caption is in the pictures' own block, just above them when it isn't
+ * already another picture's, or up to two blocks below (the credit may come
+ * first).
+ */
+export function captionsOf(lines: string[], pictureLines: number[]): Map<number, number> {
+  const blocks = findBlocks(lines);
+  const pictures = new Set(pictureLines);
+  const blockAt = (line: number) => blocks.findIndex(([s, e]) => s <= line - 1 && line - 1 <= e);
+  const hasPicture = (b: [number, number]) => pictureLines.some((l) => b[0] <= l - 1 && l - 1 <= b[1]);
+  const captionIn = ([s, e]: [number, number]) => {
+    for (let i = s; i <= e; i++) if (!pictures.has(i + 1) && CAPTION.test(lines[i]!)) return i + 1;
+    return undefined;
+  };
+  const out = new Map<number, number>();
+  const claimed = new Set<number>();
+  for (const at of [...new Set([...pictures].sort((a, b) => a - b).map(blockAt))]) {
+    if (at < 0) continue;
+    let caption = captionIn(blocks[at]!);
+    const above = blocks[at - 1];
+    if (caption === undefined && above && !hasPicture(above)) {
+      const c = captionIn(above);
+      if (c !== undefined && !claimed.has(c)) caption = c;
+    }
+    for (const b of blocks.slice(at + 1, at + 3)) {
+      if (caption !== undefined || hasPicture(b) || /^ {0,3}#/.test(lines[b[0]]!)) break;
+      caption = captionIn(b);
+    }
+    if (caption === undefined) continue;
+    claimed.add(caption);
+    for (const l of pictures) if (blockAt(l) === at) out.set(l, caption);
+  }
+  return out;
+}
 
 /** A reference: Figure(s)/Fig(s). and a list or range of numbers. */
 const REFERENCE = /\b(Figures?|Figs?\.)(\s+)(\d+(?:\s*(?:,|and|&|–|—|-|to)\s*\d+)*)\b/g;

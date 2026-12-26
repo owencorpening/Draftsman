@@ -485,7 +485,12 @@ export function createServer(options: ServerOptions = {}): McpServer {
       description:
         'Fill an image spot with an image that passed check_license: download it (or link it, if the source requires) ' +
         'into an images folder beside the article, replace the placeholder on the given line with the image and its alt ' +
-        'text, add the credit in the source’s format below it, and save a provenance file beside the image. For a Google Doc ' +
+        'text, add the credit in the source’s format below it, and save a provenance file beside the image. With a caption, ' +
+        'the picture is a numbered figure like the table figures: “Figure N.” and the caption go between the image and the ' +
+        'credit, every figure in the article is renumbered in order, and references such as “see Figure 2” are updated to ' +
+        'still point at the same figure. Tell the user each reference under renumbered.updated, and any under ' +
+        'renumbered.problems, which are left as written. Give a caption when the article’s other pictures are numbered; ' +
+        'never for a cover or header image. For a Google Doc ' +
         'the images folder is in .draftsman/gdocs/<document ID>/ in the working folder. Refuses any ' +
         'image that hasn’t passed check_license. If any step fails, the article is left unchanged. The edit is one change ' +
         'undo_change can reverse. An image whose license is unknown fails check_license; set allowUnknownLicense only after ' +
@@ -497,6 +502,7 @@ export function createServer(options: ServerOptions = {}): McpServer {
         line: z.number().int().min(1).describe('The line of the placeholder, from find_slots'),
         ref: z.string().min(1).describe('A ref from search_images that passed check_license'),
         alt: z.string().optional().describe('Alt text describing the image for readers who can’t see it; default is the placeholder’s description'),
+        caption: z.string().optional().describe('What the picture shows, in one line, without “Figure N.”: makes it a numbered figure. Left out, the picture has no caption'),
         allowUnknownLicense: z
           .boolean()
           .optional()
@@ -504,10 +510,10 @@ export function createServer(options: ServerOptions = {}): McpServer {
       }),
       annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: true },
     },
-    ({ path, line, ref, alt, allowUnknownLicense }) =>
+    ({ path, line, ref, alt, caption, allowUnknownLicense }) =>
       run(
         recorded('place_image', path, async () => ({
-          ...(await images.place({ path, line, ref, ...(alt ? { alt } : {}), ...(allowUnknownLicense ? { allowUnknownLicense } : {}) })),
+          ...(await images.place({ path, line, ref, ...(alt ? { alt } : {}), ...(caption !== undefined ? { caption } : {}), ...(allowUnknownLicense ? { allowUnknownLicense } : {}) })),
         })),
         scrub,
       ),
@@ -944,7 +950,7 @@ export function createServer(options: ServerOptions = {}): McpServer {
         'one-line message and the tool that fixes it (fix: null when it is the user’s call): image placeholders still ' +
         'pending; placed images, table figures and pull quotes whose file, provenance file, alt text or required credit is ' +
         'missing; tables not yet figures; figure captions out of order, duplicated or unnumbered, and references to figures ' +
-        'that don’t exist; pull quotes no longer word for word in the article; relative links to missing files; and, with ' +
+        'that don’t exist; pictures with no caption when others in the article are numbered; pull quotes no longer word for word in the article; relative links to missing files; and, with ' +
         'checkLinks (on by default), dead http(s) links. A link that times out or answers 5xx is "couldn’t check", not dead. ' +
         'Links in the credit of an image Draftsman placed aren’t checked (creditLinksSkipped): they came from the image source itself. ' +
         'It doesn’t judge bullet lists: do that with find_lists and get_criteria. Ask the user before running any fix. ' +

@@ -12,6 +12,7 @@ import { fileURLToPath } from 'node:url';
 
 import { Articles, articleRef } from './articles.js';
 import { SearchCache } from './cache.js';
+import { captionWords, newCaption, renumberFigures, type Renumbered } from './figures.js';
 import { NetworkError, type Http, type HttpResponse } from './http.js';
 import { howToAddKey, scrubKeys, type KeyLookup } from './keys.js';
 import {
@@ -99,6 +100,10 @@ export interface PlaceResult {
   line: number;
   markdown: string;
   credit: string;
+  /** With a caption: its number and words, and the other mentions of figures in the text that moved, or couldn't be followed. */
+  figure?: number;
+  caption?: string;
+  renumbered?: Pick<Renumbered, 'updated' | 'problems'>;
   image: { file?: string; hotlink?: string };
   provenance: string;
 }
@@ -333,7 +338,7 @@ export class ImageService {
    * (and nothing else wrong) is placed only with allowUnknownLicense, which the
    * AI sets for one image after the user said yes to it; auto-accept never does.
    */
-  async place(args: { path: string; line: number; ref: string; alt?: string; allowUnknownLicense?: boolean }): Promise<PlaceResult> {
+  async place(args: { path: string; line: number; ref: string; alt?: string; caption?: string; allowUnknownLicense?: boolean }): Promise<PlaceResult> {
     const c = this.candidates.get(args.ref);
     if (!c) throw new ImageError(`No image "${args.ref}" from a search in this session. Search first, then check its license.`);
     const verdict = this.verdicts.get(args.ref);
@@ -367,6 +372,8 @@ export class ImageService {
 
     const alt = (args.alt ?? slot.description).trim() || c.title || 'image';
     if (/[\r\n]/.test(alt)) throw new ImageError('The alt text must be one line.');
+    const caption = args.caption === undefined ? undefined : captionWords(args.caption);
+    if (caption !== undefined && (!caption || /[\r\n]/.test(caption))) throw new ImageError('The caption must be one line of text.');
 
     const dir = opened.dir;
     const imagesDir = path.join(dir, this.o.config.imagesFolder);
@@ -413,7 +420,14 @@ export class ImageService {
         }
       }
 
-      // 4. Provenance, beside the image.
+      // 4. The article's new text: the placeholder becomes the image, and its caption and credit follow as their own paragraphs.
+      const image = `![${escapeAlt(alt)}](${markdownUrl(link)})`;
+      const under = [...(caption ? [newCaption(caption)] : []), `*${credit}*`];
+      const placed = placeInArticle(text, slot.line, slot.column, slot.markdown, image, under);
+      const renumbered = caption ? renumberFigures(placed.text) : undefined;
+      const figure = renumbered?.figures.find((f) => f.line === placed.line)?.to;
+
+      // 5. Provenance, beside the image.
       const provenanceFile = path.join(imagesDir, `${base}.provenance.json`);
       const provenance = {
         draftsman: VERSION,
@@ -430,21 +444,22 @@ export class ImageService {
           onPick,
           unknownPlacedAt: sayso ? this.now().toISOString() : undefined,
         }),
+        ...(caption ? { figure: { number: figure, caption } } : {}),
       };
       await mkdir(imagesDir, { recursive: true });
       await writeFile(provenanceFile, this.scrub(JSON.stringify(provenance, null, 2)) + '\n');
       written.push(provenanceFile);
 
-      // 5. The article, last: the placeholder becomes the image, and the credit follows as its own paragraph.
-      const updated = placeInArticle(text, slot.line, slot.column, slot.markdown, `![${escapeAlt(alt)}](${markdownUrl(link)})`, `*${credit}*`);
+      // 6. The article, last.
       writing = true;
-      await this.articles.write(opened, updated);
+      await this.articles.write(opened, renumbered?.text ?? placed.text);
 
       return {
         path: article,
         line: slot.line,
-        markdown: `![${escapeAlt(alt)}](${markdownUrl(link)})`,
+        markdown: image,
         credit,
+        ...(renumbered ? { figure: figure!, caption: caption!, renumbered: { updated: renumbered.updated, problems: renumbered.problems } } : {}),
         image: file ? { file } : { hotlink: link },
         provenance: provenanceFile,
       };
@@ -477,8 +492,12 @@ export class ImageService {
 
 }
 
-/** Replaces the placeholder with the image, then adds the credit as its own paragraph after the block. */
-export function placeInArticle(text: string, line: number, column: number, placeholder: string, image: string, credit: string): string {
+/**
+ * Replaces the placeholder with the image, then adds each line of `under` (the
+ * caption, the credit) as its own paragraph after the block. Gives the new
+ * text and the line the first of them is on.
+ */
+export function placeInArticle(text: string, line: number, column: number, placeholder: string, image: string, under: string[]): { text: string; line: number } {
   const doc = parseDoc(text);
   const i = line - 1;
   const current = doc.lines[i]!;
@@ -488,10 +507,10 @@ export function placeInArticle(text: string, line: number, column: number, place
 
   const block = findBlocks(doc.lines).find(([s, e]) => s <= i && i <= e)!;
   const after = block[1] + 1;
-  const insert = ['', credit];
+  const insert = under.flatMap((u) => ['', u]);
   if (after < doc.lines.length && !isBlank(doc.lines[after]!)) insert.push('');
   doc.lines.splice(after, 0, ...insert);
-  return formatDoc(doc);
+  return { text: formatDoc(doc), line: after + 2 };
 }
 
 function slug(text: string): string {
