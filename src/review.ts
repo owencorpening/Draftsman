@@ -14,12 +14,13 @@ import { articleRef, Articles } from './articles.js';
 import { CAPTION, renumberFigures } from './figures.js';
 import { NetworkError, type Http } from './http.js';
 import { findBlocks, findFences, maskInlineCode, parseDoc } from './markdown.js';
+import { saidOwn, sidecarOf, sourceProblem, underPicture } from './picture-source.js';
 import { quoteMismatch } from './quotes.js';
 import { findSlots } from './slots.js';
 import { findTables } from './tables.js';
 import { OBJECT_PREFIX } from './formats/index.js';
 import { pictureIndex, type PictureRecord } from './gdoc-pictures.js';
-import { isWordMedia, sourcesOf, wordMediaFiles } from './word-media.js';
+import { isOurWordMedia, isWordMedia, sourcesOf, wordMediaFiles } from './word-media.js';
 
 export const FINDING_KINDS = [
   'placeholder',
@@ -29,6 +30,7 @@ export const FINDING_KINDS = [
   'credit-missing',
   'credit-orphaned',
   'license-unknown',
+  'source-unknown',
   'table-not-figure',
   'figure-order',
   'figure-duplicate',
@@ -83,7 +85,7 @@ export interface ReviewOptions {
 
 interface Provenance {
   kind?: 'table' | 'pullquote' | 'blockquote' | 'cover';
-  image?: { file?: string; hotlink?: string; alt?: string };
+  image?: { file?: string; hotlink?: string; alt?: string; sha256?: string };
   credit?: string;
   /** The article the image was placed in: a path relative to the images folder, or a Doc's link. */
   article?: { file?: string };
@@ -186,6 +188,21 @@ function remakeTool(file: string, prov: Provenance | undefined): FixTool {
   return 'place_image';
 }
 
+/**
+ * Whether a picture Draftsman put in a Word file, whose record is gone, is a table figure, a pull quote
+ * or a cover: it has a figure caption, or its alt text begins with the title, is words of the article, or is
+ * a quote with who said it (a styled blockquote, whose words are no longer in the text).
+ */
+function madeFromArticle(alt: string, caption: string | null, lines: string[]): boolean {
+  if (caption !== null && CAPTION.test(caption)) return true;
+  const title = lines.map((l) => /^#\s+(.+?)\s*#*$/.exec(l)?.[1]).find(Boolean);
+  if (title && alt.startsWith(title)) return true;
+  const quote = alt.replace(/ \u2014 [^\u2014]*$/, '');
+  if (quote.split(/\s+/).length < 5) return false;
+  const text = lines.filter((l) => !l.includes('![')).join('\n');
+  return quote !== alt || quoteMismatch(text, quote) === undefined;
+}
+
 export class Review {
   constructor(private readonly o: ReviewOptions) {}
 
@@ -231,6 +248,11 @@ export class Review {
       if (!img.text.trim() && !inDoc) add(img.line, 'alt-missing', `An image (${short(img.url, 50)}) has no alt text.`, 'apply_change');
 
       let prov: Provenance | undefined;
+      /** Its file, when it is one on this computer that the article links to. */
+      let local: string | undefined;
+      /** The finding for its lost record is made below, so its source isn't asked about too. */
+      let reported = false;
+      const under = underPicture(lines, blocks, img.line);
       if (isHttp(img.url)) {
         prov = byHotlink.get(img.url);
       } else if (isWordMedia(img.url)) {
@@ -269,7 +291,32 @@ export class Review {
         if (!existsSync(file)) {
           add(img.line, 'image-missing', `The image file ${short(path.relative(dir, file), 50)} is missing.`, ours ? remakeTool(file, prov) : 'apply_change');
         }
-        if (ours && !prov) add(img.line, 'provenance-missing', `${short(path.relative(dir, file), 50)} has no provenance file beside it.`, remakeTool(file, undefined));
+        local = file;
+        // One Draftsman made, or one with a credit that isn't the user's own: its record is lost.
+        if (ours && !prov && (remakeTool(file, undefined) !== 'place_image' || (under.credited && !under.own)) && !(await saidOwn(file))) {
+          reported = true;
+          add(img.line, 'provenance-missing', `${short(path.relative(dir, file), 50)} has no provenance file beside it.`, remakeTool(file, undefined));
+        }
+      } else if (!/^data:/i.test(img.url)) continue; // an address no copy can be made from
+
+      const there = local === undefined || existsSync(local);
+      if (!reported && there) {
+        const bytes = local ? await readFile(local).catch(() => undefined) : undefined;
+        const problem = sourceProblem({ record: prov, under, own: local ? await saidOwn(local) : false, bytes });
+        if (problem && !(isOurWordMedia(img.url) && madeFromArticle(img.text, under.caption, lines))) {
+          const name = img.text.trim() ? `"${short(img.text.trim(), 60)}"` : local ? short(path.relative(dir, local), 50) : isHttp(img.url) ? short(img.url, 50) : 'with no alt text';
+          add(
+            img.line,
+            'source-unknown',
+            problem === 'other-file'
+              ? `The picture ${name} isn't the file its record describes, so where it came from isn't known. Place it again, or put the recorded file back.`
+              : `The picture ${name} has no credit${isOurWordMedia(img.url) ? ', and its record is gone from the images folder' : ', and there is no record of where it came from'}. ` +
+                  'If it\'s yours, say so in a line below it, such as "Photo by the author"' +
+                  (local ? `, or, to show no credit, save {"license": "own"} as ${path.basename(sidecarOf(local))} beside it` : '') +
+                  '. If it isn\'t, find out who made it and whether you may use it, then credit them, or replace it.',
+            problem === 'other-file' ? remakeTool(local!, prov) : 'apply_change',
+          );
+        }
       }
       if (!prov) continue;
 
