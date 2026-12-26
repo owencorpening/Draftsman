@@ -348,7 +348,7 @@ class Planner {
   }
 
   private async build(block: Block, like: StructuralElement | undefined): Promise<NewBlock> {
-    const restore = takeRestore(this.restoreLeft, block.lines);
+    const restore = takeRestore(this.restoreLeft, block.lines)?.data;
     if (block.kind !== 'table') {
       return { paragraph: (restore && (await this.restored(restore))) || (await this.paragraph(block, like)) };
     }
