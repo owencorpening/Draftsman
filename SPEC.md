@@ -79,7 +79,7 @@ Draftsman works on files on your computer, so it needs an AI app that runs local
 | `find_slots`, `mark_slot` | List or add image placeholders |
 | `search_images`, `check_license` | Search the enabled sources, and pass only images where commercial use and changes are both clearly allowed |
 | `place_image` | Download or hotlink as the source requires, write the credit and alt text, save provenance, call the on-pick URL |
-| `find_tables`, `render_table` | List tables, and turn one into a clickable styled image with a caption, linked to a new Google Sheet of its data |
+| `find_tables`, `picture_to_table`, `render_table` | List tables and pictures that may be tables, put a typed table in a picture's place, and turn a table into a clickable styled image with a caption, linked to a new Google Sheet of its data |
 | `save_table` | Save a table's data, or a table figure's, as CSV or Excel beside the article, and link the figure to it if asked |
 | `render_pullquote` | Turn a quote into a styled image placed by its source, refusing any text not found word for word in the article |
 | `render_cover` | Make the header or link-preview image from the article's title, with an optional subtitle and a photo already in the article that passed the license check |
@@ -254,6 +254,13 @@ Finding tables
 - `find_tables` lists every markdown pipe table with its lines, header, column alignment, rows and the paragraph before it. Tables inside code are ignored. Pipes in inline code, and escaped pipes, stay inside their cell.
 
 Tests: `test/tables.test.ts`
+
+Tables pasted in as pictures (markdown articles only, so far)
+
+- `find_tables` lists, apart from the tables, each picture with no provenance file, sidecar or CreditLine record, and says it can't know whether one is a table. Image spots and pictures Draftsman made or placed aren't in it.
+- `picture_to_table` replaces a picture on a line of its own with one markdown table the AI typed from it, as one change. It refuses a row whose cell count differs from the header's, and lists cells marked `[?]`. The picture's file is never touched.
+
+Tests: `test/table-pictures.test.ts`
 
 Rendering
 
