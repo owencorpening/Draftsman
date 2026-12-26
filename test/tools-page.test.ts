@@ -80,6 +80,7 @@ const BEFORE: Record<string, (s: Sandbox) => Promise<unknown>> = {
     const caption = lines.findIndex((l) => l.includes('Figure 1. Operators by town size')) + 1;
     await s.call('apply_change', { path: s.article, startLine: caption, endLine: caption, original: lines[caption - 1], replacement: 'The table was here.' });
   },
+  set_table_source: async (s) => s.call('render_table', { path: s.article, line: (await tablesIn(s))[0]!.startLine, caption: 'Operators by town size' }),
   undo_change: async (s) => s.call('render_table', { path: s.article, line: (await tablesIn(s))[0]!.startLine, caption: 'Operators by town size' }),
   summarize_batch: async (s) => {
     const { batch } = await s.call('plan_batch', { target: s.article });
@@ -177,6 +178,11 @@ const SAID: Record<string, (r: Result, s: Sandbox) => string | Promise<string>> 
     const caption = /^\*(Figure .*)\*$/m.exec(await s.text())![1]!;
     expect((r['warnings'] as string[]).join()).toMatch(/Not signed in/i);
     return `The table is now an image with the caption ${quoted(caption)} There is ${r['sheet'] ? 'a' : 'no'} Google Sheet, because you aren’t signed in.`;
+  },
+  set_table_source: async (r, s) => {
+    const lines = (await s.text()).split('\n');
+    expect(lines[(r['line'] as number) - 3]).toMatch(/^\*Figure 1\. /);
+    return `Under the caption it now says ${quoted(lines[(r['line'] as number) - 1]!.replace(/^\*|\*$/g, ''))}.`;
   },
   save_table: async (r, s) => {
     const name = path.basename(r['file'] as string);

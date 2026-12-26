@@ -52,10 +52,19 @@ export interface Finding {
   fix: FixTool;
 }
 
+/** Something worth offering that doesn't keep an article from being ready. */
+export interface Suggestion {
+  line: number;
+  message: string;
+  fix: 'set_table_source';
+}
+
 export interface ReviewResult {
   path: string;
   checkLinks: boolean;
   findings: Finding[];
+  /** Not in findings or counts: an article with only suggestions is ready. */
+  suggestions: Suggestion[];
   /** How many of each kind, for a quick read. */
   counts: Partial<Record<FindingKind, number>>;
   /** http(s) addresses checked this run. */
@@ -89,6 +98,8 @@ interface Provenance {
   article?: { file?: string };
   quote?: string;
   source?: { name?: string };
+  /** Whose data a table figure shows, or that the user wants no source line. */
+  dataSource?: { none?: boolean } | null;
   license?: { id?: string | null; unknown?: { placedAt?: string } };
 }
 
@@ -176,6 +187,9 @@ async function pool<T, R>(items: T[], limit: number, work: (item: T) => Promise<
   return out;
 }
 
+/** A line under a figure that says whose data it is, in the writer's own words too. */
+const NAMES_SOURCE = /^\s*[*_]*\s*(?:sources?|data|credit|courtesy)\b/i;
+
 const short = (s: string, n = 60) => (s.length > n ? `${s.slice(0, n - 1)}…` : s);
 
 /** Which tool remakes an image, from its provenance, else from the name Draftsman gave the file. */
@@ -198,6 +212,7 @@ export class Review {
     const imagesDir = path.join(dir, this.o.imagesFolder);
     const { lines } = parseDoc(text);
     const findings: Finding[] = [];
+    const suggestions: Suggestion[] = [];
     const add = (line: number, kind: FindingKind, message: string, fix: FixTool) => findings.push({ line, kind, message, fix });
 
     // Image placeholders.
@@ -243,6 +258,7 @@ export class Review {
           if (p) provs.push(p);
         }
         prov = provs[0];
+        if (prov && provs.some((p) => p.dataSource?.none)) prov = { ...prov, dataSource: { none: true } };
         // Files with the same bytes share one picture name: the picture may be any of them, so it accounts for each one's credit.
         for (const p of provs.slice(1)) if (p.credit) creditedAt.set(p.credit, [...(creditedAt.get(p.credit) ?? []), img.line]);
       } else if (article.kind === 'gdoc' && img.url.startsWith(OBJECT_PREFIX)) {
@@ -296,6 +312,11 @@ export class Review {
         const at = blocks.findIndex(([s, e]) => s <= img.line - 1 && img.line - 1 <= e);
         const next = blocks[at + 1];
         if (!next || !CAPTION.test(lines[next[0]]!)) add(img.line, 'figure-caption-missing', 'This table figure has no "Figure N." caption below it.', 'apply_change');
+        const captioned = !!next && CAPTION.test(lines[next[0]]!);
+        const under = [...(captioned ? lines.slice(next[0] + 1, next[1] + 1) : []), lines[blocks[at + (captioned ? 2 : 1)]?.[0] ?? -1] ?? ''];
+        if (!prov.dataSource?.none && !under.some((l) => NAMES_SOURCE.test(l))) {
+          suggestions.push({ line: img.line, message: 'This table figure doesn’t say where its numbers come from. You can add a source under its caption, or say that it needs none.', fix: 'set_table_source' });
+        }
       }
       if (prov.kind === 'pullquote' && prov.quote) {
         const why = quoteMismatch(text, prov.quote);
@@ -367,7 +388,7 @@ export class Review {
     findings.sort((a, b) => a.line - b.line || FINDING_KINDS.indexOf(a.kind) - FINDING_KINDS.indexOf(b.kind));
     const counts: ReviewResult['counts'] = {};
     for (const f of findings) counts[f.kind] = (counts[f.kind] ?? 0) + 1;
-    return { path: full, checkLinks, findings, counts, linksChecked, creditLinksSkipped };
+    return { path: full, checkLinks, findings, suggestions, counts, linksChecked, creditLinksSkipped };
   }
 }
 

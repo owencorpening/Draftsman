@@ -14,15 +14,12 @@ import path from 'node:path';
 import JSZip from 'jszip';
 
 import { Articles, type Article } from './articles.js';
-import { CAPTION } from './figures.js';
-import { OBJECT_PREFIX } from './formats/index.js';
-import { pictureIndex } from './gdoc-pictures.js';
 import { ImageError } from './images.js';
-import { formatDoc, isBlank, parseDoc } from './markdown.js';
-import { findRefs, localPath, type ImageRef } from './review.js';
+import { formatDoc, parseDoc } from './markdown.js';
+import type { ImageRef } from './review.js';
 import { slug } from './table-figures.js';
+import { figureImages, provenanceFiles } from './table-source.js';
 import { findTables, plainText } from './tables.js';
-import { isWordMedia, sourcesOf, wordMediaFiles } from './word-media.js';
 
 export const TABLE_FORMATS = ['csv', 'xlsx'] as const;
 export type TableFormat = (typeof TABLE_FORMATS)[number];
@@ -228,13 +225,7 @@ export class TableFiles {
       const base = article.kind === 'gdoc' ? 'google-doc' : slug(path.basename(article.path).replace(/\.[^.]+$/, ''));
       return { from: 'table', rows: plain([table.header, ...table.rows]), name: `${base}-table` };
     }
-    const { lines } = parseDoc(article.text);
-    let at = line - 1;
-    if (CAPTION.test(lines[at] ?? '')) {
-      at--;
-      while (at >= 0 && isBlank(lines[at]!)) at--;
-    }
-    const images = findRefs(article.text).images.filter((i) => i.line === at + 1 && !i.url.startsWith('draftsman:'));
+    const images = figureImages(article.text, line);
     if (!images.length) throw new ImageError(`There's no table or table figure at line ${line} of ${asked}. Use find_tables to list the tables.`);
     for (const image of images) {
       const data = await this.behind(article, image.url);
@@ -248,18 +239,7 @@ export class TableFiles {
 
   /** The table a figure's provenance file kept, if Draftsman made the picture from one and the file is still there. */
   private async behind(article: Article, url: string): Promise<{ rows: string[][]; name: string } | undefined> {
-    const imagesDir = path.join(article.dir, this.o.imagesFolder);
-    const beside = (image: string) => image.replace(/\.[^./\\]+$/, '') + '.provenance.json';
-    let files: string[] = [];
-    if (isWordMedia(url)) files = sourcesOf(url, await wordMediaFiles(imagesDir)).map(beside);
-    else if (url.startsWith(OBJECT_PREFIX)) {
-      const record = (await pictureIndex(article.dir)).get(url.slice(OBJECT_PREFIX.length));
-      if (record) files = [record.provenance];
-    } else if (!/^[a-z][a-z0-9+.-]*:/i.test(url)) {
-      const image = path.resolve(article.dir, localPath(url));
-      if (image.startsWith(imagesDir + path.sep)) files = [beside(image)];
-    }
-    for (const file of files) {
+    for (const file of await provenanceFiles(article, this.o.imagesFolder, url)) {
       let p: { kind?: unknown; table?: { header?: unknown; rows?: unknown } } | null;
       try {
         p = JSON.parse(await readFile(file, 'utf8')) as typeof p;

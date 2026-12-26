@@ -12,6 +12,17 @@ import { findFences, formatDoc, parseDoc } from './markdown.js';
  */
 export const CAPTION = /^(\s*(?:\*\*|__|\*|_)?\s*)(Figure|Fig\.)(\s+)(\d+|\?)(?=[.:])/;
 
+/** A line naming whose data a table figure shows, as table-source.ts writes it. */
+const SOURCE = /^\s*([*_])Sources?: .*[^\\]\1\s*$/i;
+
+/** Whether line i (0-based) is a figure's source: such a line right under a caption or an image. */
+export function isSourceLine(lines: string[], i: number): boolean {
+  if (!SOURCE.test(lines[i] ?? '')) return false;
+  let above = i - 1;
+  while (above >= 0 && !lines[above]!.trim()) above--;
+  return above >= 0 && (CAPTION.test(lines[above]!) || /^\s*\[?!\[/.test(lines[above]!));
+}
+
 /** A reference: Figure(s)/Fig(s). and a list or range of numbers. */
 const REFERENCE = /\b(Figures?|Figs?\.)(\s+)(\d+(?:\s*(?:,|and|&|–|—|-|to)\s*\d+)*)\b/g;
 
@@ -51,8 +62,10 @@ export function renumberFigures(text: string): Renumbered {
   const updated: Renumbered['updated'] = [];
   const problems: Renumbered['problems'] = [];
 
+  const sources = new Set([...doc.lines.keys()].filter((i) => isSourceLine(doc.lines, i)));
   doc.lines = doc.lines.map((line, i) => {
-    if (fenceOf[i]) return line;
+    // "Figure 2" in a source is a figure of that source, not of this article.
+    if (fenceOf[i] || sources.has(i)) return line;
     let out = line;
     // 2. The caption's own number.
     const cap = CAPTION.exec(out);

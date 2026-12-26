@@ -17,6 +17,7 @@ import { renderHtml, type RenderOptions } from './render/index.js';
 import { tableHtml } from './render/table.js';
 import { escapeMarkdown, markdownUrl } from './imagelib/index.js';
 import type { LoadedStyle } from './styles.js';
+import { dataSource, sourceLine, type DataSource } from './table-source.js';
 import { findTables, plainText, type Table } from './tables.js';
 import { VERSION } from './version.js';
 
@@ -43,6 +44,8 @@ export interface RenderTableResult {
   image: string;
   alt: string;
   sheet: Sheet | null;
+  /** Whose data it is, as written under the caption; null when none was given. */
+  source: DataSource | null;
   /** Why there's no sheet, or why it isn't shared, when that happens. */
   warnings: string[];
   provenance: string;
@@ -86,7 +89,7 @@ export class TableFigures {
     return { path: a.path, ...r };
   }
 
-  async render(args: { path: string; line: number; caption: string; alt?: string }): Promise<RenderTableResult> {
+  async render(args: { path: string; line: number; caption: string; alt?: string; source?: string; sourceLink?: string }): Promise<RenderTableResult> {
     const opened = await this.articles.open(args.path);
     const full = opened.path;
     const { text } = opened;
@@ -94,6 +97,7 @@ export class TableFigures {
     if (!table) throw new ImageError(`There's no table at line ${args.line} of ${args.path}. Use find_tables to list them.`);
     const caption = args.caption.trim().replace(/\.$/, '');
     if (!caption || /[\r\n]/.test(caption)) throw new ImageError('The caption must be one line of text.');
+    const source = dataSource(args.source, args.sourceLink);
 
     // Before anything is made: a refusal at the end would leave a shared sheet behind.
     refuseLoss(opened.view.hidden?.(table.startLine) ?? [], [table.header.join(' ')], opened.kind === 'gdoc' ? 'Google Docs' : 'Word');
@@ -148,7 +152,7 @@ export class TableFigures {
       const doc = parseDoc(text);
       const start = table.startLine - 1;
       const end = table.endLine; // exclusive, 0-based
-      const insert = [imageLine, '', captionLine];
+      const insert = [imageLine, '', captionLine, ...(source ? ['', sourceLine(source)] : [])];
       if (start > 0 && !isBlank(doc.lines[start - 1]!)) insert.unshift('');
       if (end < doc.lines.length && !isBlank(doc.lines[end]!)) insert.push('');
       doc.lines.splice(start, end - start, ...insert);
@@ -167,6 +171,7 @@ export class TableFigures {
         style: { id: this.o.style.style.id, name: this.o.style.style.name },
         table: { markdown: table.markdown, header: table.header, align: table.align, rows: table.rows },
         sheet,
+        dataSource: source,
         warnings,
       };
       await writeFile(provenanceFile, this.scrub(JSON.stringify(provenance, null, 2)) + '\n');
@@ -182,6 +187,7 @@ export class TableFigures {
         image: imageFile,
         alt,
         sheet,
+        source,
         warnings,
         provenance: provenanceFile,
         renumbered: { updated: renumbered.updated, problems: renumbered.problems },

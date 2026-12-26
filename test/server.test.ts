@@ -33,6 +33,7 @@ const TOOLS = [
   'save_table',
   'search_images',
   'set_image_folder',
+  'set_table_source',
   'summarize_batch',
   'undo_change',
 ];
