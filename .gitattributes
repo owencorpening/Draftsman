@@ -10,3 +10,5 @@
 *.docx binary
 *.pdf binary
 *.mp4 binary
+# Draftsman's own output, kept byte for byte.
+demo/before-after/*/after/** -text

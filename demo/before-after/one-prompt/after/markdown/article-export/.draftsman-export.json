@@ -1,0 +1,12 @@
+{
+  "about": "Written by Draftsman’s export_article. It says which files here a new export may replace.",
+  "article": "article.md",
+  "files": {
+    "images/01-garden-plan.png": "51e86fc05f53e6f636d7de981d2e63181a9d4aa2e91931df4fe36f5b61edc803",
+    "images/02-drums-collecting-rainwater-wikimedia-34082411.jpg": "161466fc2f6a1473f87da913fba902ceabd3f33162abd9ee862904ce303e2f0a",
+    "images/03-straw-mulch-around-tomato-plants-in-a-home-garden-wikimedia-113948366.jpg": "c5815f3887f82f12805e01c8a521ce2bac5e0a4bfa60cf68deb6aa44a88f09f8",
+    "article.html": "ef24ce1c9ca520877582436568862c34bcf1a13812e38984623025fbd92c75bc",
+    "article.md": "b8b88320048fd95b29d09a4264a1cef766911c54df63d845aa03b4b66b3eb8ec",
+    "image-list.txt": "4b47771cc0137c6600cf40b2312710ac06e8cc2f790bce2676681ba68ee2c12f"
+  }
+}

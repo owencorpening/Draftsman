@@ -1,0 +1,26 @@
+{
+  "draftsman": "0.0.0",
+  "kind": "cover",
+  "renderedAt": "2026-12-26T08:55:09.483Z",
+  "article": {
+    "file": "../article.md"
+  },
+  "image": {
+    "file": "what-a-season-of-rain-barrels-taught-one-cover.png",
+    "sha256": "3231527678ea08b117a62a6930a1c0081ddcd0de976d6a275ba2f2fa32f3d942",
+    "bytes": 28511,
+    "alt": "What a season of rain barrels taught one garden"
+  },
+  "title": "What a season of rain barrels taught one garden",
+  "subtitle": null,
+  "size": {
+    "name": "link-preview",
+    "width": 1200,
+    "height": 630
+  },
+  "photo": null,
+  "style": {
+    "id": "default",
+    "name": "Neutral"
+  }
+}

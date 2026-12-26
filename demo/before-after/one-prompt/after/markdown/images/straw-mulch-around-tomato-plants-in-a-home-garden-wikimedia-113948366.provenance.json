@@ -1,0 +1,57 @@
+{
+  "draftsman": "0.0.0",
+  "placedAt": "2026-12-26T08:58:40.448Z",
+  "article": {
+    "file": "../article.md",
+    "line": 26
+  },
+  "image": {
+    "file": "straw-mulch-around-tomato-plants-in-a-home-garden-wikimedia-113948366.jpg",
+    "sha256": "c5815f3887f82f12805e01c8a521ce2bac5e0a4bfa60cf68deb6aa44a88f09f8",
+    "bytes": 996175,
+    "contentType": "image/jpeg",
+    "alt": "Straw mulch around tomato plants in a home garden"
+  },
+  "source": {
+    "id": "wikimedia",
+    "name": "Wikimedia Commons",
+    "termsRead": "2026-12-23",
+    "terms": [
+      "https://commons.wikimedia.org/wiki/Commons:Reusing_content_outside_Wikimedia",
+      "https://commons.wikimedia.org/wiki/Commons:Credit_line",
+      "https://foundation.wikimedia.org/wiki/Policy:Wikimedia_Foundation_User-Agent_Policy",
+      "https://www.mediawiki.org/wiki/API:Etiquette",
+      "https://www.mediawiki.org/wiki/Wikimedia_APIs/Rate_limits",
+      "https://www.mediawiki.org/wiki/Extension:CommonsMetadata"
+    ],
+    "use": "download"
+  },
+  "original": {
+    "id": "113948366",
+    "title": "Mulcsolás háztáji kertben",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:Mulcsol%C3%A1s_h%C3%A1zt%C3%A1ji_kertben.jpg",
+    "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/43/Mulcsol%C3%A1s_h%C3%A1zt%C3%A1ji_kertben.jpg/1920px-Mulcsol%C3%A1s_h%C3%A1zt%C3%A1ji_kertben.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+    "creator": "Oprienko",
+    "creatorUrl": null,
+    "width": 3544,
+    "height": 2658
+  },
+  "license": {
+    "pass": true,
+    "id": "cc-by-sa",
+    "name": "CC BY-SA",
+    "version": null,
+    "url": "https://creativecommons.org/licenses/by-sa/4.0",
+    "asStated": "CC BY-SA 4.0",
+    "checkedAt": "2026-12-26T08:58:37.306Z",
+    "obligations": [
+      "Credit is required by the license; keep the credit line with the image.",
+      "Share-alike: a changed version of the image must be shared under the same license."
+    ]
+  },
+  "credit": "[Mulcsolás háztáji kertben](https://commons.wikimedia.org/wiki/File:Mulcsol%C3%A1s_h%C3%A1zt%C3%A1ji_kertben.jpg) by Oprienko, [CC BY-SA](https://creativecommons.org/licenses/by-sa/4.0), via Wikimedia Commons",
+  "search": {
+    "query": "tomato mulch"
+  },
+  "onPick": null
+}

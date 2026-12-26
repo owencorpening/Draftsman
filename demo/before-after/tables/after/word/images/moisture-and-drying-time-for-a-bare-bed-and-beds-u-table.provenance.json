@@ -1,0 +1,77 @@
+{
+  "draftsman": "0.0.0",
+  "kind": "table",
+  "renderedAt": "2026-12-26T08:56:34.097Z",
+  "article": {
+    "file": "../article.docx",
+    "lines": [
+      9,
+      14
+    ]
+  },
+  "image": {
+    "file": "moisture-and-drying-time-for-a-bare-bed-and-beds-u-table.png",
+    "sha256": "b3948bf5232778ed3d4b36fff2b1f795a917a452dca4c46f0710c56d6f1ac37e",
+    "bytes": 35183,
+    "alt": "Table of moisture and drying time by bed cover. From day 1 to day 3, the bare bed fell from 38% to 14% and dried in 2 days; 3 cm of grass clippings, 41% to 22%, 3 days; 5 cm of wood chips, 40% to 27%, 4 days; 8 cm of straw, 42% to 31%, 5 days."
+  },
+  "figure": {
+    "number": 1,
+    "caption": "Moisture and drying time for a bare bed and beds under three kinds of cover"
+  },
+  "style": {
+    "id": "default",
+    "name": "Neutral"
+  },
+  "table": {
+    "markdown": "| Cover | Depth | Moisture, day 1 | Moisture, day 3 | Days until dry |\n| --- | --- | ---: | ---: | ---: |\n| None | 0 cm | 38% | 14% | 2 |\n| Grass clippings | 3 cm | 41% | 22% | 3 |\n| Wood chips | 5 cm | 40% | 27% | 4 |\n| Straw | 8 cm | 42% | 31% | 5 |",
+    "header": [
+      "Cover",
+      "Depth",
+      "Moisture, day 1",
+      "Moisture, day 3",
+      "Days until dry"
+    ],
+    "align": [
+      null,
+      null,
+      "right",
+      "right",
+      "right"
+    ],
+    "rows": [
+      [
+        "None",
+        "0 cm",
+        "38%",
+        "14%",
+        "2"
+      ],
+      [
+        "Grass clippings",
+        "3 cm",
+        "41%",
+        "22%",
+        "3"
+      ],
+      [
+        "Wood chips",
+        "5 cm",
+        "40%",
+        "27%",
+        "4"
+      ],
+      [
+        "Straw",
+        "8 cm",
+        "42%",
+        "31%",
+        "5"
+      ]
+    ]
+  },
+  "sheet": null,
+  "warnings": [
+    "No sheet: The Google client ID in DRAFTSMAN_GOOGLE_CLIENT_ID isn't shaped like one (<digits>-<letters and digits>.apps.googleusercontent.com), so Google would refuse it with \"OAuth client was not found\". Copy the Client ID of a Desktop app client from the Google Cloud console (APIs & Services, Credentials). A Web application client gets \"redirect_uri_mismatch\"."
+  ]
+}

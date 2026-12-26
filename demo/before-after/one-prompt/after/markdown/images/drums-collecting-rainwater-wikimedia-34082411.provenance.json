@@ -1,0 +1,57 @@
+{
+  "draftsman": "0.0.0",
+  "placedAt": "2026-12-26T08:57:38.535Z",
+  "article": {
+    "file": "../article.md",
+    "line": 11
+  },
+  "image": {
+    "file": "drums-collecting-rainwater-wikimedia-34082411.jpg",
+    "sha256": "161466fc2f6a1473f87da913fba902ceabd3f33162abd9ee862904ce303e2f0a",
+    "bytes": 695519,
+    "contentType": "image/jpeg",
+    "alt": "Drums collecting rainwater"
+  },
+  "source": {
+    "id": "wikimedia",
+    "name": "Wikimedia Commons",
+    "termsRead": "2026-12-23",
+    "terms": [
+      "https://commons.wikimedia.org/wiki/Commons:Reusing_content_outside_Wikimedia",
+      "https://commons.wikimedia.org/wiki/Commons:Credit_line",
+      "https://foundation.wikimedia.org/wiki/Policy:Wikimedia_Foundation_User-Agent_Policy",
+      "https://www.mediawiki.org/wiki/API:Etiquette",
+      "https://www.mediawiki.org/wiki/Wikimedia_APIs/Rate_limits",
+      "https://www.mediawiki.org/wiki/Extension:CommonsMetadata"
+    ],
+    "use": "download"
+  },
+  "original": {
+    "id": "34082411",
+    "title": "Marennes 17 Bidons eaux pluviales La Cayenne 2014",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:Marennes_17_Bidons_eaux_pluviales_La_Cayenne_2014.jpg",
+    "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/03/Marennes_17_Bidons_eaux_pluviales_La_Cayenne_2014.jpg/1920px-Marennes_17_Bidons_eaux_pluviales_La_Cayenne_2014.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+    "creator": "JLPC",
+    "creatorUrl": null,
+    "width": 4620,
+    "height": 3174
+  },
+  "license": {
+    "pass": true,
+    "id": "cc-by-sa",
+    "name": "CC BY-SA",
+    "version": null,
+    "url": "https://creativecommons.org/licenses/by-sa/3.0",
+    "asStated": "CC BY-SA 3.0",
+    "checkedAt": "2026-12-26T08:57:36.267Z",
+    "obligations": [
+      "Credit is required by the license; keep the credit line with the image.",
+      "Share-alike: a changed version of the image must be shared under the same license."
+    ]
+  },
+  "credit": "[Marennes 17 Bidons eaux pluviales La Cayenne 2014](https://commons.wikimedia.org/wiki/File:Marennes_17_Bidons_eaux_pluviales_La_Cayenne_2014.jpg) by JLPC, [CC BY-SA](https://creativecommons.org/licenses/by-sa/3.0), via Wikimedia Commons",
+  "search": {
+    "query": "marennes cayenne"
+  },
+  "onPick": null
+}

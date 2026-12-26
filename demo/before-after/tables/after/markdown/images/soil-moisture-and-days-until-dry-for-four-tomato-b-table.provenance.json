@@ -1,0 +1,77 @@
+{
+  "draftsman": "0.0.0",
+  "kind": "table",
+  "renderedAt": "2026-12-26T08:56:35.995Z",
+  "article": {
+    "file": "../article.md",
+    "lines": [
+      9,
+      14
+    ]
+  },
+  "image": {
+    "file": "soil-moisture-and-days-until-dry-for-four-tomato-b-table.png",
+    "sha256": "b3948bf5232778ed3d4b36fff2b1f795a917a452dca4c46f0710c56d6f1ac37e",
+    "bytes": 35183,
+    "alt": "Table of four tomato beds. Bare soil: moisture 38% on day 1, 14% on day 3, dry in 2 days. Grass clippings, 3 cm: 41%, 22%, 3 days. Wood chips, 5 cm: 40%, 27%, 4 days. Straw, 8 cm: 42%, 31%, 5 days."
+  },
+  "figure": {
+    "number": 1,
+    "caption": "Soil moisture and days until dry for four tomato beds, by cover"
+  },
+  "style": {
+    "id": "default",
+    "name": "Neutral"
+  },
+  "table": {
+    "markdown": "| Cover | Depth | Moisture, day 1 | Moisture, day 3 | Days until dry |\n| --- | --- | ---: | ---: | ---: |\n| None | 0 cm | 38% | 14% | 2 |\n| Grass clippings | 3 cm | 41% | 22% | 3 |\n| Wood chips | 5 cm | 40% | 27% | 4 |\n| Straw | 8 cm | 42% | 31% | 5 |",
+    "header": [
+      "Cover",
+      "Depth",
+      "Moisture, day 1",
+      "Moisture, day 3",
+      "Days until dry"
+    ],
+    "align": [
+      null,
+      null,
+      "right",
+      "right",
+      "right"
+    ],
+    "rows": [
+      [
+        "None",
+        "0 cm",
+        "38%",
+        "14%",
+        "2"
+      ],
+      [
+        "Grass clippings",
+        "3 cm",
+        "41%",
+        "22%",
+        "3"
+      ],
+      [
+        "Wood chips",
+        "5 cm",
+        "40%",
+        "27%",
+        "4"
+      ],
+      [
+        "Straw",
+        "8 cm",
+        "42%",
+        "31%",
+        "5"
+      ]
+    ]
+  },
+  "sheet": null,
+  "warnings": [
+    "No sheet: The Google client ID in DRAFTSMAN_GOOGLE_CLIENT_ID isn't shaped like one (<digits>-<letters and digits>.apps.googleusercontent.com), so Google would refuse it with \"OAuth client was not found\". Copy the Client ID of a Desktop app client from the Google Cloud console (APIs & Services, Credentials). A Web application client gets \"redirect_uri_mismatch\"."
+  ]
+}

@@ -1,0 +1,57 @@
+{
+  "draftsman": "0.0.0",
+  "placedAt": "2026-12-26T08:55:25.682Z",
+  "article": {
+    "file": "../article.docx",
+    "line": 11
+  },
+  "image": {
+    "file": "rain-barrel-collecting-water-from-a-roof-wikimedia-122928590.jpg",
+    "sha256": "925772b0e461ec539123eee521a8d2f43786ff149a64266cb33c2fcc6da7f515",
+    "bytes": 852862,
+    "contentType": "image/jpeg",
+    "alt": "Rain barrel collecting water from a roof"
+  },
+  "source": {
+    "id": "wikimedia",
+    "name": "Wikimedia Commons",
+    "termsRead": "2026-12-23",
+    "terms": [
+      "https://commons.wikimedia.org/wiki/Commons:Reusing_content_outside_Wikimedia",
+      "https://commons.wikimedia.org/wiki/Commons:Credit_line",
+      "https://foundation.wikimedia.org/wiki/Policy:Wikimedia_Foundation_User-Agent_Policy",
+      "https://www.mediawiki.org/wiki/API:Etiquette",
+      "https://www.mediawiki.org/wiki/Wikimedia_APIs/Rate_limits",
+      "https://www.mediawiki.org/wiki/Extension:CommonsMetadata"
+    ],
+    "use": "download"
+  },
+  "original": {
+    "id": "122928590",
+    "title": "2022-08-26 SmallGreenhouseWithRainBarrel",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:2022-08-26_SmallGreenhouseWithRainBarrel.jpg",
+    "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/48/2022-08-26_SmallGreenhouseWithRainBarrel.jpg/1920px-2022-08-26_SmallGreenhouseWithRainBarrel.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+    "creator": "Michael32710",
+    "creatorUrl": null,
+    "width": 3676,
+    "height": 2082
+  },
+  "license": {
+    "pass": true,
+    "id": "cc-by-sa",
+    "name": "CC BY-SA",
+    "version": null,
+    "url": "https://creativecommons.org/licenses/by-sa/4.0",
+    "asStated": "CC BY-SA 4.0",
+    "checkedAt": "2026-12-26T08:55:02.461Z",
+    "obligations": [
+      "Credit is required by the license; keep the credit line with the image.",
+      "Share-alike: a changed version of the image must be shared under the same license."
+    ]
+  },
+  "credit": "[2022-08-26 SmallGreenhouseWithRainBarrel](https://commons.wikimedia.org/wiki/File:2022-08-26_SmallGreenhouseWithRainBarrel.jpg) by Michael32710, [CC BY-SA](https://creativecommons.org/licenses/by-sa/4.0), via Wikimedia Commons",
+  "search": {
+    "query": "rain barrel"
+  },
+  "onPick": null
+}
