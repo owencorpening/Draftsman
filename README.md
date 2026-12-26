@@ -358,6 +358,14 @@ A local build has no `google-client.json` (the release workflow writes it from r
 - `scripts/render-agents-demo.sh` cuts the agents demo video from two screen recordings; see [docs/agents-demo-video.md](docs/agents-demo-video.md). `--self-test` checks it with made-up clips.
 - `scripts/check-private-names.sh` fails if any name in the `PRIVATE_NAMES` environment variable (one per line) appears in the repo. CI runs it with the repository secret of the same name.
 
+## Alternatives
+
+- If you only need stock photos in a Substack post, Substack's own editor searches Unsplash.
+- If you write in WordPress, StockPack searches stock libraries from the media library and records each image's license.
+- If you only need tables as images and write in Obsidian, Table Exporter does that.
+
+See [docs/competitors.md](docs/competitors.md) for a sourced comparison.
+
 ## License
 
 MIT
