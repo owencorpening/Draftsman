@@ -24,6 +24,20 @@ Many platforms can't show a markdown table. Draftsman turns each one into a styl
 - If a result has `notes`, tell the user each one. In a Google Doc they say which pictures need their alt text added by hand (Google doesn't take it from Draftsman) and whether a picture's copy in Drive is still shared by link.
 - Each `render_table` and each `renumber_figures` is one edit that `undo_change` reverses. Undoing a table puts it back but can't delete its Google Sheet; tell the user it's still in their Drive.
 
+## A table pasted in as a picture
+
+In a markdown article, `find_tables` also lists `pictures` that may be tables. It goes only by what is on record about them, so most may be ordinary photos.
+
+1. Look at each picture (its `file`). Leave out the ones that aren't tables; don't tell the user a picture is a table before you have seen it.
+2. Type the table from the picture, every row and column, as it stands there. Don't round, reorder or correct anything. Write `[?]` in a cell you can't read; never guess one.
+3. Show the user the typed table beside the picture, or with the picture's file name if your app can't show it. Ask them to check the numbers against it, name each `[?]` and ask for its value. Then wait for a yes, in a batch on auto-accept too.
+4. On the yes, call `picture_to_table`. The picture leaves the article, but its file stays. If the result lists `unread` cells, settle those with the user before going on.
+5. The table is now like any other: go on with the steps above. If the result has a `caption`, use its words for the figure, and offer to delete the old caption line with `apply_change`, or there will be two. Then call `renumber_figures`.
+
+If your app can't show you pictures, or the file is missing, say so and ask the user for the numbers, or for the spreadsheet they came from. Don't type a table from the alt text or the text around it.
+
+In a Word file or a Google Doc these pictures aren't listed yet. If the user points one out, ask them for the numbers.
+
 ## A table as a file
 
 When the user wants the data as CSV or Excel, call `save_table` with the table's line, or the line of a figure's image or caption. It needs no Google account.

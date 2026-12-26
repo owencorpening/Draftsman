@@ -66,4 +66,6 @@ Don't say that Draftsman converted the screenshot, or that the figure has a cred
 | Showing the caption before making the figure | Didn't | Didn't | [#106](https://github.com/owencorpening/Draftsman/issues/106) |
 | A copy to publish from | Made | Not built for Word yet | [#82](https://github.com/owencorpening/Draftsman/issues/82) |
 
+These are the runs of 2026-12-26. Since then `find_tables` lists such a picture in a markdown article, and `picture_to_table` replaces it with a table the user has checked ([#102](https://github.com/owencorpening/Draftsman/issues/102)). The demo hasn't been run again.
+
 `review_article` on both finished files finds nothing left to fix. It doesn't look for the pieces above.

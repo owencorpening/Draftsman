@@ -80,6 +80,12 @@ const BEFORE: Record<string, (s: Sandbox) => Promise<unknown>> = {
     const caption = lines.findIndex((l) => l.includes('Figure 1. Operators by town size')) + 1;
     await s.call('apply_change', { path: s.article, startLine: caption, endLine: caption, original: lines[caption - 1], replacement: 'The table was here.' });
   },
+  // The demo has no picture of a table, so one of its image spots becomes one. A Word file or a Doc is refused before it is looked for.
+  picture_to_table: async (s) => {
+    if (s.article !== 'article.md') return;
+    const { line, picture } = ENTRIES['picture_to_table']!.example.args as { line: number; picture: string };
+    await s.call('apply_change', { path: s.article, startLine: line, endLine: line, original: (await s.text()).split('\n')[line - 1], replacement: picture });
+  },
   undo_change: async (s) => s.call('render_table', { path: s.article, line: (await tablesIn(s))[0]!.startLine, caption: 'Operators by town size' }),
   summarize_batch: async (s) => {
     const { batch } = await s.call('plan_batch', { target: s.article });
@@ -171,6 +177,10 @@ const SAID: Record<string, (r: Result, s: Sandbox) => string | Promise<string>> 
     expect(all).toHaveLength(2);
     const [a, b] = all.map((t) => `${quoted(t.header[0])} with ${t.header.length} columns and ${t.rows.length} rows (line ${t.startLine})`);
     return `Two: ${a}, and ${b}.`;
+  },
+  picture_to_table: async (r, s) => {
+    expect((await s.text()).split('\n')[(r['startLine'] as number) - 1]).toBe('| Pump | Hours |');
+    return `The picture on line ${String(r['startLine'])} is now a table with ${String(r['columns'])} columns and ${String(r['rows'])} rows.`;
   },
   render_table: async (r, s) => {
     expect(await s.files()).toHaveProperty([`images/${path.basename(r['image'] as string)}`]);

@@ -18,6 +18,7 @@ import { tableHtml } from './render/table.js';
 import { markdownUrl } from './imagelib/index.js';
 import type { LoadedStyle } from './styles.js';
 import { findTables, plainText, type Table } from './tables.js';
+import { findTablePictures, PICTURES_NOT_CHECKED, PICTURES_NOTE, type TablePicture } from './table-pictures.js';
 import { VERSION } from './version.js';
 
 export type Render = (html: string, options: RenderOptions) => Promise<Buffer>;
@@ -74,9 +75,12 @@ export class TableFigures {
     this.articles = o.articles ?? new Articles(o.cwd);
   }
 
-  async find(p: string): Promise<{ path: string; tables: Table[] }> {
+  /** The article's tables and, apart from them, the pictures that may be tables. */
+  async find(p: string): Promise<{ path: string; tables: Table[]; pictures: TablePicture[]; picturesNote?: string }> {
     const a = await this.articles.open(p);
-    return { path: a.path, tables: findTables(a.text) };
+    const pictures = await findTablePictures(a, this.o.imagesFolder);
+    const note = a.kind !== 'markdown' ? PICTURES_NOT_CHECKED : pictures.length ? PICTURES_NOTE : undefined;
+    return { path: a.path, tables: findTables(a.text), pictures, ...(note ? { picturesNote: note } : {}) };
   }
 
   async renumber(p: string): Promise<{ path: string } & Renumbered> {
