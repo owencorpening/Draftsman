@@ -37,6 +37,7 @@ import { dropUnfilledSettings, FolderError, loadConfig, loadSources, setImageFol
 import { loadStyle, STYLES_DIR } from './styles.js';
 import { TableFiles, TABLE_FORMATS } from './table-files.js';
 import { TableFigures, type Render } from './table-figures.js';
+import { markdownOnly, pictureToTable } from './table-pictures.js';
 import { GRID_MAX, IMAGE_GRID_URI, ImageGrid, showsApps, THUMBNAILS_META, UI_MIME } from './ui/image-grid.js';
 import { IMAGE_GRID_HTML } from './ui/image-grid-page.js';
 import { VERSION } from './version.js';
@@ -588,12 +589,54 @@ export function createServer(options: ServerOptions = {}): McpServer {
       title: 'Find tables',
       description:
         'List the markdown tables in an article: their lines, header, column alignment, rows, and the paragraph before ' +
-        'each, so you can write a caption. Tables inside code are ignored.',
+        'each, so you can write a caption. Tables inside code are ignored. In a markdown article, pictures lists apart the ' +
+        'pictures with no record of where they came from: any of them may be a table pasted in as a picture. It can’t know, ' +
+        'so look at the picture before you say it is a table; picture_to_table puts one you typed from it in its place.',
       inputSchema: z.object({ path: z.string().describe(ARTICLE_PATH) }),
-      outputSchema: z.object({ path: z.string(), tables: z.array(tableShape) }),
+      outputSchema: z.object({
+        path: z.string(),
+        tables: z.array(tableShape),
+        pictures: z.array(
+          z.object({
+            line: z.number(),
+            markdown: z.string().describe('The picture exactly as written'),
+            alt: z.string(),
+            file: z.string().describe('The image file’s full path, or its web address'),
+            exists: z.boolean().describe('False when the image file is missing'),
+            caption: z.object({ line: z.number(), text: z.string() }).optional(),
+            before: z.string(),
+          }),
+        ),
+        picturesNote: z.string().optional(),
+      }),
       annotations: { readOnlyHint: true, openWorldHint: false },
     },
     ({ path }) => run(async () => ({ ...(await tables.find(path)) }), scrub),
+  );
+
+  server.registerTool(
+    'picture_to_table',
+    {
+      title: 'Put a typed table in place of a picture',
+      description:
+        'Replace a picture of a table with a markdown table you typed from it, as one change undo_change can reverse. Look at the ' +
+        'picture yourself, type every cell as it stands there, show the user the table beside the picture, and call this only ' +
+        'after they say yes. Never guess a cell: write [?] in one you can’t read; the result lists them under unread. If you ' +
+        'can’t see pictures, ask the user for the numbers. A row with more or fewer cells than the header is refused. The ' +
+        'picture’s file is kept. After this, render_table makes the table a figure. Markdown articles only, so far.',
+      inputSchema: z.object({
+        path: z.string().describe(ARTICLE_PATH),
+        line: z.number().int().min(1).describe('The picture’s line, from find_tables'),
+        picture: z.string().min(1).describe('The picture exactly as written there: its markdown from find_tables'),
+        table: z.string().min(1).describe('The whole markdown table: header row, | --- | row, then the rows'),
+      }),
+      annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: false },
+    },
+    (args) =>
+      run(async () => {
+        markdownOnly(args.path); // before recorded, which opens the article
+        return recorded('picture_to_table', args.path, async () => ({ ...(await pictureToTable(articles, args)) }))();
+      }, scrub),
   );
 
   server.registerTool(
@@ -812,7 +855,7 @@ export function createServer(options: ServerOptions = {}): McpServer {
     {
       title: 'Undo the last change',
       description:
-        'Reverse the last change on an article made by apply_change, place_image, render_table, render_pullquote, render_cover, ' +
+        'Reverse the last change on an article made by apply_change, place_image, picture_to_table, render_table, render_pullquote, render_cover, ' +
         'save_table (its link) or renumber_figures, putting the original lines back where the new text still stands, ' +
         'even if other parts of the file were edited since. Call it again to undo earlier changes, one at a time. If the ' +
         'new text itself was edited, it refuses and changes nothing.',
