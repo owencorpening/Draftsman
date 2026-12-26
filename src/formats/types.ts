@@ -79,6 +79,18 @@ export interface SavedBlock {
   lines: string[];
   /** The format's own form of it (for Word, the paragraph or table XML). */
   data: string;
+  /** For Word, the pictures that left the file with this block, so putting it back puts them back too. */
+  pictures?: SavedPicture[];
+}
+
+/** A picture Draftsman had put in a Word file, taken out with the last block that showed it. */
+export interface SavedPicture {
+  /** The relationship id the block's XML names it by. */
+  id: string;
+  /** Its part in the .docx: word/media/draftsman-… */
+  part: string;
+  /** Its bytes, in base64. */
+  bytes: string;
 }
 
 export interface WriteOptions {
