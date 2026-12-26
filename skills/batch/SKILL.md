@@ -29,5 +29,5 @@ A batch runs the same jobs over many articles. It always starts with a dry run t
 - In a Google Doc, say where things are with each result's `where` (the nearest heading and a few words of the text there), not line numbers or markdown such as `##`: a Doc shows neither.
 - Don't touch an article `plan_batch` refused. If the user commits it and wants it in, call `plan_batch` again.
 - If a tool refuses or fails on one article, note it, leave that article as it is, and carry on with the next. Report it at the end beside the summary.
-- Line numbers move after each change. Read the article again before the next change in it.
+- Line numbers move after each change. Call `read_article` again before the next change in it.
 - Keep your progress reports short: one line per article as you finish it.

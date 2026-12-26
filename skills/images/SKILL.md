@@ -9,7 +9,7 @@ Draftsman marks an image spot as a markdown image whose link is `draftsman:pendi
 
 ## Steps
 
-1. Call `find_slots` on the article. If there are none and the user wants images, read the article, propose where images would help, and call `mark_slot` only for the spots the user agrees to.
+1. Call `find_slots` on the article. If there are none and the user wants images, read the article with `read_article`, propose where images would help, and call `mark_slot` only for the spots the user agrees to.
 2. For each spot, read its description and the paragraph around it, and call `search_images` with a few words saying what the image should show. If the spot needs a shape or size, set it: a cover, header or link-preview image is `shape: landscape` with `minWidth: 1200`; otherwise leave the filters out. If `leftOut` leaves too few to choose from, say how many were left out and why, and offer a looser filter.
 3. Call `check_license` on each candidate you might offer. Drop any that fail, except one marked `unknown: true` (see "Images whose license is unknown" below). Never offer or place an image that hasn't passed, other than an unknown-license one the user said yes to.
 4. If the tool `show_image_grid` is there (only apps that can show it have it), call it with the refs that passed, best first, and the spot's description as `spot`. The user sees the pictures and picks one; don't list them again in the chat. If it isn't there, offer two or three candidates per spot in the chat: title, creator, source, thumbnail link and what the license still asks for (credit, share-alike). Always say which source each one is from.
@@ -19,6 +19,7 @@ Draftsman marks an image spot as a markdown image whose link is `draftsman:pendi
 
 ## Rules
 
+- For a picture already in the article, such as one with no alt text, call `view_picture` with the line `read_article` lists it on, and look at it before you describe it. If you can't see it, ask the user what it shows. Never write alt text from the sentences around it.
 - In a Google Doc, say where things are with each result's `where` (the nearest heading and a few words of the text there), not line numbers or markdown such as `##`: a Doc shows neither.
 - No image goes in unless `check_license` passed it in this session. If none pass, say so and suggest a different search; don't lower the bar.
 - If a source is skipped for lack of a key, pass on the message about how to add one, once; the others' results are still good to offer.

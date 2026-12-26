@@ -25,6 +25,7 @@ const TOOLS = [
   'pick_google_doc',
   'place_image',
   'plan_batch',
+  'read_article',
   'render_cover',
   'render_pullquote',
   'render_table',
@@ -35,6 +36,7 @@ const TOOLS = [
   'set_image_folder',
   'summarize_batch',
   'undo_change',
+  'view_picture',
 ];
 
 const clients: Client[] = [];

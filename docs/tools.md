@@ -2,7 +2,7 @@
 
 # Draftsman’s tools
 
-Draftsman gives your AI app 26 tools. You don’t call them yourself: you ask for something in your own words, and the AI picks the tool. This page is for looking up what a tool does, what it needs and what it can change. To get started, see the [guides](README.md).
+Draftsman gives your AI app 28 tools. You don’t call them yourself: you ask for something in your own words, and the AI picks the tool. This page is for looking up what a tool does, what it needs and what it can change. To get started, see the [guides](README.md).
 
 Every example here is run on the [demo article](../demo/article.md) by Draftsman’s tests, which also check what each tool changes and which services it uses. The people and numbers in the demo are made up.
 
@@ -33,6 +33,8 @@ A dash means never. “Only if asked” means one of the tool’s inputs has to 
 | [`list_setup`](#list_setup) | – | – | – | – | – |
 | [`set_image_folder`](#set_image_folder) | – | – | writes them | – | – |
 | [`pick_google_doc`](#pick_google_doc) | – | – | – | – | Google |
+| [`read_article`](#read_article) | – | – | – | – | – |
+| [`view_picture`](#view_picture) | – | – | – | – | – |
 | [`find_slots`](#find_slots) | – | – | – | – | – |
 | [`mark_slot`](#mark_slot) | changes it | changes it | – | – | – |
 | [`search_images`](#search_images) | – | – | – | – | Your image sources |
@@ -100,6 +102,41 @@ Opens Google’s file picker in your browser, so you can choose the Google Doc t
 > **You ask:** “Open my Google Doc.”
 >
 > **What comes back:** Your browser opens and you pick the Doc. The AI gets its link and its title, “Who Keeps the Water Running”.
+
+## Reading the article
+
+### read_article
+
+Gives the AI the article’s text, with the line numbers the other tools use. It’s how the AI reads a Word file or a Google Doc. A long article comes in parts.
+
+| It takes | Kind | If left out | What it is |
+| --- | --- | --- | --- |
+| `path` | text | **needed** | [The article](#the-article) |
+| `startLine` | a number | `1` | First line to return, 1-based. |
+
+- **Changes:** nothing; it only reads.
+- **Network:** none.
+
+> **You ask:** “Read article.md.”
+>
+> **What comes back:** All 54 lines, each with its number. The title, “Who Keeps the Water Running in a Town of 800”, is on line 3. There are no pictures yet.
+
+### view_picture
+
+Lets the AI look at a picture already in the article, to write its alt text or to see whether it fits. A large one is made smaller first. In an app that doesn’t pass pictures on, the AI is told to ask you what it shows. A picture on the web isn’t downloaded, and in a Google Doc only the pictures Draftsman put there can be shown.
+
+| It takes | Kind | If left out | What it is |
+| --- | --- | --- | --- |
+| `path` | text | **needed** | [The article](#the-article) |
+| `line` | a number | **needed** | 1-based line the picture is on. |
+| `picture` | a number | `1` | Which picture on that line, when it has more than one. |
+
+- **Changes:** nothing; it only reads.
+- **Network:** none.
+
+> **You ask:** “What does the first picture show?”
+>
+> **What comes back:** The AI sees the picture, 447 by 213, and that its alt text is “a small-town water tower at sunrise”.
 
 ## Images
 

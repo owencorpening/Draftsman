@@ -28,6 +28,7 @@ import { Originals } from './originals.js';
 import { Covers } from './cover.js';
 import { Exporter } from './export.js';
 import { PullQuotes } from './pullquotes.js';
+import { readArticlePart, viewPicture } from './read-article.js';
 import { FINDING_KINDS, Review } from './review.js';
 import { fingerprintImages, shrinkImages, type RenderOptions } from './render/index.js';
 import { SlotError } from './slots.js';
@@ -53,7 +54,8 @@ const slotShape = z.object({
   after: z.string().describe('The block after it, or empty'),
 });
 
-type Result = { content: { type: 'text'; text: string }[]; structuredContent?: Record<string, unknown>; _meta?: Record<string, unknown>; isError?: boolean };
+type Content = { type: 'text'; text: string } | { type: 'image'; data: string; mimeType: string };
+type Result = { content: Content[]; structuredContent?: Record<string, unknown>; _meta?: Record<string, unknown>; isError?: boolean };
 
 /**
  * Runs a tool body. Bad input from the AI (SlotError, ImageError, an article
@@ -90,8 +92,8 @@ export interface ServerOptions {
   render?: Render;
   /** Picture fingerprints for find_original; Chrome's by default. */
   fingerprint?: (images: Buffer[]) => Promise<(string | null)[]>;
-  /** Makes image grid thumbnails small; Chrome's by default. */
-  shrink?: (images: Buffer[]) => Promise<(Buffer | null)[]>;
+  /** Makes image grid thumbnails and view_picture's pictures small; Chrome's by default. */
+  shrink?: (images: Buffer[], width?: number, height?: number) => Promise<(Buffer | null)[]>;
   renderOptions?: RenderOptions;
   log?: (message: string) => void;
   now?: () => Date;
@@ -176,10 +178,11 @@ export function createServer(options: ServerOptions = {}): McpServer {
     fingerprint: options.fingerprint ?? ((bytes) => fingerprintImages(bytes, options.renderOptions ?? {})),
     ...(options.now ? { now: options.now } : {}),
   });
+  const shrink = options.shrink ?? ((bytes: Buffer[], width?: number, height?: number) => shrinkImages(bytes, options.renderOptions ?? {}, width, height));
   const imageGrid = new ImageGrid({
     images,
     http,
-    shrink: options.shrink ?? ((bytes) => shrinkImages(bytes, options.renderOptions ?? {})),
+    shrink: (bytes) => shrink(bytes),
     log: (m) => log(images.scrub(m)),
   });
   const tables = new TableFigures({
@@ -357,6 +360,75 @@ export function createServer(options: ServerOptions = {}): McpServer {
           if (progress) clearInterval(progress);
         }
       }, scrub),
+  );
+
+  server.registerTool(
+    'read_article',
+    {
+      title: 'Read the article',
+      description:
+        'Return the article’s text as markdown, the way every other tool sees it. Use it whenever you need to read a Word file or a ' +
+        'Google Doc, or need line numbers for another tool. Each line starts with its number and a colon, which aren’t part of the ' +
+        'text: leave them out when you quote a line or give it to apply_change. A long article comes in parts: when nextLine is there, ' +
+        'call again with startLine set to it, until it isn’t. pictures lists the pictures on these lines with their alt text; ' +
+        'view_picture shows one. Line numbers move after each change to the article, so read it again before the next. Changes nothing.',
+      inputSchema: z.object({
+        path: z.string().describe(ARTICLE_PATH),
+        startLine: z.number().int().min(1).optional().describe('First line to return, 1-based'),
+      }),
+      outputSchema: z.object({
+        path: z.string(),
+        kind: z.enum(['markdown', 'docx', 'gdoc']),
+        title: z.string().optional(),
+        lines: z.number().describe('How many lines the whole article has'),
+        startLine: z.number(),
+        endLine: z.number(),
+        where: z.string().optional(),
+        text: z.string(),
+        pictures: z.array(z.object({ line: z.number(), picture: z.number(), alt: z.string(), where: z.string().optional() })),
+        nextLine: z.number().optional(),
+      }),
+      annotations: { readOnlyHint: true, openWorldHint: false },
+    },
+    ({ path, startLine }) => run(async () => ({ ...(await readArticlePart(articles, path, startLine)) })),
+  );
+
+  server.registerTool(
+    'view_picture',
+    {
+      title: 'Look at a picture in the article',
+      description:
+        'Show you one picture that is already in the article, made smaller if it is large, so you can write its alt text or judge ' +
+        'whether it fits. Give the line read_article lists it on. If shown is false, or you can’t see a picture in the result, follow ' +
+        'message: never describe a picture you haven’t seen. It opens pictures inside a Word file, files beside the article or in the ' +
+        'working folder, and pictures Draftsman put into a Google Doc; it downloads nothing. Changes nothing.',
+      inputSchema: z.object({
+        path: z.string().describe(ARTICLE_PATH),
+        line: z.number().int().min(1).describe('1-based line the picture is on'),
+        picture: z.number().int().min(1).optional().describe('Which picture on that line, when it has more than one'),
+      }),
+      outputSchema: z.object({
+        path: z.string(),
+        line: z.number(),
+        where: z.string().optional(),
+        alt: z.string(),
+        shown: z.boolean(),
+        width: z.number().optional(),
+        height: z.number().optional(),
+        message: z.string(),
+      }),
+      annotations: { readOnlyHint: true, openWorldHint: false },
+    },
+    async (args) => {
+      let image: { data: Buffer; mimeType: string } | undefined;
+      const result = await run(async () => {
+        const seen = await viewPicture({ articles, cwd, shrink }, args);
+        image = seen.image;
+        return { ...seen.info };
+      });
+      if (image) result.content.push({ type: 'image', data: image.data.toString('base64'), mimeType: image.mimeType });
+      return result;
+    },
   );
 
   server.registerTool(

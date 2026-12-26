@@ -108,6 +108,7 @@ Draftsman works on files on your computer, so it needs an AI app that runs local
 
 | Tool | What it does |
 | --- | --- |
+| `read_article`, `view_picture` | Return the article's text as markdown with the line numbers the other tools use, in parts when it is long, and one picture already in it as an image the AI can look at |
 | `find_slots`, `mark_slot` | List or add image placeholders |
 | `search_images`, `check_license` | Search the enabled sources, and pass only images where commercial use and changes are both clearly allowed |
 | `place_image` | Download or hotlink as the source requires, write the credit and alt text, save provenance, call the on-pick URL |
