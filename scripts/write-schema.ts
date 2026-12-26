@@ -13,3 +13,7 @@ console.log('wrote sources/source.schema.json');
 const { styleJsonSchema } = await import('../src/styles.js');
 await writeFile('styles/style.schema.json', JSON.stringify(styleJsonSchema(), null, 2) + '\n');
 console.log('wrote styles/style.schema.json');
+
+const { generatorJsonSchema } = await import('../src/image-generator.js');
+await writeFile('generators/generator.schema.json', JSON.stringify(generatorJsonSchema(), null, 2) + '\n');
+console.log('wrote generators/generator.schema.json');
