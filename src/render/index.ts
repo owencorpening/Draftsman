@@ -10,9 +10,9 @@ import path from 'node:path';
 
 import puppeteer, { type Browser, type Page } from 'puppeteer-core';
 
-import { findBrowser } from './browser.js';
+import { BrowserStartError, findBrowser } from './browser.js';
 
-export { BrowserNotFoundError, browserCandidates, findBrowser } from './browser.js';
+export { BrowserNotFoundError, BrowserStartError, browserCandidates, findBrowser } from './browser.js';
 
 export interface FontFile {
   /** The CSS font-family name the template uses. */
@@ -38,6 +38,8 @@ export interface RenderOptions {
   allowNetwork?: boolean;
   /** Browser executable; default is findBrowser(). */
   executablePath?: string;
+  /** How long the browser may take to start, in ms. Default 30,000. */
+  startTimeout?: number;
   /**
    * Run the browser without its sandbox. Only for trusted templates with the
    * network off, where the system blocks the sandbox (CI containers, Chrome
@@ -110,11 +112,12 @@ async function withPage<T>(html: string, options: RenderOptions, use: (page: Pag
   // Never the default; see RenderOptions.noSandbox.
   if (options.noSandbox || process.env['DRAFTSMAN_NO_SANDBOX'] === '1') args.push('--no-sandbox');
 
-  const browser: Browser = await puppeteer.launch({
-    executablePath: options.executablePath ?? findBrowser(),
-    headless: true,
-    args,
-  });
+  const executablePath = options.executablePath ?? findBrowser();
+  const browser: Browser = await puppeteer
+    .launch({ executablePath, headless: true, args, timeout: options.startTimeout ?? 30_000 })
+    .catch((e: unknown) => {
+      throw new BrowserStartError(executablePath, e);
+    });
   try {
     const page = await browser.newPage();
     await page.setViewport({ width, height, deviceScaleFactor: scale });
