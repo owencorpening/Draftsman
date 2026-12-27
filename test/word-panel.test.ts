@@ -17,26 +17,12 @@ import { checkDocument } from '../src/document-checks.js';
 import { openDocx } from '../src/formats/docx.js';
 import { docxModel } from '../src/formats/docx-model.js';
 import { flatOpcParts, packageFromFlatOpc } from '../src/formats/flat-opc.js';
-import { checkOpenDocument, officeHost, type WordContext } from '../src/panels/word/panel.js';
+import { checkOpenDocument, officeHost } from '../src/panels/word/panel.js';
+import { fakeOffice } from './fake-office.js';
+import { flat } from './flat-docx.js';
 import { metricsStrip } from '../src/panels/word/strip.js';
 
 const fixtures = path.join(import.meta.dirname, 'fixtures', 'docx');
-
-/** A .docx as Word's add-in API gives it: one flat XML document, binary parts as base64. */
-async function flat(bytes: Buffer): Promise<string> {
-  const zip = await JSZip.loadAsync(bytes);
-  const parts: string[] = [];
-  for (const name of Object.keys(zip.files).sort()) {
-    if (zip.files[name]!.dir) continue;
-    if (/\.(xml|rels)$/.test(name)) {
-      const xml = (await zip.file(name)!.async('string')).replace(/^<\?xml[^>]*\?>\s*/, '');
-      parts.push(`<pkg:part pkg:name="/${name}" pkg:contentType="application/xml"><pkg:xmlData>${xml}</pkg:xmlData></pkg:part>`);
-    } else {
-      parts.push(`<pkg:part pkg:name="/${name}" pkg:contentType="image/png" pkg:compression="store"><pkg:binaryData>${await zip.file(name)!.async('base64')}</pkg:binaryData></pkg:part>`);
-    }
-  }
-  return `<?xml version="1.0" standalone="yes"?><?mso-application progid="Word.Document"?><pkg:package xmlns:pkg="http://schemas.microsoft.com/office/2006/xmlPackage">${parts.join('')}</pkg:package>`;
-}
 
 /** features.docx with a picture's alt text taken out and some text in a light gray Comic Sans. */
 async function looks(): Promise<Buffer> {
@@ -72,29 +58,10 @@ describe('the document as Word gives it', () => {
 });
 
 describe('the panel with a stand-in Word', () => {
-  /** Word.run as Office.js has it: a value is there only after sync. */
-  function fakeWord(ooxml: string) {
-    const calls: string[] = [];
-    return {
-      calls,
-      run: async <T>(batch: (context: WordContext) => Promise<T>): Promise<T> => {
-        const result = { value: undefined as unknown as string };
-        const context: WordContext = {
-          document: { body: { getOoxml: () => (calls.push('getOoxml'), result) } },
-          sync: async () => {
-            calls.push('sync');
-            result.value = ooxml;
-          },
-        };
-        return batch(context);
-      },
-    };
-  }
-
   it('reads the body once, after a sync, and checks it', async () => {
-    const word = fakeWord(await flat(await looks()));
-    const state = await checkOpenDocument(officeHost(word));
-    expect(word.calls).toEqual(['getOoxml', 'sync']);
+    const office = await fakeOffice(await looks());
+    const state = await checkOpenDocument(officeHost(office));
+    expect(office.calls).toEqual(['getOoxml', 'sync']);
     expect(state.findings.map((f) => f.kind).sort()).toEqual(['alt-missing', 'contrast']);
     expect(state.metrics).toEqual(checkDocument(docxModel(await openDocx(await looks())), { palette: [], fonts: [], spacing: {} }).metrics);
     expect(state.strip.map((i) => [i.key, i.value, i.tone])).toEqual([
@@ -108,7 +75,7 @@ describe('the panel with a stand-in Word', () => {
   });
 
   it('compares with a brand profile when it has one', async () => {
-    const state = await checkOpenDocument(officeHost(fakeWord(await flat(await looks()))), { palette: ['#1f2933'], fonts: ['Source Sans 3'], spacing: {} });
+    const state = await checkOpenDocument(officeHost(await fakeOffice(await looks())), { palette: ['#1f2933'], fonts: ['Source Sans 3'], spacing: {} });
     expect(state.strip.find((i) => i.key === 'color')).toMatchObject({ value: '1 place', tone: 'attention' });
     expect(state.strip.find((i) => i.key === 'font')!.note).toContain('Comic Sans MS');
   });

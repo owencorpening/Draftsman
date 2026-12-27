@@ -2,7 +2,7 @@
 
 A task pane for Word on Windows, Mac and the web. It reads the open document, runs the same six checks as `sync_panel` ([docs/document-checks.md](../../docs/document-checks.md)) and shows them as a strip: blockiness, color, fonts, spacing, contrast and alt text. Colors, fonts and spacing say "No brand yet" until the panel has a brand profile (panels spec, job 10).
 
-This is the skeleton (job 4). The findings list with Jump and Skip comes in job 5, and alt text approval in job 6.
+Below the strip is the list your AI left in the document with `sync_panel` ([docs/side-panel-sync.md](../../docs/side-panel-sync.md)): each open finding, with **Jump**, which selects its place, and **Skip**, which marks it skipped in the document and logs it. When the words have changed since the check, Jump selects nothing and says to check again, as [docs/mailbox.md](../../docs/mailbox.md) says. Alt text approval comes in job 6.
 
 ## Files
 
@@ -14,7 +14,7 @@ This is the skeleton (job 4). The findings list with Jump and Skip comes in job 
 | `assets/` | Icons from the Draftsman brand kit (see `assets/license.txt`) |
 | `node-stub.ts` | What the bundle gets in place of Node's modules |
 
-The panel's code is in `src/panels/word/`: `panel.ts` (Word's API in, the checks out), `strip.ts` (the strip's readings) and `taskpane.ts` (the page). It reads the document with `body.getOoxml()`, Word's flat XML of the document, through `src/formats/flat-opc.ts`, so it uses the same Word reader as the rest of Draftsman.
+The panel's code is in `src/panels/word/`: `panel.ts` (Word's API in, the checks and the mailbox out), `places.ts` (finding a finding's place again), `strip.ts` (the strip's readings) and `taskpane.ts` (the page). It reads and writes the mailbox through Office's custom XML parts. It reads the document with `body.getOoxml()`, Word's flat XML of the document, through `src/formats/flat-opc.ts`, so it uses the same Word reader as the rest of Draftsman.
 
 ## Build
 
@@ -26,6 +26,7 @@ This writes `panels/word/out/`: the manifest with every address under `--base`, 
 
 ## Checks
 
+- `test/word-panel-findings.test.ts`: places found and lost, Jump's selection, Skip saved with a log line and kept by the next `sync_panel`. Word is the stand-in in `test/fake-office.ts`.
 - `test/word-panel.test.ts`: the document read through a stand-in of Word's API gives the same model as the .docx; the strip; the manifest's addresses, icons and resources; the bundle runs with no Node.
 - CI's "Word panel manifest" job runs Microsoft's validator, `office-addin-manifest validate`, which asks Microsoft's validation service.
 

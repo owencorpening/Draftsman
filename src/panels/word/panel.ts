@@ -2,16 +2,28 @@
 // The task pane gives a WordHost; tests give a stand-in. Nothing here touches
 // Office or the page.
 
-import { checkDocument, type BrandProfile, type Metrics } from '../../document-checks.js';
+import { checkDocument, documentParagraphs, type BrandProfile, type DocumentModel, type Metrics, type Picture } from '../../document-checks.js';
 import { docxModel } from '../../formats/docx-model.js';
 import { packageFromFlatOpc } from '../../formats/flat-opc.js';
-import type { MailboxFinding } from '../../mailbox.js';
+import { mailboxFromXml, mailboxXml } from '../../mailbox-part.js';
+import type { Mailbox, MailboxFinding, MailboxProblem } from '../../mailbox.js';
+import { findPicture, findText, type Place } from './places.js';
 import { metricsStrip, type StripItem } from './strip.js';
 
-/** The little of Word's add-in API the panel uses, so far. */
+/** The little of Word's add-in API the panel uses. */
 export interface WordHost {
   /** The document's body as a flat Word document (Word.Body.getOoxml). */
   bodyOoxml(): Promise<string>;
+  /** Each paragraph's text, in order (Word.Body.paragraphs). */
+  paragraphTexts(): Promise<string[]>;
+  /** Selects the `occurrence`-th match of `text` in a paragraph, or the whole paragraph(s) when the text is too long to search for. */
+  selectText(paragraph: number, text: string, occurrence: number, paragraphs: number): Promise<void>;
+  /** Selects a whole paragraph. */
+  selectParagraph(paragraph: number): Promise<void>;
+  /** The text of the mailbox's custom XML part, or null when the document has none. */
+  readMailbox(): Promise<string | null>;
+  /** Writes the mailbox's part, in place of the one there. */
+  writeMailbox(xml: string): Promise<void>;
 }
 
 export interface PanelState {
@@ -22,30 +34,146 @@ export interface PanelState {
 
 const NO_BRAND: BrandProfile = { palette: [], fonts: [], spacing: {} };
 
+async function model(host: WordHost): Promise<DocumentModel> {
+  return docxModel(packageFromFlatOpc(await host.bodyOoxml()));
+}
+
 /** Reads the open document and checks it. Without a brand profile, colors, fonts and spacing aren't compared. */
 export async function checkOpenDocument(host: WordHost, brand?: BrandProfile): Promise<PanelState> {
-  const model = docxModel(packageFromFlatOpc(await host.bodyOoxml()));
-  const { metrics, findings } = checkDocument(model, brand ?? NO_BRAND);
+  const { metrics, findings } = checkDocument(await model(host), brand ?? NO_BRAND);
   const compared = !!brand && (brand.palette.length > 0 || brand.fonts.length > 0 || Object.keys(brand.spacing).length > 0);
   return { metrics, findings, strip: metricsStrip(metrics, compared) };
 }
 
+/** What the document's mailbox holds: none yet, a mailbox, or one the panel can't read (a newer Draftsman wrote it, say). */
+export type MailboxState = { kind: 'none' } | { kind: 'ok'; mailbox: Mailbox } | { kind: 'unreadable'; problems: MailboxProblem[] };
+
+export async function readMailbox(host: WordHost): Promise<MailboxState> {
+  const xml = await host.readMailbox();
+  const checked = xml === null ? null : mailboxFromXml(xml);
+  if (!checked) return { kind: 'none' };
+  return checked.ok ? { kind: 'ok', mailbox: checked.mailbox } : { kind: 'unreadable', problems: checked.problems };
+}
+
+/** The findings the panel lists: those still open, in the mailbox's order. */
+export const openFindings = (mailbox: Mailbox) => mailbox.findings.filter((f) => f.status === 'open');
+
+/** Where a finding is now, looked for as docs/mailbox.md says. */
+export async function placeOf(host: WordHost, finding: MailboxFinding): Promise<Place> {
+  const loc = finding.location;
+  if (loc.type === 'text') return findText(await host.paragraphTexts(), loc);
+  const pictures = documentParagraphs(await model(host)).map((p) => p.content.filter((c): c is Picture => c.type === 'picture').map((c) => c.id));
+  return findPicture(pictures, loc);
+}
+
+/** Selects the finding's place in the document. Lost: nothing is selected, and the panel says the text has changed since the check. */
+export async function jumpTo(host: WordHost, finding: MailboxFinding): Promise<Place> {
+  const place = await placeOf(host, finding);
+  if (!place.found) return place;
+  const loc = finding.location;
+  if (loc.type === 'text') await host.selectText(place.paragraph, loc.text, place.occurrence, loc.paragraphs ?? 1);
+  else await host.selectParagraph(place.paragraph);
+  return place;
+}
+
 /**
- * Word's own API, as a WordHost. `word` is the Word global Office.js sets up;
- * typed loosely here, since the panel uses so little of it.
+ * Marks a finding skipped and logs it, in the mailbox as it is in the
+ * document now (the AI may have written a new one since the panel read it).
+ * Returns the mailbox as written; null when the finding is no longer there.
  */
-export function officeHost(word: { run<T>(batch: (context: WordContext) => Promise<T>): Promise<T> }): WordHost {
+export async function skipFinding(host: WordHost, id: string, now: Date = new Date()): Promise<Mailbox | null> {
+  const state = await readMailbox(host);
+  if (state.kind !== 'ok') return null;
+  const finding = state.mailbox.findings.find((f) => f.id === id);
+  if (!finding) return null;
+  const mailbox: Mailbox = {
+    ...state.mailbox,
+    findings: state.mailbox.findings.map((f) => (f.id === id ? { ...f, status: 'skipped' as const } : f)),
+    log: [...state.mailbox.log, { who: 'panel' as const, what: `Skipped: ${finding.message}`, at: now.toISOString() }],
+  };
+  await host.writeMailbox(mailboxXml(mailbox));
+  return mailbox;
+}
+
+/** Word's search takes at most 255 characters. */
+export const MAX_SEARCH = 255;
+
+/** What the panel uses of Office.js's globals, typed loosely: the panel uses so little of them. */
+export interface OfficeGlobals {
+  word: { run<T>(batch: (context: WordContext) => Promise<T>): Promise<T> };
+  customXmlParts: CustomXmlParts;
+  namespace: string;
+}
+
+export interface WordRange {
+  select(): void;
+}
+export interface WordParagraph extends WordRange {
+  text: string;
+  search(text: string, options: { matchCase: boolean }): { items: WordRange[]; load(props: string): void };
+  getRange(where?: string): WordRange & { expandTo(other: WordRange): WordRange };
+}
+export interface WordContext {
+  document: { body: { getOoxml(): { value: string }; paragraphs: { items: WordParagraph[]; load(props: string): void } } };
+  sync(): Promise<void>;
+}
+type AsyncResult<T> = { status: string; value: T; error?: { message: string } };
+export interface CustomXmlPart {
+  getXmlAsync(callback: (r: AsyncResult<string>) => void): void;
+  deleteAsync(callback: (r: AsyncResult<void>) => void): void;
+}
+export interface CustomXmlParts {
+  getByNamespaceAsync(ns: string, callback: (r: AsyncResult<CustomXmlPart[]>) => void): void;
+  addAsync(xml: string, callback: (r: AsyncResult<CustomXmlPart>) => void): void;
+}
+
+const call = <T>(start: (cb: (r: AsyncResult<T>) => void) => void) =>
+  new Promise<T>((resolve, reject) => start((r) => (r.status === 'succeeded' ? resolve(r.value) : reject(new Error(r.error?.message ?? 'Word said no.')))));
+
+/** Word's own API, as a WordHost. */
+export function officeHost(o: OfficeGlobals): WordHost {
+  const paragraphs = async (context: WordContext) => {
+    const list = context.document.body.paragraphs;
+    list.load('items/text');
+    await context.sync();
+    return list.items;
+  };
+  const parts = () => call<CustomXmlPart[]>((cb) => o.customXmlParts.getByNamespaceAsync(o.namespace, cb));
   return {
     bodyOoxml: () =>
-      word.run(async (context) => {
+      o.word.run(async (context) => {
         const ooxml = context.document.body.getOoxml();
         await context.sync();
         return ooxml.value;
       }),
+    paragraphTexts: () => o.word.run(async (context) => (await paragraphs(context)).map((p) => p.text)),
+    selectText: (paragraph, text, occurrence, count) =>
+      o.word.run(async (context) => {
+        const all = await paragraphs(context);
+        const first = all[paragraph]!;
+        if (text.length > MAX_SEARCH || count > 1) {
+          const last = all[Math.min(paragraph + count - 1, all.length - 1)]!;
+          first.getRange('Whole').expandTo(last.getRange('Whole')).select();
+        } else {
+          const found = first.search(text, { matchCase: true });
+          found.load('items');
+          await context.sync();
+          (found.items[occurrence] ?? first).select();
+        }
+        await context.sync();
+      }),
+    selectParagraph: (paragraph) =>
+      o.word.run(async (context) => {
+        (await paragraphs(context))[paragraph]!.select();
+        await context.sync();
+      }),
+    readMailbox: async () => {
+      const [part] = await parts();
+      return part ? call<string>((cb) => part.getXmlAsync(cb)) : null;
+    },
+    writeMailbox: async (xml) => {
+      for (const part of await parts()) await call<void>((cb) => part.deleteAsync(cb));
+      await call<CustomXmlPart>((cb) => o.customXmlParts.addAsync(xml, cb));
+    },
   };
-}
-
-export interface WordContext {
-  document: { body: { getOoxml(): { value: string } } };
-  sync(): Promise<void>;
 }
