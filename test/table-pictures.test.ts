@@ -8,7 +8,9 @@ import path from 'node:path';
 
 import { describe, expect, it } from 'vitest';
 
+import type { Articles } from '../src/articles.js';
 import { createServer } from '../src/server.js';
+import { TableFigures } from '../src/table-figures.js';
 import { Client } from '@modelcontextprotocol/client';
 import { InMemoryTransport } from '@modelcontextprotocol/server';
 
@@ -23,7 +25,7 @@ const TYPED = [
   '| Straw | 8 cm | 42% | 31% | 5 |',
 ].join('\n');
 
-interface Picture { line: number; markdown: string; alt: string; file: string; exists: boolean; caption?: { line: number; text: string }; before: string }
+interface Picture { line: number; picture: number; markdown: string; alt: string; file: string; exists: boolean; caption?: { line: number; text: string }; before: string }
 
 async function setup(files: Record<string, string | Buffer> = {}) {
   const dir = await mkdtemp(path.join(tmpdir(), 'draftsman-pictures-'));
@@ -72,14 +74,14 @@ describe('pictures that may be tables', () => {
     const r = await call('find_tables');
     expect(r['tables']).toHaveLength(1);
     expect(r['pictures']).toEqual([
-      { line: 22, markdown: '![](mulch-screenshot.png)', alt: '', file: path.join(dir, 'mulch-screenshot.png'), exists: true, before: 'This is the picture the members passed around at the time:' },
+      { line: 22, picture: 1, markdown: '![](mulch-screenshot.png)', alt: '', file: path.join(dir, 'mulch-screenshot.png'), exists: true, before: 'This is the picture the members passed around at the time:' },
     ]);
     expect(r['picturesNote']).toMatch(/may be a table.*can’t see/s);
   });
 
   it('can’t tell a picture that isn’t a table, so lists it too, and says when its file is missing', async () => {
     const { pictures } = await setup({ 'post.md': 'Text.\n\n![a barn](barn.jpg)\n\n![](gone.png) and ![](https://example.org/x.png)\n', 'barn.jpg': PNG });
-    expect((await pictures()).map((p) => [p.alt, path.basename(p.file), p.exists])).toEqual([['a barn', 'barn.jpg', true], ['', 'gone.png', false], ['', 'x.png', true]]);
+    expect((await pictures()).map((p) => [p.alt, path.basename(p.file), p.exists, p.line, p.picture])).toEqual([['a barn', 'barn.jpg', true, 3, 1], ['', 'gone.png', false, 5, 1], ['', 'x.png', true, 5, 2]]);
   });
 
   it('leaves out Draftsman’s own, pictures with a record, image spots and code', async () => {
@@ -100,14 +102,14 @@ describe('pictures that may be tables', () => {
     expect(r).not.toHaveProperty('picturesNote');
   });
 
-  it('says a Word file’s pictures weren’t checked', async () => {
-    const { call, dir } = await setup();
-    await cp(`${DEMO}/before.docx`, path.join(dir, 'post.docx'));
-    const r = await call('find_tables', { path: 'post.docx' });
-    expect(r['tables']).toHaveLength(1);
-    expect(r['pictures']).toEqual([]);
-    expect(r['picturesNote']).toMatch(/markdown articles only.*weren’t checked/);
-    await expect(call('picture_to_table', { path: 'post.docx', line: 1, picture: '![](x)', table: TYPED })).rejects.toThrow(/markdown articles only/);
+  it('says a Google Doc’s pictures weren’t checked, and why', async () => {
+    const text = '![](gdoc:kix.1)\n';
+    const articles = { open: async () => ({ path: 'https://docs.google.com/document/d/x', kind: 'gdoc', view: { kind: 'gdoc', text }, text, dir: '.' }) } as unknown as Articles;
+    const r = await new TableFigures({ cwd: '.', imagesFolder: 'images', articles } as unknown as ConstructorParameters<typeof TableFigures>[0]).find('x');
+    expect(r.pictures).toEqual([]);
+    expect(r.picturesNote).toMatch(/markdown and Word files only.*Google Doc’s pictures weren’t checked/);
+    const { call } = await setup();
+    await expect(call('picture_to_table', { path: 'https://docs.google.com/document/d/abcdefghijklmnopqrstuvwxyz0123456789/edit', line: 1, picture: '![](x)', table: TYPED })).rejects.toThrow(/markdown and Word files only.*Nothing was changed/);
   });
 });
 

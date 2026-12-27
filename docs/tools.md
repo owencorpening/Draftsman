@@ -271,7 +271,7 @@ Looks for the original of a picture in your own folder whose license you don’t
 
 ### find_tables
 
-Lists the tables in an article, with their columns and rows. In a markdown file it also lists pictures that may be tables: those with no record of where they came from. It can’t see what a picture shows, so the AI has to look.
+Lists the tables in an article, with their columns and rows. In a markdown or Word file it also lists pictures that may be tables: those with no record of where they came from. It can’t see what a picture shows, so the AI has to look.
 
 | It takes | Kind | If left out | What it is |
 | --- | --- | --- | --- |
@@ -288,7 +288,7 @@ Lists the tables in an article, with their columns and rows. In a markdown file 
 
 Puts a table the AI typed from a picture in the picture’s place, once you’ve checked the numbers. A cell the AI couldn’t read is marked `[?]`, not guessed.
 
-Markdown files only, so far: not a Word file or a Google Doc.
+Markdown and Word files only, so far: not a Google Doc.
 
 | It takes | Kind | If left out | What it is |
 | --- | --- | --- | --- |

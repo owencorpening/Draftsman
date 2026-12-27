@@ -50,6 +50,11 @@ const STYLES_REL = 'http://schemas.openxmlformats.org/officeDocument/2006/relati
 const DOCUMENT_RELS = 'word/_rels/document.xml.rels';
 /** The name Draftsman gives a picture it puts in: the first 12 hex digits of its bytes' SHA-256. */
 const OUR_PICTURE = /^word\/media\/draftsman-([0-9a-f]{12})\.[a-z]+$/;
+/** Content types of the pictures a Word file can hold, by extension. */
+const MEDIA_TYPES: Record<string, string> = {
+  png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', gif: 'image/gif', bmp: 'image/bmp', tif: 'image/tiff', tiff: 'image/tiff',
+  emf: 'image/x-emf', wmf: 'image/x-wmf', svg: 'image/svg+xml', webp: 'image/webp',
+};
 const NS = `xmlns:w="${W}" xmlns:r="${R}" xmlns:wp="${WP}" xmlns:a="${A}" xmlns:pic="${PIC}"`;
 
 /** 6.5 inches, the text width of a Letter page with 1-inch margins, in EMU. */
@@ -205,21 +210,29 @@ class Editor {
     return this.addRel(IMAGE_REL, path.posix.relative('word', part), false);
   }
 
-  /** Puts a picture an earlier write took out back into the package. */
-  private putBack(p: SavedPicture): void {
-    if (this.pkg.zip.file(p.part)) return;
+  /**
+   * Puts a picture an earlier write took out back into the package, and gives
+   * the part it is in. That is a new one if Word has since given the old
+   * name to another picture.
+   */
+  private async putBack(p: SavedPicture): Promise<string> {
     const bytes = Buffer.from(p.bytes, 'base64');
-    const { type } = imageSize(bytes);
-    this.pkg.zip.file(p.part, bytes);
-    this.ensureDefault(path.posix.extname(p.part).slice(1), `image/${type}`);
+    const ext = path.posix.extname(p.part);
+    let part = p.part;
+    for (let n = 2; this.pkg.zip.file(part); n++) {
+      if ((await this.pkg.zip.file(part)!.async('nodebuffer')).equals(bytes)) return part;
+      part = `${p.part.slice(0, p.part.length - ext.length)}-${n}${ext}`;
+    }
+    this.pkg.zip.file(part, bytes);
+    this.ensureDefault(ext.slice(1).toLowerCase(), MEDIA_TYPES[ext.slice(1).toLowerCase()] ?? `image/${imageSize(bytes).type}`);
+    return part;
   }
 
   /** Gives a block being put back its pictures again, under new ids if its old ones are taken by now. */
-  private restorePictures(el: Element, block: SavedBlock): void {
+  private async restorePictures(el: Element, block: SavedBlock): Promise<void> {
     const ids = new Map<string, string>();
     for (const p of block.pictures ?? []) {
-      this.putBack(p);
-      ids.set(p.id, this.pictureRel(p.part));
+      ids.set(p.id, this.pictureRel(await this.putBack(p)));
     }
     for (const a of attributesIn(el)) if (a.namespaceURI === R && ids.has(a.value)) a.value = ids.get(a.value)!;
     for (const blip of descendants(el)) {
@@ -232,7 +245,8 @@ class Editor {
    * Takes out of the package each picture Draftsman had put in that only the
    * blocks just taken out showed, and keeps it with them for undo. A picture
    * still shown anywhere (the text, a text box, a header, a comment) stays,
-   * and so does every picture Draftsman didn't put in.
+   * and so does every picture Draftsman didn't put in. One of those that the
+   * text no longer shows is kept for undo too: Word drops it when it saves.
    */
   private async dropPictures(taken: { block: SavedBlock; ids: Set<string> }[]): Promise<void> {
     const inUse = new Set(attributesIn(this.pkg.document.documentElement!).map((a) => a.value));
@@ -242,10 +256,11 @@ class Editor {
       if (!rel || rel.type !== IMAGE_REL || rel.external || inUse.has(id)) continue;
       const part = partOf('word', rel.target);
       const hex = OUR_PICTURE.exec(part)?.[1];
-      const bytes = hex ? await this.pkg.zip.file(part)?.async('nodebuffer') : undefined;
-      if (!bytes || createHash('sha256').update(bytes).digest('hex').slice(0, 12) !== hex) continue;
+      const bytes = await this.pkg.zip.file(part)?.async('nodebuffer');
+      if (!bytes) continue;
 
       for (const t of taken) if (t.ids.has(id)) (t.block.pictures ??= []).push({ id, part, bytes: bytes.toString('base64') });
+      if (createHash('sha256').update(bytes).digest('hex').slice(0, 12) !== hex) continue; // the writer's own
       for (const el of elements(this.rels.documentElement)) if (el.getAttribute('Id') === id) el.parentNode?.removeChild(el);
       this.pkg.rels.delete(id);
       this.dirty.add('rels');
@@ -369,7 +384,7 @@ class Editor {
     if (src.startsWith(MEDIA_PREFIX)) {
       part = src.slice(MEDIA_PREFIX.length);
       const was = this.savedPictures.get(part);
-      if (was) this.putBack(was);
+      if (was) part = await this.putBack(was);
       const entry = this.pkg.zip.file(part);
       if (!entry) {
         throw new FormatError(
@@ -538,6 +553,7 @@ class Editor {
       let prev: Element | null = null;
       /** Old paragraphs whose section break the paragraph written in their place now holds. */
       const sectionMoved = new Set<number>();
+      const tables: Element[] = [];
       let list: { numId?: string } = {};
       for (let i = 0; i < fresh.length; i++) {
         const block = fresh[i]!;
@@ -552,13 +568,14 @@ class Editor {
             list = before && (block.level > 0 || before.ordered === block.ordered) ? { numId: before.numId } : {};
           }
           el = fragment(restored?.data ?? (await this.render(block, like, list)), this.pkg.document)[0]!;
-          if (restored) this.restorePictures(el, restored);
+          if (restored) await this.restorePictures(el, restored);
           if (like && !restored && is(like, W, 'p')) carryMarks(like, el);
           // The empty paragraph a section break was left in goes when the paragraph that held it comes back.
           const holder = prev ? nextElement(prev) : end ? previousElement(end) : elements(parent).pop();
           if (restored && holder && sectionBreak(el) && sectionBreak(holder) && !elements(holder).some((c) => !is(c, W, 'pPr'))) holder.parentNode?.removeChild(holder);
           if (prev) parent.insertBefore(el, prev.nextSibling);
           else (anchor ? anchor.parentNode! : parent).insertBefore(el, end);
+          if (block.kind === 'table' && !restored) tables.push(el);
           if (like && sectionBreak(el)) sectionMoved.add(pairs.get(i)!);
         }
         prev = el;
@@ -576,6 +593,7 @@ class Editor {
           for (const c of elements(u.element)) if (!is(c, W, 'pPr')) u.element.removeChild(c);
         } else u.element.parentNode?.removeChild(u.element);
       });
+      for (const t of tables) keepApart(t);
     }
     await this.dropPictures(taken);
     return saved;
@@ -647,6 +665,14 @@ function textRun(text: string, rPr: string): string {
 }
 
 const sectionBreak = (el: Element) => (is(el, W, 'p') ? child(child(el, 'pPr'), 'sectPr') : undefined);
+
+/** Puts an empty paragraph between a new table and one right beside it: Word shows two with nothing between them as one. */
+function keepApart(table: Element): void {
+  const gap = () => table.ownerDocument!.createElementNS(W, 'w:p');
+  const [before, after] = [previousElement(table), nextElement(table)];
+  if (before && is(before, W, 'tbl')) table.parentNode!.insertBefore(gap(), table);
+  if (after && is(after, W, 'tbl')) table.parentNode!.insertBefore(gap(), after);
+}
 
 function nextElement(el: Element): Element | undefined {
   const all = elements(el.parentNode);

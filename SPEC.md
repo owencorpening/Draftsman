@@ -257,12 +257,14 @@ Finding tables
 
 Tests: `test/tables.test.ts`
 
-Tables pasted in as pictures (markdown articles only, so far)
+Tables pasted in as pictures (markdown and Word files, not Google Docs)
 
-- `find_tables` lists, apart from the tables, each picture with no provenance file, sidecar or CreditLine record, and says it can't know whether one is a table. Image spots and pictures Draftsman made or placed aren't in it.
+- `find_tables` lists, apart from the tables, each picture with no provenance file, sidecar or CreditLine record, and says it can't know whether one is a table. Image spots and pictures Draftsman made or placed aren't in it. Each has the line and number `view_picture` takes. `review_article` goes by the same records, but a credit under a picture settles its question and not this one: a credit says whose the picture is, not what it shows.
 - `picture_to_table` replaces a picture on a line of its own with one markdown table the AI typed from it, as one change. It refuses a row whose cell count differs from the header's, and lists cells marked `[?]`. The picture's file is never touched.
+- In a Word file the table is a Word table, with an empty paragraph between it and a table right beside it, so Word doesn't join them. A picture that shares its paragraph with text is refused. The writer's picture stays inside the .docx, and the undo history has a copy, because Word drops a picture nothing shows when it saves.
+- A Google Doc is refused: `view_picture` can show only the pictures Draftsman put in a Doc, so the AI couldn't see what to type.
 
-Tests: `test/table-pictures.test.ts`
+Tests: `test/table-pictures.test.ts`, `test/table-pictures-word.test.ts`
 
 Rendering
 

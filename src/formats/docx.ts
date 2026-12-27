@@ -465,6 +465,11 @@ export async function readDocx(target: string, cwd: string): Promise<{ view: Art
   return { view: docxViewOf(file, pkg), pkg };
 }
 
+/** The names of the parts in a .docx, such as word/media/image1.png. */
+export async function docxParts(file: string): Promise<Set<string>> {
+  return new Set(Object.keys((await JSZip.loadAsync(await readFile(file))).files));
+}
+
 /** The bytes of a picture a view names (docx:word/media/…), or undefined when the file has no such part. */
 export async function docxPicture(file: string, url: string): Promise<Buffer | undefined> {
   const name = url.slice(MEDIA_PREFIX.length);

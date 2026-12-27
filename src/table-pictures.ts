@@ -11,20 +11,25 @@ import path from 'node:path';
 
 import type { Article, Articles } from './articles.js';
 import { captionsOf } from './figures.js';
+import { docxParts, isArticleFile } from './formats/index.js';
 import { ImageError } from './images.js';
 import { findBlocks, formatDoc, isBlank, parseDoc } from './markdown.js';
-import { findRefs, localPath, type ImageRef } from './review.js';
+import { underPicture } from './picture-source.js';
+import { findRefs, localPath, madeFromArticle, type ImageRef } from './review.js';
 import { findTables, splitRow } from './tables.js';
+import { isOurWordMedia, isWordMedia, sourcesOf, wordMediaFiles } from './word-media.js';
 
 /** What the AI types in a cell it can't read in the picture. */
 export const UNREAD = '[?]';
 
 export interface TablePicture {
   line: number;
+  /** Which picture on that line it is, 1 for the first: view_picture takes it. */
+  picture: number;
   /** The picture exactly as written; picture_to_table takes it back. */
   markdown: string;
   alt: string;
-  /** The image file's absolute path, or its web address. */
+  /** The image file's absolute path, its web address, or for a picture inside a Word file its name there (docx:word/media/…). */
   file: string;
   /** False when the image file isn't there, so nobody can look at it. */
   exists: boolean;
@@ -37,7 +42,8 @@ export interface TablePicture {
 export const PICTURES_NOTE =
   'These pictures have no record of where they came from, so any of them may be a table pasted in as a picture. Draftsman can’t see ' +
   'what a picture shows: look at each one before calling it a table.';
-export const PICTURES_NOT_CHECKED = 'Pictures that may be tables are listed for markdown articles only, so far. This one’s pictures weren’t checked.';
+export const PICTURES_NOT_CHECKED =
+  'Pictures that may be tables are listed for markdown and Word files only, so far. This Google Doc’s pictures weren’t checked: Draftsman can show you only the pictures it put in a Doc itself.';
 
 const isHttp = (url: string) => /^https?:\/\//i.test(url);
 const hasScheme = (url: string) => /^[a-z][a-z0-9+.-]*:/i.test(url);
@@ -63,29 +69,44 @@ const hasRecord = (file: string): boolean => {
   return ['.provenance.json', '.json', '.meta.json'].some((end) => existsSync(base + end));
 };
 
-/** The pictures of a markdown article that may be tables: those with no record of where they came from. */
+/**
+ * The pictures of a markdown or Word article that may be tables: those with no
+ * record of where they came from. review_article asks the same of a picture's
+ * record, but it also takes a credit under the picture as an answer. That says
+ * whose the picture is, not what it shows, so a credited one is listed here.
+ */
 export async function findTablePictures(article: Article, imagesFolder: string): Promise<TablePicture[]> {
-  if (article.kind !== 'markdown') return [];
+  if (article.kind === 'gdoc') return [];
   const { lines } = parseDoc(article.text);
   const blocks = findBlocks(lines);
   const { images } = findRefs(article.text);
   const captions = captionsOf(lines, images.map((i) => i.line));
-  const recorded = await recordedAddresses(path.join(article.dir, imagesFolder));
+  const imagesDir = path.join(article.dir, imagesFolder);
+  const recorded = await recordedAddresses(imagesDir);
+  const word = article.kind === 'docx' ? { parts: await docxParts(article.path), media: await wordMediaFiles(imagesDir) } : undefined;
+  const nth = new Map<number, number>();
   const out: TablePicture[] = [];
   for (const img of images) {
+    if (img.url.startsWith('draftsman:')) continue; // an image spot
+    const picture = (nth.get(img.line) ?? 0) + 1;
+    nth.set(img.line, picture);
+    const inWord = word && isWordMedia(img.url);
+    // One Draftsman put in a Word file: placed or made with a record, or made from the article, whose record is lost.
+    if (inWord && isOurWordMedia(img.url) && (sourcesOf(img.url, word.media).some(hasRecord) || madeFromArticle(img.text, underPicture(lines, blocks, img.line).caption, lines))) continue;
     const web = isHttp(img.url);
-    if (web ? recorded.has(img.url) : hasScheme(img.url)) continue; // draftsman: is an image spot, data: has no file to look at
-    const file = web ? img.url : path.resolve(article.dir, localPath(img.url));
-    if (!web && hasRecord(file)) continue;
+    if (web ? recorded.has(img.url) : !inWord && hasScheme(img.url)) continue; // data: has no file to look at
+    const file = pictureFile(article, img.url);
+    if (!web && !inWord && hasRecord(file)) continue;
     const at = blocks.findIndex(([s, e]) => s <= img.line - 1 && img.line - 1 <= e);
     const above = blocks[at - 1];
     const caption = captions.get(img.line);
     out.push({
       line: img.line,
+      picture,
       markdown: written(lines, img),
       alt: img.text,
       file,
-      exists: web || existsSync(file),
+      exists: web || (inWord ? word.parts.has(wordPart(img.url)) : existsSync(file)),
       ...(caption ? { caption: { line: caption, text: lines[caption - 1]!.trim() } } : {}),
       before: above ? lines.slice(above[0], above[1] + 1).join('\n') : '',
     });
@@ -93,7 +114,24 @@ export async function findTablePictures(article: Article, imagesFolder: string):
   return out;
 }
 
+/** What a picture's file is called in a result. */
+const pictureFile = (article: Article, url: string) => (isHttp(url) || isWordMedia(url) ? url : path.resolve(article.dir, localPath(url)));
+
 const written = (lines: string[], img: ImageRef) => lines[img.line - 1]!.slice(img.start, img.end);
+
+const wordPart = (url: string) => url.slice('docx:'.length);
+
+/** How many view lines come from the same paragraph or table of a Word file as `line` does. */
+function blockLines(article: Article, count: number, line: number): number {
+  const block = (l: number) => {
+    const s = article.view.source(l);
+    return s?.kind === 'docx' ? s.block : undefined;
+  };
+  const own = block(line);
+  let n = 0;
+  for (let l = 1; l <= count; l++) if (own !== undefined && block(l) === own) n++;
+  return n;
+}
 
 /** A typed table's lines, once it is one whole table with every row as wide as its header. */
 function checkedTable(typed: string): { lines: string[]; unread: { row: number; column: string }[]; rows: number; columns: number } {
@@ -114,14 +152,19 @@ function checkedTable(typed: string): { lines: string[]; unread: { row: number; 
   return { lines, unread, rows: table.rows.length, columns: table.header.length };
 }
 
-/** Refuses anything but a markdown file, by its name alone: before a Google Doc is asked for. */
-export function markdownOnly(p: string): void {
-  if (!/\.(md|markdown)$/i.test(p)) throw new ImageError('picture_to_table works on markdown articles only, so far. Nothing was changed.');
+/** Refuses anything but a markdown or Word file, by its name alone: before a Google Doc is asked for. */
+export function filesOnly(p: string): void {
+  if (!isArticleFile(p)) throw new ImageError('picture_to_table works on markdown and Word files only, so far: Draftsman can’t show you a Google Doc’s own pictures. Nothing was changed.');
 }
 
-/** Puts a typed table where a picture stands. The picture's file is left alone. */
+/**
+ * Puts a typed table where a picture stands. The picture's file is left alone.
+ * In a Word file the picture leaves the text but stays inside the file, as
+ * every picture of the writer's own does, and undo has a copy of it
+ * (docx-write.ts).
+ */
 export async function pictureToTable(articles: Articles, args: { path: string; line: number; picture: string; table: string }) {
-  markdownOnly(args.path);
+  filesOnly(args.path);
   const article = await articles.open(args.path);
   const doc = parseDoc(article.text);
   const { lines } = doc;
@@ -132,9 +175,14 @@ export async function pictureToTable(articles: Articles, args: { path: string; l
   }
   const line = lines[img.line - 1]!;
   const [left, right] = [line.slice(0, img.start).trim(), line.slice(img.end).trim()];
+  // In a Word file, a line break leaves several lines in one paragraph.
+  const paragraph = article.kind === 'docx' ? blockLines(article, lines.length, img.line) : 1;
   // Alone on its line, or alone in a link.
   if (!(left === '' && right === '') && !(left === '[' && /^\]\([^()]*(?:\([^()]*\)[^()]*)*\)$/.test(right))) {
     throw new ImageError(`Line ${args.line} has more on it than the picture, and a table can't stand in a line of text, a list or a quote. Put the picture on a line of its own first. Nothing was changed.`);
+  }
+  if (paragraph > 1) {
+    throw new ImageError(`The picture on line ${args.line} shares its paragraph in the Word file with other text, and a table can't stand inside a paragraph. In Word, put the picture in a paragraph of its own first. Nothing was changed.`);
   }
   const caption = captionsOf(lines, images.map((i) => i.line)).get(img.line);
   const captionText = caption ? lines[caption - 1]!.trim() : undefined;
@@ -152,16 +200,18 @@ export async function pictureToTable(articles: Articles, args: { path: string; l
   if (!findTables(text).some((t) => t.startLine === startLine && t.endLine === startLine + table.lines.length - 1)) {
     throw new ImageError(`The table wouldn't read as a table at line ${args.line}. Nothing was changed.`);
   }
-  await articles.write(article, text);
+  const after = (await articles.write(article, text)).view.text;
+  // A Word file is read back from the table Word now holds, so where it stands is taken from there.
+  const stands = findTables(after).find((t) => t.startLine >= startLine) ?? { startLine, endLine: startLine + table.lines.length - 1 };
   return {
     path: article.path,
-    startLine,
-    endLine: startLine + table.lines.length - 1,
+    startLine: stands.startLine,
+    endLine: stands.endLine,
     rows: table.rows,
     columns: table.columns,
     /** Cells still marked as unreadable; row 0 is the header. */
     unread: table.unread,
-    picture: isHttp(img.url) ? img.url : path.resolve(article.dir, localPath(img.url)),
+    picture: pictureFile(article, img.url),
     ...(captionText ? { caption: captionText } : {}),
   };
 }
