@@ -11,15 +11,16 @@ import { readdir, readFile } from 'node:fs/promises';
 import path from 'node:path';
 
 import { articleRef, Articles } from './articles.js';
-import { CAPTION, renumberFigures } from './figures.js';
+import { CAPTION, captionsOf, renumberFigures } from './figures.js';
 import { NetworkError, type Http } from './http.js';
 import { findBlocks, findFences, maskInlineCode, parseDoc } from './markdown.js';
+import { saidOwn, sidecarOf, sourceProblem, underPicture } from './picture-source.js';
 import { quoteMismatch } from './quotes.js';
 import { findSlots } from './slots.js';
 import { findTables } from './tables.js';
 import { OBJECT_PREFIX } from './formats/index.js';
 import { pictureIndex, type PictureRecord } from './gdoc-pictures.js';
-import { isWordMedia, sourcesOf, wordMediaFiles } from './word-media.js';
+import { isOurWordMedia, isWordMedia, sourcesOf, wordMediaFiles } from './word-media.js';
 
 export const FINDING_KINDS = [
   'placeholder',
@@ -29,6 +30,7 @@ export const FINDING_KINDS = [
   'credit-missing',
   'credit-orphaned',
   'license-unknown',
+  'source-unknown',
   'table-not-figure',
   'figure-order',
   'figure-duplicate',
@@ -92,7 +94,7 @@ export interface ReviewOptions {
 
 interface Provenance {
   kind?: 'table' | 'pullquote' | 'blockquote' | 'cover';
-  image?: { file?: string; hotlink?: string; alt?: string };
+  image?: { file?: string; hotlink?: string; alt?: string; sha256?: string };
   credit?: string;
   /** The article the image was placed in: a path relative to the images folder, or a Doc's link. */
   article?: { file?: string };
@@ -200,6 +202,34 @@ function remakeTool(file: string, prov: Provenance | undefined): FixTool {
   return 'place_image';
 }
 
+/**
+ * Whether a picture Draftsman put in a Word file, whose record is gone, is a table figure, a pull quote
+ * or a cover: it has a figure caption, or its alt text begins with the title, is words of the article, or is
+ * a quote with who said it (a styled blockquote, whose words are no longer in the text).
+ */
+function madeFromArticle(alt: string, caption: string | null, lines: string[]): boolean {
+  if (caption !== null && CAPTION.test(caption)) return true;
+  const title = lines.map((l) => /^#\s+(.+?)\s*#*$/.exec(l)?.[1]).find(Boolean);
+  if (title && alt.startsWith(title)) return true;
+  const quote = alt.replace(/ \u2014 [^\u2014]*$/, '');
+  if (quote.split(/\s+/).length < 5) return false;
+  const text = lines.filter((l) => !l.includes('![')).join('\n');
+  return quote !== alt || quoteMismatch(text, quote) === undefined;
+}
+
+/** Whether a picture is one an article would number: on a line of its own, and not a cover, a pull quote or a table (which has its own finding). */
+function canBeFigure(img: ImageRef, prov: Provenance | undefined, lines: string[]): boolean {
+  if (prov?.kind && ['table', 'pullquote', 'blockquote', 'cover'].includes(prov.kind)) return false;
+  if (!prov && !isHttp(img.url) && ['render_cover', 'render_pullquote', 'render_table'].includes(remakeTool(localPath(img.url), undefined)!)) return false;
+  return !isText(lines[img.line - 1]!);
+}
+
+/** Whether a line has words of the article's text on it: not blank, a heading, or pictures alone. */
+function isText(line: string): boolean {
+  if (/^ {0,3}#{1,6}(\s|$)/.test(line)) return false;
+  return /[\p{L}\p{N}]/u.test(line.replace(IMAGE, '').replace(LINK, (m, words: string) => (words.trim() ? m : '')));
+}
+
 export class Review {
   constructor(private readonly o: ReviewOptions) {}
 
@@ -234,6 +264,8 @@ export class Review {
     const { images, links } = findRefs(text);
     const blocks = findBlocks(lines);
     let media: Map<string, string[]> | undefined;
+    // Pictures that would have a figure number if the article numbers its pictures.
+    const figures: number[] = [];
     let traced: Map<string, PictureRecord> | undefined;
     // Links in the credits of images Draftsman placed, whose credit is still in the article.
     const creditLinks = new Set<string>();
@@ -246,6 +278,13 @@ export class Review {
       if (!img.text.trim() && !inDoc) add(img.line, 'alt-missing', `An image (${short(img.url, 50)}) has no alt text.`, 'apply_change');
 
       let prov: Provenance | undefined;
+      /** Its file, when it is one on this computer that the article links to. */
+      let local: string | undefined;
+      /** Its source isn't asked about: the finding for its lost record is made below, or it has no source to find. */
+      let reported = false;
+      const under = underPicture(lines, blocks, img.line);
+      /** In a Word file, the records of the other image files with the same bytes: the picture may be any of them. */
+      let twins: Provenance[] = [];
       if (isHttp(img.url)) {
         prov = byHotlink.get(img.url);
       } else if (isWordMedia(img.url)) {
@@ -259,8 +298,9 @@ export class Review {
         }
         prov = provs[0];
         if (prov && provs.some((p) => p.dataSource?.none)) prov = { ...prov, dataSource: { none: true } };
+        twins = provs.slice(1);
         // Files with the same bytes share one picture name: the picture may be any of them, so it accounts for each one's credit.
-        for (const p of provs.slice(1)) if (p.credit) creditedAt.set(p.credit, [...(creditedAt.get(p.credit) ?? []), img.line]);
+        for (const p of twins) if (p.credit) creditedAt.set(p.credit, [...(creditedAt.get(p.credit) ?? []), img.line]);
       } else if (article.kind === 'gdoc' && img.url.startsWith(OBJECT_PREFIX)) {
         // A picture in a Google Doc: one Draftsman put in is traced by the ID Google gave it.
         traced ??= await pictureIndex(dir);
@@ -285,8 +325,37 @@ export class Review {
         if (!existsSync(file)) {
           add(img.line, 'image-missing', `The image file ${short(path.relative(dir, file), 50)} is missing.`, ours ? remakeTool(file, prov) : 'apply_change');
         }
-        if (ours && !prov) add(img.line, 'provenance-missing', `${short(path.relative(dir, file), 50)} has no provenance file beside it.`, remakeTool(file, undefined));
+        local = file;
+        // One Draftsman made, or one with a credit that isn't the user's own: its record is lost.
+        if (ours && !prov && (remakeTool(file, undefined) !== 'place_image' || (under.credited && !under.own)) && !(await saidOwn(file))) {
+          reported = true;
+          add(img.line, 'provenance-missing', `${short(path.relative(dir, file), 50)} has no provenance file beside it.`, remakeTool(file, undefined));
+        }
+      } else if (!/^data:/i.test(img.url)) reported = true; // an address no copy can be made from
+
+      const fromArticle = !prov && isOurWordMedia(img.url) && madeFromArticle(img.text, under.caption, lines);
+      const there = local === undefined || existsSync(local);
+      if (!reported && there) {
+        const bytes = local ? await readFile(local).catch(() => undefined) : undefined;
+        const problem = sourceProblem({ record: prov, under, own: local ? await saidOwn(local) : false, bytes });
+        if (problem && !fromArticle) {
+          const name = img.text.trim() ? `"${short(img.text.trim(), 60)}"` : local ? short(path.relative(dir, local), 50) : isHttp(img.url) ? short(img.url, 50) : 'with no alt text';
+          add(
+            img.line,
+            'source-unknown',
+            problem === 'other-file'
+              ? `The picture ${name} isn't the file its record describes, so where it came from isn't known. Place it again, or put the recorded file back.`
+              : `The picture ${name} has no credit${isOurWordMedia(img.url) ? ', and its record is gone from the images folder' : ', and there is no record of where it came from'}. ` +
+                  'If it\'s yours, say so in a line below it, such as "Photo by the author"' +
+                  (local ? `, or, to show no credit, save {"license": "own"} as ${path.basename(sidecarOf(local))} beside it` : '') +
+                  '. If it isn\'t, find out who made it and whether you may use it, then credit them, or replace it.',
+            problem === 'other-file' ? remakeTool(local!, prov) : 'apply_change',
+          );
+        }
       }
+      // A cover or a pull quote whose record is gone isn't one the article would number.
+      const unnumbered = fromArticle && !(under.caption !== null && CAPTION.test(under.caption));
+      if (!unnumbered && [prov, ...twins].every((p) => canBeFigure(img, p, lines))) figures.push(img.line);
       if (!prov) continue;
 
       // Placed on the user's say-so with its license unknown: listed every time, until it is placed again with a real license.
@@ -321,6 +390,18 @@ export class Review {
       if (prov.kind === 'pullquote' && prov.quote) {
         const why = quoteMismatch(text, prov.quote);
         if (why) add(img.line, 'pullquote-changed', `This pull quote is no longer word for word in the article. ${why}`, 'render_pullquote');
+      }
+    }
+
+    // Some pictures numbered and others not. An article that numbers none is left alone.
+    const captioned = captionsOf(lines, images.map((i) => i.line));
+    if (captioned.size) {
+      const top = lines[0]?.trim() === '---' ? lines.findIndex((l, i) => i > 0 && /^(---|\.\.\.)\s*$/.test(l)) : -1;
+      const textStart = lines.findIndex((l, i) => i > top && isText(l));
+      for (const line of new Set(figures)) {
+        // One above the article's first paragraph is its cover or header picture.
+        if (captioned.has(line) || line - 1 < textStart || findings.some((f) => f.line === line && f.kind === 'figure-caption-missing')) continue;
+        add(line, 'figure-caption-missing', 'This picture has no "Figure N." caption, and other pictures in the article have one.', 'apply_change');
       }
     }
 

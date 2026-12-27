@@ -15,6 +15,9 @@ const IMAGE = /\.(png|jpe?g|gif|webp)$/i;
 /** Whether an image link in a view is a picture inside a Word file. */
 export const isWordMedia = (url: string): boolean => url.startsWith('docx:');
 
+/** Whether Draftsman put that picture in: it names its pictures for their bytes. */
+export const isOurWordMedia = (url: string): boolean => OURS.test(url);
+
 /**
  * The image files in `imagesDir`, by the media name Draftsman gives them in a
  * Word file. Look a picture up with `sourceOf`.

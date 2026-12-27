@@ -79,7 +79,7 @@ From VS Code's [Use tools with agents](https://code.visualstudio.com/docs/agents
 Cursor is an AI code editor built on VS Code. In December 2026 it was renamed Grok Build, and Cursor's MCP docs now redirect to [Grok Build's MCP page](https://docs.grok.com/build/agents-window/mcp.md):
 
 - Servers go in `.cursor/mcp.json` in a project, or `~/.cursor/mcp.json`, under `mcpServers`, with `type: "stdio"`, `command`, `args` and `env`. It asks before using a tool unless you allow it.
-- The page states no limit on the number of tools, no rules on tool names and no schema rules. Cursor's forum has reported a 40-tool cap across all servers in the past ([Tools limited to 40 total](https://forum.cursor.com/t/tools-limited-to-40-total/67976)), so the test keeps Draftsman at 40 tools or fewer. Draftsman has 22.
+- The page states no limit on the number of tools, no rules on tool names and no schema rules. Cursor's forum has reported a 40-tool cap across all servers in the past ([Tools limited to 40 total](https://forum.cursor.com/t/tools-limited-to-40-total/67976)), so the test keeps Draftsman at 40 tools or fewer. Draftsman has 27, and 28 in an app that shows the image grid.
 
 ## What the test checks
 

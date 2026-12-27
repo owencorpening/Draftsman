@@ -9,7 +9,7 @@ Many platforms can't show a markdown table. Draftsman turns each one into a styl
 
 ## Steps
 
-1. Call `find_tables` on the article.
+1. Call `find_tables` on the article. When you need more of the text than it gives, call `read_article`. If the draft has a picture of a table, see "A table pasted in as a picture" below.
 2. For each table, write a short caption saying what it shows, from the table and the paragraph before it. Show the captions to the user and let them change any before rendering.
 3. Find out whose data each table shows. If the article itself names the source of these numbers, offer that; otherwise ask the user where they come from, once for all the tables. See "Whose data it is" below.
 4. Call `render_table` for each table with its line and caption, and its `source` (and `sourceLink`) if there is one. Line numbers change after each one, so call `find_tables` again before the next.
@@ -33,6 +33,20 @@ Many platforms can't show a markdown table. Draftsman turns each one into a styl
 - When the numbers are the user's own, write a line such as "Source: the author's measurements" only if the user says that is what it should say.
 - If the user doesn't know or doesn't answer, render without one and say so. For a figure already in the article, add it later with `set_table_source`, given the line of its image or caption: the image isn't drawn again.
 - If the user says a table needs no source, call `set_table_source` with `none: true` once it is a figure, so `review_article` stops suggesting one.
+
+## A table pasted in as a picture
+
+In a markdown article, `find_tables` also lists `pictures` that may be tables. It goes only by what is on record about them, so most may be ordinary photos.
+
+1. Look at each picture with `view_picture`. Leave out the ones that aren't tables; don't tell the user a picture is a table before you have seen it.
+2. Type the table from the picture, every row and column, as it stands there. Don't round, reorder or correct anything. Write `[?]` in a cell you can't read; never guess one.
+3. Show the user the typed table beside the picture, or with the picture's file name if your app can't show it. Ask them to check the numbers against it, name each `[?]` and ask for its value. Then wait for a yes, in a batch on auto-accept too.
+4. On the yes, call `picture_to_table`. The picture leaves the article, but its file stays. If the result lists `unread` cells, settle those with the user before going on.
+5. The table is now like any other: go on with the steps above. If the result has a `caption`, use its words for the figure, and offer to delete the old caption line with `apply_change`, or there will be two. Then call `renumber_figures`.
+
+If your app can't show you pictures, or the file is missing, say so and ask the user for the numbers, or for the spreadsheet they came from. Don't type a table from the alt text or the text around it.
+
+In a Word file or a Google Doc these pictures aren't listed yet. If the user points one out, find it with `read_article`, look at it with `view_picture`, and show the user the table you typed, for them to check and put in themselves.
 
 ## A table as a file
 

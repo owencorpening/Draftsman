@@ -28,6 +28,7 @@ import { Originals } from './originals.js';
 import { Covers } from './cover.js';
 import { Exporter } from './export.js';
 import { PullQuotes } from './pullquotes.js';
+import { readArticlePart, viewPicture } from './read-article.js';
 import { FINDING_KINDS, Review } from './review.js';
 import { fingerprintImages, shrinkImages, type RenderOptions } from './render/index.js';
 import { SlotError } from './slots.js';
@@ -38,6 +39,7 @@ import { loadStyle, STYLES_DIR } from './styles.js';
 import { TableFiles, TABLE_FORMATS } from './table-files.js';
 import { TableSources } from './table-source.js';
 import { TableFigures, type Render } from './table-figures.js';
+import { markdownOnly, pictureToTable } from './table-pictures.js';
 import { GRID_MAX, IMAGE_GRID_URI, ImageGrid, showsApps, THUMBNAILS_META, UI_MIME } from './ui/image-grid.js';
 import { IMAGE_GRID_HTML } from './ui/image-grid-page.js';
 import { VERSION } from './version.js';
@@ -54,7 +56,8 @@ const slotShape = z.object({
   after: z.string().describe('The block after it, or empty'),
 });
 
-type Result = { content: { type: 'text'; text: string }[]; structuredContent?: Record<string, unknown>; _meta?: Record<string, unknown>; isError?: boolean };
+type Content = { type: 'text'; text: string } | { type: 'image'; data: string; mimeType: string };
+type Result = { content: Content[]; structuredContent?: Record<string, unknown>; _meta?: Record<string, unknown>; isError?: boolean };
 
 /**
  * Runs a tool body. Bad input from the AI (SlotError, ImageError, an article
@@ -91,8 +94,8 @@ export interface ServerOptions {
   render?: Render;
   /** Picture fingerprints for find_original; Chrome's by default. */
   fingerprint?: (images: Buffer[]) => Promise<(string | null)[]>;
-  /** Makes image grid thumbnails small; Chrome's by default. */
-  shrink?: (images: Buffer[]) => Promise<(Buffer | null)[]>;
+  /** Makes image grid thumbnails and view_picture's pictures small; Chrome's by default. */
+  shrink?: (images: Buffer[], width?: number, height?: number) => Promise<(Buffer | null)[]>;
   renderOptions?: RenderOptions;
   log?: (message: string) => void;
   now?: () => Date;
@@ -177,10 +180,11 @@ export function createServer(options: ServerOptions = {}): McpServer {
     fingerprint: options.fingerprint ?? ((bytes) => fingerprintImages(bytes, options.renderOptions ?? {})),
     ...(options.now ? { now: options.now } : {}),
   });
+  const shrink = options.shrink ?? ((bytes: Buffer[], width?: number, height?: number) => shrinkImages(bytes, options.renderOptions ?? {}, width, height));
   const imageGrid = new ImageGrid({
     images,
     http,
-    shrink: options.shrink ?? ((bytes) => shrinkImages(bytes, options.renderOptions ?? {})),
+    shrink: (bytes) => shrink(bytes),
     log: (m) => log(images.scrub(m)),
   });
   const tables = new TableFigures({
@@ -362,6 +366,75 @@ export function createServer(options: ServerOptions = {}): McpServer {
   );
 
   server.registerTool(
+    'read_article',
+    {
+      title: 'Read the article',
+      description:
+        'Return the article’s text as markdown, the way every other tool sees it. Use it whenever you need to read a Word file or a ' +
+        'Google Doc, or need line numbers for another tool. Each line starts with its number and a colon, which aren’t part of the ' +
+        'text: leave them out when you quote a line or give it to apply_change. A long article comes in parts: when nextLine is there, ' +
+        'call again with startLine set to it, until it isn’t. pictures lists the pictures on these lines with their alt text; ' +
+        'view_picture shows one. Line numbers move after each change to the article, so read it again before the next. Changes nothing.',
+      inputSchema: z.object({
+        path: z.string().describe(ARTICLE_PATH),
+        startLine: z.number().int().min(1).optional().describe('First line to return, 1-based'),
+      }),
+      outputSchema: z.object({
+        path: z.string(),
+        kind: z.enum(['markdown', 'docx', 'gdoc']),
+        title: z.string().optional(),
+        lines: z.number().describe('How many lines the whole article has'),
+        startLine: z.number(),
+        endLine: z.number(),
+        where: z.string().optional(),
+        text: z.string(),
+        pictures: z.array(z.object({ line: z.number(), picture: z.number(), alt: z.string(), where: z.string().optional() })),
+        nextLine: z.number().optional(),
+      }),
+      annotations: { readOnlyHint: true, openWorldHint: false },
+    },
+    ({ path, startLine }) => run(async () => ({ ...(await readArticlePart(articles, path, startLine)) })),
+  );
+
+  server.registerTool(
+    'view_picture',
+    {
+      title: 'Look at a picture in the article',
+      description:
+        'Show you one picture that is already in the article, made smaller if it is large, so you can write its alt text or judge ' +
+        'whether it fits. Give the line read_article lists it on. If shown is false, or you can’t see a picture in the result, follow ' +
+        'message: never describe a picture you haven’t seen. It opens pictures inside a Word file, files beside the article or in the ' +
+        'working folder, and pictures Draftsman put into a Google Doc; it downloads nothing. Changes nothing.',
+      inputSchema: z.object({
+        path: z.string().describe(ARTICLE_PATH),
+        line: z.number().int().min(1).describe('1-based line the picture is on'),
+        picture: z.number().int().min(1).optional().describe('Which picture on that line, when it has more than one'),
+      }),
+      outputSchema: z.object({
+        path: z.string(),
+        line: z.number(),
+        where: z.string().optional(),
+        alt: z.string(),
+        shown: z.boolean(),
+        width: z.number().optional(),
+        height: z.number().optional(),
+        message: z.string(),
+      }),
+      annotations: { readOnlyHint: true, openWorldHint: false },
+    },
+    async (args) => {
+      let image: { data: Buffer; mimeType: string } | undefined;
+      const result = await run(async () => {
+        const seen = await viewPicture({ articles, cwd, shrink }, args);
+        image = seen.image;
+        return { ...seen.info };
+      });
+      if (image) result.content.push({ type: 'image', data: image.data.toString('base64'), mimeType: image.mimeType });
+      return result;
+    },
+  );
+
+  server.registerTool(
     'find_slots',
     {
       title: 'Find image spots',
@@ -487,7 +560,12 @@ export function createServer(options: ServerOptions = {}): McpServer {
       description:
         'Fill an image spot with an image that passed check_license: download it (or link it, if the source requires) ' +
         'into an images folder beside the article, replace the placeholder on the given line with the image and its alt ' +
-        'text, add the credit in the source’s format below it, and save a provenance file beside the image. For a Google Doc ' +
+        'text, add the credit in the source’s format below it, and save a provenance file beside the image. With a caption, ' +
+        'the picture is a numbered figure like the table figures: “Figure N.” and the caption go between the image and the ' +
+        'credit, every figure in the article is renumbered in order, and references such as “see Figure 2” are updated to ' +
+        'still point at the same figure. Tell the user each reference under renumbered.updated, and any under ' +
+        'renumbered.problems, which are left as written. Give a caption when the article’s other pictures are numbered; ' +
+        'never for a cover or header image. For a Google Doc ' +
         'the images folder is in .draftsman/gdocs/<document ID>/ in the working folder. Refuses any ' +
         'image that hasn’t passed check_license. If any step fails, the article is left unchanged. The edit is one change ' +
         'undo_change can reverse. An image whose license is unknown fails check_license; set allowUnknownLicense only after ' +
@@ -499,6 +577,7 @@ export function createServer(options: ServerOptions = {}): McpServer {
         line: z.number().int().min(1).describe('The line of the placeholder, from find_slots'),
         ref: z.string().min(1).describe('A ref from search_images that passed check_license'),
         alt: z.string().optional().describe('Alt text describing the image for readers who can’t see it; default is the placeholder’s description'),
+        caption: z.string().optional().describe('What the picture shows, in one line, without “Figure N.”: makes it a numbered figure. Left out, the picture has no caption'),
         allowUnknownLicense: z
           .boolean()
           .optional()
@@ -506,10 +585,10 @@ export function createServer(options: ServerOptions = {}): McpServer {
       }),
       annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: true },
     },
-    ({ path, line, ref, alt, allowUnknownLicense }) =>
+    ({ path, line, ref, alt, caption, allowUnknownLicense }) =>
       run(
         recorded('place_image', path, async () => ({
-          ...(await images.place({ path, line, ref, ...(alt ? { alt } : {}), ...(allowUnknownLicense ? { allowUnknownLicense } : {}) })),
+          ...(await images.place({ path, line, ref, ...(alt ? { alt } : {}), ...(caption !== undefined ? { caption } : {}), ...(allowUnknownLicense ? { allowUnknownLicense } : {}) })),
         })),
         scrub,
       ),
@@ -584,12 +663,54 @@ export function createServer(options: ServerOptions = {}): McpServer {
       title: 'Find tables',
       description:
         'List the markdown tables in an article: their lines, header, column alignment, rows, and the paragraph before ' +
-        'each, so you can write a caption. Tables inside code are ignored.',
+        'each, so you can write a caption. Tables inside code are ignored. In a markdown article, pictures lists apart the ' +
+        'pictures with no record of where they came from: any of them may be a table pasted in as a picture. It can’t know, ' +
+        'so look at the picture before you say it is a table; picture_to_table puts one you typed from it in its place.',
       inputSchema: z.object({ path: z.string().describe(ARTICLE_PATH) }),
-      outputSchema: z.object({ path: z.string(), tables: z.array(tableShape) }),
+      outputSchema: z.object({
+        path: z.string(),
+        tables: z.array(tableShape),
+        pictures: z.array(
+          z.object({
+            line: z.number(),
+            markdown: z.string().describe('The picture exactly as written'),
+            alt: z.string(),
+            file: z.string().describe('The image file’s full path, or its web address'),
+            exists: z.boolean().describe('False when the image file is missing'),
+            caption: z.object({ line: z.number(), text: z.string() }).optional(),
+            before: z.string(),
+          }),
+        ),
+        picturesNote: z.string().optional(),
+      }),
       annotations: { readOnlyHint: true, openWorldHint: false },
     },
     ({ path }) => run(async () => ({ ...(await tables.find(path)) }), scrub),
+  );
+
+  server.registerTool(
+    'picture_to_table',
+    {
+      title: 'Put a typed table in place of a picture',
+      description:
+        'Replace a picture of a table with a markdown table you typed from it, as one change undo_change can reverse. Look at the ' +
+        'picture yourself, type every cell as it stands there, show the user the table beside the picture, and call this only ' +
+        'after they say yes. Never guess a cell: write [?] in one you can’t read; the result lists them under unread. If you ' +
+        'can’t see pictures, ask the user for the numbers. A row with more or fewer cells than the header is refused. The ' +
+        'picture’s file is kept. After this, render_table makes the table a figure. Markdown articles only, so far.',
+      inputSchema: z.object({
+        path: z.string().describe(ARTICLE_PATH),
+        line: z.number().int().min(1).describe('The picture’s line, from find_tables'),
+        picture: z.string().min(1).describe('The picture exactly as written there: its markdown from find_tables'),
+        table: z.string().min(1).describe('The whole markdown table: header row, | --- | row, then the rows'),
+      }),
+      annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: false },
+    },
+    (args) =>
+      run(async () => {
+        markdownOnly(args.path); // before recorded, which opens the article
+        return recorded('picture_to_table', args.path, async () => ({ ...(await pictureToTable(articles, args)) }))();
+      }, scrub),
   );
 
   server.registerTool(
@@ -845,7 +966,7 @@ export function createServer(options: ServerOptions = {}): McpServer {
     {
       title: 'Undo the last change',
       description:
-        'Reverse the last change on an article made by apply_change, place_image, render_table, render_pullquote, render_cover, ' +
+        'Reverse the last change on an article made by apply_change, place_image, picture_to_table, render_table, render_pullquote, render_cover, ' +
         'save_table (its link), set_table_source or renumber_figures, putting the original lines back where the new text still stands, ' +
         'even if other parts of the file were edited since. Call it again to undo earlier changes, one at a time. If the ' +
         'new text itself was edited, it refuses and changes nothing.',
@@ -982,8 +1103,9 @@ export function createServer(options: ServerOptions = {}): McpServer {
         'List what is left before an article is ready to publish. Changes nothing. Each finding has its line, a kind, a ' +
         'one-line message and the tool that fixes it (fix: null when it is the user’s call): image placeholders still ' +
         'pending; placed images, table figures and pull quotes whose file, provenance file, alt text or required credit is ' +
-        'missing; tables not yet figures; figure captions out of order, duplicated or unnumbered, and references to figures ' +
-        'that don’t exist; pull quotes no longer word for word in the article; relative links to missing files; and, with ' +
+        'missing; pictures with no credit and no record of where they came from (ask the user whose they are, and never write a ' +
+        'credit they didn’t give you); tables not yet figures; figure captions out of order, duplicated or unnumbered, and references to figures ' +
+        'that don’t exist; pictures with no caption when others in the article are numbered; pull quotes no longer word for word in the article; relative links to missing files; and, with ' +
         'checkLinks (on by default), dead http(s) links. A link that times out or answers 5xx is "couldn’t check", not dead. ' +
         'Links in the credit of an image Draftsman placed aren’t checked (creditLinksSkipped): they came from the image source itself. ' +
         'suggestions are extras that don’t keep the article from being ready, such as a table figure that names no source: ' +

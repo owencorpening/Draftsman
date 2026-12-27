@@ -9,16 +9,18 @@ Draftsman marks an image spot as a markdown image whose link is `draftsman:pendi
 
 ## Steps
 
-1. Call `find_slots` on the article. If there are none and the user wants images, read the article, propose where images would help, and call `mark_slot` only for the spots the user agrees to.
+1. Call `find_slots` on the article. If there are none and the user wants images, read the article with `read_article`, propose where images would help, and call `mark_slot` only for the spots the user agrees to.
 2. For each spot, read its description and the paragraph around it, and call `search_images` with a few words saying what the image should show. If the spot needs a shape or size, set it: a cover, header or link-preview image is `shape: landscape` with `minWidth: 1200`; otherwise leave the filters out. If `leftOut` leaves too few to choose from, say how many were left out and why, and offer a looser filter.
 3. Call `check_license` on each candidate you might offer. Drop any that fail, except one marked `unknown: true` (see "Images whose license is unknown" below). Never offer or place an image that hasn't passed, other than an unknown-license one the user said yes to.
 4. If the tool `show_image_grid` is there (only apps that can show it have it), call it with the refs that passed, best first, and the spot's description as `spot`. The user sees the pictures and picks one; don't list them again in the chat. If it isn't there, offer two or three candidates per spot in the chat: title, creator, source, thumbnail link and what the license still asks for (credit, share-alike). Always say which source each one is from.
 5. Wait for the user to choose. Never pick for them. A pick in the grid arrives as their message naming a ref; place that ref. If they ask for something else instead, search again.
 6. Call `place_image` with the spot's line and the chosen ref. Write alt text that says what the image shows for someone who can't see it; the spot's description is the default.
-7. Tell the user what was placed, the credit that was added, and anything the license still asks of them.
+   - **Captions.** Look at the article's other pictures and table figures. If they are numbered ("Figure 1. …"), this one is too: write a short caption saying what it shows, show it to the user with the choice of picture, and pass it as `caption`. If none are numbered, offer a caption once, and leave it out if the user doesn't want one. Don't write "Figure N." in it; Draftsman numbers it. A cover or header image gets no caption.
+7. Tell the user what was placed, the credit that was added, the figure number if it has one, and anything the license still asks of them. A new figure can move the numbers after it: tell them each mention in the text that changed (`renumbered.updated`, such as "Figure 2" to "Figure 3"), and each one that fits no figure (`renumbered.problems`), which is left as they wrote it.
 
 ## Rules
 
+- For a picture already in the article, such as one with no alt text, call `view_picture` with the line `read_article` lists it on, and look at it before you describe it. If you can't see it, ask the user what it shows. Never write alt text from the sentences around it.
 - In a Google Doc, say where things are with each result's `where` (the nearest heading and a few words of the text there), not line numbers or markdown such as `##`: a Doc shows neither.
 - No image goes in unless `check_license` passed it in this session. If none pass, say so and suggest a different search; don't lower the bar.
 - If a source is skipped for lack of a key, pass on the message about how to add one, once; the others' results are still good to offer.
@@ -42,4 +44,4 @@ A local folder image whose sidecar says `"license": "unknown"`, or gives no lice
 
 ## In a batch with images on auto-accept
 
-Only inside a batch run, and only when `plan_batch` shows `images` on: skip steps 4 and 5 (no grid). Pick the candidate that best fits the spot from those that passed `check_license`, place it, and list it with its source and credit in your report. If none pass, leave the spot empty and say so. An image whose license is unknown never counts as passing here: never set `allowUnknownLicense` in a batch.
+Only inside a batch run, and only when `plan_batch` shows `images` on: skip steps 4 and 5 (no grid). Pick the candidate that best fits the spot from those that passed `check_license`, place it, and list it with its source and credit in your report. If the article's other pictures are numbered, write its caption too, and list the caption and every mention that changed. If none pass, leave the spot empty and say so. An image whose license is unknown never counts as passing here: never set `allowUnknownLicense` in a batch.

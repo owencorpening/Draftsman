@@ -1,0 +1,430 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "version": {
+      "type": "number",
+      "const": 1,
+      "description": "The version of this format"
+    },
+    "findings": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "description": "No other finding in the mailbox has it"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "blockiness",
+              "color-drift",
+              "font-drift",
+              "spacing",
+              "contrast",
+              "alt-missing"
+            ]
+          },
+          "location": {
+            "oneOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "type": {
+                    "type": "string",
+                    "const": "text"
+                  },
+                  "paragraph": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9007199254740991,
+                    "description": "The paragraph it was in when it was found, counted from 0. Where to look first"
+                  },
+                  "text": {
+                    "type": "string",
+                    "description": "The words it is about, exactly as in the document; when it covers several paragraphs, those in the first one. Empty only for an empty paragraph"
+                  },
+                  "before": {
+                    "description": "Up to about 30 characters just before the text, in the same paragraph",
+                    "type": "string"
+                  },
+                  "after": {
+                    "description": "Up to about 30 characters just after the text, in the same paragraph",
+                    "type": "string"
+                  },
+                  "paragraphs": {
+                    "description": "How many paragraphs it covers, counting the first. Left out, 1",
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 9007199254740991
+                  }
+                },
+                "required": [
+                  "type",
+                  "paragraph",
+                  "text"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "type": {
+                    "type": "string",
+                    "const": "picture"
+                  },
+                  "paragraph": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9007199254740991,
+                    "description": "The paragraph it was in when it was found, counted from 0. Where to look first"
+                  },
+                  "picture": {
+                    "type": "string",
+                    "minLength": 1,
+                    "description": "The id the document gives the picture"
+                  }
+                },
+                "required": [
+                  "type",
+                  "paragraph",
+                  "picture"
+                ],
+                "additionalProperties": false
+              }
+            ]
+          },
+          "message": {
+            "type": "string",
+            "minLength": 1,
+            "description": "What is wrong, in plain words, for the writer to read"
+          },
+          "fix": {
+            "description": "Only when there is one certain fix; left out otherwise",
+            "oneOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "set": {
+                    "type": "string",
+                    "const": "color"
+                  },
+                  "from": {
+                    "type": "string",
+                    "pattern": "^#[0-9a-fA-F]{6}$"
+                  },
+                  "to": {
+                    "type": "string",
+                    "pattern": "^#[0-9a-fA-F]{6}$"
+                  }
+                },
+                "required": [
+                  "set",
+                  "from",
+                  "to"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "set": {
+                    "type": "string",
+                    "const": "font"
+                  },
+                  "from": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "to": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                },
+                "required": [
+                  "set",
+                  "from",
+                  "to"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "set": {
+                    "type": "string",
+                    "const": "spacing"
+                  },
+                  "from": {
+                    "type": "object",
+                    "properties": {
+                      "before": {
+                        "description": "Space before the paragraph, in points",
+                        "type": "number",
+                        "minimum": 0
+                      },
+                      "after": {
+                        "description": "Space after the paragraph, in points",
+                        "type": "number",
+                        "minimum": 0
+                      }
+                    },
+                    "additionalProperties": false
+                  },
+                  "to": {
+                    "type": "object",
+                    "properties": {
+                      "before": {
+                        "description": "Space before the paragraph, in points",
+                        "type": "number",
+                        "minimum": 0
+                      },
+                      "after": {
+                        "description": "Space after the paragraph, in points",
+                        "type": "number",
+                        "minimum": 0
+                      }
+                    },
+                    "additionalProperties": false
+                  }
+                },
+                "required": [
+                  "set",
+                  "from",
+                  "to"
+                ],
+                "additionalProperties": false
+              }
+            ]
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "open",
+              "applied",
+              "skipped"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "location",
+          "message",
+          "status"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "altText": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "picture": {
+            "type": "string",
+            "minLength": 1,
+            "description": "The id the document gives the picture. One draft for each picture"
+          },
+          "text": {
+            "type": "string",
+            "description": "The draft or, once edited, the writer’s own words. Empty only for a decorative picture"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "pending",
+              "approved",
+              "edited",
+              "rejected",
+              "decorative"
+            ]
+          }
+        },
+        "required": [
+          "picture",
+          "text",
+          "status"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "corrections": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "description": "No other correction in the mailbox has it"
+          },
+          "change": {
+            "oneOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "set": {
+                    "type": "string",
+                    "const": "color"
+                  },
+                  "from": {
+                    "type": "string",
+                    "pattern": "^#[0-9a-fA-F]{6}$"
+                  },
+                  "to": {
+                    "type": "string",
+                    "pattern": "^#[0-9a-fA-F]{6}$"
+                  }
+                },
+                "required": [
+                  "set",
+                  "to"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "set": {
+                    "type": "string",
+                    "const": "font"
+                  },
+                  "from": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "to": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                },
+                "required": [
+                  "set",
+                  "to"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "set": {
+                    "type": "string",
+                    "const": "spacing"
+                  },
+                  "from": {
+                    "type": "object",
+                    "properties": {
+                      "before": {
+                        "description": "Space before the paragraph, in points",
+                        "type": "number",
+                        "minimum": 0
+                      },
+                      "after": {
+                        "description": "Space after the paragraph, in points",
+                        "type": "number",
+                        "minimum": 0
+                      }
+                    },
+                    "additionalProperties": false
+                  },
+                  "to": {
+                    "type": "object",
+                    "properties": {
+                      "before": {
+                        "description": "Space before the paragraph, in points",
+                        "type": "number",
+                        "minimum": 0
+                      },
+                      "after": {
+                        "description": "Space after the paragraph, in points",
+                        "type": "number",
+                        "minimum": 0
+                      }
+                    },
+                    "additionalProperties": false
+                  }
+                },
+                "required": [
+                  "set",
+                  "to"
+                ],
+                "additionalProperties": false
+              }
+            ],
+            "description": "What changed. With no from, the value is new to the brand"
+          },
+          "scope": {
+            "type": "string",
+            "enum": [
+              "document",
+              "document-kind",
+              "brand"
+            ],
+            "description": "Where it holds: this document, this kind of document, or the whole brand"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "pending",
+              "approved",
+              "rejected"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "change",
+          "scope",
+          "status"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "log": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "who": {
+            "type": "string",
+            "enum": [
+              "panel",
+              "agent"
+            ]
+          },
+          "what": {
+            "type": "string",
+            "minLength": 1,
+            "description": "What was done, in plain words"
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+            "description": "When, in UTC"
+          }
+        },
+        "required": [
+          "who",
+          "what",
+          "at"
+        ],
+        "additionalProperties": false
+      },
+      "description": "Oldest first"
+    }
+  },
+  "required": [
+    "version",
+    "findings",
+    "altText",
+    "corrections",
+    "log"
+  ],
+  "additionalProperties": false,
+  "title": "Draftsman mailbox"
+}

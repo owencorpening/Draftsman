@@ -74,6 +74,10 @@ const BEFORE: Record<string, (s: Sandbox) => Promise<unknown>> = {
   },
   place_image: (s) => BEFORE['show_image_grid']!(s),
   find_original: (s) => s.call('search_images', { query: 'pump station', sources: ['local'] }),
+  view_picture: async (s) => {
+    const args = await ready('place_image', s);
+    await s.call('place_image', args);
+  },
   renumber_figures: async (s) => {
     for (const caption of ['Operators by town size', 'Where the budget goes']) await s.call('render_table', { path: s.article, line: (await tablesIn(s))[0]!.startLine, caption });
     const lines = (await seen(s)).split('\n');
@@ -81,6 +85,12 @@ const BEFORE: Record<string, (s: Sandbox) => Promise<unknown>> = {
     await s.call('apply_change', { path: s.article, startLine: caption, endLine: caption, original: lines[caption - 1], replacement: 'The table was here.' });
   },
   set_table_source: async (s) => s.call('render_table', { path: s.article, line: (await tablesIn(s))[0]!.startLine, caption: 'Operators by town size' }),
+  // The demo has no picture of a table, so one of its image spots becomes one. A Word file or a Doc is refused before it is looked for.
+  picture_to_table: async (s) => {
+    if (s.article !== 'article.md') return;
+    const { line, picture } = ENTRIES['picture_to_table']!.example.args as { line: number; picture: string };
+    await s.call('apply_change', { path: s.article, startLine: line, endLine: line, original: (await s.text()).split('\n')[line - 1], replacement: picture });
+  },
   undo_change: async (s) => s.call('render_table', { path: s.article, line: (await tablesIn(s))[0]!.startLine, caption: 'Operators by town size' }),
   summarize_batch: async (s) => {
     const { batch } = await s.call('plan_batch', { target: s.article });
@@ -102,6 +112,7 @@ async function argsFor(tool: string, s: Sandbox): Promise<Result> {
   if ('target' in args) args['target'] = s.article;
   if ('batch' in args) args['batch'] = batches.get(s);
   if (s.article === 'article.md') return args;
+  if (tool === 'view_picture') return { ...args, line: ((await s.call('read_article', { path: s.article }))['pictures'] as { line: number }[])[0]!.line };
   const shift = 7 - (await spots(s))[0]!.line;
   for (const k of ['line', 'startLine', 'endLine']) if (typeof args[k] === 'number') args[k] = (args[k] as number) - shift;
   return args;
@@ -131,6 +142,15 @@ const SAID: Record<string, (r: Result, s: Sandbox) => string | Promise<string>> 
   pick_google_doc: (r) => {
     expect(r).toMatchObject({ status: 'picked', link: DOC_LINK });
     return `Your browser opens and you pick the Doc. The AI gets its link and its title, ${quoted(r['title'])}.`;
+  },
+  read_article: (r) => {
+    const heading = (r['text'] as string).split('\n').find((l) => /^\d+: # /.test(l))!;
+    expect(r['nextLine']).toBeUndefined();
+    return `All ${String(r['lines'])} lines, each with its number. The title, ${quoted(heading.replace(/^\d+: # /, ''))}, is on line ${heading.split(':')[0]!}. There are ${(r['pictures'] as unknown[]).length || 'no'} pictures yet.`;
+  },
+  view_picture: (r) => {
+    expect(r['shown']).toBe(true);
+    return `The AI sees the picture, ${String(r['width'])} by ${String(r['height'])}, and that its alt text is ${quoted(r['alt'])}.`;
   },
   find_slots: (r) => {
     const [a, b, c, ...more] = (r['slots'] as { line: number; description: string }[]).map((x) => `${quoted(x.description)} (line ${x.line})`);
@@ -172,6 +192,10 @@ const SAID: Record<string, (r: Result, s: Sandbox) => string | Promise<string>> 
     expect(all).toHaveLength(2);
     const [a, b] = all.map((t) => `${quoted(t.header[0])} with ${t.header.length} columns and ${t.rows.length} rows (line ${t.startLine})`);
     return `Two: ${a}, and ${b}.`;
+  },
+  picture_to_table: async (r, s) => {
+    expect((await s.text()).split('\n')[(r['startLine'] as number) - 1]).toBe('| Pump | Hours |');
+    return `The picture on line ${String(r['startLine'])} is now a table with ${String(r['columns'])} columns and ${String(r['rows'])} rows.`;
   },
   render_table: async (r, s) => {
     expect(await s.files()).toHaveProperty([`images/${path.basename(r['image'] as string)}`]);

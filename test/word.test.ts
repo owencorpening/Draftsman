@@ -86,7 +86,7 @@ describe('a Word article', () => {
     for (const h of hits) {
       const { slots } = (await call('find_slots', { path: 'post.docx' })) as { slots: { line: number }[] };
       await call('check_license', { ref: `pixabay:${h.id}` });
-      await call('place_image', { path: 'post.docx', line: slots[0]!.line, ref: `pixabay:${h.id}` });
+      await call('place_image', { path: 'post.docx', line: slots[0]!.line, ref: `pixabay:${h.id}`, caption: `Photo ${h.id}` });
     }
     for (const caption of ['Operators by town size', 'Where a small system’s budget goes']) {
       const { tables } = (await call('find_tables', { path: 'post.docx' })) as { tables: { startLine: number }[] };
@@ -106,8 +106,8 @@ describe('a Word article', () => {
     expect(media.length).toBeGreaterThanOrEqual(1);
     const text = await view(ws.article);
     expect(text).not.toContain('draftsman:pending');
-    expect(text).toMatch(/Figure 1\. Operators by town size/);
-    expect(text).toMatch(/Figure 2\. Where a small system’s budget goes/);
+    expect(text).toMatch(/Figure 2\. Operators by town size/);
+    expect(text).toMatch(/Figure 4\. Where a small system’s budget goes/);
 
     // The carousel finds the placed pictures again, by their files in the images folder.
     const carousel = new Carousel({ cwd: ws.dir, style: loadStyle('default', ws.dir), imagesFolder: 'images', pdf: fakePdf });

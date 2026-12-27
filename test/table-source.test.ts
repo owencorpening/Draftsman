@@ -78,7 +78,8 @@ describe.each(['before.md', 'before.docx'] as const)('%s', (name) => {
     expect(await s.text()).not.toContain('Source:');
     const review = await s.call('review_article', { checkLinks: false });
     expect(review['suggestions']).toEqual([{ line: await s.lineOf('![Table'), message: expect.stringMatching(/where its numbers come from/), fix: 'set_table_source' }]);
-    expect(JSON.stringify([review['findings'], review['counts']])).not.toMatch(/source/);
+    const figure = (review['suggestions'] as { line: number }[])[0]!.line;
+    expect((review['findings'] as { line: number }[]).filter((f) => f.line === figure)).toEqual([]);
   });
 
   it('gets the source under the caption, and the review is content', async () => {
