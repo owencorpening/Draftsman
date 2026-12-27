@@ -1,0 +1,77 @@
+// Builds Draftsman's Word side panel into panels/word/out (or --out): the
+// manifest with every address filled in, the task pane page, its script
+// bundled for the browser, and the icons.
+//
+//   npm run word-panel -- --base https://example.org/draftsman/word-panel/
+//
+// --base is where the files will be served from; it must be https and end in
+// a slash. DRAFTSMAN_PANEL_BASE sets it too. Word loads the panel from there.
+
+import { copyFile, mkdir, readFile, readdir, rm, writeFile } from 'node:fs/promises';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+import { build } from 'esbuild';
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+export const PANEL_DIR = path.join(ROOT, 'panels', 'word');
+export const DEFAULT_BASE = 'https://owensappliedthinking.com/draftsman/word-panel/';
+
+/**
+ * Word wants four numbers: 1.2.3 becomes 1.2.3.0. Microsoft's validator
+ * refuses anything under 1.0, so before Draftsman's 1.0 the panel is 1.0.0.0.
+ */
+export function manifestVersion(version: string): string {
+  const parts = version.split(/[.+-]/).slice(0, 3).map((n) => Number.parseInt(n, 10) || 0);
+  while (parts.length < 3) parts.push(0);
+  return parts[0]! < 1 ? '1.0.0.0' : `${parts.join('.')}.0`;
+}
+
+export function checkBase(base: string): string {
+  let url: URL;
+  try {
+    url = new URL(base);
+  } catch {
+    throw new Error(`--base ${base} isn't an address.`);
+  }
+  if (url.protocol !== 'https:') throw new Error(`--base must be https: Word loads panels only over https (got ${base}).`);
+  if (!base.endsWith('/')) throw new Error(`--base must end in a slash (got ${base}).`);
+  return base;
+}
+
+export async function buildWordPanel(o: { base?: string; out?: string } = {}): Promise<{ out: string; files: string[] }> {
+  const base = checkBase(o.base ?? process.env['DRAFTSMAN_PANEL_BASE'] ?? DEFAULT_BASE);
+  const out = o.out ?? path.join(PANEL_DIR, 'out');
+  await rm(out, { recursive: true, force: true });
+  await mkdir(path.join(out, 'assets'), { recursive: true });
+
+  const { version } = JSON.parse(await readFile(path.join(ROOT, 'package.json'), 'utf8')) as { version: string };
+  const manifest = (await readFile(path.join(PANEL_DIR, 'manifest.xml'), 'utf8')).replaceAll('{BASE}', base).replaceAll('{VERSION}', manifestVersion(version));
+  await writeFile(path.join(out, 'manifest.xml'), manifest);
+  for (const f of ['taskpane.html', 'taskpane.css', 'commands.html']) await copyFile(path.join(PANEL_DIR, f), path.join(out, f));
+  for (const f of await readdir(path.join(PANEL_DIR, 'assets'))) await copyFile(path.join(PANEL_DIR, 'assets', f), path.join(out, 'assets', f));
+
+  const stub = path.join(PANEL_DIR, 'node-stub.ts');
+  await build({
+    entryPoints: [path.join(ROOT, 'src', 'panels', 'word', 'taskpane.ts')],
+    outfile: path.join(out, 'taskpane.js'),
+    bundle: true,
+    format: 'iife',
+    platform: 'browser',
+    target: 'es2022',
+    minify: true,
+    legalComments: 'none',
+    logLevel: 'silent',
+    alias: { 'node:crypto': stub, 'node:fs/promises': stub, 'node:path': stub },
+  });
+  // With forward slashes on every system: they are the panel's addresses too.
+  const files = (await readdir(out, { recursive: true })).map((f) => String(f).split(path.sep).join('/')).filter((f) => f !== 'assets').sort();
+  return { out, files };
+}
+
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  const i = process.argv.indexOf('--base');
+  const j = process.argv.indexOf('--out');
+  const { out, files } = await buildWordPanel({ ...(i > 0 ? { base: process.argv[i + 1]! } : {}), ...(j > 0 ? { out: path.resolve(process.argv[j + 1]!) } : {}) });
+  console.log(`wrote ${path.relative(process.cwd(), out) || '.'}: ${files.join(', ')}`);
+}

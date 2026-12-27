@@ -7,5 +7,7 @@
     "declaration": true,
     "sourceMap": true
   },
-  "include": ["src"]
+  "include": ["src"],
+  // The Word panel is built for the browser by npm run word-panel, not shipped with the server.
+  "exclude": ["src/panels"]
 }
