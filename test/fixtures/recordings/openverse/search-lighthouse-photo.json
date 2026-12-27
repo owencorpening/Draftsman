@@ -1,0 +1,683 @@
+{
+  "recordedAt": "2026-12-27",
+  "note": "Live response from Openverse, recorded with scripts/record.ts.",
+  "request": {
+    "method": "GET",
+    "url": "https://api.openverse.org/v1/images/?q=lighthouse&page_size=5&mature=false&license_type=commercial%2Cmodification&category=photograph"
+  },
+  "response": {
+    "status": 200,
+    "contentType": "application/json",
+    "headers": {
+      "x-ratelimit-available-anon_burst": "99",
+      "x-ratelimit-available-anon_search": "9",
+      "x-ratelimit-available-anon_sustained": "999",
+      "x-ratelimit-limit-anon_burst": "100/min",
+      "x-ratelimit-limit-anon_search": "10/day",
+      "x-ratelimit-limit-anon_sustained": "1000/day"
+    },
+    "body": {
+      "result_count": 240,
+      "page_count": 48,
+      "page_size": 5,
+      "page": 1,
+      "results": [
+        {
+          "id": "eb5da22f-f29b-4ff2-875d-cf882fba1abc",
+          "title": "NS-00321 - Terence Bay Lighthouse",
+          "indexed_on": "2020-03-24T03:57:28.946562Z",
+          "foreign_landing_url": "https://www.flickr.com/photos/22490717@N02/25831636141",
+          "url": "https://live.staticflickr.com/1569/25831636141_83628fe0fe_b.jpg",
+          "creator": "archer10 (Dennis)",
+          "creator_url": "https://www.flickr.com/photos/22490717@N02",
+          "license": "by-sa",
+          "license_version": "2.0",
+          "license_url": "https://creativecommons.org/licenses/by-sa/2.0/",
+          "provider": "flickr",
+          "source": "flickr",
+          "category": "photograph",
+          "filesize": null,
+          "filetype": "jpg",
+          "tags": [
+            {
+              "name": "alpha7ii",
+              "accuracy": null,
+              "unstable__provider": "flickr"
+            },
+            {
+              "name": "archer10",
+              "accuracy": null,
+              "unstable__provider": "flickr"
+            },
+            {
+              "name": "canada",
+              "accuracy": null,
+              "unstable__provider": "flickr"
+            },
+            {
+              "name": "dennis",
+              "accuracy": null,
+              "unstable__provider": "flickr"
+            },
+            {
+              "name": "dennisgjarvis",
+              "accuracy": null,
+              "unstable__provider": "flickr"
+            },
+            {
+              "name": "dennisjarvis",
+              "accuracy": null,
+              "unstable__provider": "flickr"
+            },
+            {
+              "name": "fe24240mm",
+              "accuracy": null,
+              "unstable__provider": "flickr"
+            },
+            {
+              "name": "fishing",
+              "accuracy": null,
+              "unstable__provider": "flickr"
+            },
+            {
+              "name": "free",
+              "accuracy": null,
+              "unstable__provider": "flickr"
+            },
+            {
+              "name": "freepicture",
+              "accuracy": null,
+              "unstable__provider": "flickr"
+            },
+            {
+              "name": "iamcanadian",
+              "accuracy": null,
+              "unstable__provider": "flickr"
+            },
+            {
+              "name": "ilce7m2",
+              "accuracy": null,
+              "unstable__provider": "flickr"
+            },
+            {
+              "name": "jarvis",
+              "accuracy": null,
+              "unstable__provider": "flickr"
+            },
+            {
+              "name": "lighthouse",
+              "accuracy": null,
+              "unstable__provider": "flickr"
+            },
+            {
+              "name": "novascotia",
+              "accuracy": null,
+              "unstable__provider": "flickr"
+            },
+            {
+              "name": "sony",
+              "accuracy": null,
+              "unstable__provider": "flickr"
+            },
+            {
+              "name": "sunrise",
+              "accuracy": null,
+              "unstable__provider": "flickr"
+            },
+            {
+              "name": "terencebay",
+              "accuracy": null,
+              "unstable__provider": "flickr"
+            },
+            {
+              "name": "village",
+              "accuracy": null,
+              "unstable__provider": "flickr"
+            }
+          ],
+          "attribution": "\"NS-00321 - Terence Bay Lighthouse\" by archer10 (Dennis) is licensed under CC BY-SA 2.0. To view a copy of this license, visit https://creativecommons.org/licenses/by-sa/2.0/.",
+          "fields_matched": [
+            "description",
+            "title",
+            "tags.name"
+          ],
+          "mature": false,
+          "height": 693,
+          "width": 1024,
+          "thumbnail": "https://api.openverse.org/v1/images/eb5da22f-f29b-4ff2-875d-cf882fba1abc/thumb/",
+          "detail_url": "https://api.openverse.org/v1/images/eb5da22f-f29b-4ff2-875d-cf882fba1abc/",
+          "related_url": "https://api.openverse.org/v1/images/eb5da22f-f29b-4ff2-875d-cf882fba1abc/related/",
+          "unstable__sensitivity": []
+        },
+        {
+          "id": "9c6d243f-13db-4434-8092-99a9e83e5110",
+          "title": "NS-01238 - Cape D'Or Lighthouse",
+          "indexed_on": "2023-03-12T07:58:51.183818Z",
+          "foreign_landing_url": "https://www.flickr.com/photos/22490717@N02/52213332973",
+          "url": "https://live.staticflickr.com/65535/52213332973_40bd7c3b78_b.jpg",
+          "creator": "archer10 (Dennis)",
+          "creator_url": "https://www.flickr.com/photos/22490717@N02",
+          "license": "by-sa",
+          "license_version": "2.0",
+          "license_url": "https://creativecommons.org/licenses/by-sa/2.0/",
+          "provider": "flickr",
+          "source": "flickr",
+          "category": "photograph",
+          "filesize": null,
+          "filetype": "jpg",
+          "tags": [
+            {
+              "name": "18200mm",
+              "accuracy": null,
+              "unstable__provider": "flickr"
+            },
+            {
+              "name": "a6300",
+              "accuracy": null,
+              "unstable__provider": "flickr"
+            },
+            {
+              "name": "archer10",
+              "accuracy": null,
+              "unstable__provider": "flickr"
+            },
+            {
+              "name": "canada",
+              "accuracy": null,
+              "unstable__provider": "flickr"
+            },
+            {
+              "name": "caped’or",
+              "accuracy": null,
+              "unstable__provider": "flickr"
+            },
+            {
+              "name": "dennis",
+              "accuracy": null,
+              "unstable__provider": "flickr"
+            },
+            {
+              "name": "dennisgjarvis",
+              "accuracy": null,
+              "unstable__provider": "flickr"
+            },
+            {
+              "name": "dennisjarvis",
+              "accuracy": null,
+              "unstable__provider": "flickr"
+            },
+            {
+              "name": "free",
+              "accuracy": null,
+              "unstable__provider": "flickr"
+            },
+            {
+              "name": "freepicture",
+              "accuracy": null,
+              "unstable__provider": "flickr"
+            },
+            {
+              "name": "glooscape",
+              "accuracy": null,
+              "unstable__provider": "flickr"
+            },
+            {
+              "name": "iamcanadian",
+              "accuracy": null,
+              "unstable__provider": "flickr"
+            },
+            {
+              "name": "ilce6300",
+              "accuracy": null,
+              "unstable__provider": "flickr"
+            },
+            {
+              "name": "jarvis",
+              "accuracy": null,
+              "unstable__provider": "flickr"
+            },
+            {
+              "name": "lighthouse",
+              "accuracy": null,
+              "unstable__provider": "flickr"
+            },
+            {
+              "name": "mirrorless",
+              "accuracy": null,
+              "unstable__provider": "flickr"
+            },
+            {
+              "name": "novascotia",
+              "accuracy": null,
+              "unstable__provider": "flickr"
+            },
+            {
+              "name": "sony",
+              "accuracy": null,
+              "unstable__provider": "flickr"
+            },
+            {
+              "name": "trail",
+              "accuracy": null,
+              "unstable__provider": "flickr"
+            },
+            {
+              "name": "trip",
+              "accuracy": null,
+              "unstable__provider": "flickr"
+            }
+          ],
+          "attribution": "\"NS-01238 - Cape D'Or Lighthouse\" by archer10 (Dennis) is licensed under CC BY-SA 2.0. To view a copy of this license, visit https://creativecommons.org/licenses/by-sa/2.0/.",
+          "fields_matched": [
+            "description",
+            "title",
+            "tags.name"
+          ],
+          "mature": false,
+          "height": 693,
+          "width": 1024,
+          "thumbnail": "https://api.openverse.org/v1/images/9c6d243f-13db-4434-8092-99a9e83e5110/thumb/",
+          "detail_url": "https://api.openverse.org/v1/images/9c6d243f-13db-4434-8092-99a9e83e5110/",
+          "related_url": "https://api.openverse.org/v1/images/9c6d243f-13db-4434-8092-99a9e83e5110/related/",
+          "unstable__sensitivity": []
+        },
+        {
+          "id": "8f637e4c-17c2-44d8-a54b-c6c68a0c759e",
+          "title": "NB-01101 - Cocagne Front Range Lighthouse",
+          "indexed_on": "2023-03-11T06:02:01.568694Z",
+          "foreign_landing_url": "https://www.flickr.com/photos/22490717@N02/51445561693",
+          "url": "https://live.staticflickr.com/65535/51445561693_314ba8d3a4_b.jpg",
+          "creator": "archer10 (Dennis)",
+          "creator_url": "https://www.flickr.com/photos/22490717@N02",
+          "license": "by-sa",
+          "license_version": "2.0",
+          "license_url": "https://creativecommons.org/licenses/by-sa/2.0/",
+          "provider": "flickr",
+          "source": "flickr",
+          "category": "photograph",
+          "filesize": null,
+          "filetype": "jpg",
+          "tags": [
+            {
+              "name": "1650mm",
+              "accuracy": null,
+              "unstable__provider": "flickr"
+            },
+            {
+              "name": "18200mm",
+              "accuracy": null,
+              "unstable__provider": "flickr"
+            },
+            {
+              "name": "a6300",
+              "accuracy": null,
+              "unstable__provider": "flickr"
+            },
+            {
+              "name": "archer10",
+              "accuracy": null,
+              "unstable__provider": "flickr"
+            },
+            {
+              "name": "canada",
+              "accuracy": null,
+              "unstable__provider": "flickr"
+            },
+            {
+              "name": "cocagne",
+              "accuracy": null,
+              "unstable__provider": "flickr"
+            },
+            {
+              "name": "dennis",
+              "accuracy": null,
+              "unstable__provider": "flickr"
+            },
+            {
+              "name": "dennisgjarvis",
+              "accuracy": null,
+              "unstable__provider": "flickr"
+            },
+            {
+              "name": "dennisjarvis",
+              "accuracy": null,
+              "unstable__provider": "flickr"
+            },
+            {
+              "name": "free",
+              "accuracy": null,
+              "unstable__provider": "flickr"
+            },
+            {
+              "name": "freepicture",
+              "accuracy": null,
+              "unstable__provider": "flickr"
+            },
+            {
+              "name": "frontrange",
+              "accuracy": null,
+              "unstable__provider": "flickr"
+            },
+            {
+              "name": "iamcanadian",
+              "accuracy": null,
+              "unstable__provider": "flickr"
+            },
+            {
+              "name": "ilce6300",
+              "accuracy": null,
+              "unstable__provider": "flickr"
+            },
+            {
+              "name": "jarvis",
+              "accuracy": null,
+              "unstable__provider": "flickr"
+            },
+            {
+              "name": "lighthouse",
+              "accuracy": null,
+              "unstable__provider": "flickr"
+            },
+            {
+              "name": "mirrorless",
+              "accuracy": null,
+              "unstable__provider": "flickr"
+            },
+            {
+              "name": "newbrunswick",
+              "accuracy": null,
+              "unstable__provider": "flickr"
+            },
+            {
+              "name": "northshore",
+              "accuracy": null,
+              "unstable__provider": "flickr"
+            },
+            {
+              "name": "sony",
+              "accuracy": null,
+              "unstable__provider": "flickr"
+            }
+          ],
+          "attribution": "\"NB-01101 - Cocagne Front Range Lighthouse\" by archer10 (Dennis) is licensed under CC BY-SA 2.0. To view a copy of this license, visit https://creativecommons.org/licenses/by-sa/2.0/.",
+          "fields_matched": [
+            "description",
+            "title",
+            "tags.name"
+          ],
+          "mature": false,
+          "height": 1024,
+          "width": 683,
+          "thumbnail": "https://api.openverse.org/v1/images/8f637e4c-17c2-44d8-a54b-c6c68a0c759e/thumb/",
+          "detail_url": "https://api.openverse.org/v1/images/8f637e4c-17c2-44d8-a54b-c6c68a0c759e/",
+          "related_url": "https://api.openverse.org/v1/images/8f637e4c-17c2-44d8-a54b-c6c68a0c759e/related/",
+          "unstable__sensitivity": []
+        },
+        {
+          "id": "2a3481d2-11e5-498b-9fb3-f74319b2e044",
+          "title": "NS-00930 - Peggy's Cove Lighthouse",
+          "indexed_on": "2023-03-11T21:19:27.453334Z",
+          "foreign_landing_url": "https://www.flickr.com/photos/22490717@N02/52093322893",
+          "url": "https://live.staticflickr.com/65535/52093322893_968a66526f_b.jpg",
+          "creator": "archer10 (Dennis)",
+          "creator_url": "https://www.flickr.com/photos/22490717@N02",
+          "license": "by-sa",
+          "license_version": "2.0",
+          "license_url": "https://creativecommons.org/licenses/by-sa/2.0/",
+          "provider": "flickr",
+          "source": "flickr",
+          "category": "photograph",
+          "filesize": null,
+          "filetype": "jpg",
+          "tags": [
+            {
+              "name": "18200mm",
+              "accuracy": null,
+              "unstable__provider": "flickr"
+            },
+            {
+              "name": "a6300",
+              "accuracy": null,
+              "unstable__provider": "flickr"
+            },
+            {
+              "name": "archer10",
+              "accuracy": null,
+              "unstable__provider": "flickr"
+            },
+            {
+              "name": "canada",
+              "accuracy": null,
+              "unstable__provider": "flickr"
+            },
+            {
+              "name": "dennis",
+              "accuracy": null,
+              "unstable__provider": "flickr"
+            },
+            {
+              "name": "dennisgjarvis",
+              "accuracy": null,
+              "unstable__provider": "flickr"
+            },
+            {
+              "name": "dennisjarvis",
+              "accuracy": null,
+              "unstable__provider": "flickr"
+            },
+            {
+              "name": "fishingvillage",
+              "accuracy": null,
+              "unstable__provider": "flickr"
+            },
+            {
+              "name": "free",
+              "accuracy": null,
+              "unstable__provider": "flickr"
+            },
+            {
+              "name": "freepicture",
+              "accuracy": null,
+              "unstable__provider": "flickr"
+            },
+            {
+              "name": "granite",
+              "accuracy": null,
+              "unstable__provider": "flickr"
+            },
+            {
+              "name": "iamcanadian",
+              "accuracy": null,
+              "unstable__provider": "flickr"
+            },
+            {
+              "name": "ilce6300",
+              "accuracy": null,
+              "unstable__provider": "flickr"
+            },
+            {
+              "name": "jarvis",
+              "accuracy": null,
+              "unstable__provider": "flickr"
+            },
+            {
+              "name": "lighthouse",
+              "accuracy": null,
+              "unstable__provider": "flickr"
+            },
+            {
+              "name": "mirrorless",
+              "accuracy": null,
+              "unstable__provider": "flickr"
+            },
+            {
+              "name": "novascotia",
+              "accuracy": null,
+              "unstable__provider": "flickr"
+            },
+            {
+              "name": "peggyscove",
+              "accuracy": null,
+              "unstable__provider": "flickr"
+            },
+            {
+              "name": "rock",
+              "accuracy": null,
+              "unstable__provider": "flickr"
+            },
+            {
+              "name": "sony",
+              "accuracy": null,
+              "unstable__provider": "flickr"
+            }
+          ],
+          "attribution": "\"NS-00930 - Peggy's Cove Lighthouse\" by archer10 (Dennis) is licensed under CC BY-SA 2.0. To view a copy of this license, visit https://creativecommons.org/licenses/by-sa/2.0/.",
+          "fields_matched": [
+            "description",
+            "title",
+            "tags.name"
+          ],
+          "mature": false,
+          "height": 1024,
+          "width": 683,
+          "thumbnail": "https://api.openverse.org/v1/images/2a3481d2-11e5-498b-9fb3-f74319b2e044/thumb/",
+          "detail_url": "https://api.openverse.org/v1/images/2a3481d2-11e5-498b-9fb3-f74319b2e044/",
+          "related_url": "https://api.openverse.org/v1/images/2a3481d2-11e5-498b-9fb3-f74319b2e044/related/",
+          "unstable__sensitivity": []
+        },
+        {
+          "id": "903ceb45-87f0-45f6-a895-d9218c2c39f8",
+          "title": "NB-00151 - Cape Enrage Lighthouse",
+          "indexed_on": "2023-03-10T02:20:43.539593Z",
+          "foreign_landing_url": "https://www.flickr.com/photos/22490717@N02/51305748925",
+          "url": "https://live.staticflickr.com/65535/51305748925_808e2967dd_b.jpg",
+          "creator": "archer10 (Dennis)",
+          "creator_url": "https://www.flickr.com/photos/22490717@N02",
+          "license": "by-sa",
+          "license_version": "2.0",
+          "license_url": "https://creativecommons.org/licenses/by-sa/2.0/",
+          "provider": "flickr",
+          "source": "flickr",
+          "category": "photograph",
+          "filesize": null,
+          "filetype": "jpg",
+          "tags": [
+            {
+              "name": "1650mm",
+              "accuracy": null,
+              "unstable__provider": "flickr"
+            },
+            {
+              "name": "18200mm",
+              "accuracy": null,
+              "unstable__provider": "flickr"
+            },
+            {
+              "name": "a6300",
+              "accuracy": null,
+              "unstable__provider": "flickr"
+            },
+            {
+              "name": "archer10",
+              "accuracy": null,
+              "unstable__provider": "flickr"
+            },
+            {
+              "name": "bayoffundy",
+              "accuracy": null,
+              "unstable__provider": "flickr"
+            },
+            {
+              "name": "canada",
+              "accuracy": null,
+              "unstable__provider": "flickr"
+            },
+            {
+              "name": "capeenrage",
+              "accuracy": null,
+              "unstable__provider": "flickr"
+            },
+            {
+              "name": "dennis",
+              "accuracy": null,
+              "unstable__provider": "flickr"
+            },
+            {
+              "name": "dennisgjarvis",
+              "accuracy": null,
+              "unstable__provider": "flickr"
+            },
+            {
+              "name": "dennisjarvis",
+              "accuracy": null,
+              "unstable__provider": "flickr"
+            },
+            {
+              "name": "free",
+              "accuracy": null,
+              "unstable__provider": "flickr"
+            },
+            {
+              "name": "freepicture",
+              "accuracy": null,
+              "unstable__provider": "flickr"
+            },
+            {
+              "name": "iamcanadian",
+              "accuracy": null,
+              "unstable__provider": "flickr"
+            },
+            {
+              "name": "ilce6300",
+              "accuracy": null,
+              "unstable__provider": "flickr"
+            },
+            {
+              "name": "jarvis",
+              "accuracy": null,
+              "unstable__provider": "flickr"
+            },
+            {
+              "name": "lighthouse",
+              "accuracy": null,
+              "unstable__provider": "flickr"
+            },
+            {
+              "name": "mirrorless",
+              "accuracy": null,
+              "unstable__provider": "flickr"
+            },
+            {
+              "name": "newbrunswick",
+              "accuracy": null,
+              "unstable__provider": "flickr"
+            },
+            {
+              "name": "novascotia",
+              "accuracy": null,
+              "unstable__provider": "flickr"
+            },
+            {
+              "name": "sony",
+              "accuracy": null,
+              "unstable__provider": "flickr"
+            }
+          ],
+          "attribution": "\"NB-00151 - Cape Enrage Lighthouse\" by archer10 (Dennis) is licensed under CC BY-SA 2.0. To view a copy of this license, visit https://creativecommons.org/licenses/by-sa/2.0/.",
+          "fields_matched": [
+            "description",
+            "title",
+            "tags.name"
+          ],
+          "mature": false,
+          "height": 1024,
+          "width": 683,
+          "thumbnail": "https://api.openverse.org/v1/images/903ceb45-87f0-45f6-a895-d9218c2c39f8/thumb/",
+          "detail_url": "https://api.openverse.org/v1/images/903ceb45-87f0-45f6-a895-d9218c2c39f8/",
+          "related_url": "https://api.openverse.org/v1/images/903ceb45-87f0-45f6-a895-d9218c2c39f8/related/",
+          "unstable__sensitivity": []
+        }
+      ]
+    }
+  }
+}

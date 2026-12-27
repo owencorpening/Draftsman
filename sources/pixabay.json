@@ -43,6 +43,16 @@
       "portrait": { "param": "orientation", "value": "vertical" },
       "minWidth": { "param": "min_width", "value": "{n}" },
       "minHeight": { "param": "min_height", "value": "{n}" }
+    },
+    "types": {
+      "read": "2026-12-27",
+      "docs": "https://pixabay.com/api/docs/",
+      "notes": [
+        "image_type: \"Filter results by image type. Accepted values: all, photo, illustration, vector\". With no type asked for, search.url asks for photos."
+      ],
+      "photo": [{ "param": "image_type", "value": "photo" }],
+      "illustration": [{ "param": "image_type", "value": "illustration" }],
+      "vector": [{ "param": "image_type", "value": "vector" }]
     }
   },
   "fields": {

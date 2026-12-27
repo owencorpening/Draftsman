@@ -5,7 +5,7 @@
 export { creditFor } from './credit.js';
 export { DefinitionError, parseDefinition, PRESETS_DIR } from './definitions.js';
 export { escapeMarkdown, fillCredit, markdownUrl, stripHtml } from './fields.js';
-export { filterBySize, SHAPES, type LeftOut, type Shape, type SizeFilter } from './filter.js';
+export { filterBySize, IMAGE_TYPES, SHAPES, typeSearch, type ImageType, type LeftOut, type SearchFilter, type Shape, type SizeFilter } from './filter.js';
 export { checkLicense, LICENSES, mapLicense, type License, type LicenseInput, type LicenseVerdict } from './licenses.js';
 export { filePixels, pixelsOf, type Pixels } from './pixels.js';
 export { provenanceRecord, type ProvenanceInput, type ProvenanceRecord } from './provenance.js';

@@ -187,6 +187,7 @@ Searches your image sources for pictures that could fill a spot, with the creato
 | `count` | a number, 1 to 50 | `10` | Results per source; default 10. |
 | `sources` | a list | every source that is turned on | Only these source ids; default all enabled sources. |
 | `shape` | `landscape`, `portrait` or `square` | any shape | Only images wider than tall (landscape), taller than wide (portrait) or with sides within 5% of each other (square). |
+| `type` | `photo`, `illustration` or `vector` | any type a source has, but only photos from Pixabay and no vector graphics from Wikimedia Commons | Only photos, drawn or painted pictures (illustration) or vector graphics, from the sources that can search by it. |
 | `minWidth` | a number | any width | Only images at least this many pixels wide. |
 | `minHeight` | a number | any height | Only images at least this many pixels high. |
 

@@ -109,6 +109,14 @@ describe('the definition format', () => {
     expect(errorOf(withFilters({ panorama: { param: 'x', value: 'y' } }))).toMatch(/search\.filters: .*panorama/);
   });
 
+  it('refuses a type rule that would do nothing', () => {
+    const v = valid() as { search: { url: string } };
+    const withTypes = (types: object) => ({ ...v, search: { ...v.search, types: { read: '2026-12-27', docs: 'https://x.test/', notes: ['x'], ...types } } });
+    expect(errorOf(withTypes({ only: 'photo', vector: [{ param: 't', value: 'v' }] }))).toMatch(/search\.types\.vector: not used/);
+    expect(errorOf(withTypes({ vector: [{ param: 'q', value: 'v', replace: 'gone' }] }))).toMatch(/search\.types\.vector: "gone" isn't in the q parameter/);
+    expect(errorOf(withTypes({ clipart: [{ param: 't', value: 'v' }] }))).toMatch(/search\.types: .*clipart/);
+  });
+
   it('stops the server at startup when any definition is bad, listing every bad file', async () => {
     const { dir } = await workspace({ config: { extraSources: ['mine/a.json', 'mine/b.json'] } });
     await mkdir(path.join(dir, 'mine'));

@@ -40,6 +40,15 @@
       "notes": [
         "There is no filter for an image's shape or pixels, so both are filtered from the results. The dimensions filters are the artwork's own size, in metres."
       ]
+    },
+    "types": {
+      "read": "2026-12-27",
+      "docs": "https://openaccess-api.clevelandart.org/",
+      "notes": [
+        "type: \"Filter by artwork types. List of valid types in Appendix C\". Photograph is one of them: works that are photographs, not the museum's pictures of other works.",
+        "Drawings, prints and paintings are types of their own, and none of them means illustration, so there is no rule for it, or for vector."
+      ],
+      "photo": [{ "param": "type", "value": "Photograph" }]
     }
   },
   "fields": {

@@ -5,7 +5,7 @@ import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 
 import { mapLicense, type LicenseInput } from './licenses.js';
-import { sourceFilters, withFilter, type SizeFilter } from './filter.js';
+import { sourceFilters, withFilter, type SearchFilter } from './filter.js';
 import { asText, fillFromResult, fillUrl, getPath, readField } from './fields.js';
 import { filePixels } from './pixels.js';
 import type { ApiSourceDefinition, FolderSourceDefinition, SourceDefinition } from './schema.js';
@@ -37,9 +37,10 @@ const FILTER_EXTRA = 5;
 /**
  * The search URL for a query, without any key. A filter the source can apply
  * goes into it; for one it can't, more results are asked for, since the caller
- * will leave some out (filterBySize).
+ * will leave some out (filterBySize). A type the source can't search by changes
+ * nothing in it: ask typeSearch first.
  */
-export function searchUrl(def: ApiSourceDefinition, query: string, count: number, filter?: SizeFilter): string {
+export function searchUrl(def: ApiSourceDefinition, query: string, count: number, filter?: SearchFilter): string {
   const ask = filter && !sourceFilters(def, filter) ? count * FILTER_EXTRA : count;
   const url = fillUrl(def.search.url, { query, count: Math.max(1, Math.min(ask, def.search.maxCount)) });
   return filter ? withFilter(def, url, filter) : url;

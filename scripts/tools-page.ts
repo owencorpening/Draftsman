@@ -137,12 +137,13 @@ export const GROUPS: { title: string; tools: Record<string, Entry> }[] = [
         },
       },
       search_images: {
-        seen: '5f181f16',
+        seen: '59d9ebdd',
         does: 'Searches your image sources for pictures that could fill a spot, with the creator, source and license of each.',
         defaults: {
           count: { value: 10 },
           sources: { words: 'every source that is turned on' },
           shape: { words: 'any shape' },
+          type: { words: 'any type a source has, but only photos from Pixabay and no vector graphics from Wikimedia Commons' },
           minWidth: { words: 'any width' },
           minHeight: { words: 'any height' },
         },

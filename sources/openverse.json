@@ -47,6 +47,17 @@
       "landscape": { "param": "aspect_ratio", "value": "wide" },
       "portrait": { "param": "aspect_ratio", "value": "tall" },
       "square": { "param": "aspect_ratio", "value": "square" }
+    },
+    "types": {
+      "read": "2026-12-27",
+      "docs": "https://api.openverse.org/v1/schema/",
+      "notes": [
+        "category: \"available categories include: digitized_artwork, illustration, and photograph\".",
+        "extension: \"A comma separated list of desired file extensions.\" Many illustrations are SVG files, and the address of such a result is the SVG itself, which Draftsman can't place. So illustrations are asked for in the formats it can.",
+        "There is no category for vector graphics, and extension=svg would find only files it can't place, so there is no rule for vector."
+      ],
+      "photo": [{ "param": "category", "value": "photograph" }],
+      "illustration": [{ "param": "category", "value": "illustration" }, { "param": "extension", "value": "jpg,jpeg,png,webp,gif" }]
     }
   },
   "fields": {

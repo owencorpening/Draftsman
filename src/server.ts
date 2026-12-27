@@ -38,7 +38,7 @@ import { readBrand, writeBrand } from './brand-store.js';
 import { fingerprintImages, shrinkImages, type RenderOptions } from './render/index.js';
 import { SlotError } from './slots.js';
 import { listSetup } from './setup.js';
-import { DefinitionError, PRESETS_DIR, SHAPES } from './imagelib/index.js';
+import { DefinitionError, IMAGE_TYPES, PRESETS_DIR, SHAPES } from './imagelib/index.js';
 import { dropUnfilledSettings, FolderError, loadConfig, loadSources, setImageFolder, workingFolder } from './config.js';
 import { loadStyle, STYLES_DIR } from './styles.js';
 import { TableFiles, TABLE_FORMATS } from './table-files.js';
@@ -521,6 +521,9 @@ export function createServer(options: ServerOptions = {}): McpServer {
         'a square tile use square. Results that don’t fit are left out, and leftOut says how many from each source and why, ' +
         'including those whose size isn’t known. If too few are left, tell the user that and offer to search again with a looser ' +
         'filter. Sizes are the original’s; the copy place_image saves can be smaller. ' +
+        'Set type only when the user wants that kind of picture. A source that can’t search by it is still searched, and is ' +
+        'listed under typeNotFiltered with its results marked typeUnknown: they may be of any type, so look at each or say so, ' +
+        'and never present them as that type. ' +
         'When you show results to the user, always ' +
         'say which source each one is from. Sources ' +
         'that need a key and have none are listed under skipped, with how to add one. A source that failed or reached its daily ' +
@@ -532,13 +535,14 @@ export function createServer(options: ServerOptions = {}): McpServer {
         count: z.number().int().min(1).max(50).optional().describe('Results per source; default 10'),
         sources: z.array(z.string()).optional().describe('Only these source ids; default all enabled sources'),
         shape: z.enum(SHAPES).optional().describe('Only images wider than tall (landscape), taller than wide (portrait) or with sides within 5% of each other (square)'),
+        type: z.enum(IMAGE_TYPES).optional().describe('Only photos, drawn or painted pictures (illustration) or vector graphics, from the sources that can search by it'),
         minWidth: z.number().int().min(1).optional().describe('Only images at least this many pixels wide'),
         minHeight: z.number().int().min(1).optional().describe('Only images at least this many pixels high'),
       }),
       annotations: { readOnlyHint: true, openWorldHint: true },
     },
-    ({ query, count, sources: only, shape, minWidth, minHeight }) =>
-      run(async () => ({ ...(await images.search(query, count ?? 10, only, { shape, minWidth, minHeight })) }), scrub),
+    ({ query, count, sources: only, shape, type, minWidth, minHeight }) =>
+      run(async () => ({ ...(await images.search(query, count ?? 10, only, { shape, type, minWidth, minHeight })) }), scrub),
   );
 
   server.registerTool(

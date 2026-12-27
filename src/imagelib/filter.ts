@@ -1,8 +1,12 @@
 // Filtering results by shape and smallest size. A source that can do part of
 // this itself says how in its definition (search.filters); every result is
 // still checked here by its width and height, and what's left out is counted.
+//
+// The type (photo, illustration, vector) can't be checked here: nothing in a
+// result proves it. Only a source that can search by it does so (search.types
+// in its definition); for the rest, typeSearch says why not.
 
-import type { ApiSourceDefinition } from './schema.js';
+import type { ApiSourceDefinition, SourceDefinition } from './schema.js';
 
 export const SHAPES = ['landscape', 'portrait', 'square'] as const;
 export type Shape = (typeof SHAPES)[number];
@@ -12,6 +16,13 @@ export interface SizeFilter {
   /** Smallest width and height, in pixels. */
   minWidth?: number;
   minHeight?: number;
+}
+
+export const IMAGE_TYPES = ['photo', 'illustration', 'vector'] as const;
+export type ImageType = (typeof IMAGE_TYPES)[number];
+
+export interface SearchFilter extends SizeFilter {
+  type?: ImageType;
 }
 
 /** Results a filter left out, and why. */
@@ -69,9 +80,24 @@ export function sourceFilters(def: ApiSourceDefinition, filter: SizeFilter): boo
   return parts(def, filter).every((p) => p.rule);
 }
 
+/**
+ * What a source can do about a type:
+ * - filtered: its results are of that type, by its own word
+ * - none: it has no pictures of that type, so there is nothing to search
+ * - unknown: it can't tell, so its results may be of any type
+ */
+export function typeSearch(def: SourceDefinition, type: ImageType): 'filtered' | 'none' | 'unknown' {
+  const types = def.kind === 'api' ? def.search.types : undefined;
+  if (types?.only) return types.only === type ? 'filtered' : 'none';
+  return types?.[type] ? 'filtered' : 'unknown';
+}
+
 /** A search URL with the parts of the filter the source can apply itself. */
-export function withFilter(def: ApiSourceDefinition, url: string, filter: SizeFilter): string {
+export function withFilter(def: ApiSourceDefinition, url: string, filter: SearchFilter): string {
   const u = new URL(url);
+  for (const { param, value, replace } of (filter.type && def.search.types?.[filter.type]) || []) {
+    u.searchParams.set(param, replace ? (u.searchParams.get(param) ?? '').replace(replace, () => value) : value);
+  }
   for (const { rule, n } of parts(def, filter)) {
     if (!rule) continue;
     const value = rule.value.replace('{n}', String(n));
