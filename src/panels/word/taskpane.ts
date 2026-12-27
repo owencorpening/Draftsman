@@ -4,8 +4,9 @@
 // can be tested without Word lives in panel.ts, places.ts and strip.ts.
 
 import { MAILBOX_NS } from '../../mailbox-part.js';
-import type { AltTextDraft, MailboxFinding } from '../../mailbox.js';
-import { checkOpenDocument, decideAltText, jumpTo, officeHost, openFindings, pendingDrafts, readMailbox, skipFinding, type AltTextDecision, type DecisionResult, type CustomXmlParts, type OfficeGlobals, type PanelState, type WordHost } from './panel.js';
+import { describeChange, type BrandChange } from '../../brand.js';
+import type { AltTextDraft, BrandCorrection, MailboxFinding } from '../../mailbox.js';
+import { checkOpenDocument, decideAltText, decideCorrection, documentBrand, pendingCorrections, jumpTo, officeHost, openFindings, pendingDrafts, readMailbox, skipFinding, type AltTextDecision, type DecisionResult, type CustomXmlParts, type OfficeGlobals, type PanelState, type WordHost } from './panel.js';
 
 declare const Office: { onReady(callback: (info: { host: unknown }) => void): void; context: { document: { customXmlParts: CustomXmlParts } } };
 declare const Word: OfficeGlobals['word'];
@@ -96,18 +97,41 @@ export function drawDrafts(page: Document, host: WordHost, drafts: AltTextDraft[
   );
 }
 
+const SCOPE = { brand: 'for every document', document: 'for this document', 'document-kind': 'for documents like this one' } as const;
+
+/** Draws the brand corrections waiting for a yes or no: "Save this to the brand?" */
+export function drawCorrections(page: Document, host: WordHost, corrections: BrandCorrection[], redraw: () => Promise<void>): void {
+  page.getElementById('corrections')!.replaceChildren(
+    ...corrections.map((c) => {
+      const li = el(page, 'li');
+      li.append(el(page, 'span', `Save ${describeChange(c.change as BrandChange)} ${SCOPE[c.scope]}?`));
+      const actions = el(page, 'span', undefined, 'actions');
+      for (const [label, yes] of [['Save', true], ['Don’t save', false]] as const) {
+        const b = el(page, 'button', label);
+        b.type = 'button';
+        b.addEventListener('click', () => void decideCorrection(host, c.id, yes).then(redraw));
+        actions.append(b);
+      }
+      li.append(actions);
+      return li;
+    }),
+  );
+  page.getElementById('corrections-section')!.hidden = corrections.length === 0;
+}
+
 async function refresh(host: WordHost): Promise<void> {
   const status = document.getElementById('status')!;
   const listStatus = document.getElementById('list-status')!;
   status.textContent = 'Reading the document…';
   try {
-    drawStrip(document, await checkOpenDocument(host));
+    drawStrip(document, await checkOpenDocument(host, await documentBrand(host)));
   } catch (e) {
     status.textContent = `The document couldn’t be checked: ${(e as Error).message}`;
   }
   const state = await readMailbox(host).catch(() => ({ kind: 'none' as const }));
   const findings = state.kind === 'ok' ? openFindings(state.mailbox) : [];
   drawFindings(document, host, findings, () => refresh(host));
+  drawCorrections(document, host, state.kind === 'ok' ? pendingCorrections(state.mailbox) : [], () => refresh(host));
   const drafts = state.kind === 'ok' ? pendingDrafts(state.mailbox) : [];
   drawDrafts(document, host, drafts, () => refresh(host));
   // A message from a decision just made stays; otherwise say why the list is empty.

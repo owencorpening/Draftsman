@@ -5,6 +5,7 @@
 import { checkDocument, documentParagraphs, type BrandProfile, type DocumentModel, type Metrics, type Picture } from '../../document-checks.js';
 import { docxModel } from '../../formats/docx-model.js';
 import { packageFromFlatOpc } from '../../formats/flat-opc.js';
+import { BRAND_NS, brandFromXml, checksProfile, describeChange, type BrandChange } from '../../brand.js';
 import { mailboxFromXml, mailboxXml } from '../../mailbox-part.js';
 import type { Mailbox, MailboxFinding, MailboxProblem } from '../../mailbox.js';
 import { findPicture, findText, type Place } from './places.js';
@@ -22,6 +23,8 @@ export interface WordHost {
   selectParagraph(paragraph: number): Promise<void>;
   /** The text of the mailbox's custom XML part, or null when the document has none. */
   readMailbox(): Promise<string | null>;
+  /** The text of the brand's custom XML part, which sync_panel keeps in the file, or null. */
+  readBrand(): Promise<string | null>;
   /** Writes the mailbox's part, in place of the one there. */
   writeMailbox(xml: string): Promise<void>;
   /**
@@ -50,6 +53,32 @@ export async function checkOpenDocument(host: WordHost, brand?: BrandProfile): P
   const { metrics, findings } = checkDocument(await model(host), brand ?? NO_BRAND);
   const compared = !!brand && (brand.palette.length > 0 || brand.fonts.length > 0 || Object.keys(brand.spacing).length > 0);
   return { metrics, findings, strip: metricsStrip(metrics, compared) };
+}
+
+/** The brand profile sync_panel left in the document, for the checks; undefined when there is none. */
+export async function documentBrand(host: WordHost): Promise<BrandProfile | undefined> {
+  const xml = await host.readBrand().catch(() => null);
+  const brand = xml === null ? null : brandFromXml(xml);
+  return brand ? checksProfile(brand) : undefined;
+}
+
+/** The brand corrections waiting for the person: "Save this to the brand?" */
+export const pendingCorrections = (mailbox: Mailbox) => mailbox.corrections.filter((c) => c.status === 'pending');
+
+/** The person's yes or no to a correction. A yes is saved to the brand by the next sync_panel; the panel only records it. */
+export async function decideCorrection(host: WordHost, id: string, yes: boolean, now: Date = new Date()): Promise<Mailbox | null> {
+  const state = await readMailbox(host);
+  if (state.kind !== 'ok') return null;
+  const c = state.mailbox.corrections.find((x) => x.id === id && x.status === 'pending');
+  if (!c) return null;
+  const what = describeChange(c.change as BrandChange);
+  const mailbox: Mailbox = {
+    ...state.mailbox,
+    corrections: state.mailbox.corrections.map((x) => (x.id === id ? { ...x, status: yes ? ('approved' as const) : ('rejected' as const) } : x)),
+    log: [...state.mailbox.log, { who: 'panel' as const, what: yes ? `Said yes to saving ${what} to the brand.` : `Said no to saving ${what} to the brand.`, at: now.toISOString() }],
+  };
+  await host.writeMailbox(mailboxXml(mailbox));
+  return mailbox;
 }
 
 /** What the document's mailbox holds: none yet, a mailbox, or one the panel can't read (a newer Draftsman wrote it, say). */
@@ -200,7 +229,7 @@ export function officeHost(o: OfficeGlobals): WordHost {
     await context.sync();
     return list.items;
   };
-  const parts = () => call<CustomXmlPart[]>((cb) => o.customXmlParts.getByNamespaceAsync(o.namespace, cb));
+  const parts = (ns = o.namespace) => call<CustomXmlPart[]>((cb) => o.customXmlParts.getByNamespaceAsync(ns, cb));
   return {
     bodyOoxml: () =>
       o.word.run(async (context) => {
@@ -243,6 +272,10 @@ export function officeHost(o: OfficeGlobals): WordHost {
         await context.sync();
         return true;
       }),
+    readBrand: async () => {
+      const [part] = await parts(BRAND_NS);
+      return part ? call<string>((cb) => part.getXmlAsync(cb)) : null;
+    },
     writeMailbox: async (xml) => {
       for (const part of await parts()) await call<void>((cb) => part.deleteAsync(cb));
       await call<CustomXmlPart>((cb) => o.customXmlParts.addAsync(xml, cb));

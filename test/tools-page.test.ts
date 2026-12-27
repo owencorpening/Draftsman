@@ -264,6 +264,11 @@ const SAID: Record<string, (r: Result, s: Sandbox) => string | Promise<string>> 
     expect(r['findings']).toHaveLength(5);
     return `Not yet, five things are left: ${counts['placeholder']} image spots are empty and ${counts['table-not-figure']} tables aren’t figures.`;
   },
+  set_brand: (r) => {
+    const questions = r['questions'] as { question: string }[];
+    expect(r['saved']).toBe(false);
+    return `Nothing is set yet. ${questions.length} questions are open, starting with: ${questions[0]!.question}`;
+  },
   sync_panel: (r) => {
     const { findings, metrics, part } = r as { findings: { total: number }; metrics: { blockiness: { score: number } }; part: string };
     expect(part).toMatch(/^customXml\/item\d+\.xml$/);
@@ -334,6 +339,7 @@ const ASKED: Record<string, (s: Sandbox) => Promise<Result>> = {
     return { path: s.article, line, link: true };
   },
   render_cover: async (s) => ({ path: s.article, place: true }),
+  set_brand: async () => ({ palette: ['#1f2933'], quiz: { tone: 'Plain and practical' } }),
 };
 
 describe('a tool that only reads', () => {

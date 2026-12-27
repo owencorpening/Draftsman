@@ -59,8 +59,25 @@ function serialize(doc: Document, original: string): string {
  * part with its properties, relationships and content type.
  */
 export async function putMailbox(zip: JSZip, mailbox: Mailbox, existing: string | undefined): Promise<string> {
+  return putPart(zip, MAILBOX_NS, mailboxXml(mailbox), existing);
+}
+
+/** The custom XML part whose root is in `ns`, if the zip has one. */
+export async function findPart(zip: JSZip, ns: string): Promise<string | undefined> {
+  for (const name of Object.keys(zip.files).filter((n) => ITEM.test(n)).sort()) {
+    const head = (await zip.file(name)!.async('string')).slice(0, 400);
+    if (head.includes(`xmlns="${ns}"`)) return name;
+  }
+  return undefined;
+}
+
+/**
+ * Puts a custom XML part whose root is in `ns` in the zip: over `existing`,
+ * or as a new part with its properties, relationships and content type.
+ */
+export async function putPart(zip: JSZip, ns: string, xml: string, existing: string | undefined): Promise<string> {
   if (existing) {
-    zip.file(existing, mailboxXml(mailbox));
+    zip.file(existing, xml);
     return existing;
   }
   const taken = Object.keys(zip.files)
@@ -70,10 +87,10 @@ export async function putMailbox(zip: JSZip, mailbox: Mailbox, existing: string 
   const n = Math.max(0, ...taken) + 1;
   const item = `customXml/item${n}.xml`;
   const props = `itemProps${n}.xml`;
-  zip.file(item, mailboxXml(mailbox));
+  zip.file(item, xml);
   zip.file(
     `customXml/${props}`,
-    `${DECLARATION}<ds:datastoreItem ds:itemID="{${randomUUID().toUpperCase()}}" xmlns:ds="http://schemas.openxmlformats.org/officeDocument/2006/customXml"><ds:schemaRefs><ds:schemaRef ds:uri="${MAILBOX_NS}"/></ds:schemaRefs></ds:datastoreItem>`,
+    `${DECLARATION}<ds:datastoreItem ds:itemID="{${randomUUID().toUpperCase()}}" xmlns:ds="http://schemas.openxmlformats.org/officeDocument/2006/customXml"><ds:schemaRefs><ds:schemaRef ds:uri="${ns}"/></ds:schemaRefs></ds:datastoreItem>`,
   );
   zip.file(
     `customXml/_rels/item${n}.xml.rels`,

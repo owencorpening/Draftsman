@@ -34,6 +34,7 @@ const TOOLS = [
   'review_article',
   'save_table',
   'search_images',
+  'set_brand',
   'set_image_folder',
   'set_table_source',
   'summarize_batch',
