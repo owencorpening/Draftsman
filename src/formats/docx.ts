@@ -180,17 +180,39 @@ export async function openDocx(bytes: Buffer, file = 'the file'): Promise<DocxPa
   }
   const documentXml = await part(zip, 'word/document.xml');
   if (documentXml === undefined) throw new FormatError(`${file} has no word/document.xml, so it isn't a Word document.`);
-  const document = parseXml(documentXml, 'document.xml');
+  return packageFromParts(
+    {
+      documentXml,
+      stylesXml: await part(zip, 'word/styles.xml'),
+      numberingXml: await part(zip, 'word/numbering.xml'),
+      relsXml: await part(zip, 'word/_rels/document.xml.rels'),
+    },
+    zip,
+    file,
+  );
+}
+
+/** The parts of a Word document that Draftsman reads, as text: from a .docx, or from the XML Word's add-in API gives. */
+export interface DocxParts {
+  documentXml: string;
+  stylesXml?: string | undefined;
+  numberingXml?: string | undefined;
+  relsXml?: string | undefined;
+}
+
+/** A package from its parts' text. `zip` is the file's, or an empty one when there is no file, as in the side panel. */
+export function packageFromParts(parts: DocxParts, zip: JSZip = new JSZip(), file = 'the document'): DocxPackage {
+  const document = parseXml(parts.documentXml, 'document.xml');
   const body = child(document.documentElement as Element, 'body');
   if (!body) throw new FormatError(`${file} has no document body.`);
   return {
     zip,
-    documentXml,
+    documentXml: parts.documentXml,
     document,
     body,
-    styles: readStyles(await part(zip, 'word/styles.xml')),
-    numbering: readNumbering(await part(zip, 'word/numbering.xml')),
-    rels: readRels(await part(zip, 'word/_rels/document.xml.rels')),
+    styles: readStyles(parts.stylesXml),
+    numbering: readNumbering(parts.numberingXml),
+    rels: readRels(parts.relsXml),
   };
 }
 

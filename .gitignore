@@ -12,3 +12,5 @@ extension/.vscode-test/
 # Draftsman's built-in Google client, written by the release workflow from
 # repository secrets (npm run google-client). Never commit it.
 google-client.json
+# The Word side panel's build (npm run word-panel).
+panels/word/out/
