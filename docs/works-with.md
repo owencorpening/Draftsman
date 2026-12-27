@@ -12,7 +12,7 @@ This page gives the setup for each app and says how far each one is checked. Eve
 | Claude Desktop | yes | no profile of its own | no | not yet |
 | GitHub Copilot in VS Code | yes | yes | no | not yet |
 | Cursor (Grok Build) | yes | yes | no | not yet |
-| Gemini CLI | yes | yes | script ready, not yet run | not yet |
+| Gemini CLI | yes | yes | yes, in CI | not yet |
 | Grok (`grok` CLI) | yes | yes | no | not yet |
 | Codex CLI | yes | yes | script ready (configuration only) | not yet |
 | ChatGPT | yes | no | can't start a local server | not yet |
@@ -21,7 +21,7 @@ What each column means:
 
 - **Tools pass its schema rules:** [test/portability.test.ts](../test/portability.test.ts) checks every tool's name and input schema against what each app's docs say it rejects or rewrites. [clients.md](clients.md) has the rules and the links.
 - **Scripted session as that app:** [test/clients.test.ts](../test/clients.test.ts) starts Draftsman over stdio and takes the demo article through every job the way that app would: it renames each tool as the app does (for example `mcp_draftsman_find_slots` in Gemini CLI), rewrites each schema as the app does, checks every call against the schema the model was shown, reads each result the way the app passes it on, and stays inside the app's default time limits. Every app must end with the same finished article. It also checks that Draftsman answers apps that open with any MCP protocol version from 2024-10-07 to 2026-07-28. No key, account or network is used.
-- **Connects from the real app:** [scripts/check-clients.sh](../scripts/check-clients.sh) (`npm run check-clients`) runs each installed app's own `mcp list` command against a build of Draftsman, in a throwaway home folder. CI runs it with Claude Code. No model runs.
+- **Connects from the real app:** [scripts/check-clients.sh](../scripts/check-clients.sh) (`npm run check-clients`) runs each installed app's own `mcp list` command against a build of Draftsman, in a throwaway home folder. CI runs it with Claude Code and Gemini CLI. No model runs.
 - **Checked with a real model:** a person runs the demo in the app, as [manual-client-checks.md](manual-client-checks.md) says, and writes down what happened.
 
 The scripted session can't show that a given model picks the right tool at the right time; only the last column can.
