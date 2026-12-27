@@ -7,6 +7,10 @@ description: Fill the image spots in a markdown, Word or Google Docs article wit
 
 Draftsman marks an image spot as a markdown image whose link is `draftsman:pending`, like `![drought map of Texas](draftsman:pending)`. You find candidates, the user picks, and Draftsman places the pick with its credit, alt text and provenance.
 
+## Only when asked
+
+Photos go in only when the user asks for them ("add photos", "find an image for this spot"), in Markdown, Word and Google Docs alike. The one exception is a batch with `images` on auto-accept. A broad request such as "make this publish-ready" or "finish this article" isn't asking, and neither is an image spot already marked in the draft. For a broad request, don't search, mark spots or place anything: do the rest of the job, then end with the reminder line in the review skill, under "A broad request".
+
 ## Steps
 
 1. Call `find_slots` on the article. If there are none and the user wants images, read the article with `read_article`, propose where images would help, and call `mark_slot` only for the spots the user agrees to.

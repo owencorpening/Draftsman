@@ -442,7 +442,7 @@ The dry run
 
 Auto-accept
 
-- Auto-accept is set per job in `.draftsman/config.json` under `autoAccept`: `pullquotes`, `figures`, `lists`, `images` and `tables`, each `false` unless set. `"autoAccept": true` turns on the first four, never `tables`. It applies only inside a batch run; one article at a time, the skills always ask.
+- Auto-accept is set per job in `.draftsman/config.json` under `autoAccept`: `pullquotes`, `figures`, `lists`, `images` and `tables`, each `false` unless set. `"autoAccept": true` turns on the first four, never `tables`. It applies only inside a batch run; one article at a time, the skills always ask. A broad request ("make this publish-ready") isn't permission for photos or tables: the skills do the rest, then say in one line how to ask for them and which setting makes it automatic (decided Dec 27, [#106](https://github.com/owencorpening/Draftsman/issues/106)).
 - Pull quotes, figure numbering and list fixes may run unattended, because each is one edit that `undo_change` reverses. `render_pullquote` and `renumber_figures` now record that edit in the same history `apply_change` uses.
 - Images auto-place only results that pass `check_license`. `place_image` records its edit for `undo_change` too; undo puts the placeholder back and leaves the downloaded file and its provenance in place.
 - Tables need `autoAccept.tables` set on its own, because each table makes a Google Sheet anyone with the link can open. `render_table` records its edit for `undo_change`; undo puts the table back but can't delete the sheet, and says so.
