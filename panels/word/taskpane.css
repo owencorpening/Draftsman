@@ -19,3 +19,8 @@ h2 { font-size: 14px; margin: 18px 0 6px; }
 #findings li { margin: 0 0 10px; }
 #findings .actions { display: flex; gap: 6px; margin-top: 4px; }
 #findings .lost { display: block; margin-top: 4px; font-size: 12px; color: var(--attention); }
+#drafts { margin: 0; padding: 0 0 0 20px; }
+#drafts li { margin: 0 0 12px; }
+#drafts textarea { width: 100%; box-sizing: border-box; font: inherit; min-height: 3.5em; }
+#drafts .actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
+#alt-status { margin: 0 0 8px; color: var(--muted); }

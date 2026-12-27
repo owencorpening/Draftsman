@@ -2,7 +2,7 @@
 
 A task pane for Word on Windows, Mac and the web. It reads the open document, runs the same six checks as `sync_panel` ([docs/document-checks.md](../../docs/document-checks.md)) and shows them as a strip: blockiness, color, fonts, spacing, contrast and alt text. Colors, fonts and spacing say "No brand yet" until the panel has a brand profile (panels spec, job 10).
 
-Below the strip is the list your AI left in the document with `sync_panel` ([docs/side-panel-sync.md](../../docs/side-panel-sync.md)): each open finding, with **Jump**, which selects its place, and **Skip**, which marks it skipped in the document and logs it. When the words have changed since the check, Jump selects nothing and says to check again, as [docs/mailbox.md](../../docs/mailbox.md) says. Alt text approval comes in job 6.
+Below the strip is the list your AI left in the document with `sync_panel` ([docs/side-panel-sync.md](../../docs/side-panel-sync.md)): each open finding, with **Jump**, which selects its place, and **Skip**, which marks it skipped in the document and logs it. When the words have changed since the check, Jump selects nothing and says to check again, as [docs/mailbox.md](../../docs/mailbox.md) says. Under it are the alt text drafts your AI wrote: change the words if you like, then **Approve** (the alt text goes into the picture), **Reject** (your AI can draft again) or **Decorative** (for a picture that needs none). Word's add-in API can't mark a picture decorative, so the panel asks you to tick it in Word's Alt Text pane, and it can't reach a picture that floats beside the text; for that one it says so. Every decision is logged in the mailbox, and the next `sync_panel` keeps it.
 
 ## Files
 
@@ -27,6 +27,7 @@ This writes `panels/word/out/`: the manifest with every address under `--base`, 
 ## Checks
 
 - `test/word-panel-findings.test.ts`: places found and lost, Jump's selection, Skip saved with a log line and kept by the next `sync_panel`. Word is the stand-in in `test/fake-office.ts`.
+- `test/word-panel-alt-text.test.ts`: Approve and Edit set the picture's alt text and log it; Reject and Decorative change only the mailbox; a floating picture is refused; the next `sync_panel` keeps what was decided.
 - `test/word-panel.test.ts`: the document read through a stand-in of Word's API gives the same model as the .docx; the strip; the manifest's addresses, icons and resources; the bundle runs with no Node.
 - CI's "Word panel manifest" job runs Microsoft's validator, `office-addin-manifest validate`, which asks Microsoft's validation service.
 

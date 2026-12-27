@@ -4,8 +4,8 @@
 // can be tested without Word lives in panel.ts, places.ts and strip.ts.
 
 import { MAILBOX_NS } from '../../mailbox-part.js';
-import type { MailboxFinding } from '../../mailbox.js';
-import { checkOpenDocument, jumpTo, officeHost, openFindings, readMailbox, skipFinding, type CustomXmlParts, type OfficeGlobals, type PanelState, type WordHost } from './panel.js';
+import type { AltTextDraft, MailboxFinding } from '../../mailbox.js';
+import { checkOpenDocument, decideAltText, jumpTo, officeHost, openFindings, pendingDrafts, readMailbox, skipFinding, type AltTextDecision, type DecisionResult, type CustomXmlParts, type OfficeGlobals, type PanelState, type WordHost } from './panel.js';
 
 declare const Office: { onReady(callback: (info: { host: unknown }) => void): void; context: { document: { customXmlParts: CustomXmlParts } } };
 declare const Word: OfficeGlobals['word'];
@@ -57,6 +57,45 @@ export function drawFindings(page: Document, host: WordHost, findings: MailboxFi
   );
 }
 
+const WHY: Record<Exclude<DecisionResult, { done: true }>['why'], string> = {
+  'no-draft': 'This draft is no longer in the document. Check again.',
+  lost: 'The picture can’t be found, or there are two with the same id. Set its alt text in Word: right-click it, then View Alt Text.',
+  floating: 'This picture floats beside the text, and Word’s add-in API can’t reach it. Set its alt text in Word: right-click it, then View Alt Text.',
+  empty: 'Alt text can’t be empty. For a picture that needs none, choose Decorative.',
+};
+
+/** Draws the alt text drafts waiting for the person: the draft to edit, Approve, Reject and Decorative. */
+export function drawDrafts(page: Document, host: WordHost, drafts: AltTextDraft[], redraw: () => Promise<void>): void {
+  const status = page.getElementById('alt-status')!;
+  page.getElementById('drafts')!.replaceChildren(
+    ...drafts.map((d) => {
+      const li = el(page, 'li');
+      const box = el(page, 'textarea');
+      box.value = d.text;
+      box.setAttribute('aria-label', `Alt text for picture ${d.picture}`);
+      const decide = (decision: () => AltTextDecision, done: string) => () =>
+        void decideAltText(host, d.picture, decision()).then((r) => {
+          status.textContent = r.done ? done : WHY[r.why];
+          if (r.done) void redraw();
+        });
+      const button = (label: string, onClick: () => void) => {
+        const b = el(page, 'button', label);
+        b.type = 'button';
+        b.addEventListener('click', onClick);
+        return b;
+      };
+      const actions = el(page, 'span', undefined, 'actions');
+      actions.append(
+        button('Approve', decide(() => (box.value.trim() === d.text.trim() ? { kind: 'approve' } : { kind: 'edit', text: box.value }), 'The alt text is in the picture.')),
+        button('Reject', decide(() => ({ kind: 'reject' }), 'Rejected. Your AI can draft another.')),
+        button('Decorative', decide(() => ({ kind: 'decorative' }), 'Noted. Also tick Mark as decorative in Word: right-click the picture, then View Alt Text.')),
+      );
+      li.append(box, actions);
+      return li;
+    }),
+  );
+}
+
 async function refresh(host: WordHost): Promise<void> {
   const status = document.getElementById('status')!;
   const listStatus = document.getElementById('list-status')!;
@@ -69,6 +108,11 @@ async function refresh(host: WordHost): Promise<void> {
   const state = await readMailbox(host).catch(() => ({ kind: 'none' as const }));
   const findings = state.kind === 'ok' ? openFindings(state.mailbox) : [];
   drawFindings(document, host, findings, () => refresh(host));
+  const drafts = state.kind === 'ok' ? pendingDrafts(state.mailbox) : [];
+  drawDrafts(document, host, drafts, () => refresh(host));
+  // A message from a decision just made stays; otherwise say why the list is empty.
+  const altStatus = document.getElementById('alt-status')!;
+  if (!drafts.length && !altStatus.textContent) altStatus.textContent = 'No drafts waiting. Your AI can draft alt text with Draftsman.';
   listStatus.textContent =
     state.kind === 'none'
       ? 'Ask your AI to check this document with Draftsman. Its list shows here.'
