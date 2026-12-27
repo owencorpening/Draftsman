@@ -6,7 +6,7 @@
 import { MAILBOX_NS } from '../../mailbox-part.js';
 import { describeChange, type BrandChange } from '../../brand.js';
 import type { AltTextDraft, BrandCorrection, MailboxFinding } from '../../mailbox.js';
-import { checkOpenDocument, decideAltText, decideCorrection, documentBrand, pendingCorrections, jumpTo, officeHost, openFindings, pendingDrafts, readMailbox, skipFinding, type AltTextDecision, type DecisionResult, type CustomXmlParts, type OfficeGlobals, type PanelState, type WordHost } from './panel.js';
+import { applyFinding, checkOpenDocument, decideAltText, decideCorrection, documentBrand, pendingCorrections, jumpTo, officeHost, openFindings, pendingDrafts, readMailbox, skipFinding, type AltTextDecision, type DecisionResult, type CustomXmlParts, type OfficeGlobals, type PanelState, type WordHost } from './panel.js';
 
 declare const Office: { onReady(callback: (info: { host: unknown }) => void): void; context: { document: { customXmlParts: CustomXmlParts } } };
 declare const Word: OfficeGlobals['word'];
@@ -51,7 +51,21 @@ export function drawFindings(page: Document, host: WordHost, findings: MailboxFi
       skip.type = 'button';
       skip.setAttribute('aria-label', `Skip: ${f.message}`);
       skip.addEventListener('click', () => void skipFinding(host, f.id).then(redraw));
-      actions.append(jump, skip);
+      actions.append(jump);
+      if (f.fix && f.location.type === 'text') {
+        const apply = el(page, 'button', 'Apply');
+        apply.type = 'button';
+        apply.setAttribute('aria-label', `Apply the fix: ${f.message}`);
+        apply.addEventListener('click', () => {
+          void applyFinding(host, f.id).then((r) => {
+            li.querySelector('.lost')?.remove();
+            if (r.done) void redraw();
+            else li.append(el(page, 'span', r.why === 'changed' ? 'This place has changed since the check, so it was left alone. Ask your AI to check again.' : 'The text has changed since the check. Ask your AI to check the document again.', 'lost'));
+          });
+        });
+        actions.append(apply);
+      }
+      actions.append(skip);
       li.append(actions);
       return li;
     }),

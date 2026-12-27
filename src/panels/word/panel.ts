@@ -7,7 +7,7 @@ import { docxModel } from '../../formats/docx-model.js';
 import { packageFromFlatOpc } from '../../formats/flat-opc.js';
 import { BRAND_NS, brandFromXml, checksProfile, describeChange, type BrandChange } from '../../brand.js';
 import { mailboxFromXml, mailboxXml } from '../../mailbox-part.js';
-import type { Mailbox, MailboxFinding, MailboxProblem } from '../../mailbox.js';
+import type { Fix, Mailbox, MailboxFinding, MailboxProblem } from '../../mailbox.js';
 import { findPicture, findText, type Place } from './places.js';
 import { metricsStrip, type StripItem } from './strip.js';
 
@@ -34,6 +34,13 @@ export interface WordHost {
    * and says so.
    */
   setAltText(paragraph: number, index: number, pictures: number, text: string): Promise<boolean>;
+  /**
+   * Makes a finding's fix at its place: the `occurrence`-th match of `text` in
+   * a paragraph, or whole paragraphs when the text is too long to search for
+   * or covers several. Checks first that the place still has the fix's `from`
+   * value, in every paragraph it covers; if not, changes nothing and says so.
+   */
+  applyFix(paragraph: number, text: string, occurrence: number, paragraphs: number, fix: Fix): Promise<boolean>;
 }
 
 export interface PanelState {
@@ -182,6 +189,31 @@ export async function decideAltText(host: WordHost, picture: string, decision: A
   return { done: true, mailbox };
 }
 
+/** What came of Apply: done, or why not (the place is lost, someone changed it since the check, or the finding has no certain fix). */
+export type ApplyResult = { done: true; mailbox: Mailbox } | { done: false; why: 'no-fix' | 'lost' | 'changed' };
+
+/** Makes a finding's fix, after finding its place again and checking it still has the `from` value; marks it applied and logs it. */
+export async function applyFinding(host: WordHost, id: string, now: Date = new Date()): Promise<ApplyResult> {
+  const state = await readMailbox(host);
+  if (state.kind !== 'ok') return { done: false, why: 'no-fix' };
+  const finding = state.mailbox.findings.find((f) => f.id === id && f.status === 'open');
+  if (!finding?.fix || finding.location.type !== 'text') return { done: false, why: 'no-fix' };
+  const place = await placeOf(host, finding);
+  if (!place.found) return { done: false, why: 'lost' };
+  const loc = finding.location;
+  if (!(await host.applyFix(place.paragraph, loc.text, place.occurrence, loc.paragraphs ?? 1, finding.fix))) return { done: false, why: 'changed' };
+  const mailbox: Mailbox = {
+    ...state.mailbox,
+    findings: state.mailbox.findings.map((f) => (f.id === id ? { ...f, status: 'applied' as const } : f)),
+    log: [...state.mailbox.log, { who: 'panel' as const, what: `Applied: ${finding.message}`, at: now.toISOString() }],
+  };
+  await host.writeMailbox(mailboxXml(mailbox));
+  return { done: true, mailbox };
+}
+
+/** Editors keep spacing in steps as small as a twentieth of a point. */
+const SAME_POINTS = 0.05;
+
 /** Word's search takes at most 255 characters. */
 export const MAX_SEARCH = 255;
 
@@ -192,14 +224,23 @@ export interface OfficeGlobals {
   namespace: string;
 }
 
+export interface WordFont {
+  color: string;
+  name: string;
+  load(props: string): void;
+}
 export interface WordRange {
   select(): void;
+  font: WordFont;
 }
 export interface WordInlinePicture {
   altTextDescription: string;
 }
 export interface WordParagraph extends WordRange {
   text: string;
+  spaceBefore: number;
+  spaceAfter: number;
+  load(props: string): void;
   inlinePictures: { items: WordInlinePicture[]; load(props: string): void };
   search(text: string, options: { matchCase: boolean }): { items: WordRange[]; load(props: string): void };
   getRange(where?: string): WordRange & { expandTo(other: WordRange): WordRange };
@@ -276,6 +317,43 @@ export function officeHost(o: OfficeGlobals): WordHost {
       const [part] = await parts(BRAND_NS);
       return part ? call<string>((cb) => part.getXmlAsync(cb)) : null;
     },
+    applyFix: (paragraph, text, occurrence, count, fix) =>
+      o.word.run(async (context) => {
+        const all = await paragraphs(context);
+        const covered = all.slice(paragraph, paragraph + count);
+        if (fix.set === 'spacing') {
+          covered.forEach((p) => p.load('spaceBefore,spaceAfter'));
+          await context.sync();
+          const same = (a: number, b: number) => Math.abs(a - b) < SAME_POINTS;
+          const was = (p: WordParagraph) => (fix.from.before === undefined || same(p.spaceBefore, fix.from.before)) && (fix.from.after === undefined || same(p.spaceAfter, fix.from.after));
+          if (!covered.length || !covered.every(was)) return false;
+          for (const p of covered) {
+            if (fix.to.before !== undefined) p.spaceBefore = fix.to.before;
+            if (fix.to.after !== undefined) p.spaceAfter = fix.to.after;
+          }
+          await context.sync();
+          return true;
+        }
+        let range: WordRange;
+        if (text.length > MAX_SEARCH || count > 1) {
+          range = covered[0]!.getRange('Whole').expandTo(covered[covered.length - 1]!.getRange('Whole'));
+        } else {
+          const found = covered[0]!.search(text, { matchCase: true });
+          found.load('items');
+          await context.sync();
+          if (!found.items[occurrence]) return false;
+          range = found.items[occurrence];
+        }
+        range.font.load('color,name');
+        await context.sync();
+        // Mixed looks read as empty, so they never match.
+        const now = fix.set === 'color' ? range.font.color : range.font.name;
+        if (!now || now.toLowerCase() !== fix.from.toLowerCase()) return false;
+        if (fix.set === 'color') range.font.color = fix.to;
+        else range.font.name = fix.to;
+        await context.sync();
+        return true;
+      }),
     writeMailbox: async (xml) => {
       for (const part of await parts()) await call<void>((cb) => part.deleteAsync(cb));
       await call<CustomXmlPart>((cb) => o.customXmlParts.addAsync(xml, cb));
