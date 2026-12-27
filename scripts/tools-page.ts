@@ -49,6 +49,8 @@ export interface Entry {
   does: string;
   /** Set when it takes markdown files only. */
   markdownOnly?: true;
+  /** Set when it takes markdown and Word files, but no Google Doc. */
+  filesOnly?: true;
   /** Set when it takes Word files only. */
   wordOnly?: true;
   /** What each optional input is when left out: its value, or words for it. */
@@ -195,14 +197,14 @@ export const GROUPS: { title: string; tools: Record<string, Entry> }[] = [
     title: 'Tables and figures',
     tools: {
       find_tables: {
-        seen: 'f2ab29b1',
-        does: 'Lists the tables in an article, with their columns and rows. In a markdown file it also lists pictures that may be tables: those with no record of where they came from. It can’t see what a picture shows, so the AI has to look.',
+        seen: 'c485b475',
+        does: 'Lists the tables in an article, with their columns and rows. In a markdown or Word file it also lists pictures that may be tables: those with no record of where they came from. It can’t see what a picture shows, so the AI has to look.',
         example: { ask: 'What tables are in article.md?', args: { path: article }, back: 'Two: “Town size” with 4 columns and 3 rows (line 15), and “Cost” with 2 columns and 5 rows (line 29).' },
       },
       picture_to_table: {
-        seen: 'b0d632b7',
+        seen: 'dd2620d3',
         does: 'Puts a table the AI typed from a picture in the picture’s place, once you’ve checked the numbers. A cell the AI couldn’t read is marked `[?]`, not guessed.',
-        markdownOnly: true,
+        filesOnly: true,
         article: { file: 'yes', doc: 'no', how: 'replaces the picture with the table', undo: 'The picture’s own file is never changed.' },
         example: {
           ask: 'Yes, those numbers match the screenshot.',
@@ -505,6 +507,7 @@ export function toolsPage(tools: ToolDefinition[], everywhere: string[]): string
       out.push(`### ${name}`, '', e.does, '');
       if (!everywhere.includes(name)) out.push('Only in apps that can show Draftsman’s own pages in the chat (MCP Apps). In other apps, the AI lists the pictures instead.', '');
       if (e.markdownOnly) out.push('Markdown files only, so far: not a Word file or a Google Doc.', '');
+      if (e.filesOnly) out.push('Markdown and Word files only, so far: not a Google Doc.', '');
       if (e.wordOnly) out.push('Word files only, so far: not markdown or a Google Doc.', '');
       out.push(...inputs(t, e, articlePath));
       if (t.annotations?.readOnlyHint) out.push(`- **Changes:** nothing; it only reads.${e.cache ? ` In Draftsman’s cache folder, not beside your article, it keeps ${e.cache}.` : ''}`);

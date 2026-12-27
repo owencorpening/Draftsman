@@ -82,7 +82,7 @@ export class TableFigures {
   async find(p: string): Promise<{ path: string; tables: Table[]; pictures: TablePicture[]; picturesNote?: string }> {
     const a = await this.articles.open(p);
     const pictures = await findTablePictures(a, this.o.imagesFolder);
-    const note = a.kind !== 'markdown' ? PICTURES_NOT_CHECKED : pictures.length ? PICTURES_NOTE : undefined;
+    const note = a.kind === 'gdoc' ? PICTURES_NOT_CHECKED : pictures.length ? PICTURES_NOTE : undefined;
     return { path: a.path, tables: findTables(a.text), pictures, ...(note ? { picturesNote: note } : {}) };
   }
 

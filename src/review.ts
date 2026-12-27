@@ -207,7 +207,7 @@ function remakeTool(file: string, prov: Provenance | undefined): FixTool {
  * or a cover: it has a figure caption, or its alt text begins with the title, is words of the article, or is
  * a quote with who said it (a styled blockquote, whose words are no longer in the text).
  */
-function madeFromArticle(alt: string, caption: string | null, lines: string[]): boolean {
+export function madeFromArticle(alt: string, caption: string | null, lines: string[]): boolean {
   if (caption !== null && CAPTION.test(caption)) return true;
   const title = lines.map((l) => /^#\s+(.+?)\s*#*$/.exec(l)?.[1]).find(Boolean);
   if (title && alt.startsWith(title)) return true;
