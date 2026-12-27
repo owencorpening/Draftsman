@@ -106,7 +106,7 @@ const pick = (from: Record<string, unknown> | undefined, fields: readonly string
 interface Saved {
   element: StructuralElement;
   ordered?: boolean;
-  /** How many section breaks and tables of contents came before it: the view shows none, so its place among the lines doesn't say which side it goes back on. */
+  /** How many section breaks and tables of contents came before it, in a Doc that has any: the view shows none, so its place among the lines doesn't say which side it goes back on. */
   breaks?: number;
 }
 
@@ -579,9 +579,9 @@ class Planner {
     return this.keptHere.has(before) || !this.inRegions.has(before);
   }
 
-  /** The section breaks and tables of contents before `index`, which the view leaves out. */
-  private breaksBefore(index: number): StructuralElement[] {
-    return this.parts.content.filter((el) => (el.sectionBreak || el.tableOfContents) && (el.startIndex ?? 0) < index);
+  /** The section breaks and tables of contents before `index`, which the view leaves out; not the break every Doc starts with. */
+  private breaksBefore(index = Infinity): StructuralElement[] {
+    return this.parts.content.filter((el) => (el.sectionBreak || el.tableOfContents) && (el.startIndex ?? 0) > 0 && (el.startIndex ?? 0) < index);
   }
 
   /** How many breaks came before the first of these blocks that an earlier change took out. */
@@ -632,7 +632,7 @@ class Planner {
       const listId = u.element.paragraph?.bullet?.listId;
       const level = u.element.paragraph?.bullet?.nestingLevel ?? 0;
       const glyph = listId ? (this.parts.lists[listId]?.listProperties?.nestingLevels ?? [])[level] : undefined;
-      const saved: Saved = { element: u.element, breaks: this.breaksBefore(u.element.startIndex ?? 0).length, ...(listId ? { ordered: /DECIMAL|ALPHA|ROMAN/.test(glyph?.glyphType ?? '') } : {}) };
+      const saved: Saved = { element: u.element, ...(this.breaksBefore().length ? { breaks: this.breaksBefore(u.element.startIndex ?? 0).length } : {}), ...(listId ? { ordered: /DECIMAL|ALPHA|ROMAN/.test(glyph?.glyphType ?? '') } : {}) };
       this.saved.push({ lines: u.lines, data: JSON.stringify(saved) });
     });
 
