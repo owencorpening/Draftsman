@@ -1,6 +1,6 @@
 # The mailbox: what the side panels read
 
-**Status:** the format only. Nothing writes or reads a mailbox yet.
+**Status:** `sync_panel` writes and reads it in Word files ([side-panel-sync.md](side-panel-sync.md)). No panel reads it yet, and Google Docs aren't covered.
 
 The mailbox is a piece of JSON kept with a document. The AI writes its findings and drafts into it, the Word and Google Docs side panels show them, and the panel writes back what the person decided. [`src/mailbox.ts`](../src/mailbox.ts) is the format, and `npm run schema` writes [`schemas/mailbox.schema.json`](../schemas/mailbox.schema.json) from it.
 

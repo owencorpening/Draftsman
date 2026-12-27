@@ -30,6 +30,8 @@ import { Exporter } from './export.js';
 import { PullQuotes } from './pullquotes.js';
 import { readArticlePart, viewPicture } from './read-article.js';
 import { FINDING_KINDS, Review } from './review.js';
+import { PanelMailbox } from './panel-mailbox.js';
+import { BrandCorrection, MAILBOX_FINDING_KINDS } from './mailbox.js';
 import { fingerprintImages, shrinkImages, type RenderOptions } from './render/index.js';
 import { SlotError } from './slots.js';
 import { listSetup } from './setup.js';
@@ -229,6 +231,7 @@ export function createServer(options: ServerOptions = {}): McpServer {
     ...(options.now ? { now: options.now } : {}),
   });
   const review = new Review({ cwd, articles, imagesFolder: config.imagesFolder, http });
+  const panel = new PanelMailbox({ cwd, ...(options.now ? { now: options.now } : {}) });
   const exporter = new Exporter({
     cwd,
     articles,
@@ -1135,6 +1138,51 @@ export function createServer(options: ServerOptions = {}): McpServer {
       annotations: { readOnlyHint: true, openWorldHint: true },
     },
     ({ path, checkLinks }) => run(async () => ({ ...(await review.review({ path, ...(checkLinks !== undefined ? { checkLinks } : {}) })) }), scrub),
+  );
+
+  server.registerTool(
+    'sync_panel',
+    {
+      title: 'Update the side panel’s list',
+      description:
+        'For a Word file (.docx) the user works on with Draftsman’s side panel in Word. Reads back what the user decided ' +
+        'in the panel since the last call (findings applied or skipped, alt text approved, edited, rejected or marked ' +
+        'decorative, brand corrections to save), then checks the document again and writes the fresh findings, and any alt ' +
+        'text drafts you give, into the file for the panel to show. Findings: long blocks of text, colors and fonts off the ' +
+        'brand, uneven spacing, low contrast and pictures with no alt text. Colors, fonts and spacing are compared with the ' +
+        'brand profile in .draftsman/brand.json when there is one. Changes nothing the reader sees: the notes are a part of ' +
+        'the file of their own. Refuses a file open in Word: ask the user to close it first. To draft alt text, look at the ' +
+        'pictures the alt-missing findings name, write one plain description each, and call again with altText; the user ' +
+        'approves each in the panel. Tell the user what they decided that you will act on (a correction to save to the ' +
+        'brand, say), never the finding kinds or ids.',
+      inputSchema: z.object({
+        path: z.string().describe('The article: a Word file (.docx), absolute or relative to the working folder. Not markdown or a Google Doc'),
+        altText: z
+          .array(z.object({ picture: z.string().describe('The picture’s id, as the alt-missing finding gives it'), text: z.string().describe('One or two plain sentences: what the picture shows and why it is there') }))
+          .optional()
+          .describe('Alt text drafts for the user to approve in the panel (default none). A picture whose alt text the user already approved, edited or marked decorative keeps it'),
+      }),
+      outputSchema: z.object({
+        path: z.string(),
+        decided: z.object({
+          findings: z.object({ applied: z.array(z.object({ id: z.string(), kind: z.string(), message: z.string() })), skipped: z.array(z.object({ id: z.string(), kind: z.string(), message: z.string() })) }),
+          altText: z.object({
+            approved: z.array(z.object({ picture: z.string(), text: z.string() })),
+            edited: z.array(z.object({ picture: z.string(), text: z.string() })),
+            rejected: z.array(z.object({ picture: z.string(), text: z.string() })),
+            decorative: z.array(z.string()),
+            pending: z.array(z.string()),
+          }),
+          corrections: z.array(BrandCorrection),
+        }),
+        findings: z.object({ total: z.number(), open: z.number(), byKind: z.partialRecord(z.enum(MAILBOX_FINDING_KINDS), z.number()) }),
+        metrics: z.record(z.string(), z.unknown()),
+        altText: z.object({ added: z.array(z.string()), keptAsDecided: z.array(z.string()) }),
+        brandProfile: z.string().nullable(),
+        part: z.string(),
+      }),
+    },
+    ({ path, altText }) => run(async () => ({ ...(await panel.sync(path, altText ?? [])) })),
   );
 
   server.registerTool(

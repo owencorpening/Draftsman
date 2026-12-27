@@ -49,6 +49,8 @@ export interface Entry {
   does: string;
   /** Set when it takes markdown files only. */
   markdownOnly?: true;
+  /** Set when it takes Word files only. */
+  wordOnly?: true;
   /** What each optional input is when left out: its value, or words for it. */
   defaults?: Record<string, { value: string | number | boolean } | { words: string }>;
   /** Whether it changes the article, as a file and as a Google Doc, and how. */
@@ -338,6 +340,14 @@ export const GROUPS: { title: string; tools: Record<string, Entry> }[] = [
         network: { short: 'The article’s links', what: 'asks each site the article links to whether the page is there. With `checkLinks` off, none', hosts: ['example.org'] },
         example: { ask: 'Is article.md ready to publish?', args: { path: article }, back: 'Not yet, five things are left: 3 image spots are empty and 2 tables aren’t figures.' },
       },
+      sync_panel: {
+        seen: '6fcc0cae',
+        does: 'Keeps the side panel in Word up to date: reads back what you decided there, checks the document again, and leaves the new list, and any alt text the AI drafted, for you to go through in the panel.',
+        wordOnly: true,
+        defaults: { altText: { words: 'none' } },
+        article: { file: 'yes', doc: 'no', how: 'keeps the side panel’s list inside the Word file, as a part of its own. Nothing a reader sees changes', undo: { no: '`undo_change` can’t take this back, and needn’t: the list changes nothing a reader sees' } },
+        example: { ask: 'Get article.docx ready for the side panel.', args: { path: 'article.docx' }, back: 'The panel’s list is ready, with 0 findings: no low contrast and no picture without alt text. Its blockiness score is 16, where higher is blockier.' },
+      },
       export_article: {
         seen: '368285f3',
         does: 'Makes a copy of a finished article to publish from, in a folder beside it: a web page to open and copy from, the same article as markdown, the pictures numbered in order, and a list of where each one goes. It says what’s missing or not yet known, such as a picture’s license. It never publishes.',
@@ -495,6 +505,7 @@ export function toolsPage(tools: ToolDefinition[], everywhere: string[]): string
       out.push(`### ${name}`, '', e.does, '');
       if (!everywhere.includes(name)) out.push('Only in apps that can show Draftsman’s own pages in the chat (MCP Apps). In other apps, the AI lists the pictures instead.', '');
       if (e.markdownOnly) out.push('Markdown files only, so far: not a Word file or a Google Doc.', '');
+      if (e.wordOnly) out.push('Word files only, so far: not markdown or a Google Doc.', '');
       out.push(...inputs(t, e, articlePath));
       if (t.annotations?.readOnlyHint) out.push(`- **Changes:** nothing; it only reads.${e.cache ? ` In Draftsman’s cache folder, not beside your article, it keeps ${e.cache}.` : ''}`);
       if (e.article) {

@@ -37,6 +37,7 @@ const TOOLS = [
   'set_image_folder',
   'set_table_source',
   'summarize_batch',
+  'sync_panel',
   'undo_change',
   'view_picture',
 ];
