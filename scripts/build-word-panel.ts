@@ -17,11 +17,14 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 export const PANEL_DIR = path.join(ROOT, 'panels', 'word');
 export const DEFAULT_BASE = 'https://owensappliedthinking.com/draftsman/word-panel/';
 
-/** Word wants four numbers: 1.0.0 becomes 1.0.0.0. */
+/**
+ * Word wants four numbers: 1.2.3 becomes 1.2.3.0. Microsoft's validator
+ * refuses anything under 1.0, so before Draftsman's 1.0 the panel is 1.0.0.0.
+ */
 export function manifestVersion(version: string): string {
-  const parts = version.split(/[.+-]/).slice(0, 3).map((n) => String(Number.parseInt(n, 10) || 0));
-  while (parts.length < 3) parts.push('0');
-  return `${parts.join('.')}.0`;
+  const parts = version.split(/[.+-]/).slice(0, 3).map((n) => Number.parseInt(n, 10) || 0);
+  while (parts.length < 3) parts.push(0);
+  return parts[0]! < 1 ? '1.0.0.0' : `${parts.join('.')}.0`;
 }
 
 export function checkBase(base: string): string {

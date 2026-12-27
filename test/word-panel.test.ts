@@ -144,7 +144,7 @@ describe('the build', () => {
     expect(root.getAttribute('xsi:type')).toBe('TaskPaneApp');
     const one = (name: string) => (root.getElementsByTagName(name)[0] as Element | undefined);
     expect(one('Id')!.textContent).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/);
-    expect(one('Version')!.textContent).toMatch(/^\d+\.\d+\.\d+\.\d+$/);
+    expect(one('Version')!.textContent).toMatch(/^[1-9]\d*\.\d+\.\d+\.\d+$/);
     expect(one('Host')!.getAttribute('Name')).toBe('Document');
     expect(one('Set')!.getAttribute('Name')).toBe('WordApi');
     expect(one('Permissions')!.textContent).toBe('ReadWriteDocument');
@@ -189,7 +189,9 @@ describe('the build', () => {
     expect(() => checkBase('http://example.test/')).toThrow(/https/);
     expect(() => checkBase('https://example.test/panel')).toThrow(/slash/);
     expect(() => checkBase('panel/')).toThrow(/isn't an address/);
-    expect(manifestVersion('0.0.0')).toBe('0.0.0.0');
+    // Microsoft's validator refuses a version under 1.0.
+    expect(manifestVersion('0.0.0')).toBe('1.0.0.0');
+    expect(manifestVersion('0.9.1')).toBe('1.0.0.0');
     expect(manifestVersion('1.2.3-beta.1')).toBe('1.2.3.0');
   });
 });
