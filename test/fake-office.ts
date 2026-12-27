@@ -17,16 +17,21 @@ export interface FakeOffice extends OfficeGlobals {
   parts: { ns: string; xml: string }[];
   /** Paragraph texts as Word gives them; tests change them to move text. */
   texts: string[];
+  /** Each paragraph's pictures in Word's inline list, with their alt text; a test takes one out to make it float. */
+  pictures: { alt: string }[][];
 }
 
 export async function fakeOffice(bytes: Buffer, o: { mailbox?: string } = {}): Promise<FakeOffice> {
   const ooxml = await flat(bytes);
-  const texts = documentParagraphs(docxModel(await openDocx(bytes))).map((p) => p.content.map((c) => (c.type === 'text' ? c.text : '')).join(''));
+  const paragraphs = documentParagraphs(docxModel(await openDocx(bytes)));
+  const texts = paragraphs.map((p) => p.content.map((c) => (c.type === 'text' ? c.text : '')).join(''));
+  const pictures = paragraphs.map((p) => p.content.flatMap((c) => (c.type === 'picture' ? [{ alt: c.altText ?? '' }] : [])));
   const office: FakeOffice = {
     calls: [],
     selected: null,
     parts: o.mailbox ? [{ ns: MAILBOX_NS, xml: o.mailbox }] : [],
     texts,
+    pictures,
     namespace: MAILBOX_NS,
     word: {
       run: async <T>(batch: (context: WordContext) => Promise<T>): Promise<T> => {
@@ -35,6 +40,21 @@ export async function fakeOffice(bytes: Buffer, o: { mailbox?: string } = {}): P
         const items: WordParagraph[] = [];
         const paragraph = (i: number): WordParagraph => ({
           text: office.texts[i]!,
+          inlinePictures: {
+            items: [],
+            load() {
+              pending.push(() => {
+                this.items = (office.pictures[i] ?? []).map((pic) => ({
+                  get altTextDescription() {
+                    return pic.alt;
+                  },
+                  set altTextDescription(v: string) {
+                    pending.push(() => (pic.alt = v));
+                  },
+                }));
+              });
+            },
+          },
           select: () => pending.push(() => (office.selected = { paragraph: i })),
           search: (text) => {
             const found = { items: [] as WordRange[], load: () => undefined };

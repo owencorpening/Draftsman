@@ -24,6 +24,13 @@ export interface WordHost {
   readMailbox(): Promise<string | null>;
   /** Writes the mailbox's part, in place of the one there. */
   writeMailbox(xml: string): Promise<void>;
+  /**
+   * Sets the alt text of the `index`-th picture in a paragraph. `pictures` is
+   * how many the paragraph should have: when Word counts another number (a
+   * picture that floats beside the text isn't in its list), it changes nothing
+   * and says so.
+   */
+  setAltText(paragraph: number, index: number, pictures: number, text: string): Promise<boolean>;
 }
 
 export interface PanelState {
@@ -95,6 +102,57 @@ export async function skipFinding(host: WordHost, id: string, now: Date = new Da
   return mailbox;
 }
 
+/** The alt text drafts waiting for the person, in the mailbox's order. */
+export const pendingDrafts = (mailbox: Mailbox) => mailbox.altText.filter((d) => d.status === 'pending');
+
+export type AltTextDecision = { kind: 'approve' } | { kind: 'edit'; text: string } | { kind: 'reject' } | { kind: 'decorative' };
+
+/** What came of a decision: done, or why not; and the mailbox as written, when it was. */
+export type DecisionResult = { done: true; mailbox: Mailbox } | { done: false; why: 'no-draft' | 'lost' | 'floating' | 'empty' };
+
+/**
+ * The person's decision on an alt text draft. Approve and Edit write the alt
+ * text into the picture first, and only then mark the draft; Reject and
+ * Decorative change only the mailbox (Word's add-in API can't mark a picture
+ * decorative: the panel asks the person to tick it in Word). Each is logged,
+ * and the picture's alt-missing finding is marked applied when its alt text
+ * is in.
+ */
+export async function decideAltText(host: WordHost, picture: string, decision: AltTextDecision, now: Date = new Date()): Promise<DecisionResult> {
+  const state = await readMailbox(host);
+  if (state.kind !== 'ok') return { done: false, why: 'no-draft' };
+  const draft = state.mailbox.altText.find((d) => d.picture === picture);
+  if (!draft) return { done: false, why: 'no-draft' };
+  const text = decision.kind === 'edit' ? decision.text.trim() : draft.text;
+  if (decision.kind === 'edit' && !text) return { done: false, why: 'empty' };
+
+  const writes = decision.kind === 'approve' || decision.kind === 'edit';
+  if (writes) {
+    const byParagraph = documentParagraphs(await model(host)).map((p) => p.content.filter((c): c is Picture => c.type === 'picture').map((c) => c.id));
+    const place = findPicture(byParagraph, { type: 'picture', paragraph: 0, picture });
+    if (!place.found) return { done: false, why: 'lost' };
+    if (!(await host.setAltText(place.paragraph, place.occurrence, byParagraph[place.paragraph]!.length, text))) return { done: false, why: 'floating' };
+  }
+
+  const status = { approve: 'approved', edit: 'edited', reject: 'rejected', decorative: 'decorative' } as const;
+  const said = {
+    approve: `Approved the alt text for picture ${picture}.`,
+    edit: `Edited and approved the alt text for picture ${picture}.`,
+    reject: `Rejected the alt text draft for picture ${picture}.`,
+    decorative: `Marked picture ${picture} decorative.`,
+  };
+  const mailbox: Mailbox = {
+    ...state.mailbox,
+    altText: state.mailbox.altText.map((d) => (d.picture === picture ? { picture, text: decision.kind === 'decorative' ? '' : text, status: status[decision.kind] } : d)),
+    findings: writes
+      ? state.mailbox.findings.map((f) => (f.kind === 'alt-missing' && f.location.type === 'picture' && f.location.picture === picture ? { ...f, status: 'applied' as const } : f))
+      : state.mailbox.findings,
+    log: [...state.mailbox.log, { who: 'panel' as const, what: said[decision.kind], at: now.toISOString() }],
+  };
+  await host.writeMailbox(mailboxXml(mailbox));
+  return { done: true, mailbox };
+}
+
 /** Word's search takes at most 255 characters. */
 export const MAX_SEARCH = 255;
 
@@ -108,8 +166,12 @@ export interface OfficeGlobals {
 export interface WordRange {
   select(): void;
 }
+export interface WordInlinePicture {
+  altTextDescription: string;
+}
 export interface WordParagraph extends WordRange {
   text: string;
+  inlinePictures: { items: WordInlinePicture[]; load(props: string): void };
   search(text: string, options: { matchCase: boolean }): { items: WordRange[]; load(props: string): void };
   getRange(where?: string): WordRange & { expandTo(other: WordRange): WordRange };
 }
@@ -171,6 +233,16 @@ export function officeHost(o: OfficeGlobals): WordHost {
       const [part] = await parts();
       return part ? call<string>((cb) => part.getXmlAsync(cb)) : null;
     },
+    setAltText: (paragraph, index, count, text) =>
+      o.word.run(async (context) => {
+        const list = (await paragraphs(context))[paragraph]!.inlinePictures;
+        list.load('items');
+        await context.sync();
+        if (list.items.length !== count || !list.items[index]) return false;
+        list.items[index].altTextDescription = text;
+        await context.sync();
+        return true;
+      }),
     writeMailbox: async (xml) => {
       for (const part of await parts()) await call<void>((cb) => part.deleteAsync(cb));
       await call<CustomXmlPart>((cb) => o.customXmlParts.addAsync(xml, cb));
