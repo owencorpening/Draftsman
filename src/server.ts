@@ -1064,7 +1064,8 @@ export function createServer(options: ServerOptions = {}): McpServer {
         'List what is left before an article is ready to publish. Changes nothing. Each finding has its line, a kind, a ' +
         'one-line message and the tool that fixes it (fix: null when it is the user’s call): image placeholders still ' +
         'pending; placed images, table figures and pull quotes whose file, provenance file, alt text or required credit is ' +
-        'missing; tables not yet figures; figure captions out of order, duplicated or unnumbered, and references to figures ' +
+        'missing; pictures with no credit and no record of where they came from (ask the user whose they are, and never write a ' +
+        'credit they didn’t give you); tables not yet figures; figure captions out of order, duplicated or unnumbered, and references to figures ' +
         'that don’t exist; pictures with no caption when others in the article are numbered; pull quotes no longer word for word in the article; relative links to missing files; and, with ' +
         'checkLinks (on by default), dead http(s) links. A link that times out or answers 5xx is "couldn’t check", not dead. ' +
         'Links in the credit of an image Draftsman placed aren’t checked (creditLinksSkipped): they came from the image source itself. ' +

@@ -3,6 +3,7 @@
 
 import { createHash } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
+import path from 'node:path';
 
 import { Client } from '@modelcontextprotocol/client';
 import { InMemoryTransport } from '@modelcontextprotocol/server';
@@ -139,6 +140,98 @@ describe('review_article', () => {
     it('a missing local image outside the images folder is a hand edit, and needs no provenance', async () => {
       const r = await review('# T\n\n![diagram](diagrams/flow.png)\n');
       expect(r.findings).toEqual([{ line: 3, kind: 'image-missing', message: expect.any(String), fix: 'apply_change' }]);
+    });
+  });
+
+  describe('pictures with no credit and no record (#103)', () => {
+    const picture = (below = '', name = 'plan.png') => `# T\n\n![Plan of the garden](${name})\n${below ? `\n${below}\n` : ''}\nThe garden is small.\n`;
+    const files = { 'plan.png': PNG };
+    const found = async (article: string, more: Record<string, string> = {}) => (await review(article, { files: { ...files, ...more }, checkLinks: false })).findings;
+
+    it('says which picture, what is missing and what to do', async () => {
+      expect(await found(picture())).toEqual([{ line: 3, kind: 'source-unknown', message: expect.any(String), fix: 'apply_change' }]);
+      const [f] = await found(picture());
+      expect(f!.message).toMatch(/^The picture "Plan of the garden" has no credit, and there is no record of where it came from\./);
+      expect(f!.message).toContain('"Photo by the author"');
+      expect(f!.message).toContain('{"license": "own"} as plan.json beside it');
+      expect(f!.message).toContain('replace it');
+    });
+
+    it.each([
+      '*Photo by the author*', 'Photo by the author', '_Drawing by Kim Lee_', 'Photo: Kim Lee', 'Source: [City archive](https://example.test/a)', 'Courtesy of the town museum',
+      '© 2024 Kim Lee', '*Plan of the garden. Drawn by Kim.*', '*Figure 1. The garden. Source: town plan.*', 'Figure 1. The garden\n\n*Photo: Kim*',
+      '*[Garden](https://example.test/p) by [Kim](https://example.test/k), [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/)*',
+    ])('a visible credit settles it: %s', async (credit) => {
+      expect(await found(picture(credit))).toEqual([]);
+    });
+
+    it('a credit in the line below or beside the picture counts too', async () => {
+      expect(await found('# T\n\n![Plan](plan.png)\n*Photo by Kim*\n')).toEqual([]);
+      expect(await found('# T\n\n![Plan](plan.png) *Photo by Kim*\n')).toEqual([]);
+    });
+
+    it.each([
+      'The photo by the shed shows four barrels.', '*Plan of the garden, with the barrels marked*', 'Figure 1. The garden in May.', '## Photo tips', 'Images from the day show how dry it was.',
+      'The garden is small.\n\nIt has a shed.\n\n*Photo by Kim*',
+    ])('other words do not: %s', async (words) => {
+      expect(kinds({ findings: await found(picture(words)) })).toEqual(['source-unknown']);
+    });
+
+    it('a credit under the next picture is not this one’s', async () => {
+      const r = await found('# T\n\n![Plan](plan.png)\n\n![Shed](shed.png)\n\n*Photo by Kim*\n', { 'shed.png': PNG });
+      expect(r.map((f) => [f.line, f.kind])).toEqual([[3, 'source-unknown']]);
+    });
+
+    it('its sidecar can say it is the user’s own; any other license there does not', async () => {
+      expect(await found(picture(), { 'plan.json': '{ "license": "own" }' })).toEqual([]);
+      for (const said of ['{ "license": "unknown" }', '{ "license": "cc-by" }', '{}', 'null', 'not json']) {
+        expect(kinds({ findings: await found(picture(), { 'plan.json': said }) }), said).toEqual(['source-unknown']);
+      }
+    });
+
+    it('in the images folder: the user’s own is left alone, and one nobody accounts for is one finding', async () => {
+      const mine = { 'images/plan.png': PNG };
+      expect(kinds({ findings: await found(picture('', 'images/plan.png'), mine) })).toEqual(['source-unknown']);
+      expect(await found(picture('*Photo by the author*', 'images/plan.png'), mine)).toEqual([]);
+      expect(await found(picture('', 'images/plan.png'), { ...mine, 'images/plan.json': '{ "license": "own" }' })).toEqual([]);
+    });
+
+    it('a picture from the web is reported, a missing file only as missing, and one in code not at all', async () => {
+      expect(kinds({ findings: await found(picture('', 'https://img.example.test/a.png')) })).toEqual(['source-unknown']);
+      expect(kinds({ findings: await found(picture('', 'gone.png')) })).toEqual(['image-missing']);
+      expect(await found('# T\n\n```\n![Plan](plan.png)\n```\n')).toEqual([]);
+    });
+
+    it('a file changed since its record was made is not the one recorded', async () => {
+      const sha256 = createHash('sha256').update(PNG).digest('hex');
+      const record = (sha: string) => ({ 'images/plan.png': PNG, 'images/plan.provenance.json': provenance({ image: { file: 'plan.png', sha256: sha } }) });
+      expect(await found(picture('', 'images/plan.png'), record(sha256))).toEqual([]);
+      const [f] = await found(picture('', 'images/plan.png'), record('0'.repeat(64)));
+      expect(f).toMatchObject({ kind: 'source-unknown', message: expect.stringMatching(/isn't the file its record describes/) });
+    });
+
+    it.each(['before.md', 'before.docx'])('the demo draft %s has one, for the plan of the garden', async (name) => {
+      const cwd = path.resolve('demo/before-after/one-prompt');
+      const r = await new Review({ cwd, imagesFolder: 'images', http: replayHttp([], []).http }).review({ path: name, checkLinks: false });
+      expect(r.findings).toEqual([{ line: 5, kind: 'source-unknown', message: expect.stringContaining('"Plan of the garden with the four barrels marked"'), fix: 'apply_change' }]);
+    });
+
+    it('Draftsman’s own pictures in a Word file whose images folder is gone are left alone', async () => {
+      const r = await new Review({ cwd: path.resolve('demo/runs/word'), imagesFolder: 'images', http: replayHttp([], []).http }).review({ path: 'article.docx', checkLinks: false });
+      // Its three photos have no number and its tables do; the pull quote on line 35 needs none.
+      expect(r.findings.map((f) => [f.line, f.kind])).toEqual([5, 21, 37].map((line) => [line, 'figure-caption-missing']));
+    });
+
+    it('a Google Doc: one with no credit is reported, and a line below it settles it', async () => {
+      const doc = (below: string) => ({
+        kind: 'gdoc', path: 'https://docs.google.com/document/d/x/edit', dir: path.resolve('demo/before-after'), text: `# T\n\n![Plan of the garden](gdoc:kix.abc)\n\n${below}\n`,
+      });
+      const run = async (below: string) =>
+        (await new Review({ cwd: '.', imagesFolder: 'images', http: replayHttp([], []).http, articles: { open: async () => doc(below) } as never }).review({ path: 'x', checkLinks: false })).findings;
+      const [f] = await run('The garden is small.');
+      expect(f).toMatchObject({ line: 3, kind: 'source-unknown', fix: 'apply_change' });
+      expect(f!.message).not.toContain('.json');
+      expect(await run('*Photo by the author*')).toEqual([]);
     });
   });
 

@@ -493,7 +493,7 @@ Takes back the last change Draftsman made to the article, other than an image sp
 
 ### review_article
 
-Lists what’s left to do before you publish: empty image spots, missing credits or alt text, figure numbers out of order, pictures without a number when others have one, dead links and more.
+Lists what’s left to do before you publish: empty image spots, pictures with no credit or source, missing credits or alt text, figure numbers out of order, pictures without a number when others have one, dead links and more.
 
 | It takes | Kind | If left out | What it is |
 | --- | --- | --- | --- |

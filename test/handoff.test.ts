@@ -209,8 +209,8 @@ describe('the handoff skill, followed to the letter', () => {
         .replace('<!-- a note to self -->', ''),
     });
     expect(r.said).toContain('42');
-    // What is open is known before anything is uploaded: no image here has a record.
-    expect(r.open.filter((w) => /^LICENSE UNKNOWN/.test(w))).toHaveLength(4);
+    // What is open is known before anything is uploaded: no image here has a record, and one has a credit.
+    expect(r.open.filter((w) => /^LICENSE UNKNOWN/.test(w))).toHaveLength(3);
     expect(r.open).toContain('image 4: on the web');
     expect(await readFile(d.ws.article, 'utf8')).toBe(ARTICLE);
     expect(d.asked).toEqual([]);

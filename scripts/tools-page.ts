@@ -320,8 +320,8 @@ export const GROUPS: { title: string; tools: Record<string, Entry> }[] = [
     title: 'The finished article',
     tools: {
       review_article: {
-        seen: 'dc5bc710',
-        does: 'Lists what’s left to do before you publish: empty image spots, missing credits or alt text, figure numbers out of order, pictures without a number when others have one, dead links and more.',
+        seen: '86b5ed34',
+        does: 'Lists what’s left to do before you publish: empty image spots, pictures with no credit or source, missing credits or alt text, figure numbers out of order, pictures without a number when others have one, dead links and more.',
         defaults: { checkLinks: { value: true } },
         network: { short: 'The article’s links', what: 'asks each site the article links to whether the page is there. With `checkLinks` off, none', hosts: ['example.org'] },
         example: { ask: 'Is article.md ready to publish?', args: { path: article }, back: 'Not yet, five things are left: 3 image spots are empty and 2 tables aren’t figures.' },
