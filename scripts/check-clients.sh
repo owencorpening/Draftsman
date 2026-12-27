@@ -10,9 +10,10 @@
 # unless REQUIRE_CLIENTS names it (space-separated: claude gemini codex), as CI
 # does for claude.
 #
-# Checked by hand so far (2026-12-21): Claude Code 2.1.354. The Gemini CLI and
-# Codex steps follow their docs but haven't been run yet; if one reports
-# something unexpected, its full output is printed for a look.
+# Checked by hand so far: Claude Code 2.1.354 (2026-12-21) and Gemini CLI
+# 0.74.1 (2026-12-27). The Codex step follows its docs but hasn't been run
+# yet; if an app reports something unexpected, its full output is printed for
+# a look.
 
 set -u
 
@@ -60,15 +61,17 @@ check_claude() {
 
 # Gemini CLI: a project's .gemini/settings.json; `gemini mcp list` shows a
 # stdio server as Connected only in a trusted folder (docs:
-# geminicli.com/docs/tools/mcp-server/).
+# geminicli.com/docs/tools/mcp-server/). `gemini trust` wants a sign-in, so
+# the folder is trusted for this one run with GEMINI_CLI_TRUST_WORKSPACE,
+# which Gemini CLI reads; nothing is written to a trust list.
 check_gemini() {
   if ! command -v gemini >/dev/null; then report gemini missing "not installed"; return; fi
   local box out
   box="$(sandbox gemini)"
   mkdir -p "$box/project/.gemini"
   printf '{ "mcpServers": { "draftsman": { "command": "node", "args": ["%s"] } } }\n' "$server" >"$box/project/.gemini/settings.json"
-  out="$(cd "$box/project" && HOME="$box/home" timeout 60 gemini trust </dev/null 2>&1; \
-    cd "$box/project" && HOME="$box/home" timeout 120 gemini mcp list </dev/null 2>&1)"
+  out="$(cd "$box/project" && HOME="$box/home" GEMINI_CLI_TRUST_WORKSPACE=true \
+    timeout 120 gemini mcp list </dev/null 2>&1)"
   if grep -Eiq 'draftsman.*connected' <<<"$out" && ! grep -Eiq 'draftsman.*disconnected' <<<"$out"; then
     report gemini connected "$(gemini --version 2>/dev/null | head -1)"
   else
