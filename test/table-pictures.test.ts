@@ -8,9 +8,7 @@ import path from 'node:path';
 
 import { describe, expect, it } from 'vitest';
 
-import type { Articles } from '../src/articles.js';
 import { createServer } from '../src/server.js';
-import { TableFigures } from '../src/table-figures.js';
 import { Client } from '@modelcontextprotocol/client';
 import { InMemoryTransport } from '@modelcontextprotocol/server';
 
@@ -100,16 +98,6 @@ describe('pictures that may be tables', () => {
     const r = await call('find_tables');
     expect(r['pictures']).toEqual([]);
     expect(r).not.toHaveProperty('picturesNote');
-  });
-
-  it('says a Google Doc’s pictures weren’t checked, and why', async () => {
-    const text = '![](gdoc:kix.1)\n';
-    const articles = { open: async () => ({ path: 'https://docs.google.com/document/d/x', kind: 'gdoc', view: { kind: 'gdoc', text }, text, dir: '.' }) } as unknown as Articles;
-    const r = await new TableFigures({ cwd: '.', imagesFolder: 'images', articles } as unknown as ConstructorParameters<typeof TableFigures>[0]).find('x');
-    expect(r.pictures).toEqual([]);
-    expect(r.picturesNote).toMatch(/markdown and Word files only.*Google Doc’s pictures weren’t checked/);
-    const { call } = await setup();
-    await expect(call('picture_to_table', { path: 'https://docs.google.com/document/d/abcdefghijklmnopqrstuvwxyz0123456789/edit', line: 1, picture: '![](x)', table: TYPED })).rejects.toThrow(/markdown and Word files only.*Nothing was changed/);
   });
 });
 

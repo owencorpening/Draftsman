@@ -3,8 +3,10 @@
 //
 // Many AI apps can't open a Word file, and none can open a Google Doc, so
 // without these the AI has only the lines the finders return, and nothing of
-// the pictures (issue #105). Both only read, and use no network of their own.
+// the pictures (issue #105). Both only read, and use no network of their own,
+// except to ask Google for a picture in a Google Doc.
 
+import { existsSync } from 'node:fs';
 import { readFile, realpath, stat } from 'node:fs/promises';
 import path from 'node:path';
 
@@ -120,7 +122,7 @@ export async function viewPicture(o: PictureOptions, args: { path: string; line:
   const about = { path: article.path, line: ref.line, alt: ref.text };
   const without = (why: string, size: { width?: number; height?: number } = {}) => ({ info: { ...about, shown: false, ...size, message: `${why} ${NOT_SHOWN}` } });
 
-  const found = await pictureBytes(article, ref.url, o.cwd);
+  const found = await pictureBytes(o.articles, article, ref.url, o.cwd);
   if (typeof found === 'string') return without(found);
   const type = imageType(found);
   if (!type) return without('This picture is in a format that can’t be shown here: only PNG, JPEG, GIF and WebP can.');
@@ -147,7 +149,7 @@ export async function viewPicture(o: PictureOptions, args: { path: string; line:
 }
 
 /** The picture's bytes, or in words why there are none to show. */
-async function pictureBytes(article: Article, url: string, cwd: string): Promise<Buffer | string> {
+async function pictureBytes(articles: Articles, article: Article, url: string, cwd: string): Promise<Buffer | string> {
   if (isWordMedia(url)) return (await docxPicture(article.path, url)) ?? 'This picture is missing from the Word file, though the text refers to it.';
   const data = /^data:image\/[a-z0-9.+-]+;base64,(.+)$/i.exec(url);
   if (data) return Buffer.from(data[1]!, 'base64');
@@ -155,7 +157,14 @@ async function pictureBytes(article: Article, url: string, cwd: string): Promise
   let file: string;
   if (article.kind === 'gdoc' && url.startsWith(OBJECT_PREFIX)) {
     const placed = (await pictureIndex(article.dir)).get(url.slice(OBJECT_PREFIX.length))?.file;
-    if (!placed) return 'Only pictures Draftsman put into a Google Doc can be shown, and this isn’t one of them.';
+    // The user's own, or one whose file is gone: Google has it.
+    if (!placed || !existsSync(placed)) {
+      try {
+        return await articles.picture(article, url);
+      } catch (e) {
+        return `This picture couldn’t be fetched from the Google Doc: ${(e as Error).message.replace(/\.$/, '')}.`;
+      }
+    }
     file = placed;
   } else if (/^[a-z][a-z0-9+.-]+:/i.test(url) && !/^[a-z]:[\\/]/i.test(url)) return `This picture’s address, ${url}, isn’t one Draftsman can open.`;
   else file = path.resolve(article.dir, localPath(url));

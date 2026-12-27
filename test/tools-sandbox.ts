@@ -106,6 +106,7 @@ export async function sandbox(o: { kind?: Kind; signedIn?: boolean; folderSet?: 
     if (u.startsWith(`${DRIVE_URL}/file`)) return req.method === 'DELETE' ? { status: 204, contentType: '', body: Buffer.alloc(0) } : json(200, { id: 'anyoneWithLink' });
     if (u === 'https://pixabay.com/api/') return json(200, { hits: [HIT] });
     if (u.startsWith('https://cdn.pixabay.com/')) return { status: 200, contentType: 'image/png', body: PNG };
+    if (new URL(url).host.endsWith('.googleusercontent.com')) return { status: 200, contentType: 'image/png', body: PNG }; // a picture in the Doc
     if (u === SAVED_FROM) return { status: 200, contentType: 'text/html', body: Buffer.from(SAVED_PAGE) };
     if (req.method === 'HEAD') return { status: 200, contentType: 'text/html', body: Buffer.alloc(0) };
     return recorded(url, req); // Google Sheets

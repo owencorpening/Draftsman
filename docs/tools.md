@@ -43,7 +43,7 @@ A dash means never. “Only if asked” means one of the tool’s inputs has to 
 | [`place_image`](#place_image) | changes it | changes it | writes them | – | The image’s source |
 | [`find_original`](#find_original) | – | – | only if asked | – | Your image sources and the page it came from |
 | [`find_tables`](#find_tables) | – | – | – | – | – |
-| [`picture_to_table`](#picture_to_table) | changes it | – | – | – | – |
+| [`picture_to_table`](#picture_to_table) | changes it | changes it | – | – | – |
 | [`render_table`](#render_table) | changes it | changes it | writes them | makes a new one | Google, if signed in |
 | [`set_table_source`](#set_table_source) | changes it | changes it | writes them | – | – |
 | [`save_table`](#save_table) | only if asked | – | writes them | – | – |
@@ -127,7 +127,7 @@ Gives the AI the article’s text, with the line numbers the other tools use. It
 
 ### view_picture
 
-Lets the AI look at a picture already in the article, to write its alt text or to see whether it fits. A large one is made smaller first. In an app that doesn’t pass pictures on, the AI is told to ask you what it shows. A picture on the web isn’t downloaded, and in a Google Doc only the pictures Draftsman put there can be shown.
+Lets the AI look at a picture already in the article, to write its alt text or to see whether it fits. A large one is made smaller first. In an app that doesn’t pass pictures on, the AI is told to ask you what it shows. A picture on the web isn’t downloaded. A picture in a Google Doc is, from Google.
 
 | It takes | Kind | If left out | What it is |
 | --- | --- | --- | --- |
@@ -273,7 +273,7 @@ Looks for the original of a picture in your own folder whose license you don’t
 
 ### find_tables
 
-Lists the tables in an article, with their columns and rows. In a markdown or Word file it also lists pictures that may be tables: those with no record of where they came from. It can’t see what a picture shows, so the AI has to look.
+Lists the tables in an article, with their columns and rows. It also lists pictures that may be tables: those with no record of where they came from. It can’t see what a picture shows, so the AI has to look.
 
 | It takes | Kind | If left out | What it is |
 | --- | --- | --- | --- |
@@ -290,8 +290,6 @@ Lists the tables in an article, with their columns and rows. In a markdown or Wo
 
 Puts a table the AI typed from a picture in the picture’s place, once you’ve checked the numbers. A cell the AI couldn’t read is marked `[?]`, not guessed.
 
-Markdown and Word files only, so far: not a Google Doc.
-
 | It takes | Kind | If left out | What it is |
 | --- | --- | --- | --- |
 | `path` | text | **needed** | [The article](#the-article) |
@@ -300,7 +298,7 @@ Markdown and Word files only, so far: not a Google Doc.
 | `table` | text | **needed** | The whole markdown table: header row, \| --- \| row, then the rows. |
 
 - **Changes in the article:** replaces the picture with the table.
-- **Undo:** yes, with `undo_change`. The picture’s own file is never changed.
+- **Undo:** yes, with `undo_change`. The picture’s own file is never changed. In a Google Doc, the picture goes in again from a copy kept with the undo history on your computer; you add its alt text and any cropping again by hand.
 - **Network:** none.
 
 > **You ask:** “Yes, those numbers match the screenshot.”

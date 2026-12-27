@@ -17,7 +17,7 @@ import type { Google } from './google.js';
 import { GoogleError } from './google.js';
 import { printSize } from './figure-size.js';
 import { pictureIndex, recordPictureIds } from './gdoc-pictures.js';
-import { altTextNote, leftoverShareNote, pictureSession, type PictureDrive, type PictureReport } from './drive-pictures.js';
+import { altTextNote, leftoverShareNote, pictureSession, pictureType, type PictureDrive, type PictureReport } from './drive-pictures.js';
 import {
   docIdOf,
   gdocLink,
@@ -30,6 +30,7 @@ import {
   type DocsClient,
   type FormatAdapter,
   type GdocOptions,
+  type SavedDocPicture,
   type Splice,
   type WriteOptions,
   type WriteResult,
@@ -56,6 +57,18 @@ function newPicturesWithAlt(splices: Splice[]): { src: string; alt: string }[] {
     }
   }
   return out;
+}
+
+/** What a picture undo puts back from its kept copy goes by while it is written: it has no file. */
+const KEPT = 'kept:';
+
+/** What an undone picture came back without, for the AI to pass on. */
+function broughtBackNote(p: SavedDocPicture): string[] {
+  const lost = [
+    ...(p.adjusted ? ["without its cropping, rotation or color changes, which Google Docs doesn't take through its API: ask the user to make them again"] : []),
+    ...(p.alt ? [`without its alt text, for the same reason: ask the user to add it by hand (right-click the picture, then Alt text): "${p.alt}"`] : []),
+  ];
+  return lost.map((l) => `The picture is back in the Doc, but ${l}`);
 }
 
 /** Notes for the AI from one write's pictures: alt text to add by hand, shares left on. */
@@ -85,13 +98,21 @@ export function gdocAdapter(o: GdocAdapterOptions): FormatAdapter {
       const session = drive ? pictureSession(drive, dir) : undefined;
       // A picture an undo puts back goes in again from its file, found by the ID it had.
       const traced = await pictureIndex(dir);
+      // One Draftsman has no file of goes in from the copy kept with the change that took it out.
+      const kept = new Map((writeOptions.restore ?? []).flatMap((b) => b.docPictures ?? []).map((p) => [KEPT + p.id, p]));
       let result: WriteResult;
       try {
         result = await writeGdoc(view, newText, docs, {
           ...options,
           ...writeOptions,
-          pictureSource: (id) => traced.get(id)?.src,
-          ...(session ? { imageUri: (src) => session.imageUri(src), pictureSize: (src) => fileSize(dir, src) } : {}),
+          pictureSource: (id) => traced.get(id)?.src ?? (kept.has(KEPT + id) ? KEPT + id : undefined),
+          ...(docs.picture ? { keepPicture: (uri) => insertable(docs, uri) } : {}),
+          ...(session
+            ? {
+                imageUri: (src: string) => (kept.has(src) ? session.imageUri('pasted-picture', Buffer.from(kept.get(src)!.bytes, 'base64')) : session.imageUri(src)),
+                pictureSize: async (src: string) => (kept.has(src) ? kept.get(src)!.size : fileSize(dir, src)),
+              }
+            : {}),
         });
       } catch (e) {
         // The batch wasn't sent, or Google refused it: take the shares off, and say so if one stays on.
@@ -104,7 +125,8 @@ export function gdocAdapter(o: GdocAdapterOptions): FormatAdapter {
         throw e;
       }
       const report = session ? await session.finish() : { uploaded: [], leftoverShares: [] };
-      const notes = pictureNotes(result.splices, report);
+      const back = (result.pictures ?? []).flatMap((p) => kept.get(p.src) ?? []);
+      const notes = [...(result.notes ?? []), ...pictureNotes(result.splices, report), ...back.flatMap(broughtBackNote)];
       try {
         await recordPictureIds(dir, result.pictures ?? []);
       } catch (e) {
@@ -112,7 +134,19 @@ export function gdocAdapter(o: GdocAdapterOptions): FormatAdapter {
       }
       return notes.length ? { ...result, notes } : result;
     },
+    async picture(view, url) {
+      const uri = view.pictures?.get(url.slice(OBJECT_PREFIX.length))?.uri;
+      if (!uri || !docs.picture) throw new FormatError('Google gives no copy of this picture, as for a drawing made in Docs.');
+      return docs.picture(uri);
+    },
   };
+}
+
+/** A picture's bytes from Google, if Docs would take them back. */
+async function insertable(docs: DocsClient, uri: string): Promise<Buffer> {
+  const bytes = await docs.picture!(uri);
+  if (!pictureType(bytes)) throw new FormatError("what Google sent isn't a PNG, JPEG or GIF, the kinds Google Docs takes");
+  return bytes;
 }
 
 /**
@@ -158,6 +192,7 @@ export function pickedDocs(google: Pick<Google, 'docs' | 'unavailable'>): DocsCl
   return {
     get: (documentId) => guard(documentId, true, () => docs.get(documentId)),
     batchUpdate: (documentId, batch) => guard(documentId, false, () => docs.batchUpdate(documentId, batch)),
+    picture: (uri) => guard('the picture', false, () => docs.picture!(uri)),
   };
 }
 

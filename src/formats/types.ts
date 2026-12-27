@@ -58,6 +58,8 @@ export interface ArticleView {
   readonly title?: string;
   /** What the block at a line (1-based) holds that this markdown doesn't, and replacing it would drop. Absent for markdown, which holds nothing else. */
   hidden?(line: number): string[];
+  /** A Google Doc's pictures by the ID Google gave each. Absent for other formats. */
+  readonly pictures?: ReadonlyMap<string, DocPicture>;
 }
 
 /** One change to a view: lines removed at `start`, lines inserted in their place. */
@@ -81,6 +83,29 @@ export interface SavedBlock {
   data: string;
   /** For Word, the pictures that left the text with this block, so putting it back puts them back too. */
   pictures?: SavedPicture[];
+  /** The same for a Google Doc: the writer's own pictures, which Google drops with the text. */
+  docPictures?: SavedDocPicture[];
+}
+
+/** A picture a view found in a Google Doc. */
+export interface DocPicture {
+  /** Google's address for its bytes: good for about 30 minutes, for anyone who has it, so it is never shown or kept. A drawing has none. */
+  uri?: string;
+  alt: string;
+  /** Its size in the Doc, in points. */
+  size?: { width: number; height: number };
+  /** It is cropped, rotated or recolored in the Doc, which the Docs API can't set again. */
+  adjusted?: true;
+  /** It went in from Draftsman's upload to Drive. */
+  uploaded?: true;
+}
+
+/** A picture taken out of a Google Doc that Draftsman has no file of. */
+export interface SavedDocPicture extends Pick<DocPicture, 'alt' | 'size' | 'adjusted'> {
+  /** The ID Google gave it. */
+  id: string;
+  /** Its bytes, in base64. */
+  bytes: string;
 }
 
 /**
@@ -103,6 +128,8 @@ export interface WriteOptions {
    * exactly is put back from it rather than built from the markdown.
    */
   restore?: SavedBlock[];
+  /** For a Google Doc: refuse, changing nothing, when no copy can be kept of a picture the write takes out. Otherwise a note says so. */
+  mustKeepPictures?: boolean;
 }
 
 export interface WriteResult {
@@ -133,6 +160,8 @@ export interface FormatAdapter {
   key?(target: string): string;
   /** The folder on this computer the document's own files (pictures, provenance, carousel) go in. Default: the folder the file is in. */
   folder?(view: ArticleView): string;
+  /** The bytes of a picture the view names, for a format that has to ask for them (a Google Doc). Throws a FormatError saying why there are none. */
+  picture?(view: ArticleView, url: string): Promise<Buffer>;
 }
 
 /** The document changed since its view was read. Nothing was written. */
