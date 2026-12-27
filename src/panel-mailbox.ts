@@ -9,16 +9,18 @@
 import { access, readFile, rename, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 
-import { checkDocument, type BrandProfile, type DocumentModel, type Metrics, type Paragraph, type Picture } from './document-checks.js';
+import { checkDocument, type DocumentModel, type Metrics, type Paragraph, type Picture } from './document-checks.js';
 import { openDocx } from './formats/docx.js';
-import { putMailbox, readStoredMailbox } from './formats/docx-mailbox.js';
+import { findPart, putMailbox, putPart, readStoredMailbox } from './formats/docx-mailbox.js';
+import { BRAND_NS, BRAND_PATH, brandXml, checksProfile, describeChange, withCorrection, type BrandChange } from './brand.js';
+import { readBrand, writeBrand } from './brand-store.js';
 import { docxModel } from './formats/docx-model.js';
 import { lockFiles } from './formats/docx-write.js';
 import { FormatError } from './formats/index.js';
-import { MAILBOX_VERSION, type AltTextDraft, type BrandCorrection, type LogEntry, type Mailbox, type MailboxFinding } from './mailbox.js';
+import { CORRECTION_SCOPES, MAILBOX_VERSION, type AltTextDraft, type BrandCorrection, type LogEntry, type Mailbox, type MailboxFinding } from './mailbox.js';
 
 /** Where a brand profile is kept, in the working folder. */
-export const BRAND_FILE = path.join('.draftsman', 'brand.json');
+export const BRAND_FILE = BRAND_PATH;
 /** The most log entries a mailbox keeps; the oldest go first. */
 export const MAX_LOG = 200;
 
@@ -86,31 +88,6 @@ export function mergeMailbox(old: Mailbox, fresh: MailboxFinding[], drafts: { pi
   return { mailbox: { version: MAILBOX_VERSION, findings, altText, corrections: old.corrections, log }, draftsAdded, draftsKept };
 }
 
-/** A brand profile from the working folder, or an empty one: then only blockiness, contrast and alt text are checked. */
-export async function loadBrandProfile(cwd: string): Promise<{ profile: BrandProfile; from: string | null }> {
-  const file = path.join(cwd, BRAND_FILE);
-  const text = await readFile(file, 'utf8').catch((e: NodeJS.ErrnoException) => {
-    if (e.code === 'ENOENT') return null;
-    throw e;
-  });
-  if (text === null) return { profile: { palette: [], fonts: [], spacing: {} }, from: null };
-  let raw: unknown;
-  try {
-    raw = JSON.parse(text);
-  } catch (e) {
-    throw new FormatError(`${BRAND_FILE} isn't valid JSON: ${(e as Error).message}`);
-  }
-  const o = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
-  const strings = (v: unknown, name: string): string[] => {
-    if (v === undefined) return [];
-    if (!Array.isArray(v) || v.some((s) => typeof s !== 'string')) throw new FormatError(`${BRAND_FILE}: ${name} should be a list of text.`);
-    return v as string[];
-  };
-  const spacing = o['spacing'] ?? {};
-  if (typeof spacing !== 'object' || Array.isArray(spacing)) throw new FormatError(`${BRAND_FILE}: spacing should be an object.`);
-  return { profile: { palette: strings(o['palette'], 'palette'), fonts: strings(o['fonts'], 'fonts'), spacing: spacing as BrandProfile['spacing'] }, from: BRAND_FILE };
-}
-
 function pictures(model: DocumentModel): Set<string> {
   const ids = new Set<string>();
   const walk = (blocks: DocumentModel['blocks']) => {
@@ -123,6 +100,28 @@ function pictures(model: DocumentModel): Set<string> {
   return ids;
 }
 
+/** A brand correction the AI noticed (the user fixed the same thing by hand, say), for the panel to ask about. */
+export interface NewCorrection {
+  change: BrandChange;
+  scope: (typeof CORRECTION_SCOPES)[number];
+}
+
+/** New corrections join the mailbox as pending, each with an id of its own; one the same as one already there isn't added twice. */
+export function queueCorrections(m: Mailbox, add: NewCorrection[]): { corrections: BrandCorrection[]; added: string[] } {
+  const corrections = [...m.corrections];
+  const added: string[] = [];
+  const key = (c: { change: unknown; scope: string }) => JSON.stringify([c.change, c.scope]);
+  let n = corrections.length;
+  for (const c of add) {
+    if (corrections.some((x) => x.status === 'pending' && key(x) === key(c))) continue;
+    let id = `correction-${++n}`;
+    while (corrections.some((x) => x.id === id)) id = `correction-${++n}`;
+    corrections.push({ id, change: c.change, scope: c.scope, status: 'pending' } as BrandCorrection);
+    added.push(describeChange(c.change));
+  }
+  return { corrections, added };
+}
+
 export interface SyncResult {
   path: string;
   /** What the person had decided in the panel, read before this sync. */
@@ -132,6 +131,8 @@ export interface SyncResult {
   altText: { added: string[]; keptAsDecided: string[] };
   /** The brand profile the checks compared with, or null when there is none yet. */
   brandProfile: string | null;
+  /** Brand corrections: those the person said yes to, now saved in the brand file, and those queued for the panel to ask about. */
+  corrections: { savedToBrand: string[]; queued: string[] };
   /** Where the mailbox is in the file. */
   part: string;
 }
@@ -144,7 +145,7 @@ export interface PanelMailboxOptions {
 export class PanelMailbox {
   constructor(private readonly o: PanelMailboxOptions) {}
 
-  async sync(file: string, drafts: { picture: string; text: string }[] = []): Promise<SyncResult> {
+  async sync(file: string, drafts: { picture: string; text: string }[] = [], corrections: NewCorrection[] = []): Promise<SyncResult> {
     const full = path.resolve(this.o.cwd, file);
     if (path.extname(full).toLowerCase() !== '.docx') {
       throw new FormatError('sync_panel works on Word files (.docx) so far. The Google Docs panel comes later; markdown has no panel.');
@@ -171,10 +172,24 @@ export class PanelMailbox {
     const twice = drafts.filter((d, i) => drafts.findIndex((e) => e.picture === d.picture) !== i).map((d) => d.picture);
     if (twice.length) throw new FormatError(`Give one draft for each picture; ${[...new Set(twice)].join(', ')} has more than one.`);
 
-    const { profile, from } = await loadBrandProfile(this.o.cwd);
-    const { metrics, findings } = checkDocument(model, profile);
     const at = (this.o.now?.() ?? new Date()).toISOString();
-    const merged = mergeMailbox(old, findings, drafts, at);
+    // What the person said yes to in the panel goes into the brand first, so this check already uses it.
+    let { brand, exists } = await readBrand(this.o.cwd);
+    const saving = old.corrections.filter((c) => c.status === 'approved' && c.scope === 'brand');
+    for (const c of saving) brand = withCorrection(brand, c.change as BrandChange);
+    const savedToBrand = saving.map((c) => describeChange(c.change as BrandChange));
+    const kept = { ...old, corrections: old.corrections.filter((c) => !saving.includes(c)), log: [...old.log, ...savedToBrand.map((what) => ({ who: 'agent' as const, what: `Saved to the brand: ${what}.`, at }))] };
+
+    const { metrics, findings } = checkDocument(model, checksProfile(brand));
+    const merged = mergeMailbox(kept, findings, drafts, at);
+    const queued = queueCorrections(merged.mailbox, corrections);
+    merged.mailbox.corrections = queued.corrections;
+
+    if (saving.length) {
+      await writeBrand(this.o.cwd, brand);
+      exists = true;
+    }
+    if (exists) await putPart(pkg.zip, BRAND_NS, brandXml(brand), await findPart(pkg.zip, BRAND_NS));
     const part = await putMailbox(pkg.zip, merged.mailbox, stored.found ? stored.part : undefined);
     const out = await pkg.zip.generateAsync({ type: 'nodebuffer', compression: 'DEFLATE', compressionOptions: { level: 6 } });
 
@@ -191,7 +206,8 @@ export class PanelMailbox {
       findings: { total: merged.mailbox.findings.length, open: merged.mailbox.findings.filter((f) => f.status === 'open').length, byKind },
       metrics,
       altText: { added: merged.draftsAdded, keptAsDecided: merged.draftsKept },
-      brandProfile: from,
+      brandProfile: exists ? BRAND_FILE : null,
+      corrections: { savedToBrand, queued: queued.added },
       part,
     };
   }

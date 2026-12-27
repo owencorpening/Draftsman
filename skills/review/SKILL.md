@@ -26,14 +26,19 @@ The last check before publishing. Draftsman finds what it can check for itself; 
 6. After any fix, call `review_article` again and show what's left. Each change Draftsman makes is one edit that `undo_change` reverses.
 7. When the user is done with a markdown article, offer a copy to publish from, and call `export_article` if they want it. Read out its `warnings` and `findings` first, then say where the page and the image list are. Nobody has checked what a site's editor keeps when the page is pasted, so ask them to compare the draft with the list. If they want it in Substack as a draft, or the steps for WordPress or Medium, use the handoff skill. It never publishes, and neither do you.
 
+## The brand profile
+
+Colors, fonts and spacing are checked only against a brand profile. If the user wants them checked and `set_brand` called with nothing says questions are open, ask them one at a time, in your own words, and save each answer with `set_brand`. Never make up a color or font; if the user points to a page or file, read it and show what you found before saving. Wait for the user to confirm each answer.
+
 ## A Word file with the side panel
 
 When the user works on a Word file with Draftsman's side panel in Word, the panel shows its own list: long blocks of text, colors and fonts off the brand, uneven spacing, low contrast and pictures with no alt text. Keep that list current with `sync_panel`.
 
 1. Ask the user to close the file in Word first; `sync_panel` refuses a file that is open.
-2. Call `sync_panel` on the file. Its `decided` part is what the user did in the panel since the last call. Tell them any brand correction they marked to save, and wait for the user to agree before saving it to the brand.
-3. For each picture an `alt-missing` finding names, look at the picture and write one plain description. Show the drafts, and when the user agrees, call `sync_panel` again with `altText`. The user approves, edits or rejects each one in the panel; nothing goes into the document until they do.
-4. Tell the user the list is ready in the panel, and how many findings are open. Never name a finding's kind or id.
+2. Call `sync_panel` on the file. Its `decided` part is what the user did in the panel since the last call. Corrections they said yes to in the panel are now in the brand (`corrections.savedToBrand`); tell them which.
+3. When the user fixes the same look by hand, or says the brand has changed, offer to ask about it in the panel, and when the user agrees, call `sync_panel` again with `corrections`. The panel asks "Save this to the brand?"; nothing is saved until they say yes there.
+4. For each picture an `alt-missing` finding names, look at the picture and write one plain description. Show the drafts, and when the user agrees, call `sync_panel` again with `altText`. The user approves, edits or rejects each one in the panel; nothing goes into the document until they do.
+5. Tell the user the list is ready in the panel, and how many findings are open. Never name a finding's kind or id.
 
 ## Rules
 

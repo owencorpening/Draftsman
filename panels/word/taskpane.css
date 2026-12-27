@@ -24,3 +24,7 @@ h2 { font-size: 14px; margin: 18px 0 6px; }
 #drafts textarea { width: 100%; box-sizing: border-box; font: inherit; min-height: 3.5em; }
 #drafts .actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
 #alt-status { margin: 0 0 8px; color: var(--muted); }
+#corrections { margin: 0; padding: 0 0 0 20px; }
+#corrections li { margin: 0 0 10px; }
+#corrections .actions { display: flex; gap: 6px; margin-top: 4px; }
+.hint { margin: 0 0 8px; color: var(--muted); font-size: 12px; }

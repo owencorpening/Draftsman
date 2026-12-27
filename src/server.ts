@@ -31,7 +31,10 @@ import { PullQuotes } from './pullquotes.js';
 import { readArticlePart, viewPicture } from './read-article.js';
 import { FINDING_KINDS, Review } from './review.js';
 import { PanelMailbox } from './panel-mailbox.js';
-import { BrandCorrection, MAILBOX_FINDING_KINDS } from './mailbox.js';
+import { BrandCorrection, CORRECTION_SCOPES, MAILBOX_FINDING_KINDS } from './mailbox.js';
+import { BRAND_PATH, BrandFile, unanswered, withAnswers, type BrandChange } from './brand.js';
+import { PARAGRAPH_KINDS } from './document-checks.js';
+import { readBrand, writeBrand } from './brand-store.js';
 import { fingerprintImages, shrinkImages, type RenderOptions } from './render/index.js';
 import { SlotError } from './slots.js';
 import { listSetup } from './setup.js';
@@ -74,6 +77,32 @@ async function runTool(body: () => Promise<Record<string, unknown>>, scrub: (s: 
     if (e instanceof SlotError || e instanceof ImageError || e instanceof CriteriaError || e instanceof FormatError || e instanceof StaleViewError || e instanceof GoogleError) return { content: [{ type: 'text', text: scrub(e.message) }], isError: true };
     throw e;
   }
+}
+
+const HEX = z.string().regex(/^#[0-9a-fA-F]{6}$/, { error: 'a color like #1f2933' });
+const SIDES = z.object({ before: z.number().min(0).optional(), after: z.number().min(0).optional() });
+/**
+ * A brand correction's change, as sync_panel takes it: flat, so every app's
+ * model can read the schema. A color or font gives to (and from, for the one
+ * it replaces); spacing gives spacingTo (and spacingFrom).
+ */
+const BrandChangeInput = z.object({
+  set: z.enum(['color', 'font', 'spacing']),
+  from: z.string().min(1).optional().describe('For color or font: the one it replaces. Left out, the value is new to the brand'),
+  to: z.string().min(1).optional().describe('For color, like #1f2933, or font: the new value'),
+  spacingFrom: SIDES.optional().describe('For spacing: what it was, in points'),
+  spacingTo: SIDES.optional().describe('For spacing: what it should be, in points'),
+});
+
+/** The flat change as the mailbox has it, or why it can't be one. */
+function brandChange(c: z.infer<typeof BrandChangeInput>): BrandChange {
+  if (c.set === 'spacing') {
+    if (!c.spacingTo || (c.spacingTo.before === undefined && c.spacingTo.after === undefined)) throw new FormatError('A spacing correction needs spacingTo, with before, after or both.');
+    return { set: 'spacing', to: c.spacingTo, ...(c.spacingFrom ? { from: c.spacingFrom } : {}) };
+  }
+  if (!c.to) throw new FormatError(`A ${c.set} correction needs to.`);
+  if (c.set === 'color' && (!/^#[0-9a-fA-F]{6}$/.test(c.to) || (c.from !== undefined && !/^#[0-9a-fA-F]{6}$/.test(c.from)))) throw new FormatError('A color is written like #1f2933.');
+  return { set: c.set, to: c.to, ...(c.from ? { from: c.from } : {}) };
 }
 
 /** What every tool's article path takes. */
@@ -1162,6 +1191,10 @@ export function createServer(options: ServerOptions = {}): McpServer {
           .array(z.object({ picture: z.string().describe('The picture’s id, as the alt-missing finding gives it'), text: z.string().describe('One or two plain sentences: what the picture shows and why it is there') }))
           .optional()
           .describe('Alt text drafts for the user to approve in the panel (default none). A picture whose alt text the user already approved, edited or marked decorative keeps it'),
+        corrections: z
+          .array(z.object({ change: BrandChangeInput, scope: z.enum(CORRECTION_SCOPES).describe('brand: save it for every document; document or document-kind: only here') }))
+          .optional()
+          .describe('Brand corrections for the panel to ask about: "Save this to the brand?" (default none). Queue one when the user fixes the same look by hand, or says the brand has changed. Saved to the brand only after the user says yes in the panel'),
       }),
       outputSchema: z.object({
         path: z.string(),
@@ -1180,10 +1213,70 @@ export function createServer(options: ServerOptions = {}): McpServer {
         metrics: z.record(z.string(), z.unknown()),
         altText: z.object({ added: z.array(z.string()), keptAsDecided: z.array(z.string()) }),
         brandProfile: z.string().nullable(),
+        corrections: z.object({ savedToBrand: z.array(z.string()), queued: z.array(z.string()) }),
         part: z.string(),
       }),
     },
-    ({ path, altText }) => run(async () => ({ ...(await panel.sync(path, altText ?? [])) })),
+    ({ path, altText, corrections }) => run(async () => ({ ...(await panel.sync(path, altText ?? [], (corrections ?? []).map((c) => ({ change: brandChange(c.change), scope: c.scope })))) })),
+  );
+
+  server.registerTool(
+    'set_brand',
+    {
+      title: 'Set up the brand profile',
+      description:
+        'The brand profile that review checks and the side panels compare a document with: the colors and fonts text may use, ' +
+        'paragraph spacing, how captions look, and four questions on who it is for and how it sounds. Kept in the working folder, ' +
+        `${BRAND_PATH}. Called with nothing, it changes nothing and returns the profile and the questions not yet answered, in order: ` +
+        'ask the user one at a time, in your own words, and call again with each answer. Give only what the user said; a list or a ' +
+        'section you give replaces the one there. Never make up a color or font: if the user points to a page or a file, read it and ' +
+        'show them what you found first. Brand corrections the user approves in a side panel are saved by sync_panel, not here.',
+      inputSchema: z.object({
+        palette: z.array(HEX).optional().describe('Every color text may have, like #1f2933'),
+        fonts: z.array(z.string().min(1)).optional().describe('Every font text may use'),
+        spacing: z
+          .object(Object.fromEntries([...PARAGRAPH_KINDS, 'table'].map((k) => [k === 'list-item' ? 'listItem' : k, SIDES.optional()])))
+          .optional()
+          .describe('Space before and after, in points, by kind of paragraph; table is for paragraphs in tables'),
+        captions: z
+          .object({
+            font: z.string().min(1).optional(),
+            size: z.number().min(0).optional(),
+            italic: z.boolean().optional(),
+            position: z.enum(['above', 'below']).optional(),
+            align: z.enum(['left', 'center', 'right']).optional(),
+            label: z.string().min(1).optional().describe('What comes before the number: Figure, Table, Chart'),
+          })
+          .optional(),
+        quiz: z
+          .object({
+            audience: z.string().min(1).optional().describe('Who it is for, and what pain it takes away'),
+            positioning: z.string().min(1).optional().describe('Why choose it over what they do now'),
+            valueProposition: z.string().min(1).optional().describe('One plain sentence on what the reader gets'),
+            tone: z.string().min(1).optional().describe('How it sounds'),
+          })
+          .optional(),
+      }),
+      outputSchema: z.object({
+        path: z.string(),
+        saved: z.boolean(),
+        profile: z.record(z.string(), z.unknown()),
+        questions: z.array(z.object({ field: z.string(), question: z.string(), why: z.string() })),
+      }),
+    },
+    (args) =>
+      run(async () => {
+        const { brand } = await readBrand(cwd);
+        // The schema says listItem, a name every app's model takes; the brand file says list-item.
+        const { listItem, ...spacing } = (args.spacing ?? {}) as Record<string, unknown>;
+        const fixed = args.spacing ? { ...args, spacing: { ...spacing, ...(listItem ? { 'list-item': listItem } : {}) } } : args;
+        const given = Object.fromEntries(Object.entries(fixed).filter(([, v]) => v !== undefined));
+        if (!Object.keys(given).length) return { path: BRAND_PATH, saved: false, profile: brand, questions: unanswered(brand) };
+        const next = BrandFile.safeParse(withAnswers(brand, given as Parameters<typeof withAnswers>[1]));
+        if (!next.success) throw new FormatError(`The brand profile wasn't saved: ${next.error.issues.map((i) => `${i.path.join('.')}: ${i.message}`).join('; ')}.`);
+        await writeBrand(cwd, next.data);
+        return { path: BRAND_PATH, saved: true, profile: next.data, questions: unanswered(next.data) };
+      }),
   );
 
   server.registerTool(
