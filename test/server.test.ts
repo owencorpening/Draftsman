@@ -23,6 +23,7 @@ const TOOLS = [
   'list_setup',
   'mark_slot',
   'pick_google_doc',
+  'picture_to_table',
   'place_image',
   'plan_batch',
   'read_article',

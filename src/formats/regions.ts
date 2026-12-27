@@ -170,9 +170,9 @@ export function refuseLoss(hidden: Iterable<string>, lines: string[], app: 'Word
 }
 
 /** A saved block whose lines match exactly, taken from the list so it's used once. */
-export function takeRestore(restore: SavedBlock[], lines: string[]): string | undefined {
+export function takeRestore(restore: SavedBlock[], lines: string[]): SavedBlock | undefined {
   const key = lines.join('\n');
   const i = restore.findIndex((r) => r.lines.join('\n') === key);
   if (i < 0) return undefined;
-  return restore.splice(i, 1)[0]!.data;
+  return restore.splice(i, 1)[0]!;
 }

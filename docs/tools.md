@@ -2,7 +2,7 @@
 
 # Draftsman’s tools
 
-Draftsman gives your AI app 28 tools. You don’t call them yourself: you ask for something in your own words, and the AI picks the tool. This page is for looking up what a tool does, what it needs and what it can change. To get started, see the [guides](README.md).
+Draftsman gives your AI app 29 tools. You don’t call them yourself: you ask for something in your own words, and the AI picks the tool. This page is for looking up what a tool does, what it needs and what it can change. To get started, see the [guides](README.md).
 
 Every example here is run on the [demo article](../demo/article.md) by Draftsman’s tests, which also check what each tool changes and which services it uses. The people and numbers in the demo are made up.
 
@@ -43,6 +43,7 @@ A dash means never. “Only if asked” means one of the tool’s inputs has to 
 | [`place_image`](#place_image) | changes it | changes it | writes them | – | The image’s source |
 | [`find_original`](#find_original) | – | – | only if asked | – | Your image sources and the page it came from |
 | [`find_tables`](#find_tables) | – | – | – | – | – |
+| [`picture_to_table`](#picture_to_table) | changes it | – | – | – | – |
 | [`render_table`](#render_table) | changes it | changes it | writes them | makes a new one | Google, if signed in |
 | [`save_table`](#save_table) | only if asked | – | writes them | – | – |
 | [`renumber_figures`](#renumber_figures) | changes it | changes it | – | – | – |
@@ -228,7 +229,7 @@ Only in apps that can show Draftsman’s own pages in the chat (MCP Apps). In ot
 
 ### place_image
 
-Puts a picture that passed the license check into a spot, with its alt text and credit.
+Puts a picture that passed the license check into a spot, with its alt text and credit. Give it a caption and it becomes a numbered figure, like the table figures.
 
 | It takes | Kind | If left out | What it is |
 | --- | --- | --- | --- |
@@ -236,9 +237,10 @@ Puts a picture that passed the license check into a spot, with its alt text and 
 | `line` | a number | **needed** | The line of the placeholder, from find_slots. |
 | `ref` | text | **needed** | A ref from search_images that passed check_license. |
 | `alt` | text | the spot’s own description | Alt text describing the image for readers who can’t see it; default is the placeholder’s description. |
+| `caption` | text | no caption and no number | What the picture shows, in one line, without “Figure N.”: makes it a numbered figure. Left out, the picture has no caption. |
 | `allowUnknownLicense` | yes or no | no | Only after the user said yes to this specific image with its license unknown. Never set it on your own or in a batch. |
 
-- **Changes in the article:** replaces the spot with the picture and adds the credit under it.
+- **Changes in the article:** replaces the spot with the picture and adds the credit under it. With a caption, that goes between them as “Figure N.”, every figure is numbered in order again, and mentions such as “see Figure 2” are updated to match. A mention that fits no figure is left as you wrote it, and you’re told.
 - **Undo:** yes, with `undo_change`. The picture’s files stay in the images folder.
 - **Writes files:** the picture, and a record of where it came from and its license, in the images folder.
 - **Network:** the site the picture is downloaded from. A picture from your own folder uses no network.
@@ -267,7 +269,7 @@ Looks for the original of a picture in your own folder whose license you don’t
 
 ### find_tables
 
-Lists the tables in an article, with their columns and rows.
+Lists the tables in an article, with their columns and rows. In a markdown file it also lists pictures that may be tables: those with no record of where they came from. It can’t see what a picture shows, so the AI has to look.
 
 | It takes | Kind | If left out | What it is |
 | --- | --- | --- | --- |
@@ -279,6 +281,27 @@ Lists the tables in an article, with their columns and rows.
 > **You ask:** “What tables are in article.md?”
 >
 > **What comes back:** Two: “Town size” with 4 columns and 3 rows (line 15), and “Cost” with 2 columns and 5 rows (line 29).
+
+### picture_to_table
+
+Puts a table the AI typed from a picture in the picture’s place, once you’ve checked the numbers. A cell the AI couldn’t read is marked `[?]`, not guessed.
+
+Markdown files only, so far: not a Word file or a Google Doc.
+
+| It takes | Kind | If left out | What it is |
+| --- | --- | --- | --- |
+| `path` | text | **needed** | [The article](#the-article) |
+| `line` | a number | **needed** | The picture’s line, from find_tables. |
+| `picture` | text | **needed** | The picture exactly as written there: its markdown from find_tables. |
+| `table` | text | **needed** | The whole markdown table: header row, \| --- \| row, then the rows. |
+
+- **Changes in the article:** replaces the picture with the table.
+- **Undo:** yes, with `undo_change`. The picture’s own file is never changed.
+- **Network:** none.
+
+> **You ask:** “Yes, those numbers match the screenshot.”
+>
+> **What comes back:** The picture on line 43 is now a table with 2 columns and 2 rows.
 
 ### render_table
 
@@ -470,7 +493,7 @@ Takes back the last change Draftsman made to the article, other than an image sp
 
 ### review_article
 
-Lists what’s left to do before you publish: empty image spots, missing credits or alt text, figure numbers out of order, dead links and more.
+Lists what’s left to do before you publish: empty image spots, missing credits or alt text, figure numbers out of order, pictures without a number when others have one, dead links and more.
 
 | It takes | Kind | If left out | What it is |
 | --- | --- | --- | --- |

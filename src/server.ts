@@ -38,6 +38,7 @@ import { dropUnfilledSettings, FolderError, loadConfig, loadSources, setImageFol
 import { loadStyle, STYLES_DIR } from './styles.js';
 import { TableFiles, TABLE_FORMATS } from './table-files.js';
 import { TableFigures, type Render } from './table-figures.js';
+import { markdownOnly, pictureToTable } from './table-pictures.js';
 import { GRID_MAX, IMAGE_GRID_URI, ImageGrid, showsApps, THUMBNAILS_META, UI_MIME } from './ui/image-grid.js';
 import { IMAGE_GRID_HTML } from './ui/image-grid-page.js';
 import { VERSION } from './version.js';
@@ -557,7 +558,12 @@ export function createServer(options: ServerOptions = {}): McpServer {
       description:
         'Fill an image spot with an image that passed check_license: download it (or link it, if the source requires) ' +
         'into an images folder beside the article, replace the placeholder on the given line with the image and its alt ' +
-        'text, add the credit in the source’s format below it, and save a provenance file beside the image. For a Google Doc ' +
+        'text, add the credit in the source’s format below it, and save a provenance file beside the image. With a caption, ' +
+        'the picture is a numbered figure like the table figures: “Figure N.” and the caption go between the image and the ' +
+        'credit, every figure in the article is renumbered in order, and references such as “see Figure 2” are updated to ' +
+        'still point at the same figure. Tell the user each reference under renumbered.updated, and any under ' +
+        'renumbered.problems, which are left as written. Give a caption when the article’s other pictures are numbered; ' +
+        'never for a cover or header image. For a Google Doc ' +
         'the images folder is in .draftsman/gdocs/<document ID>/ in the working folder. Refuses any ' +
         'image that hasn’t passed check_license. If any step fails, the article is left unchanged. The edit is one change ' +
         'undo_change can reverse. An image whose license is unknown fails check_license; set allowUnknownLicense only after ' +
@@ -569,6 +575,7 @@ export function createServer(options: ServerOptions = {}): McpServer {
         line: z.number().int().min(1).describe('The line of the placeholder, from find_slots'),
         ref: z.string().min(1).describe('A ref from search_images that passed check_license'),
         alt: z.string().optional().describe('Alt text describing the image for readers who can’t see it; default is the placeholder’s description'),
+        caption: z.string().optional().describe('What the picture shows, in one line, without “Figure N.”: makes it a numbered figure. Left out, the picture has no caption'),
         allowUnknownLicense: z
           .boolean()
           .optional()
@@ -576,10 +583,10 @@ export function createServer(options: ServerOptions = {}): McpServer {
       }),
       annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: true },
     },
-    ({ path, line, ref, alt, allowUnknownLicense }) =>
+    ({ path, line, ref, alt, caption, allowUnknownLicense }) =>
       run(
         recorded('place_image', path, async () => ({
-          ...(await images.place({ path, line, ref, ...(alt ? { alt } : {}), ...(allowUnknownLicense ? { allowUnknownLicense } : {}) })),
+          ...(await images.place({ path, line, ref, ...(alt ? { alt } : {}), ...(caption !== undefined ? { caption } : {}), ...(allowUnknownLicense ? { allowUnknownLicense } : {}) })),
         })),
         scrub,
       ),
@@ -654,12 +661,54 @@ export function createServer(options: ServerOptions = {}): McpServer {
       title: 'Find tables',
       description:
         'List the markdown tables in an article: their lines, header, column alignment, rows, and the paragraph before ' +
-        'each, so you can write a caption. Tables inside code are ignored.',
+        'each, so you can write a caption. Tables inside code are ignored. In a markdown article, pictures lists apart the ' +
+        'pictures with no record of where they came from: any of them may be a table pasted in as a picture. It can’t know, ' +
+        'so look at the picture before you say it is a table; picture_to_table puts one you typed from it in its place.',
       inputSchema: z.object({ path: z.string().describe(ARTICLE_PATH) }),
-      outputSchema: z.object({ path: z.string(), tables: z.array(tableShape) }),
+      outputSchema: z.object({
+        path: z.string(),
+        tables: z.array(tableShape),
+        pictures: z.array(
+          z.object({
+            line: z.number(),
+            markdown: z.string().describe('The picture exactly as written'),
+            alt: z.string(),
+            file: z.string().describe('The image file’s full path, or its web address'),
+            exists: z.boolean().describe('False when the image file is missing'),
+            caption: z.object({ line: z.number(), text: z.string() }).optional(),
+            before: z.string(),
+          }),
+        ),
+        picturesNote: z.string().optional(),
+      }),
       annotations: { readOnlyHint: true, openWorldHint: false },
     },
     ({ path }) => run(async () => ({ ...(await tables.find(path)) }), scrub),
+  );
+
+  server.registerTool(
+    'picture_to_table',
+    {
+      title: 'Put a typed table in place of a picture',
+      description:
+        'Replace a picture of a table with a markdown table you typed from it, as one change undo_change can reverse. Look at the ' +
+        'picture yourself, type every cell as it stands there, show the user the table beside the picture, and call this only ' +
+        'after they say yes. Never guess a cell: write [?] in one you can’t read; the result lists them under unread. If you ' +
+        'can’t see pictures, ask the user for the numbers. A row with more or fewer cells than the header is refused. The ' +
+        'picture’s file is kept. After this, render_table makes the table a figure. Markdown articles only, so far.',
+      inputSchema: z.object({
+        path: z.string().describe(ARTICLE_PATH),
+        line: z.number().int().min(1).describe('The picture’s line, from find_tables'),
+        picture: z.string().min(1).describe('The picture exactly as written there: its markdown from find_tables'),
+        table: z.string().min(1).describe('The whole markdown table: header row, | --- | row, then the rows'),
+      }),
+      annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: false },
+    },
+    (args) =>
+      run(async () => {
+        markdownOnly(args.path); // before recorded, which opens the article
+        return recorded('picture_to_table', args.path, async () => ({ ...(await pictureToTable(articles, args)) }))();
+      }, scrub),
   );
 
   server.registerTool(
@@ -878,7 +927,7 @@ export function createServer(options: ServerOptions = {}): McpServer {
     {
       title: 'Undo the last change',
       description:
-        'Reverse the last change on an article made by apply_change, place_image, render_table, render_pullquote, render_cover, ' +
+        'Reverse the last change on an article made by apply_change, place_image, picture_to_table, render_table, render_pullquote, render_cover, ' +
         'save_table (its link) or renumber_figures, putting the original lines back where the new text still stands, ' +
         'even if other parts of the file were edited since. Call it again to undo earlier changes, one at a time. If the ' +
         'new text itself was edited, it refuses and changes nothing.',
@@ -1016,7 +1065,7 @@ export function createServer(options: ServerOptions = {}): McpServer {
         'one-line message and the tool that fixes it (fix: null when it is the user’s call): image placeholders still ' +
         'pending; placed images, table figures and pull quotes whose file, provenance file, alt text or required credit is ' +
         'missing; tables not yet figures; figure captions out of order, duplicated or unnumbered, and references to figures ' +
-        'that don’t exist; pull quotes no longer word for word in the article; relative links to missing files; and, with ' +
+        'that don’t exist; pictures with no caption when others in the article are numbered; pull quotes no longer word for word in the article; relative links to missing files; and, with ' +
         'checkLinks (on by default), dead http(s) links. A link that times out or answers 5xx is "couldn’t check", not dead. ' +
         'Links in the credit of an image Draftsman placed aren’t checked (creditLinksSkipped): they came from the image source itself. ' +
         'It doesn’t judge bullet lists: do that with find_lists and get_criteria. Ask the user before running any fix. ' +

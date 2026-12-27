@@ -22,39 +22,7 @@ Draftsman takes a markdown or Word draft to a publish-ready post. You talk to th
 
 ## What else is out there
 
-No tool found does the whole pass. Each piece exists on its own (checked Nov 25, 2026):
-
-| Tool | Where | What overlaps | What's missing |
-| --- | --- | --- | --- |
-| [Substack Draft Publisher](https://mcpmarket.com/tools/skills/substack-draft-publisher) | Claude Code skill | Pastes a markdown draft into Substack and turns its tables into styled images | Works only with Claude; no licensed image search, pull quotes or carousel |
-| [Substack editor](https://on.substack.com/p/product-news-dashboard-updates) | Substack | Unsplash search in the editor, and AI images per one writer's report | Inside Substack only; no table figures |
-| [StockPack](https://wordpress.org/plugins/stockpack/) | WordPress | Eight stock sources, AI generation, license history per image | WordPress only |
-| [Image Inserter](https://community.obsidian.md/plugins/insert-unsplash-image) | Obsidian | Unsplash, Pexels and Pixabay search | Images only |
-| DevStock, [Kavel](https://marketplace.visualstudio.com/items?itemName=kavel.kavel) | VS Code | Stock search; AI image generation | Images only, with few or no users |
-| [Table Exporter](https://forum.obsidian.md/t/table-exporter-export-rendered-markdown-tables-to-png-csv-excel-and-pdf/115162) | Obsidian | Tables to PNG, CSV, Excel or PDF | Tables only, one at a time by hand |
-| [GitHub Image Uploader](https://community.obsidian.md/plugins/github-image-uploader), [PicList](https://github.com/Kuingsmile/PicList) | Obsidian, VS Code | Push images to your own GitHub repo and swap in the links | Hosting only |
-| [Datawrapper](https://nsokolsky.substack.com/p/how-to-insert-a-table-in-substack) | Web | The usual way to get a table into Substack, as an embed | Manual, and every change means republishing |
-
-### Feature comparison
-
-"No" means the tool's own page doesn't offer it. "Not stated" means its page doesn't say.
-
-| Feature | Draftsman | Substack Draft Publisher | Substack editor | StockPack | Image Inserter | Table Exporter |
-| --- | --- | --- | --- | --- | --- | --- |
-| Runs in | VS Code, Claude Code, any MCP client | Claude Code | Substack | WordPress | Obsidian | Obsidian |
-| Works with any AI | Yes | Claude only | No | No | No | No |
-| Stock image search | Yes | No | Yes, Unsplash | Yes, 8 sources | Yes, 3 sources | No |
-| License checked and recorded | Yes | No | Not stated | Yes | Not stated | No |
-| AI image generation | Version 2, your own key | No | Yes, per one writer's report | Yes, paid credits | No | No |
-| Tables as images | Yes, clickable, linked to a new Google Sheet | Yes | No | No | No | Yes, by hand |
-| Figure numbering | Yes | Not stated | No | No | No | No |
-| Pull quotes picked and styled | Yes | Not stated | Not stated | No | No | No |
-| Carousel from the summary | Yes | No | No | No | No | No |
-| Works on Word and Google Docs drafts | Yes | No | Not stated | No | No | No |
-| Images pushed to your own repo | Version 2, optional | Not stated | No | No | Not stated | No |
-| Price | Free | Not stated | Free | Free, AI credits from $5 | Free | Free |
-
-Draftsman's case is the whole pass in one place, with licenses checked and recorded, driven by any AI. The risk to watch: if Substack adds tables of its own, turning tables into images matters less there. This wasn't confirmed either way.
+No tool found does the whole pass; each piece exists on its own. Draftsman's case is the whole pass in one place, with licenses checked and recorded, driven by any AI. The tools, a feature comparison and the sources are in [docs/competitors.md](docs/competitors.md).
 
 ## What a user can do
 
@@ -112,7 +80,7 @@ Draftsman works on files on your computer, so it needs an AI app that runs local
 | `find_slots`, `mark_slot` | List or add image placeholders |
 | `search_images`, `check_license` | Search the enabled sources, and pass only images where commercial use and changes are both clearly allowed |
 | `place_image` | Download or hotlink as the source requires, write the credit and alt text, save provenance, call the on-pick URL |
-| `find_tables`, `render_table` | List tables, and turn one into a clickable styled image with a caption, linked to a new Google Sheet of its data |
+| `find_tables`, `picture_to_table`, `render_table` | List tables and pictures that may be tables, put a typed table in a picture's place, and turn a table into a clickable styled image with a caption, linked to a new Google Sheet of its data |
 | `save_table` | Save a table's data, or a table figure's, as CSV or Excel beside the article, and link the figure to it if asked |
 | `render_pullquote` | Turn a quote into a styled image placed by its source, refusing any text not found word for word in the article |
 | `render_cover` | Make the header or link-preview image from the article's title, with an optional subtitle and a photo already in the article that passed the license check |
@@ -196,9 +164,9 @@ Tests: `test/render.test.ts`
 
 ### Private names check and CI
 
-- `scripts/check-private-names.sh` fails if any pattern in `PRIVATE_NAMES` (one per line, any case) appears in a file's contents or path, or in a commit message. Files git ignores are skipped; new files that aren't ignored are checked.
+- `scripts/check-private-names.sh` fails if any pattern in `PRIVATE_NAMES` (one per line, any case) appears in a file's contents or path, in where a symbolic link points, or in a new commit message, however long. A line that isn't valid UTF-8 is checked too. Files git ignores are skipped; new files that aren't ignored are checked.
 - Its output says where a match is, never the matching text or the pattern.
-- It fails when `PRIVATE_NAMES` is empty or unset, or holds an invalid pattern, so a missing secret can't pass.
+- It fails when `PRIVATE_NAMES` is empty or unset, or holds an invalid pattern, so a missing secret can't pass. It also fails when a file can't be read.
 - The patterns are never written into the repo.
 - CI runs lint, the type check, the tests and the name check on every push. The name check reads the `PRIVATE_NAMES` repository secret.
 
@@ -287,6 +255,13 @@ Finding tables
 - `find_tables` lists every markdown pipe table with its lines, header, column alignment, rows and the paragraph before it. Tables inside code are ignored. Pipes in inline code, and escaped pipes, stay inside their cell.
 
 Tests: `test/tables.test.ts`
+
+Tables pasted in as pictures (markdown articles only, so far)
+
+- `find_tables` lists, apart from the tables, each picture with no provenance file, sidecar or CreditLine record, and says it can't know whether one is a table. Image spots and pictures Draftsman made or placed aren't in it.
+- `picture_to_table` replaces a picture on a line of its own with one markdown table the AI typed from it, as one change. It refuses a row whose cell count differs from the header's, and lists cells marked `[?]`. The picture's file is never touched.
+
+Tests: `test/table-pictures.test.ts`
 
 Rendering
 

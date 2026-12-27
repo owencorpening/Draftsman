@@ -11,7 +11,7 @@ import { readdir, readFile } from 'node:fs/promises';
 import path from 'node:path';
 
 import { articleRef, Articles } from './articles.js';
-import { CAPTION, renumberFigures } from './figures.js';
+import { CAPTION, captionsOf, renumberFigures } from './figures.js';
 import { NetworkError, type Http } from './http.js';
 import { findBlocks, findFences, maskInlineCode, parseDoc } from './markdown.js';
 import { quoteMismatch } from './quotes.js';
@@ -186,6 +186,19 @@ function remakeTool(file: string, prov: Provenance | undefined): FixTool {
   return 'place_image';
 }
 
+/** Whether a picture is one an article would number: on a line of its own, and not a cover, a pull quote or a table (which has its own finding). */
+function canBeFigure(img: ImageRef, prov: Provenance | undefined, lines: string[]): boolean {
+  if (prov?.kind && ['table', 'pullquote', 'blockquote', 'cover'].includes(prov.kind)) return false;
+  if (!prov && !isHttp(img.url) && ['render_cover', 'render_pullquote', 'render_table'].includes(remakeTool(localPath(img.url), undefined)!)) return false;
+  return !isText(lines[img.line - 1]!);
+}
+
+/** Whether a line has words of the article's text on it: not blank, a heading, or pictures alone. */
+function isText(line: string): boolean {
+  if (/^ {0,3}#{1,6}(\s|$)/.test(line)) return false;
+  return /[\p{L}\p{N}]/u.test(line.replace(IMAGE, '').replace(LINK, (m, words: string) => (words.trim() ? m : '')));
+}
+
 export class Review {
   constructor(private readonly o: ReviewOptions) {}
 
@@ -219,6 +232,8 @@ export class Review {
     const { images, links } = findRefs(text);
     const blocks = findBlocks(lines);
     let media: Map<string, string[]> | undefined;
+    // Pictures that would have a figure number if the article numbers its pictures.
+    const figures: number[] = [];
     let traced: Map<string, PictureRecord> | undefined;
     // Links in the credits of images Draftsman placed, whose credit is still in the article.
     const creditLinks = new Set<string>();
@@ -231,6 +246,8 @@ export class Review {
       if (!img.text.trim() && !inDoc) add(img.line, 'alt-missing', `An image (${short(img.url, 50)}) has no alt text.`, 'apply_change');
 
       let prov: Provenance | undefined;
+      /** In a Word file, the records of the other image files with the same bytes: the picture may be any of them. */
+      let twins: Provenance[] = [];
       if (isHttp(img.url)) {
         prov = byHotlink.get(img.url);
       } else if (isWordMedia(img.url)) {
@@ -243,8 +260,9 @@ export class Review {
           if (p) provs.push(p);
         }
         prov = provs[0];
+        twins = provs.slice(1);
         // Files with the same bytes share one picture name: the picture may be any of them, so it accounts for each one's credit.
-        for (const p of provs.slice(1)) if (p.credit) creditedAt.set(p.credit, [...(creditedAt.get(p.credit) ?? []), img.line]);
+        for (const p of twins) if (p.credit) creditedAt.set(p.credit, [...(creditedAt.get(p.credit) ?? []), img.line]);
       } else if (article.kind === 'gdoc' && img.url.startsWith(OBJECT_PREFIX)) {
         // A picture in a Google Doc: one Draftsman put in is traced by the ID Google gave it.
         traced ??= await pictureIndex(dir);
@@ -271,6 +289,7 @@ export class Review {
         }
         if (ours && !prov) add(img.line, 'provenance-missing', `${short(path.relative(dir, file), 50)} has no provenance file beside it.`, remakeTool(file, undefined));
       }
+      if ([prov, ...twins].every((p) => canBeFigure(img, p, lines))) figures.push(img.line);
       if (!prov) continue;
 
       // Placed on the user's say-so with its license unknown: listed every time, until it is placed again with a real license.
@@ -300,6 +319,18 @@ export class Review {
       if (prov.kind === 'pullquote' && prov.quote) {
         const why = quoteMismatch(text, prov.quote);
         if (why) add(img.line, 'pullquote-changed', `This pull quote is no longer word for word in the article. ${why}`, 'render_pullquote');
+      }
+    }
+
+    // Some pictures numbered and others not. An article that numbers none is left alone.
+    const captioned = captionsOf(lines, images.map((i) => i.line));
+    if (captioned.size) {
+      const top = lines[0]?.trim() === '---' ? lines.findIndex((l, i) => i > 0 && /^(---|\.\.\.)\s*$/.test(l)) : -1;
+      const textStart = lines.findIndex((l, i) => i > top && isText(l));
+      for (const line of new Set(figures)) {
+        // One above the article's first paragraph is its cover or header picture.
+        if (captioned.has(line) || line - 1 < textStart || findings.some((f) => f.line === line && f.kind === 'figure-caption-missing')) continue;
+        add(line, 'figure-caption-missing', 'This picture has no "Figure N." caption, and other pictures in the article have one.', 'apply_change');
       }
     }
 

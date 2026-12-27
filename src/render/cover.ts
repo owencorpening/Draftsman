@@ -5,38 +5,16 @@
 
 import type { Page } from 'puppeteer-core';
 
+import { contrast, luminance, MIN_CONTRAST, rgb, type Rgb } from '../contrast.js';
 import type { LoadedStyle, Style } from '../styles.js';
-
-/** WCAG's contrast for normal text, and the least any text over a photo gets. */
-export const MIN_CONTRAST = 4.5;
 
 /** Text smaller than this, in pixels, isn't worth drawing. */
 const MIN_TITLE = 18;
 const MIN_FOOT = 12;
 
-type Rgb = [number, number, number];
-
 const escape = (s: string): string => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
 
 const fam = (family: string, fallback: string) => `${JSON.stringify(family)}, ${fallback}`;
-
-/** A style color's red, green and blue; any alpha is dropped. */
-export function rgb(hex: string): Rgb {
-  const h = hex.slice(1);
-  const full = h.length === 3 ? [...h].map((c) => c + c).join('') : h;
-  return [0, 2, 4].map((i) => parseInt(full.slice(i, i + 2), 16)) as Rgb;
-}
-
-/** WCAG relative luminance. */
-export function luminance(c: Rgb): number {
-  const [r, g, b] = c.map((v) => (v / 255 <= 0.04045 ? v / 255 / 12.92 : ((v / 255 + 0.055) / 1.055) ** 2.4)) as Rgb;
-  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
-}
-
-export function contrast(a: Rgb, b: Rgb): number {
-  const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x) as [number, number];
-  return (hi + 0.05) / (lo + 0.05);
-}
 
 const BLACK: Rgb = [0, 0, 0];
 const WHITE: Rgb = [255, 255, 255];

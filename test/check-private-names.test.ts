@@ -1,5 +1,5 @@
 import { execFileSync, spawnSync } from 'node:child_process';
-import { mkdtemp, mkdir, writeFile } from 'node:fs/promises';
+import { chmod, mkdtemp, mkdir, rm, symlink, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 
@@ -23,8 +23,8 @@ async function repo(files: Record<string, string>, message = 'Initial commit'): 
   return dir;
 }
 
-function check(dir: string, names: string | undefined) {
-  const env = { ...process.env };
+function check(dir: string, names: string | undefined, locale: Record<string, string> = {}) {
+  const env = { ...process.env, ...locale };
   delete env['PRIVATE_NAMES'];
   if (names !== undefined) env['PRIVATE_NAMES'] = names;
   const r = spawnSync('bash', [script], { cwd: dir, env, encoding: 'utf8' });
@@ -70,6 +70,52 @@ describe.skipIf(process.platform === 'win32')('check-private-names.sh', () => {
     expect(r.status).toBe(1);
     expect(r.out).toMatch(/commit [0-9a-f]{12}: message/);
     expect(r.out).not.toMatch(/zebra/i);
+  });
+
+  it('finds a name at the start of a very long commit message', async () => {
+    const dir = await repo({ 'a.txt': 'clean\n' }, 'placeholder');
+    const message = path.join(await mkdtemp(path.join(tmpdir(), 'draftsman-names-')), 'message');
+    await writeFile(message, 'zebra-unicorn\n' + 'a clean line\n'.repeat(40_000));
+    execFileSync('git', ['-c', 'user.name=Test', '-c', 'user.email=test@example.com', 'commit', '-q', '--amend', '-F', message], { cwd: dir });
+    const r = check(dir, 'zebra-unicorn');
+    expect(r.status).toBe(1);
+    expect(r.out).toMatch(/commit [0-9a-f]{12}: message/);
+    expect(r.out).not.toMatch(/zebra/i);
+  });
+
+  it('finds a name on a line that is not valid UTF-8, and still finds the others', async () => {
+    const dir = await repo({ 'a.txt': 'clean\n' });
+    await writeFile(path.join(dir, 'latin1.txt'), Buffer.from('one zebra-unicorn\ncaf\xe9 zebra-unicorn\nclean\n', 'latin1'));
+    for (const LC_ALL of ['C.UTF-8', 'en_US.UTF-8', 'C']) {
+      const r = check(dir, 'zebra-unicorn', { LC_ALL });
+      expect(r.status).toBe(1);
+      expect(r.out).toContain('latin1.txt: line(s) 1,2\n');
+      expect(r.out).not.toMatch(/zebra/i);
+    }
+  });
+
+  it('finds a name in what a symbolic link points to, also when nothing is there', async () => {
+    const dir = await repo({ 'a.txt': 'clean\n' });
+    await symlink('../zebra-unicorn/notes', path.join(dir, 'link'));
+    const r = check(dir, 'zebra-unicorn');
+    expect(r.status).toBe(1);
+    expect(r.out).toContain('link: where the link points');
+    expect(r.out).not.toMatch(/zebra/i);
+    await rm(path.join(dir, 'link'));
+    await symlink('a.txt', path.join(dir, 'link'));
+    expect(check(dir, 'zebra-unicorn').status).toBe(0);
+  });
+
+  // Root can read every file.
+  it.skipIf(process.getuid?.() === 0)('does not pass when a file could not be read', async () => {
+    const dir = await repo({ 'a.txt': 'clean\n', 'b.txt': 'clean\n' });
+    await chmod(path.join(dir, 'a.txt'), 0o000);
+    const r = check(dir, 'zebra-unicorn');
+    expect(r.status).toBe(2);
+    expect(r.out).toContain("a.txt: can't be read");
+    expect(r.out).not.toContain('no private names found');
+    await writeFile(path.join(dir, 'b.txt'), 'zebra-unicorn\n');
+    expect(check(dir, 'zebra-unicorn').status).toBe(1); // a match counts first
   });
 
   it('ignores blank lines, spaces and Windows line endings in the list', async () => {

@@ -163,10 +163,10 @@ export const GROUPS: { title: string; tools: Record<string, Entry> }[] = [
         example: { ask: 'Show me the pictures for the water tower spot.', args: { refs: ['local:water-tower.png'], spot: 'a small-town water tower at sunrise' }, back: 'A grid with one picture: “Water tower at sunrise”, CC0.' },
       },
       place_image: {
-        seen: '23e23f96',
-        does: 'Puts a picture that passed the license check into a spot, with its alt text and credit.',
-        defaults: { alt: { words: 'the spot’s own description' }, allowUnknownLicense: { value: false } },
-        article: { file: 'yes', doc: 'yes', how: 'replaces the spot with the picture and adds the credit under it', undo: 'The picture’s files stay in the images folder.' },
+        seen: 'bdcdff3e',
+        does: 'Puts a picture that passed the license check into a spot, with its alt text and credit. Give it a caption and it becomes a numbered figure, like the table figures.',
+        defaults: { alt: { words: 'the spot’s own description' }, caption: { words: 'no caption and no number' }, allowUnknownLicense: { value: false } },
+        article: { file: 'yes', doc: 'yes', how: 'replaces the spot with the picture and adds the credit under it. With a caption, that goes between them as “Figure N.”, every figure is numbered in order again, and mentions such as “see Figure 2” are updated to match. A mention that fits no figure is left as you wrote it, and you’re told', undo: 'The picture’s files stay in the images folder.' },
         files: { when: 'yes', what: 'the picture, and a record of where it came from and its license, in the images folder' },
         network: { short: 'The image’s source', what: 'the site the picture is downloaded from. A picture from your own folder uses no network', hosts: ['cdn.pixabay.com'] },
         example: {
@@ -193,9 +193,20 @@ export const GROUPS: { title: string; tools: Record<string, Entry> }[] = [
     title: 'Tables and figures',
     tools: {
       find_tables: {
-        seen: 'd5bc385d',
-        does: 'Lists the tables in an article, with their columns and rows.',
+        seen: 'f2ab29b1',
+        does: 'Lists the tables in an article, with their columns and rows. In a markdown file it also lists pictures that may be tables: those with no record of where they came from. It can’t see what a picture shows, so the AI has to look.',
         example: { ask: 'What tables are in article.md?', args: { path: article }, back: 'Two: “Town size” with 4 columns and 3 rows (line 15), and “Cost” with 2 columns and 5 rows (line 29).' },
+      },
+      picture_to_table: {
+        seen: 'b0d632b7',
+        does: 'Puts a table the AI typed from a picture in the picture’s place, once you’ve checked the numbers. A cell the AI couldn’t read is marked `[?]`, not guessed.',
+        markdownOnly: true,
+        article: { file: 'yes', doc: 'no', how: 'replaces the picture with the table', undo: 'The picture’s own file is never changed.' },
+        example: {
+          ask: 'Yes, those numbers match the screenshot.',
+          args: { path: article, line: 43, picture: '![](pump-hours.png)', table: '| Pump | Hours |\n| --- | ---: |\n| North | 310 |\n| South | 275 |' },
+          back: 'The picture on line 43 is now a table with 2 columns and 2 rows.',
+        },
       },
       render_table: {
         seen: '1244999f',
@@ -298,7 +309,7 @@ export const GROUPS: { title: string; tools: Record<string, Entry> }[] = [
         },
       },
       undo_change: {
-        seen: 'e89d273c',
+        seen: '90dd8858',
         does: 'Takes back the last change Draftsman made to the article, other than an image spot added with `mark_slot`. Used again, it goes further back, one change at a time.',
         article: { file: 'yes', doc: 'yes', how: 'puts the lines back as they were before the change. Edits made elsewhere since then stay', undo: { no: 'there is no redo' } },
         example: { ask: 'Undo that.', args: { path: article }, back: 'The town size table is back, on lines 15 to 19. Its image is still in the images folder.' },
@@ -309,8 +320,8 @@ export const GROUPS: { title: string; tools: Record<string, Entry> }[] = [
     title: 'The finished article',
     tools: {
       review_article: {
-        seen: '9ea70703',
-        does: 'Lists what’s left to do before you publish: empty image spots, missing credits or alt text, figure numbers out of order, dead links and more.',
+        seen: 'dc5bc710',
+        does: 'Lists what’s left to do before you publish: empty image spots, missing credits or alt text, figure numbers out of order, pictures without a number when others have one, dead links and more.',
         defaults: { checkLinks: { value: true } },
         network: { short: 'The article’s links', what: 'asks each site the article links to whether the page is there. With `checkLinks` off, none', hosts: ['example.org'] },
         example: { ask: 'Is article.md ready to publish?', args: { path: article }, back: 'Not yet, five things are left: 3 image spots are empty and 2 tables aren’t figures.' },
