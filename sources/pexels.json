@@ -42,6 +42,12 @@
       "landscape": { "param": "orientation", "value": "landscape" },
       "portrait": { "param": "orientation", "value": "portrait" },
       "square": { "param": "orientation", "value": "square" }
+    },
+    "types": {
+      "read": "2026-12-27",
+      "docs": "https://www.pexels.com/api/documentation/",
+      "notes": ["The page refused a plain request on that date, so this goes by the search itself: it takes no type, and what it answers with is a list of photos."],
+      "only": "photo"
     }
   },
   "fields": {

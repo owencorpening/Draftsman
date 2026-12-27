@@ -1,0 +1,290 @@
+{
+  "recordedAt": "2026-12-27",
+  "note": "Live response from Wikimedia Commons, recorded with scripts/record.ts.",
+  "request": {
+    "method": "GET",
+    "url": "https://commons.wikimedia.org/w/api.php?action=query&format=json&formatversion=2&generator=search&gsrsearch=filetype%3Adrawing+lighthouse&gsrnamespace=6&gsrlimit=5&prop=imageinfo&iiprop=url%7Csize%7Cextmetadata&iiurlwidth=1600&iiextmetadatafilter=LicenseShortName%7CLicenseUrl%7CArtist%7CObjectName%7CRestrictions%7CNonFree"
+  },
+  "response": {
+    "status": 200,
+    "contentType": "application/json; charset=utf-8",
+    "body": {
+      "batchcomplete": true,
+      "continue": {
+        "gsroffset": 5,
+        "continue": "gsroffset||"
+      },
+      "query": {
+        "pages": [
+          {
+            "pageid": 130158199,
+            "ns": 6,
+            "title": "File:Pixel lighthouse icon.svg",
+            "index": 2,
+            "imagerepository": "local",
+            "imageinfo": [
+              {
+                "size": 231,
+                "width": 512,
+                "height": 512,
+                "thumburl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/0c/Pixel_lighthouse_icon.svg/1920px-Pixel_lighthouse_icon.svg.png?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+                "thumbwidth": 1600,
+                "thumbheight": 1600,
+                "responsiveUrls": {
+                  "2": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/0c/Pixel_lighthouse_icon.svg/3840px-Pixel_lighthouse_icon.svg.png?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail"
+                },
+                "thumbattribs": {
+                  "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/0c/Pixel_lighthouse_icon.svg/1920px-Pixel_lighthouse_icon.svg.png?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+                  "decoding": "async",
+                  "loading": "lazy",
+                  "width": 1600,
+                  "height": 1600,
+                  "srcset": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/0c/Pixel_lighthouse_icon.svg/3840px-Pixel_lighthouse_icon.svg.png?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail 2x"
+                },
+                "url": "https://upload.wikimedia.org/wikipedia/commons/0/0c/Pixel_lighthouse_icon.svg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+                "descriptionurl": "https://commons.wikimedia.org/wiki/File:Pixel_lighthouse_icon.svg",
+                "descriptionshorturl": "https://commons.wikimedia.org/wiki/Special:Redirect/page/130158199",
+                "extmetadata": {
+                  "ObjectName": {
+                    "value": "Pixel lighthouse icon",
+                    "source": "mediawiki-metadata"
+                  },
+                  "Artist": {
+                    "value": "<div style=\"display:inline-block;padding:0 3px;background-color:#BDC;color:var(--color-base-fixed, #202122);\"><a href=\"//commons.wikimedia.org/wiki/File:Pixel_lighthouse_icon.png\" title=\"File:Pixel lighthouse icon.png\"><b>Original: </b></a></div> <div style=\"display:inline-block;padding:3px 0;\"><a href=\"//commons.wikimedia.org/wiki/User:StuckInLagToad\" title=\"User:StuckInLagToad\">StuckInLagToad</a></div> <div style=\"display:inline-block;padding:0 3px;background-color:#CCF;color:var(--color-base-fixed, #202122);\">Vector: </div> <div style=\"display:inline-block;\"><a href=\"//commons.wikimedia.org/wiki/User:OmegaFallon\" title=\"User:OmegaFallon\">OmegaFallon</a> and <a href=\"//commons.wikimedia.org/wiki/User:Cmglee\" title=\"User:Cmglee\">Cmglee</a></div>",
+                    "source": "commons-desc-page"
+                  },
+                  "LicenseShortName": {
+                    "value": "CC BY-SA 4.0",
+                    "source": "commons-desc-page",
+                    "hidden": ""
+                  },
+                  "LicenseUrl": {
+                    "value": "https://creativecommons.org/licenses/by-sa/4.0",
+                    "source": "commons-desc-page"
+                  },
+                  "Restrictions": {
+                    "value": "",
+                    "source": "commons-desc-page",
+                    "hidden": ""
+                  }
+                }
+              }
+            ]
+          },
+          {
+            "pageid": 133412509,
+            "ns": 6,
+            "title": "File:Maki7-lighthouse-JP-white.svg",
+            "index": 3,
+            "imagerepository": "local",
+            "imageinfo": [
+              {
+                "size": 1051,
+                "width": 15,
+                "height": 15,
+                "thumburl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/1c/Maki7-lighthouse-JP-white.svg/1920px-Maki7-lighthouse-JP-white.svg.png?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+                "thumbwidth": 1600,
+                "thumbheight": 1600,
+                "responsiveUrls": {
+                  "2": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/1c/Maki7-lighthouse-JP-white.svg/3840px-Maki7-lighthouse-JP-white.svg.png?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail"
+                },
+                "thumbattribs": {
+                  "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/1c/Maki7-lighthouse-JP-white.svg/1920px-Maki7-lighthouse-JP-white.svg.png?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+                  "decoding": "async",
+                  "loading": "lazy",
+                  "width": 1600,
+                  "height": 1600,
+                  "srcset": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/1c/Maki7-lighthouse-JP-white.svg/3840px-Maki7-lighthouse-JP-white.svg.png?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail 2x"
+                },
+                "url": "https://upload.wikimedia.org/wikipedia/commons/1/1c/Maki7-lighthouse-JP-white.svg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+                "descriptionurl": "https://commons.wikimedia.org/wiki/File:Maki7-lighthouse-JP-white.svg",
+                "descriptionshorturl": "https://commons.wikimedia.org/wiki/Special:Redirect/page/133412509",
+                "extmetadata": {
+                  "ObjectName": {
+                    "value": "Maki7-lighthouse-JP-white",
+                    "source": "mediawiki-metadata"
+                  },
+                  "Artist": {
+                    "value": "Mapbox, <a rel=\"nofollow\" class=\"external free\" href=\"https://github.com/mapbox/maki/graphs/contributors\">https://github.com/mapbox/maki/graphs/contributors</a>",
+                    "source": "commons-desc-page"
+                  },
+                  "LicenseShortName": {
+                    "value": "CC0",
+                    "source": "commons-desc-page",
+                    "hidden": ""
+                  },
+                  "LicenseUrl": {
+                    "value": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+                    "source": "commons-desc-page"
+                  },
+                  "Restrictions": {
+                    "value": "",
+                    "source": "commons-desc-page",
+                    "hidden": ""
+                  }
+                }
+              }
+            ]
+          },
+          {
+            "pageid": 152398201,
+            "ns": 6,
+            "title": "File:Coat of Arms of Teriberka (Murmansk oblast).svg",
+            "index": 4,
+            "imagerepository": "local",
+            "imageinfo": [
+              {
+                "size": 57863,
+                "width": 1117,
+                "height": 1483,
+                "thumburl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d6/Coat_of_Arms_of_Teriberka_%28Murmansk_oblast%29.svg/1920px-Coat_of_Arms_of_Teriberka_%28Murmansk_oblast%29.svg.png?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+                "thumbwidth": 1600,
+                "thumbheight": 2124,
+                "responsiveUrls": {
+                  "2": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d6/Coat_of_Arms_of_Teriberka_%28Murmansk_oblast%29.svg/3840px-Coat_of_Arms_of_Teriberka_%28Murmansk_oblast%29.svg.png?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail"
+                },
+                "thumbattribs": {
+                  "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d6/Coat_of_Arms_of_Teriberka_%28Murmansk_oblast%29.svg/1920px-Coat_of_Arms_of_Teriberka_%28Murmansk_oblast%29.svg.png?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+                  "decoding": "async",
+                  "loading": "lazy",
+                  "width": 1600,
+                  "height": 2124,
+                  "srcset": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d6/Coat_of_Arms_of_Teriberka_%28Murmansk_oblast%29.svg/3840px-Coat_of_Arms_of_Teriberka_%28Murmansk_oblast%29.svg.png?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail 2x"
+                },
+                "url": "https://upload.wikimedia.org/wikipedia/commons/d/d6/Coat_of_Arms_of_Teriberka_%28Murmansk_oblast%29.svg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+                "descriptionurl": "https://commons.wikimedia.org/wiki/File:Coat_of_Arms_of_Teriberka_(Murmansk_oblast).svg",
+                "descriptionshorturl": "https://commons.wikimedia.org/wiki/Special:Redirect/page/152398201",
+                "extmetadata": {
+                  "ObjectName": {
+                    "value": "Coat of Arms of Teriberka (Murmansk oblast)",
+                    "source": "mediawiki-metadata"
+                  },
+                  "Artist": {
+                    "value": "<p>Идея герба: Михаил Ригерт (Кострома).\n</p><p>Геральдическая доработка: Константин Моченов (Химки).\n</p><p>Художник и компьютерный дизайн: Анна Гарсия (Москва).\n</p><p>Обоснование символики: Вячеслав Мишин (Химки)\n</p><p><br>\n</p>\nУтвержден решением Совета депутатов муниципального образования сельское поселение Териберка (#6) от 17 февраля 2014 года",
+                    "source": "commons-desc-page"
+                  },
+                  "LicenseShortName": {
+                    "value": "Public domain",
+                    "source": "commons-desc-page",
+                    "hidden": ""
+                  },
+                  "Restrictions": {
+                    "value": "",
+                    "source": "commons-desc-page",
+                    "hidden": ""
+                  }
+                }
+              }
+            ]
+          },
+          {
+            "pageid": 152398202,
+            "ns": 6,
+            "title": "File:Flag of Teriberka (Murmansk oblast).svg",
+            "index": 5,
+            "imagerepository": "local",
+            "imageinfo": [
+              {
+                "size": 20960,
+                "width": 2030,
+                "height": 1353,
+                "thumburl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/2a/Flag_of_Teriberka_%28Murmansk_oblast%29.svg/1920px-Flag_of_Teriberka_%28Murmansk_oblast%29.svg.png?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+                "thumbwidth": 1600,
+                "thumbheight": 1066,
+                "responsiveUrls": {
+                  "2": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/2a/Flag_of_Teriberka_%28Murmansk_oblast%29.svg/3840px-Flag_of_Teriberka_%28Murmansk_oblast%29.svg.png?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail"
+                },
+                "thumbattribs": {
+                  "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/2a/Flag_of_Teriberka_%28Murmansk_oblast%29.svg/1920px-Flag_of_Teriberka_%28Murmansk_oblast%29.svg.png?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+                  "decoding": "async",
+                  "loading": "lazy",
+                  "width": 1600,
+                  "height": 1066,
+                  "srcset": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/2a/Flag_of_Teriberka_%28Murmansk_oblast%29.svg/3840px-Flag_of_Teriberka_%28Murmansk_oblast%29.svg.png?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail 2x"
+                },
+                "url": "https://upload.wikimedia.org/wikipedia/commons/2/2a/Flag_of_Teriberka_%28Murmansk_oblast%29.svg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+                "descriptionurl": "https://commons.wikimedia.org/wiki/File:Flag_of_Teriberka_(Murmansk_oblast).svg",
+                "descriptionshorturl": "https://commons.wikimedia.org/wiki/Special:Redirect/page/152398202",
+                "extmetadata": {
+                  "ObjectName": {
+                    "value": "Flag of Teriberka (Murmansk oblast)",
+                    "source": "mediawiki-metadata"
+                  },
+                  "Artist": {
+                    "value": "<p>Идея герба: Михаил Ригерт (Кострома).\n</p><p>Геральдическая доработка: Константин Моченов (Химки).\n</p><p>Художник и компьютерный дизайн: Анна Гарсия (Москва).\n</p><p>Обоснование символики: Вячеслав Мишин (Химки)\n</p><p><br>\n</p>\nУтвержден решением Совета депутатов муниципального образования сельское поселение Териберка (#7) от 17 февраля 2014 года",
+                    "source": "commons-desc-page"
+                  },
+                  "LicenseShortName": {
+                    "value": "Public domain",
+                    "source": "commons-desc-page",
+                    "hidden": ""
+                  },
+                  "Restrictions": {
+                    "value": "",
+                    "source": "commons-desc-page",
+                    "hidden": ""
+                  }
+                }
+              }
+            ]
+          },
+          {
+            "pageid": 185624124,
+            "ns": 6,
+            "title": "File:Lighthouse Pinhead icon.svg",
+            "index": 1,
+            "imagerepository": "local",
+            "imageinfo": [
+              {
+                "size": 268,
+                "width": 512,
+                "height": 512,
+                "thumburl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/7d/Lighthouse_Pinhead_icon.svg/1920px-Lighthouse_Pinhead_icon.svg.png?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+                "thumbwidth": 1600,
+                "thumbheight": 1600,
+                "responsiveUrls": {
+                  "2": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/7d/Lighthouse_Pinhead_icon.svg/3840px-Lighthouse_Pinhead_icon.svg.png?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail"
+                },
+                "thumbattribs": {
+                  "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/7d/Lighthouse_Pinhead_icon.svg/1920px-Lighthouse_Pinhead_icon.svg.png?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+                  "decoding": "async",
+                  "loading": "lazy",
+                  "width": 1600,
+                  "height": 1600,
+                  "srcset": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/7d/Lighthouse_Pinhead_icon.svg/3840px-Lighthouse_Pinhead_icon.svg.png?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail 2x"
+                },
+                "url": "https://upload.wikimedia.org/wikipedia/commons/7/7d/Lighthouse_Pinhead_icon.svg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+                "descriptionurl": "https://commons.wikimedia.org/wiki/File:Lighthouse_Pinhead_icon.svg",
+                "descriptionshorturl": "https://commons.wikimedia.org/wiki/Special:Redirect/page/185624124",
+                "extmetadata": {
+                  "ObjectName": {
+                    "value": "Lighthouse Pinhead icon",
+                    "source": "mediawiki-metadata"
+                  },
+                  "Artist": {
+                    "value": "<a rel=\"nofollow\" class=\"external text\" href=\"https://github.com/nationalparkservice/symbol-library\">NPS</a> contributors",
+                    "source": "commons-desc-page"
+                  },
+                  "LicenseShortName": {
+                    "value": "CC0",
+                    "source": "commons-desc-page",
+                    "hidden": ""
+                  },
+                  "LicenseUrl": {
+                    "value": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+                    "source": "commons-desc-page"
+                  },
+                  "Restrictions": {
+                    "value": "",
+                    "source": "commons-desc-page",
+                    "hidden": ""
+                  }
+                }
+              }
+            ]
+          }
+        ]
+      }
+    }
+  }
+}

@@ -1,6 +1,6 @@
 // Records a live response for the tests, with every key scrubbed.
 //
-//   npm run record -- search <source> "<query>" <name> [count] [extra query string]
+//   npm run record -- search <source> "<query>" <name> [count] [extra query string] [type]
 //   npm run record -- get <source> <url> <name>
 //
 // The key, if the source needs one, comes from its environment variable or the
@@ -13,12 +13,12 @@ import path from 'node:path';
 import { liveHttp } from '../src/http.js';
 import { howToAddKey, keyLookup, scrubKeys } from '../src/keys.js';
 import { loadSources } from '../src/config.js';
-import { searchUrl, withKey } from '../src/imagelib/index.js';
+import { searchUrl, withKey, type ImageType } from '../src/imagelib/index.js';
 import type { Recording } from '../test/recordings.js';
 
-const [mode, sourceId, arg, name, countArg, extra] = process.argv.slice(2);
+const [mode, sourceId, arg, name, countArg, extra, type] = process.argv.slice(2);
 if (!mode || !sourceId || !arg || !name || !['search', 'get'].includes(mode)) {
-  console.error('usage: npm run record -- search <source> "<query>" <name> [count] [extra]\n       npm run record -- get <source> <url> <name>');
+  console.error('usage: npm run record -- search <source> "<query>" <name> [count] [extra] [type]\n       npm run record -- get <source> <url> <name>');
   process.exit(2);
 }
 
@@ -34,7 +34,7 @@ if (def.auth.type !== 'none' && def.auth.type !== 'client-credentials') {
 }
 const keys = key ? [key, encodeURIComponent(key)] : [];
 
-const url = mode === 'search' ? searchUrl(def, arg, Number(countArg ?? 5)) + (extra ?? '') : arg;
+const url = mode === 'search' ? searchUrl(def, arg, Number(countArg ?? 5), type ? { type: type as ImageType } : undefined) + (extra ?? '') : arg;
 const req = mode === 'search' ? withKey(def, url, key) : { url, headers: {} };
 const res = await liveHttp(req.url, { method: 'GET', headers: req.headers });
 

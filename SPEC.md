@@ -202,7 +202,8 @@ Tests: `test/keys.test.ts`, `test/registration.test.ts`, `test/no-keys.test.ts`
 - An error a source sends with a 200 answer (`search.error` in its definition, as Wikimedia Commons does when its search is busy) is reported as an error, not taken for no results, and isn't cached. When it says the source is busy, the search is tried again after 5, 10 and 15 seconds before it's reported.
 - It takes an optional shape (landscape, portrait, square) and a smallest width and height. A source that can filter by one says how in its definition (`search.filters`, with the page and the date it was read); the rest is filtered by each result's width and height, and more results are asked for to make up for it. A local folder's sizes are read from the image files.
 - `leftOut` says how many results of the search used were left out, by source and reason. A result whose size isn't known is left out and counted as that. With no filter there is no `leftOut`, and the requests and results are the same as before filters existed.
-- Pixabay is asked for photos only, whatever the filter.
+- It takes an optional type (photo, illustration, vector). A source that can search by one says how in its definition (`search.types`), and one that has a single type says that (`only`) and isn't searched for the others; it's listed under `skipped`. Any other source is searched all the same, listed under `typeNotFiltered` with the reason, and each of its results is marked `typeUnknown`. Nothing in a result is used to guess its type.
+- With no type, Pixabay is asked for photos only, whatever the other filters.
 - A repeated search within a source's cache time is answered from the cache.
 - Tests use recorded responses only, with keys scrubbed. A request with no recording fails the test, so no test reaches a live API.
 

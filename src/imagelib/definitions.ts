@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url';
 
 import * as z from 'zod';
 
+import { IMAGE_TYPES } from './filter.js';
 import { LICENSES } from './licenses.js';
 import { SourceDefinition } from './schema.js';
 
@@ -59,6 +60,14 @@ export function parseDefinition(file: string, text: string): SourceDefinition {
     for (const name of ['minWidth', 'minHeight'] as const) {
       const rule = def.search.filters?.[name];
       if (rule && !rule.value.includes('{n}')) problems.push(`  search.filters.${name}.value: needs a {n} marker for the number of pixels`);
+    }
+    for (const name of IMAGE_TYPES) {
+      const rule = def.search.types?.[name];
+      if (!rule) continue;
+      if (def.search.types?.only) problems.push(`  search.types.${name}: not used, since only says every picture is one type; leave out one of them`);
+      for (const { param, replace } of rule) {
+        if (replace && !new URL(def.search.url).searchParams.get(param)?.includes(replace)) problems.push(`  search.types.${name}: "${replace}" isn't in the ${param} parameter of search.url, so it can't be replaced`);
+      }
     }
     if (!def.search.url.includes('{query}')) problems.push('  search.url: needs a {query} marker');
   }

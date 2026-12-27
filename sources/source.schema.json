@@ -541,6 +541,133 @@
                 "notes"
               ],
               "additionalProperties": false
+            },
+            "types": {
+              "type": "object",
+              "properties": {
+                "read": {
+                  "type": "string",
+                  "format": "date",
+                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+                  "description": "When the source’s documentation of these was read, YYYY-MM-DD"
+                },
+                "docs": {
+                  "type": "string",
+                  "format": "uri",
+                  "description": "Where they are documented"
+                },
+                "notes": {
+                  "minItems": 1,
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "description": "What the documentation says, briefly"
+                },
+                "only": {
+                  "description": "For a source that has pictures of this type and no other",
+                  "type": "string",
+                  "enum": [
+                    "photo",
+                    "illustration",
+                    "vector"
+                  ]
+                },
+                "photo": {
+                  "minItems": 1,
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "param": {
+                        "type": "string",
+                        "minLength": 1,
+                        "description": "A query parameter of the search URL to set"
+                      },
+                      "value": {
+                        "type": "string",
+                        "minLength": 1,
+                        "description": "Its value"
+                      },
+                      "replace": {
+                        "description": "The part of what the parameter already holds that the value takes the place of, for a source that takes filters inside its search text",
+                        "type": "string",
+                        "minLength": 1
+                      }
+                    },
+                    "required": [
+                      "param",
+                      "value"
+                    ],
+                    "additionalProperties": false
+                  }
+                },
+                "illustration": {
+                  "minItems": 1,
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "param": {
+                        "type": "string",
+                        "minLength": 1,
+                        "description": "A query parameter of the search URL to set"
+                      },
+                      "value": {
+                        "type": "string",
+                        "minLength": 1,
+                        "description": "Its value"
+                      },
+                      "replace": {
+                        "description": "The part of what the parameter already holds that the value takes the place of, for a source that takes filters inside its search text",
+                        "type": "string",
+                        "minLength": 1
+                      }
+                    },
+                    "required": [
+                      "param",
+                      "value"
+                    ],
+                    "additionalProperties": false
+                  }
+                },
+                "vector": {
+                  "minItems": 1,
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "param": {
+                        "type": "string",
+                        "minLength": 1,
+                        "description": "A query parameter of the search URL to set"
+                      },
+                      "value": {
+                        "type": "string",
+                        "minLength": 1,
+                        "description": "Its value"
+                      },
+                      "replace": {
+                        "description": "The part of what the parameter already holds that the value takes the place of, for a source that takes filters inside its search text",
+                        "type": "string",
+                        "minLength": 1
+                      }
+                    },
+                    "required": [
+                      "param",
+                      "value"
+                    ],
+                    "additionalProperties": false
+                  }
+                }
+              },
+              "required": [
+                "read",
+                "docs",
+                "notes"
+              ],
+              "additionalProperties": false
             }
           },
           "required": [

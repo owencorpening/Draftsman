@@ -19,7 +19,7 @@ It is a local [MCP](https://modelcontextprotocol.io) server, and it calls no mod
 - `view_picture` lets your AI look at a picture already in the article, to write its alt text or judge whether it fits. It opens pictures inside a Word file, files beside the article or in your working folder, and pictures Draftsman put into a Google Doc. It downloads nothing.
 - `find_slots` lists the image spots in an article. An image spot is a markdown image whose link is `draftsman:pending`, like `![drought map of Texas](draftsman:pending)`.
 - `mark_slot` adds an image spot at a given line.
-- `search_images` searches the image sources you've turned on. It can ask for a shape (landscape, portrait or square) and a smallest width and height: see [Shape and size](#shape-and-size).
+- `search_images` searches the image sources you've turned on. It can ask for a shape (landscape, portrait or square) and a smallest width and height: see [Shape and size](#shape-and-size). It can also ask for photos, illustrations or vector graphics: see [Type](#type).
 - `show_image_grid` shows the candidates as pictures to pick from, in apps that support MCP Apps (Claude Desktop and VS Code, by MCP's own list). Other apps list them in the chat.
 - `check_license` passes an image only when its license clearly allows both commercial use and changes.
 - `find_original` looks for where an image from your own folder came from, when its license is unknown. It reads the page the image was saved from, searches the image sources by that page's title, and compares each result's picture with yours. It offers the same picture where its license passes, and links on the saved page worth following by hand. Only on your yes does it write the original's license into the image's sidecar.
@@ -179,6 +179,21 @@ Ask for "a wide photo for the header" or "at least 1200 pixels wide", and your A
 This is from each source's documentation, read December 24, 2026 (the museum's: December 25); the source's file in [sources/](sources/) says what it is asked. Draftsman also checks every result's own width and height. It tells the AI how many results it left out and why, including any whose size isn't known. With no filter, nothing is left out.
 
 Sizes are those of the original. The copy Draftsman saves can be smaller: Pixabay's is at most 1280 pixels on its longer side, and a Wikimedia Commons one is about 1600 pixels wide. For The Cleveland Museum of Art, the size shown is that of the copy saved: a JPEG of up to 3400 pixels on its longer side.
+
+### Type
+
+Ask for "an illustration, not a photo", and your AI passes it to `search_images` as `type`: `photo`, `illustration` or `vector`.
+
+| Source | `photo` | `illustration` | `vector` |
+| --- | --- | --- | --- |
+| Pixabay | yes | yes, with some vector graphics among them | yes |
+| Wikimedia Commons | can't tell | can't tell | yes |
+| Openverse | yes | yes | can't tell |
+| Pexels | yes, it has only photos | not searched | not searched |
+| The Cleveland Museum of Art | yes, works that are photographs | can't tell | can't tell |
+| A local folder | can't tell | can't tell | can't tell |
+
+A source that can't tell is still searched. The result says so, and marks each of its pictures `typeUnknown`, so your AI knows they may be of any type. A vector graphic is saved as a PNG or JPEG picture of it. With no type, Pixabay is asked for photos and Wikimedia Commons for anything but vector graphics, as before. This is from the sources' documentation and answers, read December 27, 2026.
 
 ### Keys
 

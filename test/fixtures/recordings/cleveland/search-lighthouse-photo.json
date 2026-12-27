@@ -1,0 +1,64 @@
+{
+  "recordedAt": "2026-12-27",
+  "note": "Live response from The Cleveland Museum of Art, recorded with scripts/record.ts.",
+  "request": {
+    "method": "GET",
+    "url": "https://openaccess-api.clevelandart.org/api/artworks?q=lighthouse&has_image=1&cc0=1&limit=5&fields=id%2Ctitle%2Curl%2Cshare_license_status%2Ccopyright%2Ccreators%2Cimages&type=Photograph"
+  },
+  "response": {
+    "status": 200,
+    "contentType": "application/json",
+    "body": {
+      "info": {
+        "total": 1,
+        "parameters": {
+          "skip": 0,
+          "limit": 5,
+          "type": "Photograph",
+          "q": "lighthouse",
+          "cc0": "1",
+          "has_image": "1",
+          "select": "accession_number,accession_number_sortable,cover_accession_number,department,gallery,department,classification_type,collection",
+          "classification_type": "Photograph",
+          "search": "lighthouse"
+        }
+      },
+      "data": [
+        {
+          "id": 439429,
+          "accession_number": "2021.46",
+          "share_license_status": "CC0",
+          "title": "High Rock Tower and Stone Cottage, Lynn, Massachusetts",
+          "copyright": null,
+          "url": "https://clevelandart.org/art/2021.46",
+          "images": {
+            "annotation": null,
+            "web": {
+              "url": "https://openaccess-cdn.clevelandart.org/2021.46/2021.46_web.jpg",
+              "width": "900",
+              "height": "762",
+              "filesize": "379815",
+              "filename": "2021.46_web.jpg"
+            },
+            "print": {
+              "url": "https://openaccess-cdn.clevelandart.org/2021.46/2021.46_print.jpg",
+              "width": "3400",
+              "height": "2880",
+              "filesize": "3744897",
+              "filename": "2021.46_print.jpg"
+            },
+            "full": {
+              "url": "https://openaccess-cdn.clevelandart.org/2021.46/2021.46_full.tif",
+              "width": "6919",
+              "height": "5861",
+              "filesize": "121690100",
+              "filename": "2021.46_full.tif"
+            }
+          },
+          "creators": [],
+          "has_conservation_images": false
+        }
+      ]
+    }
+  }
+}

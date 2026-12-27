@@ -42,6 +42,16 @@
       ],
       "minWidth": { "param": "gsrsearch", "value": " filew:>{n}", "append": true },
       "minHeight": { "param": "gsrsearch", "value": " fileh:>{n}", "append": true }
+    },
+    "types": {
+      "read": "2026-12-27",
+      "docs": "https://www.mediawiki.org/wiki/Help:CirrusSearch",
+      "notes": [
+        "filetype: finds files by kind, among them BITMAP (raster images) and DRAWING (vector images). With no type asked for, search.url asks for bitmap.",
+        "A bitmap can be a photo, a scan or a drawing, and nothing in the search tells them apart, so there is no rule for photo or illustration.",
+        "The image saved is a PNG Commons makes from the drawing. filew and fileh go by the size written in the file, which for a drawing says little."
+      ],
+      "vector": [{ "param": "gsrsearch", "value": "filetype:drawing", "replace": "filetype:bitmap" }]
     }
   },
   "fields": {

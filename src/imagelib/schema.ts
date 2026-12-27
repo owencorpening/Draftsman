@@ -149,6 +149,23 @@ const Filters = z.strictObject({
   minHeight: FilterRule.optional(),
 });
 
+const TypeRule = z.array(z.strictObject({
+  param: z.string().min(1).describe('A query parameter of the search URL to set'),
+  value: z.string().min(1).describe('Its value'),
+  replace: z.string().min(1).optional().describe('The part of what the parameter already holds that the value takes the place of, for a source that takes filters inside its search text'),
+})).min(1);
+
+/** The types the source can search by. For one it can't, its results may be of any type, and the search result says so. */
+const Types = z.strictObject({
+  read: z.iso.date().describe('When the source’s documentation of these was read, YYYY-MM-DD'),
+  docs: z.url().describe('Where they are documented'),
+  notes: z.array(z.string().min(1)).min(1).describe('What the documentation says, briefly'),
+  only: z.enum(['photo', 'illustration', 'vector']).optional().describe('For a source that has pictures of this type and no other'),
+  photo: TypeRule.optional(),
+  illustration: TypeRule.optional(),
+  vector: TypeRule.optional(),
+});
+
 const ApiSource = z.strictObject({
   ...Base,
   kind: z.literal('api'),
@@ -166,6 +183,7 @@ const ApiSource = z.strictObject({
       .describe('For a source that reports errors in a 200 response'),
     maxCount: z.int().min(1),
     filters: Filters.optional(),
+    types: Types.optional(),
   }),
   fields: Fields,
 });

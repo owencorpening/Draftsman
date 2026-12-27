@@ -1,0 +1,440 @@
+{
+  "recordedAt": "2026-12-27",
+  "note": "Live response from Openverse, recorded with scripts/record.ts.",
+  "request": {
+    "method": "GET",
+    "url": "https://api.openverse.org/v1/images/?q=lighthouse&page_size=5&mature=false&license_type=commercial%2Cmodification&category=illustration&extension=jpg%2Cjpeg%2Cpng%2Cwebp%2Cgif"
+  },
+  "response": {
+    "status": 200,
+    "contentType": "application/json",
+    "headers": {
+      "x-ratelimit-available-anon_burst": "98",
+      "x-ratelimit-available-anon_search": "8",
+      "x-ratelimit-available-anon_sustained": "998",
+      "x-ratelimit-limit-anon_burst": "100/min",
+      "x-ratelimit-limit-anon_search": "10/day",
+      "x-ratelimit-limit-anon_sustained": "1000/day"
+    },
+    "body": {
+      "result_count": 13,
+      "page_count": 3,
+      "page_size": 5,
+      "page": 1,
+      "results": [
+        {
+          "id": "a0a97674-3b19-4da7-aa10-3ad5aed2f331",
+          "title": "Lighthouse clipart, vintage hand drawn",
+          "indexed_on": "2022-11-01T00:40:37.771722Z",
+          "foreign_landing_url": "https://www.rawpixel.com/image/6653973/vector-sticker-public-domain-vintage-illustration",
+          "url": "https://images.rawpixel.com/editor_1024/cHJpdmF0ZS9sci9pbWFnZXMvd2Vic2l0ZS8yMDIyLTA0L2pvYjcxNC0wNDItdi5qcGc.jpg",
+          "creator": null,
+          "creator_url": null,
+          "license": "cc0",
+          "license_version": "1.0",
+          "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+          "provider": "rawpixel",
+          "source": "rawpixel",
+          "category": "illustration",
+          "filesize": null,
+          "filetype": "eps",
+          "tags": [
+            {
+              "name": "beacon",
+              "accuracy": null,
+              "unstable__provider": "rawpixel"
+            },
+            {
+              "name": "black tower lighthouse",
+              "accuracy": null,
+              "unstable__provider": "rawpixel"
+            },
+            {
+              "name": "lighthouse",
+              "accuracy": null,
+              "unstable__provider": "rawpixel"
+            },
+            {
+              "name": "lighthouse drawing",
+              "accuracy": null,
+              "unstable__provider": "rawpixel"
+            },
+            {
+              "name": "lighthouse graphic",
+              "accuracy": null,
+              "unstable__provider": "rawpixel"
+            },
+            {
+              "name": "lighthouse illustration",
+              "accuracy": null,
+              "unstable__provider": "rawpixel"
+            },
+            {
+              "name": "lighthouse vector",
+              "accuracy": null,
+              "unstable__provider": "rawpixel"
+            },
+            {
+              "name": "navigation",
+              "accuracy": null,
+              "unstable__provider": "rawpixel"
+            },
+            {
+              "name": "tower",
+              "accuracy": null,
+              "unstable__provider": "rawpixel"
+            },
+            {
+              "name": "vintage",
+              "accuracy": null,
+              "unstable__provider": "rawpixel"
+            },
+            {
+              "name": "vintage architecture",
+              "accuracy": null,
+              "unstable__provider": "rawpixel"
+            },
+            {
+              "name": "vintage lighthouse",
+              "accuracy": null,
+              "unstable__provider": "rawpixel"
+            }
+          ],
+          "attribution": "\"Lighthouse clipart, vintage hand drawn\" is marked with CC0 1.0. To view the terms, visit https://creativecommons.org/publicdomain/zero/1.0/.",
+          "fields_matched": [
+            "description",
+            "title",
+            "tags.name"
+          ],
+          "mature": false,
+          "height": 4000,
+          "width": 2666,
+          "thumbnail": "https://api.openverse.org/v1/images/a0a97674-3b19-4da7-aa10-3ad5aed2f331/thumb/",
+          "detail_url": "https://api.openverse.org/v1/images/a0a97674-3b19-4da7-aa10-3ad5aed2f331/",
+          "related_url": "https://api.openverse.org/v1/images/a0a97674-3b19-4da7-aa10-3ad5aed2f331/related/",
+          "unstable__sensitivity": []
+        },
+        {
+          "id": "b4846178-4cb5-424f-919b-2686d86f5edd",
+          "title": "Lighthouse clipart, vintage architecture illustration",
+          "indexed_on": "2022-11-01T00:40:37.771722Z",
+          "foreign_landing_url": "https://www.rawpixel.com/image/6535960/vector-vintage-public-domain-black",
+          "url": "https://images.rawpixel.com/editor_1024/cHJpdmF0ZS9sci9pbWFnZXMvd2Vic2l0ZS8yMDIyLTA0L2pvYjcxMS0wMjYtdi5qcGc.jpg",
+          "creator": null,
+          "creator_url": null,
+          "license": "cc0",
+          "license_version": "1.0",
+          "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+          "provider": "rawpixel",
+          "source": "rawpixel",
+          "category": "illustration",
+          "filesize": null,
+          "filetype": "eps",
+          "tags": [
+            {
+              "name": "drawn lighthouse",
+              "accuracy": null,
+              "unstable__provider": "rawpixel"
+            },
+            {
+              "name": "lake",
+              "accuracy": null,
+              "unstable__provider": "rawpixel"
+            },
+            {
+              "name": "lake black and white clipart",
+              "accuracy": null,
+              "unstable__provider": "rawpixel"
+            },
+            {
+              "name": "lake lighthouse",
+              "accuracy": null,
+              "unstable__provider": "rawpixel"
+            },
+            {
+              "name": "lighthouse",
+              "accuracy": null,
+              "unstable__provider": "rawpixel"
+            },
+            {
+              "name": "lighthouse illustration",
+              "accuracy": null,
+              "unstable__provider": "rawpixel"
+            },
+            {
+              "name": "lighthouse vector",
+              "accuracy": null,
+              "unstable__provider": "rawpixel"
+            },
+            {
+              "name": "vintage",
+              "accuracy": null,
+              "unstable__provider": "rawpixel"
+            },
+            {
+              "name": "vintage illustration vector",
+              "accuracy": null,
+              "unstable__provider": "rawpixel"
+            },
+            {
+              "name": "vintage lighthouse",
+              "accuracy": null,
+              "unstable__provider": "rawpixel"
+            }
+          ],
+          "attribution": "\"Lighthouse clipart, vintage architecture illustration\" is marked with CC0 1.0. To view the terms, visit https://creativecommons.org/publicdomain/zero/1.0/.",
+          "fields_matched": [
+            "description",
+            "title",
+            "tags.name"
+          ],
+          "mature": false,
+          "height": 5001,
+          "width": 5000,
+          "thumbnail": "https://api.openverse.org/v1/images/b4846178-4cb5-424f-919b-2686d86f5edd/thumb/",
+          "detail_url": "https://api.openverse.org/v1/images/b4846178-4cb5-424f-919b-2686d86f5edd/",
+          "related_url": "https://api.openverse.org/v1/images/b4846178-4cb5-424f-919b-2686d86f5edd/related/",
+          "unstable__sensitivity": []
+        },
+        {
+          "id": "371afab5-e98b-4bab-809a-33da816fc35b",
+          "title": "Lighthouse clipart illustration vector",
+          "indexed_on": "2024-03-29T01:59:00.599666Z",
+          "foreign_landing_url": "https://www.rawpixel.com/image/9068731/vector-pattern-cartoon-illustrations",
+          "url": "https://images.rawpixel.com/editor_1024/cHJpdmF0ZS9sci9pbWFnZXMvd2Vic2l0ZS8yMDIzLTAxL2pvYjk2Mi0wMzZfMS1sZDJtbmVsNi5qcGc.jpg",
+          "creator": null,
+          "creator_url": null,
+          "license": "cc0",
+          "license_version": "1.0",
+          "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+          "provider": "rawpixel",
+          "source": "rawpixel",
+          "category": "illustration",
+          "filesize": null,
+          "filetype": "eps",
+          "tags": [
+            {
+              "name": "architecture",
+              "accuracy": null,
+              "unstable__provider": "rawpixel"
+            },
+            {
+              "name": "beacon",
+              "accuracy": null,
+              "unstable__provider": "rawpixel"
+            },
+            {
+              "name": "building",
+              "accuracy": null,
+              "unstable__provider": "rawpixel"
+            },
+            {
+              "name": "built structure",
+              "accuracy": null,
+              "unstable__provider": "rawpixel"
+            },
+            {
+              "name": "cartoon",
+              "accuracy": null,
+              "unstable__provider": "rawpixel"
+            },
+            {
+              "name": "circle",
+              "accuracy": null,
+              "unstable__provider": "rawpixel"
+            },
+            {
+              "name": "clip art",
+              "accuracy": null,
+              "unstable__provider": "rawpixel"
+            },
+            {
+              "name": "clipart",
+              "accuracy": null,
+              "unstable__provider": "rawpixel"
+            },
+            {
+              "name": "collage element",
+              "accuracy": null,
+              "unstable__provider": "rawpixel"
+            },
+            {
+              "name": "lighthouse vector",
+              "accuracy": null,
+              "unstable__provider": "rawpixel"
+            }
+          ],
+          "attribution": "\"Lighthouse clipart illustration vector\" is marked with CC0 1.0. To view the terms, visit https://creativecommons.org/publicdomain/zero/1.0/.",
+          "fields_matched": [
+            "description",
+            "title",
+            "tags.name"
+          ],
+          "mature": false,
+          "height": 4000,
+          "width": 2000,
+          "thumbnail": "https://api.openverse.org/v1/images/371afab5-e98b-4bab-809a-33da816fc35b/thumb/",
+          "detail_url": "https://api.openverse.org/v1/images/371afab5-e98b-4bab-809a-33da816fc35b/",
+          "related_url": "https://api.openverse.org/v1/images/371afab5-e98b-4bab-809a-33da816fc35b/related/",
+          "unstable__sensitivity": []
+        },
+        {
+          "id": "9cf5e4c4-bb1b-4114-9e5b-0a31f0c79a8d",
+          "title": "Lighthouse png illustration, transparent background",
+          "indexed_on": "2024-03-29T01:59:00.599666Z",
+          "foreign_landing_url": "https://www.rawpixel.com/image/9068733/png-people-sky",
+          "url": "https://images.rawpixel.com/image_png_1300/cHJpdmF0ZS9sci9pbWFnZXMvd2Vic2l0ZS8yMDIzLTAxL2pvYjk2Mi0wMzYucG5n.png",
+          "creator": null,
+          "creator_url": null,
+          "license": "cc0",
+          "license_version": "1.0",
+          "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+          "provider": "rawpixel",
+          "source": "rawpixel",
+          "category": "illustration",
+          "filesize": null,
+          "filetype": "png",
+          "tags": [
+            {
+              "name": "architecture",
+              "accuracy": null,
+              "unstable__provider": "rawpixel"
+            },
+            {
+              "name": "building",
+              "accuracy": null,
+              "unstable__provider": "rawpixel"
+            },
+            {
+              "name": "built structure",
+              "accuracy": null,
+              "unstable__provider": "rawpixel"
+            },
+            {
+              "name": "cartoon",
+              "accuracy": null,
+              "unstable__provider": "rawpixel"
+            },
+            {
+              "name": "clip art",
+              "accuracy": null,
+              "unstable__provider": "rawpixel"
+            },
+            {
+              "name": "clipart",
+              "accuracy": null,
+              "unstable__provider": "rawpixel"
+            },
+            {
+              "name": "collage element",
+              "accuracy": null,
+              "unstable__provider": "rawpixel"
+            },
+            {
+              "name": "nautical",
+              "accuracy": null,
+              "unstable__provider": "rawpixel"
+            }
+          ],
+          "attribution": "\"Lighthouse png illustration, transparent background\" is marked with CC0 1.0. To view the terms, visit https://creativecommons.org/publicdomain/zero/1.0/.",
+          "fields_matched": [
+            "title",
+            "description"
+          ],
+          "mature": false,
+          "height": 4000,
+          "width": 2000,
+          "thumbnail": "https://api.openverse.org/v1/images/9cf5e4c4-bb1b-4114-9e5b-0a31f0c79a8d/thumb/",
+          "detail_url": "https://api.openverse.org/v1/images/9cf5e4c4-bb1b-4114-9e5b-0a31f0c79a8d/",
+          "related_url": "https://api.openverse.org/v1/images/9cf5e4c4-bb1b-4114-9e5b-0a31f0c79a8d/related/",
+          "unstable__sensitivity": []
+        },
+        {
+          "id": "cdd17119-d206-4c4e-8ae9-d3cbe4bb5977",
+          "title": "pantai",
+          "indexed_on": "2019-07-19T16:56:25.989654Z",
+          "foreign_landing_url": "https://svgsilh.com/ms/3f51b5/image/32433.html",
+          "url": "https://svgsilh.com/png/32433-3f51b5.png",
+          "creator": null,
+          "creator_url": null,
+          "license": "cc0",
+          "license_version": "1.0",
+          "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+          "provider": "svgsilh",
+          "source": "svgsilh",
+          "category": "illustration",
+          "filesize": null,
+          "filetype": null,
+          "tags": [
+            {
+              "name": "beach",
+              "accuracy": null,
+              "unstable__provider": "svgsilh"
+            },
+            {
+              "name": "beam",
+              "accuracy": null,
+              "unstable__provider": "svgsilh"
+            },
+            {
+              "name": "journey",
+              "accuracy": null,
+              "unstable__provider": "svgsilh"
+            },
+            {
+              "name": "light",
+              "accuracy": null,
+              "unstable__provider": "svgsilh"
+            },
+            {
+              "name": "lighthouse",
+              "accuracy": null,
+              "unstable__provider": "svgsilh"
+            },
+            {
+              "name": "marine",
+              "accuracy": null,
+              "unstable__provider": "svgsilh"
+            },
+            {
+              "name": "maritime",
+              "accuracy": null,
+              "unstable__provider": "svgsilh"
+            },
+            {
+              "name": "navigation",
+              "accuracy": null,
+              "unstable__provider": "svgsilh"
+            },
+            {
+              "name": "ocean",
+              "accuracy": null,
+              "unstable__provider": "svgsilh"
+            },
+            {
+              "name": "safety",
+              "accuracy": null,
+              "unstable__provider": "svgsilh"
+            },
+            {
+              "name": "vessel",
+              "accuracy": null,
+              "unstable__provider": "svgsilh"
+            }
+          ],
+          "attribution": "\"pantai\" is marked with CC0 1.0. To view the terms, visit https://creativecommons.org/publicdomain/zero/1.0/.",
+          "fields_matched": [
+            "tags.name"
+          ],
+          "mature": false,
+          "height": null,
+          "width": null,
+          "thumbnail": "https://api.openverse.org/v1/images/cdd17119-d206-4c4e-8ae9-d3cbe4bb5977/thumb/",
+          "detail_url": "https://api.openverse.org/v1/images/cdd17119-d206-4c4e-8ae9-d3cbe4bb5977/",
+          "related_url": "https://api.openverse.org/v1/images/cdd17119-d206-4c4e-8ae9-d3cbe4bb5977/related/",
+          "unstable__sensitivity": []
+        }
+      ]
+    }
+  }
+}

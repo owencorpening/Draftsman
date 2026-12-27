@@ -33,7 +33,8 @@ import {
   type Candidate,
   type LeftOut,
   type LicenseVerdict,
-  type SizeFilter,
+  type SearchFilter,
+  typeSearch,
 } from './imagelib/index.js';
 import { findBlocks, formatDoc, isBlank, parseDoc } from './markdown.js';
 import { findRegistration, limitReached, Registrations, takesRegistration } from './registration.js';
@@ -84,6 +85,8 @@ export interface SearchResult {
   skipped: { source: string; reason: string }[];
   /** Only when a shape or size was asked for: how many results of the search used were left out for it, and why. */
   leftOut?: ({ source: string } & LeftOut)[];
+  /** Only when a type was asked for: the sources that couldn't search by it, whose results may be of any type. */
+  typeNotFiltered?: { source: string; reason: string }[];
 }
 
 /** What one query of one source brought back, after any filter. */
@@ -93,7 +96,11 @@ interface Found {
 }
 
 /** What the AI sees of a candidate. Every result names its source, as Pixabay's terms ask. */
-export type CandidateSummary = Omit<Candidate, 'license' | 'onPickUrl'> & { license: string };
+export type CandidateSummary = Omit<Candidate, 'license' | 'onPickUrl'> & {
+  license: string;
+  /** Set when a type was asked for and this one's source couldn't search by it. */
+  typeUnknown?: true;
+};
 
 export interface PlaceResult {
   path: string;
@@ -109,6 +116,8 @@ export interface PlaceResult {
 }
 
 const MIME_EXT: Record<string, string> = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'image/gif': 'gif' };
+
+const hasSize = (f?: SearchFilter): boolean => !!(f?.shape || f?.minWidth || f?.minHeight);
 
 export class ImageService {
   private readonly candidates = new Map<string, Candidate>();
@@ -141,8 +150,10 @@ export class ImageService {
     return this.o.sources.filter((s) => s.enabled);
   }
 
-  async search(query: string, count = 10, only?: string[], filter?: SizeFilter): Promise<SearchResult> {
-    if (!filter?.shape && !filter?.minWidth && !filter?.minHeight) filter = undefined;
+  async search(query: string, count = 10, only?: string[], filter?: SearchFilter): Promise<SearchResult> {
+    const type = filter?.type;
+    const sized = hasSize(filter);
+    if (!sized && !type) filter = undefined;
     const q = query.trim();
     if (!q) throw new ImageError('The search is empty.');
     const enabled = this.enabledSources().filter((s) => !only?.length || only.includes(s.def.id));
@@ -150,19 +161,27 @@ export class ImageService {
       const unknown = only.filter((id) => !this.enabledSources().some((s) => s.def.id === id));
       if (unknown.length) throw new ImageError(`Not enabled or unknown source(s): ${unknown.join(', ')}. Enabled: ${this.enabledSources().map((s) => s.def.id).join(', ') || 'none'}.`);
     }
-    const result: SearchResult = { query: q, searched: [], results: [], errors: [], skipped: [], ...(filter ? { leftOut: [] } : {}) };
+    const result: SearchResult = { query: q, searched: [], results: [], errors: [], skipped: [], ...(sized ? { leftOut: [] } : {}), ...(type ? { typeNotFiltered: [] } : {}) };
     const plan = searchQueries(q);
     if (!plan.length) plan.push(q);
 
     await Promise.all(
       enabled.map(async (s) => {
+        const byType = type && typeSearch(s.def, type);
+        if (byType === 'none') {
+          result.skipped.push({ source: s.def.id, reason: `${s.def.name} has no type ${type} to search for, so it wasn’t searched.` });
+          return;
+        }
         try {
           const found = await this.searchPlan(s, plan, count, result, filter);
           for (const { c, query } of found) {
             this.candidates.set(c.ref, c);
             this.queries.set(c.ref, query);
             const { license, onPickUrl: _onPick, ...rest } = c;
-            result.results.push({ ...rest, license: license.raw || 'none given' });
+            result.results.push({ ...rest, license: license.raw || 'none given', ...(byType === 'unknown' ? { typeUnknown: true } : {}) });
+          }
+          if (byType === 'unknown' && result.searched.some((x) => x.source === s.def.id)) {
+            result.typeNotFiltered!.push({ source: s.def.id, reason: `${s.def.name} can’t search by type ${type}, so its results may be of any type.` });
           }
         } catch (e) {
           this.failed(s, e, result);
@@ -180,6 +199,7 @@ export class ImageService {
     result.results.sort((a, b) => order.indexOf(a.source) - order.indexOf(b.source));
     result.searched.sort((a, b) => order.indexOf(a.source) - order.indexOf(b.source));
     result.leftOut?.sort((a, b) => order.indexOf(a.source) - order.indexOf(b.source));
+    result.typeNotFiltered?.sort((a, b) => order.indexOf(a.source) - order.indexOf(b.source));
     return result;
   }
 
@@ -195,7 +215,7 @@ export class ImageService {
    * the query with the most such results wins. If a later query fails (a daily
    * limit reached partway), what the earlier ones found is kept.
    */
-  private async searchPlan(s: LoadedSource, plan: string[], count: number, result: SearchResult, filter?: SizeFilter): Promise<{ c: Candidate; query: string }[]> {
+  private async searchPlan(s: LoadedSource, plan: string[], count: number, result: SearchResult, filter?: SearchFilter): Promise<{ c: Candidate; query: string }[]> {
     const enough = Math.min(3, count);
     const tried: string[] = [];
     const waits = [...BUSY_WAITS];
@@ -220,10 +240,11 @@ export class ImageService {
     return (best?.ranked ?? []).slice(0, count).map((c) => ({ c, query: best!.query }));
   }
 
-  private async searchOne(s: LoadedSource, query: string, count: number, result: SearchResult, waits: number[], filter?: SizeFilter): Promise<Found> {
+  private async searchOne(s: LoadedSource, query: string, count: number, result: SearchResult, waits: number[], filter?: SearchFilter): Promise<Found> {
+    const sized = hasSize(filter);
     // With a filter, the count applies to what's kept, so nothing is cut before it.
     const keep = (all: Candidate[]): Found => {
-      const { kept, leftOut } = filter ? filterBySize(all, filter) : { kept: all, leftOut: [] };
+      const { kept, leftOut } = sized ? filterBySize(all, filter!) : { kept: all, leftOut: [] };
       return { results: kept.slice(0, count), leftOut };
     };
     const def = s.def;
@@ -232,7 +253,7 @@ export class ImageService {
         result.skipped.push({ source: def.id, reason: howToSetFolder(def.id) });
         return { results: [], leftOut: [] };
       }
-      return keep(await searchFolder(def, s.folder, query, filter ? Infinity : count, { sizes: !!filter }));
+      return keep(await searchFolder(def, s.folder, query, sized ? Infinity : count, { sizes: sized }));
     }
 
     if (def.auth.type === 'query' || def.auth.type === 'header') {

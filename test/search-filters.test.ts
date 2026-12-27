@@ -7,7 +7,7 @@ import { InMemoryTransport } from '@modelcontextprotocol/server';
 import { describe, expect, it } from 'vitest';
 
 import { loadSources } from '../src/config.js';
-import { filterBySize, pixelsOf, type SizeFilter } from '../src/imagelib/index.js';
+import { filterBySize, pixelsOf, type SearchFilter, type SizeFilter } from '../src/imagelib/index.js';
 import { ImageService } from '../src/images.js';
 import type { Http } from '../src/http.js';
 import { createServer } from '../src/server.js';
@@ -60,7 +60,7 @@ const answers: Record<string, (sizes: Size[]) => object> = {
 const HOSTS: Record<string, string> = { cleveland: 'openaccess-api.clevelandart.org', pixabay: 'pixabay.com', openverse: 'api.openverse.org', pexels: 'api.pexels.com', wikimedia: 'commons.wikimedia.org' };
 
 /** Searches one source that answers every request with the sizes given. */
-async function searchOf(source: string, filter: SizeFilter | undefined, sizes: Size[] = [[1600, 900]], count = 10) {
+async function searchOf(source: string, filter: SearchFilter | undefined, sizes: Size[] = [[1600, 900]], count = 10) {
   const off = { pixabay: false, wikimedia: false, local: false };
   const ws = await workspace({ config: { sources: { ...off, [source]: true } } });
   const { sources, config } = loadSources(ws.dir);
@@ -153,6 +153,80 @@ describe('search_images with a filter: what comes back', () => {
   });
 });
 
+describe('search_images with a type', () => {
+  /** Searches one source, answered from the recordings in test/fixtures/recordings/. */
+  async function typed(source: string, filter: SearchFilter, setting: object | true = true, files: Record<string, string> = {}) {
+    const ws = await workspace({ config: { sources: { pixabay: false, wikimedia: false, local: false, [source]: setting } }, files });
+    const { sources, config } = loadSources(ws.dir);
+    const replay = replayHttp(Object.values(KEYS));
+    const images = new ImageService({ sources, config, cwd: ws.dir, http: replay.http, keys: fakeKeys(KEYS), cacheDir: ws.cacheDir });
+    const res = await images.search('lighthouse', 5, undefined, filter);
+    expect(res.errors).toEqual([]);
+    return { res, images, params: replay.requests.map((r) => new URL(r.url).searchParams) };
+  }
+
+  it.each([
+    ['pixabay', 'photo', { image_type: 'photo' }],
+    ['pixabay', 'illustration', { image_type: 'illustration' }],
+    ['pixabay', 'vector', { image_type: 'vector' }],
+    ['openverse', 'photo', { category: 'photograph' }],
+    // Many are SVG files, which can't be placed, so it is asked for the formats that can.
+    ['openverse', 'illustration', { category: 'illustration', extension: 'jpg,jpeg,png,webp,gif' }],
+    ['wikimedia', 'vector', { gsrsearch: 'filetype:drawing lighthouse' }],
+    ['cleveland', 'photo', { type: 'Photograph' }],
+    ['pexels', 'photo', {}],
+  ] as const)('%s searches by %s itself', async (source, type, asked) => {
+    const { res, params, images } = await typed(source, { type });
+    expect(Object.fromEntries(params[0]!)).toMatchObject(asked);
+    expect(res.results.length).toBeGreaterThan(0);
+    expect(res.typeNotFiltered).toEqual([]);
+    expect(res.skipped).toEqual([]);
+    for (const r of res.results) {
+      expect(r).not.toHaveProperty('typeUnknown');
+      expect(new URL(r.imageUrl).pathname).not.toMatch(/\.svg$/);
+    }
+    // A type changes nothing about the license check.
+    expect(images.passed(res.results[0]!.ref)).toEqual({ reason: 'It hasn’t been through check_license.' });
+    expect(images.check(res.results[0]!.ref)).toHaveProperty('pass');
+  });
+
+  it.each([
+    ['wikimedia', 'photo'],
+    ['wikimedia', 'illustration'],
+    ['openverse', 'vector'],
+  ] as const)('%s can’t search by %s: the same search as with no type, and it says so', async (source, type) => {
+    const { res, params } = await typed(source, { type });
+    const plain = await typed(source, {});
+    expect(params.map(String)).toEqual(plain.params.map(String));
+    expect(res.typeNotFiltered).toEqual([{ source, reason: expect.stringMatching(`can’t search by type ${type}, so its results may be of any type`) as string }]);
+    expect(res.results).toEqual(plain.res.results.map((r) => ({ ...r, typeUnknown: true })));
+    expect(res).not.toHaveProperty('leftOut');
+    expect(plain.res).not.toHaveProperty('typeNotFiltered');
+  });
+
+  it('a museum without illustrations as a type, and a local folder, say so too', async () => {
+    expect((await typed('cleveland', { type: 'illustration' })).res.typeNotFiltered).toHaveLength(1);
+    const files = { 'pictures/lighthouse.png': 'not really a png', 'pictures/lighthouse.json': JSON.stringify({ license: 'own' }) };
+    const { res } = await typed('local', { type: 'photo' }, { folder: 'pictures' }, files);
+    expect(res.typeNotFiltered).toEqual([{ source: 'local', reason: 'Local folder can’t search by type photo, so its results may be of any type.' }]);
+    expect(res.results).toMatchObject([{ id: 'lighthouse.png', typeUnknown: true }]);
+  });
+
+  it('a source that has only photos isn’t searched for anything else', async () => {
+    const { res, params } = await typed('pexels', { type: 'vector' });
+    expect([params.length, res.results, res.typeNotFiltered]).toEqual([0, [], []]);
+    expect(res.skipped).toEqual([{ source: 'pexels', reason: 'Pexels has no type vector to search for, so it wasn’t searched.' }]);
+  });
+
+  it('goes together with a shape and size', async () => {
+    const { params, res } = await searchOf('wikimedia', { type: 'vector', shape: 'landscape', minWidth: 1200 }, [[1600, 900], [900, 1600]]);
+    expect(params.get('gsrsearch')).toBe('filetype:drawing lighthouse filew:>1200');
+    expect(res.leftOut).toEqual([{ source: 'wikimedia', count: 1, reason: 'not landscape' }]);
+    // A type alone doesn't ask for more results than were wanted.
+    expect((await searchOf('pixabay', { type: 'vector' })).params.get('per_page')).toBe('10');
+  });
+});
+
 describe('the search_images tool', () => {
   it('takes the filters, says when to use them, and refuses a shape it doesn’t know', async () => {
     const ws = await workspace({ config: { sources: { pixabay: false } } });
@@ -173,6 +247,9 @@ describe('the search_images tool', () => {
       expect(requests).toEqual(['filetype:bitmap lighthouse filew:>1200']);
       expect(res.structuredContent).toMatchObject({ results: [{ width: 1600, height: 900 }], leftOut: [{ source: 'wikimedia', count: 1, reason: 'not landscape' }] });
       expect((await client.callTool({ name: 'search_images', arguments: { query: 'lighthouse', shape: 'round' } })).isError).toBe(true);
+      expect((await client.callTool({ name: 'search_images', arguments: { query: 'lighthouse', type: 'clipart' } })).isError).toBe(true);
+      const typed = await client.callTool({ name: 'search_images', arguments: { query: 'lighthouse', type: 'photo' } });
+      expect(typed.structuredContent).toMatchObject({ results: [{ typeUnknown: true }, { typeUnknown: true }], typeNotFiltered: [{ source: 'wikimedia' }] });
     } finally {
       await client.close();
     }
