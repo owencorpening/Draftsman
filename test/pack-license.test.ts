@@ -2,13 +2,13 @@
 // signed key checked in the panel with no server. Good, tampered and
 // wrong-product keys; and what the Word panel offers with and without one.
 
-import { mkdtemp } from 'node:fs/promises';
+import { mkdir, mkdtemp, readFile, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 
 import { describe, expect, it } from 'vitest';
 
-import { outsideRepo } from '../scripts/pack-keys.js';
+import { buyerMessage, issueKey, orderLog, outsideRepo, setPublicKey } from '../scripts/pack-keys.js';
 import { checkPackKey, importPrivateKey, newPackKeyPair, PACK_PRODUCT, PACK_PUBLIC_KEY, signPackKey } from '../src/pack-license.js';
 import { enterPackKey, features, PACK_STORAGE, storedPack } from '../src/panels/word/pack.js';
 
@@ -57,10 +57,14 @@ describe('a pack key', () => {
     for (const bad of ['', 'hello', 'DMPACK1.only-two', 'OTHER.abc.def', 'DMPACK1.***.def']) expect(await checkPackKey(bad, k.publicKey)).toEqual({ ok: false, why: 'malformed' });
   });
 
-  it('unlocks nothing until Owen sets the public key', async () => {
+  it('unlocks nothing without a public key', async () => {
     const k = await keys();
-    expect(PACK_PUBLIC_KEY).toBeNull();
-    expect(await checkPackKey(await k.sign(license))).toEqual({ ok: false, why: 'no-key' });
+    expect(await checkPackKey(await k.sign(license), null)).toEqual({ ok: false, why: 'no-key' });
+  });
+
+  it('has a public key of the right kind once Owen sets one', () => {
+    if (PACK_PUBLIC_KEY) expect(PACK_PUBLIC_KEY).toMatchObject({ kty: 'EC', crv: 'P-256' });
+    expect(PACK_PUBLIC_KEY && 'd' in PACK_PUBLIC_KEY).toBeFalsy();
   });
 });
 
@@ -94,5 +98,53 @@ describe('Owen’s key script', () => {
     expect(() => outsideRepo(path.join(import.meta.dirname, 'x.jwk'))).toThrow(/inside the repo/);
     const dir = await mkdtemp(path.join(tmpdir(), 'draftsman-pack-'));
     expect(outsideRepo(path.join(dir, 'pack-private.jwk'))).toBe(path.join(dir, 'pack-private.jwk'));
+  });
+
+  async function privateKeyFile() {
+    const pair = await newPackKeyPair();
+    const dir = await mkdtemp(path.join(tmpdir(), 'draftsman-pack-'));
+    const file = path.join(dir, 'pack-private.jwk');
+    await writeFile(file, JSON.stringify(pair.privateKey));
+    return { file, publicKey: pair.publicKey };
+  }
+
+  it('signs a key that checks out, logs it, and gives the same key again for the same order', async () => {
+    const { file, publicKey } = await privateKeyFile();
+    const first = await issueKey(file, 'order-1001', 1, '2027-01-12');
+    expect(first.again).toBe(false);
+    expect(await checkPackKey(first.key, publicKey)).toEqual({ ok: true, license: { ...license } });
+    expect(await readFile(orderLog(file), 'utf8')).toBe(`2027-01-12,order-1001,1,${first.key}\n`);
+    const again = await issueKey(file, 'order-1001', 1, '2027-02-01');
+    expect(again).toMatchObject({ key: first.key, again: true, license: { issued: '2027-01-12' } });
+    await expect(issueKey(file, 'order-1001', 10)).rejects.toThrow(/already has a key for 1 seats/);
+    const team = await issueKey(file, 'order-1002', 10, '2027-01-12');
+    expect(await checkPackKey(team.key, publicKey)).toMatchObject({ ok: true, license: { id: 'order-1002', seats: 10 } });
+  });
+
+  it('refuses an order id that isn\'t one, and seats below one', async () => {
+    const { file } = await privateKeyFile();
+    await expect(issueKey(file, 'jane@example.com, 2', 1)).rejects.toThrow(/can't be an order id/);
+    await expect(issueKey(file, 'order-1', 0)).rejects.toThrow(/seats/);
+  });
+
+  it('writes a message with the key and how to unlock it', () => {
+    const m = buyerMessage('DMPACK1.a.b', license);
+    expect(m).toContain('DMPACK1.a.b');
+    expect(m).toContain('order order-1001, for one person');
+    expect(m).toMatch(/Unlock/);
+    expect(buyerMessage('DMPACK1.a.b', { ...license, seats: 10 })).toContain('for 10 people');
+  });
+
+  it('writes the public key into the license file once, and never the private half', async () => {
+    const dir = await mkdtemp(path.join(tmpdir(), 'draftsman-pack-root-'));
+    await mkdir(path.join(dir, 'src'));
+    const original = await readFile(path.join(import.meta.dirname, '../src/pack-license.ts'), 'utf8');
+    await writeFile(path.join(dir, 'src/pack-license.ts'), original.replace(/export const PACK_PUBLIC_KEY: JsonWebKey \| null = .*;/, 'export const PACK_PUBLIC_KEY: JsonWebKey | null = null;'));
+    const pair = await newPackKeyPair();
+    await setPublicKey(pair.privateKey, dir);
+    const written = await readFile(path.join(dir, 'src/pack-license.ts'), 'utf8');
+    expect(written).toContain(`"x":"${pair.publicKey.x}"`);
+    expect(written).not.toContain('"d":');
+    await expect(setPublicKey(pair.publicKey, dir)).rejects.toThrow(/already has a public key/);
   });
 });

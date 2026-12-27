@@ -54,9 +54,9 @@ This follows where the platforms are heading:
 
 Draftsman works on files on your computer, so it needs an AI app that runs local MCP tools.
 
-- **Works:** VS Code with Copilot, Claude Code, Claude Desktop, Grok Build (formerly Cursor), Windsurf, and Codex.
+- **Works:** VS Code with Copilot, Claude Code, Claude Desktop, Grok Build (formerly Cursor), Windsurf, and Codex. Gemini CLI connects, checked in CI on every change ([docs/works-with.md](docs/works-with.md)).
 - **Doesn't work:** the ChatGPT app, on the web or desktop, which can't start a local server (ChatGPT users can use Codex instead; OpenAI's Secure MCP Tunnel is the only route, see [docs/clients.md](docs/clients.md#chatgpt)); Claude on the web; and Microsoft Copilot, which only reaches tools hosted online. A model on its own, such as a local Ollama model, needs one of the apps above to run it.
-- **Probably works, not yet checked:** Zed, JetBrains, Gemini CLI, Cline and Continue.
+- **Probably works, not yet checked:** Zed, JetBrains, Cline and Continue.
 
 ## How it's built
 
@@ -379,6 +379,8 @@ Release workflow
 - npm reads its token from the `NPM_TOKEN` repository secret. The Google client comes from `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`. None of them is printed, and each is passed only to the step that needs it.
 - The extension is tested, packaged once, and that same `.vsix` goes to both stores. `@vscode/vsce` and `ovsx` are pinned dev dependencies of the extension.
 
+- On release day, `npm run release:prepare -- <version>` sets the version in every manifest, lockfile and MCP config, turns the changelog's "Unreleased" into the version, and takes out the README and docs wording that says Draftsman isn't released. It writes nothing if any step can't be applied, and stops on pre-release wording it doesn't know. `test/prepare-release.test.ts` runs it on a copy of the repo on every change, so a docs edit that would break it fails CI that day.
+
 CI: `.github/workflows/release.yml`
 
 ### Working in VS Code and Claude Code
@@ -535,7 +537,7 @@ Google Docs (in 1.0, Decision 9: reading, writing, the image uploader, opening a
 
 ## Not in version 1
 
-- A paid tier.
+- A paid tier inside Draftsman. Draftsman stays free and MIT. The Accessibility and Brand Pack for the side panels is sold separately from 1.0 and unlocked by a signed key checked in the panel, with no server ([docs/pack-license.md](docs/pack-license.md)).
 - Unsplash. Its terms rule out downloading and need app approval.
 - Image editing, or hosting images anywhere.
 - Image generators and the git destination. They come in version 2 (Decision 8); see [Version 2](#version-2).
