@@ -9,14 +9,15 @@
 
 import { randomUUID } from 'node:crypto';
 
-import { XMLSerializer, type Document, type Element } from '@xmldom/xmldom';
+import { XMLSerializer, type Document } from '@xmldom/xmldom';
 import type JSZip from 'jszip';
 
-import { checkMailbox, type Mailbox, type MailboxProblem } from '../mailbox.js';
+import { mailboxFromXml, mailboxXml, MAILBOX_NS } from '../mailbox-part.js';
+import type { Mailbox, MailboxProblem } from '../mailbox.js';
 import { elements, parseXml, PR } from './docx.js';
 
 /** The namespace the panel asks Office.js for: customXmlParts.getByNamespaceAsync(MAILBOX_NS). */
-export const MAILBOX_NS = 'urn:draftsman:mailbox';
+export { MAILBOX_NS, mailboxXml };
 
 const CUSTOM_XML_REL = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships/customXml';
 const PROPS_REL = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships/customXmlProps';
@@ -25,7 +26,6 @@ const TYPES_NS = 'http://schemas.openxmlformats.org/package/2006/content-types';
 const DOCUMENT_RELS = 'word/_rels/document.xml.rels';
 
 const DECLARATION = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n';
-const escape = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
 export type StoredMailbox =
   /** No mailbox in the file yet. */
@@ -35,24 +35,14 @@ export type StoredMailbox =
   | { found: true; part: string; problems: MailboxProblem[] };
 
 /** The mailbox part's XML. */
-export function mailboxXml(mailbox: Mailbox): string {
-  return `${DECLARATION}<mailbox xmlns="${MAILBOX_NS}">${escape(JSON.stringify(mailbox, null, 2))}</mailbox>`;
-}
 
 const ITEM = /^customXml\/item(\d+)\.xml$/;
 
 /** The mailbox in a Word file's zip, if there is one. */
 export async function readStoredMailbox(zip: JSZip): Promise<StoredMailbox> {
   for (const name of Object.keys(zip.files).filter((n) => ITEM.test(n)).sort()) {
-    const xml = await zip.file(name)!.async('string');
-    let root: Element | undefined;
-    try {
-      root = parseXml(xml, name).documentElement ?? undefined;
-    } catch {
-      continue; // someone else's broken part is no mailbox
-    }
-    if (root?.namespaceURI !== MAILBOX_NS || root.localName !== 'mailbox') continue;
-    const checked = checkMailbox(root.textContent ?? '');
+    const checked = mailboxFromXml(await zip.file(name)!.async('string'));
+    if (!checked) continue;
     return checked.ok ? { found: true, part: name, mailbox: checked.mailbox } : { found: true, part: name, problems: checked.problems };
   }
   return { found: false };

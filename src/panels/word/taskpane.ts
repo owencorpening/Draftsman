@@ -1,46 +1,86 @@
-// The Word side panel's page: wires Office.js to the panel's core and draws the
-// metrics strip. Built into panels/word/out/taskpane.js by
-// scripts/build-word-panel.ts. Everything that can be tested without Word
-// lives in panel.ts and strip.ts.
+// The Word side panel's page: wires Office.js to the panel's core and draws
+// the metrics strip and the findings list. Built into
+// panels/word/out/taskpane.js by scripts/build-word-panel.ts. Everything that
+// can be tested without Word lives in panel.ts, places.ts and strip.ts.
 
-import { checkOpenDocument, officeHost, type PanelState } from './panel.js';
+import { MAILBOX_NS } from '../../mailbox-part.js';
+import type { MailboxFinding } from '../../mailbox.js';
+import { checkOpenDocument, jumpTo, officeHost, openFindings, readMailbox, skipFinding, type CustomXmlParts, type OfficeGlobals, type PanelState, type WordHost } from './panel.js';
 
-declare const Office: { onReady(callback: (info: { host: unknown }) => void): void };
-declare const Word: Parameters<typeof officeHost>[0];
+declare const Office: { onReady(callback: (info: { host: unknown }) => void): void; context: { document: { customXmlParts: CustomXmlParts } } };
+declare const Word: OfficeGlobals['word'];
 
-/** Draws the strip into the page. Text only: nothing from the document is read as HTML. */
+const el = <K extends keyof HTMLElementTagNameMap>(page: Document, tag: K, text?: string, className?: string): HTMLElementTagNameMap[K] => {
+  const e = page.createElement(tag);
+  if (text !== undefined) e.textContent = text;
+  if (className) e.className = className;
+  return e;
+};
+
+/** Draws the strip. Text only: nothing from the document is read as HTML. */
 export function drawStrip(page: Document, state: PanelState): void {
-  const list = page.getElementById('strip')!;
-  list.replaceChildren(
+  page.getElementById('strip')!.replaceChildren(
     ...state.strip.map((item) => {
-      const li = page.createElement('li');
-      li.className = item.tone;
+      const li = el(page, 'li', undefined, item.tone);
       li.title = item.note;
-      const label = page.createElement('span');
-      label.className = 'label';
-      label.textContent = item.label;
-      const value = page.createElement('span');
-      value.className = 'value';
-      value.textContent = item.value;
-      li.append(label, value);
+      li.append(el(page, 'span', item.label, 'label'), el(page, 'span', item.value, 'value'));
       return li;
     }),
   );
-  const open = state.findings.length;
-  page.getElementById('status')!.textContent = open ? `${open} ${open === 1 ? 'thing needs' : 'things need'} a look. Ask your AI to go through them with Draftsman.` : 'Nothing to fix that Draftsman can check.';
+  page.getElementById('status')!.textContent = 'Checked just now.';
 }
 
-async function refresh(): Promise<void> {
+/** Draws the open findings, each with Jump and Skip. */
+export function drawFindings(page: Document, host: WordHost, findings: MailboxFinding[], redraw: () => Promise<void>): void {
+  page.getElementById('findings')!.replaceChildren(
+    ...findings.map((f) => {
+      const li = el(page, 'li');
+      li.append(el(page, 'span', f.message));
+      const actions = el(page, 'span', undefined, 'actions');
+      const jump = el(page, 'button', 'Jump');
+      jump.type = 'button';
+      jump.setAttribute('aria-label', `Jump to: ${f.message}`);
+      jump.addEventListener('click', () => {
+        void jumpTo(host, f).then((place) => {
+          li.querySelector('.lost')?.remove();
+          if (!place.found) li.append(el(page, 'span', 'The text has changed since the check. Ask your AI to check the document again.', 'lost'));
+        });
+      });
+      const skip = el(page, 'button', 'Skip');
+      skip.type = 'button';
+      skip.setAttribute('aria-label', `Skip: ${f.message}`);
+      skip.addEventListener('click', () => void skipFinding(host, f.id).then(redraw));
+      actions.append(jump, skip);
+      li.append(actions);
+      return li;
+    }),
+  );
+}
+
+async function refresh(host: WordHost): Promise<void> {
   const status = document.getElementById('status')!;
+  const listStatus = document.getElementById('list-status')!;
   status.textContent = 'Reading the document…';
   try {
-    drawStrip(document, await checkOpenDocument(officeHost(Word)));
+    drawStrip(document, await checkOpenDocument(host));
   } catch (e) {
     status.textContent = `The document couldn’t be checked: ${(e as Error).message}`;
   }
+  const state = await readMailbox(host).catch(() => ({ kind: 'none' as const }));
+  const findings = state.kind === 'ok' ? openFindings(state.mailbox) : [];
+  drawFindings(document, host, findings, () => refresh(host));
+  listStatus.textContent =
+    state.kind === 'none'
+      ? 'Ask your AI to check this document with Draftsman. Its list shows here.'
+      : state.kind === 'unreadable'
+        ? 'This list was written by a newer Draftsman. Update the panel to read it.'
+        : findings.length
+          ? `${findings.length} ${findings.length === 1 ? 'thing' : 'things'} from your AI’s last check.`
+          : 'Nothing open from your AI’s last check.';
 }
 
 Office.onReady(() => {
-  document.getElementById('refresh')!.addEventListener('click', () => void refresh());
-  void refresh();
+  const host = officeHost({ word: Word, customXmlParts: Office.context.document.customXmlParts, namespace: MAILBOX_NS });
+  document.getElementById('refresh')!.addEventListener('click', () => void refresh(host));
+  void refresh(host);
 });

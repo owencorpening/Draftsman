@@ -130,6 +130,11 @@ function places(blocks: Block[], inTable = false, from = 0): Place[] {
   return out;
 }
 
+/** Every paragraph of the document, tables' too, in the order the mailbox counts them. */
+export function documentParagraphs(doc: DocumentModel): Paragraph[] {
+  return places(doc.blocks).map((p) => p.paragraph);
+}
+
 const textOf = (p: Paragraph): string => p.content.map((c) => (c.type === 'text' ? c.text : '')).join('');
 
 /** Numbers the findings of one kind. */
