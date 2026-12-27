@@ -148,7 +148,8 @@ async function startSession(profile: ClientProfile, cwd: string, cacheDir: strin
       expect(res.isError, `${profile.name}: ${as} failed: ${text}`).toBeFalsy();
       // What an app that passes on only the content blocks gives its model
       // must hold everything structuredContent does.
-      expect(content.every((c) => c.type === 'text'), `${as} returned a non-text block`).toBe(true);
+      // view_picture alone adds a picture, and its text says what to do when the app drops it.
+      expect(content.every((c) => c.type === 'text' || (tool === 'view_picture' && c.type === 'image')), `${as} returned a non-text block`).toBe(true);
       // list_setup alone answers in sentences, written for the model to read.
       let fromText: Record<string, unknown> = {};
       if (SUMMARY_TOOLS.has(tool)) expect(text.trim().length, `${as} returned no text`).toBeGreaterThan(0);
@@ -192,6 +193,10 @@ async function placeDemoArticle(s: Session, apps = false): Promise<{ before: Rec
     await s.call('find_tables', { path: 'post.md' });
     await s.call('find_blockquotes', { path: 'post.md' });
   }
+  // Read it back and look at a picture in it, as a model would before it writes alt text.
+  const { pictures } = (await s.call('read_article', { path: 'post.md' })) as { pictures: { line: number }[] };
+  expect(pictures.length).toBeGreaterThanOrEqual(3);
+  expect(await s.call('view_picture', { path: 'post.md', line: pictures[0]!.line })).toMatchObject({ shown: true, message: expect.stringMatching(/If you can’t see it/) as string });
   await s.call('renumber_figures', { path: 'post.md' });
   const after = ((await s.call('review_article', { path: 'post.md' })) as { counts: Record<string, number> }).counts;
   return { before, after };

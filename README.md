@@ -15,6 +15,8 @@ It is a local [MCP](https://modelcontextprotocol.io) server, and it calls no mod
 
 **Status: early work, not ready to use.** [SPEC.md](SPEC.md) describes what version 1 will do. Built so far:
 
+- `read_article` gives your AI the article's text with line numbers, so it can read a Word file or a Google Doc. A long article comes in parts.
+- `view_picture` lets your AI look at a picture already in the article, to write its alt text or judge whether it fits. It opens pictures inside a Word file, files beside the article or in your working folder, and pictures Draftsman put into a Google Doc. It downloads nothing.
 - `find_slots` lists the image spots in an article. An image spot is a markdown image whose link is `draftsman:pending`, like `![drought map of Texas](draftsman:pending)`.
 - `mark_slot` adds an image spot at a given line.
 - `search_images` searches the image sources you've turned on. It can ask for a shape (landscape, portrait or square) and a smallest width and height: see [Shape and size](#shape-and-size).

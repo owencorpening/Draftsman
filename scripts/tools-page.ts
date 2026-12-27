@@ -94,6 +94,23 @@ export const GROUPS: { title: string; tools: Record<string, Entry> }[] = [
     },
   },
   {
+    title: 'Reading the article',
+    tools: {
+      read_article: {
+        seen: 'b54ada7c',
+        does: 'Gives the AI the article’s text, with the line numbers the other tools use. It’s how the AI reads a Word file or a Google Doc. A long article comes in parts.',
+        defaults: { startLine: { value: 1 } },
+        example: { ask: 'Read article.md.', args: { path: article }, back: 'All 54 lines, each with its number. The title, “Who Keeps the Water Running in a Town of 800”, is on line 3. There are no pictures yet.' },
+      },
+      view_picture: {
+        seen: '62bae0aa',
+        does: 'Lets the AI look at a picture already in the article, to write its alt text or to see whether it fits. A large one is made smaller first. In an app that doesn’t pass pictures on, the AI is told to ask you what it shows. A picture on the web isn’t downloaded, and in a Google Doc only the pictures Draftsman put there can be shown.',
+        defaults: { picture: { value: 1 } },
+        example: { ask: 'What does the first picture show?', args: { path: article, line: 7 }, back: 'The AI sees the picture, 447 by 213, and that its alt text is “a small-town water tower at sunrise”.' },
+      },
+    },
+  },
+  {
     title: 'Images',
     tools: {
       find_slots: {
