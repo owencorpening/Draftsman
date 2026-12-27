@@ -110,6 +110,8 @@ Nothing changes until you say go after the dry run. By default the AI still asks
 
 `"autoAccept": true` turns those four on. Tables have their own switch, `"tables": true`, and `true` alone never turns it on, because each table makes a Google Sheet that anyone with the link can open. Images placed without asking are always ones that passed the license check. Every change made without asking is one edit that `undo_change` reverses; undoing a table can't delete its sheet, so remove that in Drive. Auto-accept only applies inside a batch.
 
+For one article, photos and table figures go in only when you ask for them, such as "add photos" or "turn the tables into figures". "Make this publish-ready" does the rest and reminds you of those two.
+
 ## Tables as CSV or Excel
 
 Ask your AI to save a table as a file. It needs no Google account, and works in a markdown file, a Word file or a Google Doc, on a table or on a table figure Draftsman already made, from the data kept in the provenance file beside its image. If that file is gone, it says so.

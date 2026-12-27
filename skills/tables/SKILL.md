@@ -1,11 +1,15 @@
 ---
 name: tables
-description: Turn the tables in a markdown, Word or Google Docs article into numbered, styled figure images linked to a Google Sheet of the data, or save a table as CSV or Excel, using the Draftsman tools. Use when the user wants tables made publish-ready, made into figures or saved as a data file, or figure numbers fixed.
+description: Turn the tables in a markdown, Word or Google Docs article into numbered, styled figure images linked to a Google Sheet of the data, or save a table as CSV or Excel, using the Draftsman tools. Use when the user wants tables made into figures or saved as a data file, or figure numbers fixed.
 ---
 
 # Tables
 
 Many platforms can't show a markdown table. Draftsman turns each one into a styled image with a numbered caption. When the user is signed in to Google, the image links to a new Google Sheet that anyone with the link can view, so readers can still use the numbers.
+
+## Only when asked
+
+A table becomes a figure only when the user asks for it ("turn the tables into figures"), in Markdown, Word and Google Docs alike. The one exception is a batch with `tables` on auto-accept. A broad request such as "make this publish-ready" or "finish this article" isn't asking: don't render anything, do the rest of the job, then end with the reminder line in the review skill, under "A broad request". If the user then says yes, start at step 1, so they see the captions before anything is rendered, however broad the first request was.
 
 ## Steps
 

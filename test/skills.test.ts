@@ -93,6 +93,25 @@ describe('skills', () => {
     expect(by['tables']).toMatch(/if `tables` is off, show the captions and wait as usual/);
   });
 
+  it('leave photos and tables alone on a broad request, and remind the user of them once', () => {
+    const by = Object.fromEntries(skills.map((s) => [s.dir, s.body]));
+    for (const job of ['images', 'tables']) {
+      const rule = by[job]!.split('\n## Only when asked\n')[1]!.split('\n## ')[0]!;
+      expect(rule, job).toMatch(/only when the user asks/);
+      expect(rule, job).toMatch(/in Markdown, Word and Google Docs alike/);
+      expect(rule, job).toMatch(/"make this publish-ready" or "finish this article" isn't asking/);
+      expect(rule, job).toContain(`The one exception is a batch with \`${job}\` on auto-accept`);
+      expect(rule, job).toMatch(/reminder line in the review skill, under "A broad request"/);
+    }
+    expect(by['images']).toMatch(/Never pick for them/);
+    expect(by['tables']).toMatch(/they see the captions before anything is rendered, however broad the first request was/);
+
+    const broad = by['review']!.split('\n## A broad request\n')[1]!.split('\n## ')[0]!;
+    for (const said of ['not for photos or tables', 'in Markdown, Word and Google Docs alike', 'one short line', 'add photos', 'turn the tables into figures', '.draftsman/config.json', '"autoAccept": { "images": true }', 'It works only in a batch', "don't change the config yourself"]) {
+      expect(broad.toLowerCase()).toContain(said.toLowerCase());
+    }
+  });
+
   it('keep the review to findings and offers: it asks before any fix and judges lists by the criteria', () => {
     const review = skills.find((s) => s.dir === 'review')!.body;
     expect(review).toMatch(/1\. Call `review_article`/);

@@ -17,6 +17,8 @@ The two tables drafts were run once before, and those results were thrown away: 
 
 A new run won't match these word for word. The AI may offer other photos or ask other questions.
 
+**Since 2026-12-27 the prompt alone no longer adds photos or table figures** ([#106](https://github.com/owencorpening/Draftsman/issues/106)). The AI does the rest and reminds you of them. To record a new run, reply "Add photos" or "Turn the table into a figure", then pick the photos or check the caption.
+
 ## Before you record: turn Google off
 
 If you're signed in to Google, `render_table` makes a **Google Sheet that anyone with the link can open**. These runs had Google off. To do the same, give Draftsman a client ID it will reject, in the terminal you start Claude Code from. From this repo, after `npm ci && npm run build`:

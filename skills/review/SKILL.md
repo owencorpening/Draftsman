@@ -1,6 +1,6 @@
 ---
 name: review
-description: Review a markdown, Word or Google Docs article before publishing with the Draftsman tools, listing what's left (image spots, pictures with no credit or source, missing credits or alt text, tables not yet figures, figure numbers out of order, pull quotes that no longer match, dead links) and offering the tool that fixes each one, then judging its bullet lists by the user's criteria. Use when the user asks whether a draft is ready, for a pre-publish check, or to review an article.
+description: Review a markdown, Word or Google Docs article before publishing with the Draftsman tools, listing what's left (image spots, pictures with no credit or source, missing credits or alt text, tables not yet figures, figure numbers out of order, pull quotes that no longer match, dead links) and offering the tool that fixes each one, then judging its bullet lists by the user's criteria. Use when the user asks whether a draft is ready, for a pre-publish check, to review an article, or broadly to finish one or make it publish-ready.
 ---
 
 # Review
@@ -25,6 +25,19 @@ The last check before publishing. Draftsman finds what it can check for itself; 
 5. Call `get_criteria` with job `lists`, then `find_lists` on the article, and judge each list by the criteria, as the lists skill does. Show only the lists worth changing, each as it is and as proposed, with one line on why.
 6. After any fix, call `review_article` again and show what's left. Each change Draftsman makes is one edit that `undo_change` reverses.
 7. When the user is done with a markdown article, offer a copy to publish from, and call `export_article` if they want it. Read out its `warnings` and `findings` first, then say where the page and the image list are. Nobody has checked what a site's editor keeps when the page is pasted, so ask them to compare the draft with the list. If they want it in Substack as a draft, or the steps for WordPress or Medium, use the handoff skill. It never publishes, and neither do you.
+
+## A broad request
+
+"Make this publish-ready" or "finish this article" is permission for the rest of the job, not for photos or tables. In Markdown, Word and Google Docs alike, those two need the user to ask for them, or a batch with that job on auto-accept.
+
+1. Do the other jobs the article needs, each as its own skill says, still asking where that skill asks. Leave out `search_images`, `mark_slot`, `place_image`, `render_table` and `picture_to_table`.
+2. End with one short line that photos and tables can be added too: what this article could use, the words to ask with, and the setting that makes it automatic. For example: "Photos and tables are as you left them. Say \"add photos\" or \"turn the tables into figures\" and I'll do it; to skip the asking in batches, set `autoAccept` in `.draftsman/config.json`."
+3. Fit the line to the article, and recommend one thing:
+   - Leave out photos or tables if it has no use for them.
+   - If the site it's going to can't show a markdown table, recommend the figures.
+   - For one article, recommend just asking. For many alike, recommend a batch with `"autoAccept": { "images": true }`, or `"tables": true` in the same place. It works only in a batch, which can be a single file.
+   - If you recommend `tables`, say that every table then becomes a Google Sheet anyone with the link can open, when Google is set up.
+4. Say it once, and don't change the config yourself. If the user says yes, follow the images or tables skill from its first step: they still pick each photo and see each caption first.
 
 ## The brand profile
 
