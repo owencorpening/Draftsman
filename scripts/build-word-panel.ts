@@ -64,7 +64,8 @@ export async function buildWordPanel(o: { base?: string; out?: string } = {}): P
     logLevel: 'silent',
     alias: { 'node:crypto': stub, 'node:fs/promises': stub, 'node:path': stub },
   });
-  const files = (await readdir(out, { recursive: true })).map(String).filter((f) => f !== 'assets').sort();
+  // With forward slashes on every system: they are the panel's addresses too.
+  const files = (await readdir(out, { recursive: true })).map((f) => String(f).split(path.sep).join('/')).filter((f) => f !== 'assets').sort();
   return { out, files };
 }
 
