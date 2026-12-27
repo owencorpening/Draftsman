@@ -17,6 +17,8 @@ import { renderHtml, type RenderOptions } from './render/index.js';
 import { tableHtml } from './render/table.js';
 import { markdownUrl } from './imagelib/index.js';
 import type { LoadedStyle } from './styles.js';
+import { readBrand } from './brand-store.js';
+import type { SheetLook } from './sheet-look.js';
 import { dataSource, sourceLine, type DataSource } from './table-source.js';
 import { findTables, plainText, type Table } from './tables.js';
 import { findTablePictures, PICTURES_NOT_CHECKED, PICTURES_NOTE, type TablePicture } from './table-pictures.js';
@@ -86,6 +88,18 @@ export class TableFigures {
     return { path: a.path, tables: findTables(a.text), pictures, ...(note ? { picturesNote: note } : {}) };
   }
 
+  /** The sheet's look: the brand's first color and font, when there is a brand profile, and where the table comes from. */
+  private async sheetLook(article: string, isDoc: boolean, caption: string, source: string | undefined): Promise<SheetLook> {
+    const brand = await readBrand(this.o.cwd).then(
+      (b) => (b.exists ? { ...(b.brand.palette[0] ? { color: b.brand.palette[0] } : {}), ...(b.brand.fonts[0] ? { font: b.brand.fonts[0] } : {}) } : undefined),
+      () => undefined, // a brand file that can't be read is review's to report; the sheet takes the default look
+    );
+    return {
+      ...(brand ? { brand } : {}),
+      about: { article: isDoc ? 'a Google Doc' : path.basename(article), caption, ...(isDoc ? { link: article } : {}), ...(source ? { source } : {}) },
+    };
+  }
+
   async renumber(p: string): Promise<{ path: string } & Renumbered> {
     const a = await this.articles.open(p);
     const r = renumberFigures(a.text);
@@ -134,8 +148,10 @@ export class TableFigures {
       else {
         try {
           const rows = [table.header, ...table.rows].map((r) => r.map(plainText));
-          const made = await this.o.google.createSheet(caption.slice(0, 100), rows);
+          const look = await this.sheetLook(args.path, opened.kind === 'gdoc', caption, source?.text);
+          const made = await this.o.google.createSheet(caption.slice(0, 100), rows, look);
           sheet = { id: made.id, url: made.url, shared: made.shared };
+          if (made.extrasFailed?.length) warnings.push(`The sheet was made, without ${made.extrasFailed.join(', ')}: Google refused ${made.extrasFailed.length === 1 ? 'it' : 'them'}. The data is all there.`);
           if (!made.shared) warnings.push(`The sheet was made but couldn't be shared with anyone who has the link: ${made.shareError}. Readers can't open it until it's shared.`);
         } catch (e) {
           if (!(e instanceof GoogleError)) throw e;
