@@ -305,7 +305,10 @@ export class FakeDocs implements DocsClient {
         const id = `kix.made${++this.made}`;
         this.insertAt(n, index, [{ t: 'obj', id, style: this.textStyleNear(index) }]);
         // The API takes no alt text, so a new picture has none.
-        this.objects[id] = { objectId: id, inlineObjectProperties: { embeddedObject: { imageProperties: { contentUri: body.uri, sourceUri: body.uri } } } };
+        // Google keeps its own copy of a picture from Drive, at an address of its own.
+        const contentUri = String(body.uri).startsWith('https://drive.google.com/') ? `https://lh7-rt.googleusercontent.com/docsz/${id}` : body.uri;
+        const { objectSize: size } = body as { objectSize?: unknown };
+        this.objects[id] = { objectId: id, inlineObjectProperties: { embeddedObject: { imageProperties: { contentUri, sourceUri: body.uri }, ...(size ? { size: clone(size) } : {}) } } };
         return { insertInlineImage: { objectId: id } };
       }
       case 'insertTable': {

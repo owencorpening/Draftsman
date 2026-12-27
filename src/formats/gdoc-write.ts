@@ -21,9 +21,9 @@
 
 import { type Block, type Inline } from './blocks.js';
 import { lineSplices } from './diff.js';
-import { gdocViewOf, hiddenInDoc, OBJECT_PREFIX, partsOf, type GdocOptions, type GoogleDocument, type NamedStyleType, type Parts, type StructuralElement, type Table, type TableCell } from './gdoc.js';
+import { gdocViewOf, hiddenInDoc, OBJECT_PREFIX, partsOf, picturesOf, type GdocOptions, type GoogleDocument, type NamedStyleType, type Parts, type StructuralElement, type Table, type TableCell } from './gdoc.js';
 import { pairUp, planRegions, refuseLoss, takeRestore, type Unit } from './regions.js';
-import { FormatError, StaleViewError, type ArticleView, type SavedBlock, type Splice, type WriteOptions, type WriteResult } from './types.js';
+import { FormatError, StaleViewError, type ArticleView, type SavedBlock, type SavedDocPicture, type Splice, type WriteOptions, type WriteResult } from './types.js';
 
 /** One request of a batchUpdate, as the Docs API takes it. */
 export type DocsRequest = Record<string, unknown>;
@@ -37,6 +37,8 @@ export interface DocsBatch {
 export interface DocsClient {
   get(documentId: string): Promise<GoogleDocument>;
   batchUpdate(documentId: string, batch: DocsBatch): Promise<unknown>;
+  /** The bytes behind the address Google gives for a picture in a Doc. */
+  picture?(uri: string): Promise<Buffer>;
 }
 
 export interface GdocWriteOptions extends WriteOptions, GdocOptions {
@@ -57,6 +59,12 @@ export interface GdocWriteOptions extends WriteOptions, GdocOptions {
    * size to Google.
    */
   pictureSize?: (src: string) => Promise<PictureSize | undefined>;
+  /**
+   * The bytes of a picture a write takes out, for undo: Google drops it with
+   * the text. Asked only for one pictureSource has nothing for. Without this
+   * no copy is kept.
+   */
+  keepPicture?: (uri: string) => Promise<Buffer>;
 }
 
 /** A picture a write inserted: the src it came from (a file, a web address, or gdoc:<id> it was copied from) and the ID Google gave it. */
@@ -714,6 +722,7 @@ export async function planGdocEdit(view: ArticleView, doc: GoogleDocument, newTe
 export async function writeGdoc(view: ArticleView, newText: string, client: DocsClient, options: GdocWriteOptions = {}): Promise<WriteResult> {
   const doc = await client.get(view.target);
   const edit = await planGdocEdit(view, doc, newText, options);
+  const notes = await keepPictures(edit.saved, partsOf(doc, options.tabId), options);
   if (!edit.requests.length) return { view: gdocViewOf(doc, options), splices: edit.splices, saved: [] };
   let reply: unknown;
   try {
@@ -724,7 +733,46 @@ export async function writeGdoc(view: ArticleView, newText: string, client: Docs
     throw e;
   }
   const pictures = insertedPictures(edit, reply);
-  return { view: gdocViewOf(await client.get(view.target), options), splices: edit.splices, saved: edit.saved, ...(pictures.length ? { pictures } : {}) };
+  return { view: gdocViewOf(await client.get(view.target), options), splices: edit.splices, saved: edit.saved, ...(pictures.length ? { pictures } : {}), ...(notes.length ? { notes } : {}) };
+}
+
+/** The pictures in a Doc's element, tables and all. */
+function picturesIn(el: StructuralElement): string[] {
+  const own = (el.paragraph?.elements ?? []).flatMap((e) => e.inlineObjectElement?.inlineObjectId ?? []);
+  const cells = (el.table?.tableRows ?? []).flatMap((r) => (r.tableCells ?? []).flatMap((c) => (c.content ?? []).flatMap(picturesIn)));
+  return [...own, ...cells];
+}
+
+/**
+ * Puts a copy of each picture that is about to leave the Doc with the block
+ * it was in, unless it has a file it can go in again from. Returns what to
+ * tell the user about any that couldn't be copied.
+ */
+async function keepPictures(saved: SavedBlock[], parts: Parts, options: GdocWriteOptions): Promise<string[]> {
+  const { keepPicture } = options;
+  if (!keepPicture) return [];
+  const all = picturesOf(parts);
+  const notes: string[] = [];
+  for (const block of saved) {
+    for (const id of picturesIn((JSON.parse(block.data) as Saved).element)) {
+      if (options.pictureSource?.(id)) continue;
+      const { uri, uploaded: _uploaded, ...about } = all.get(id) ?? { alt: '' };
+      let why = 'Google gives no copy of it, as for a drawing';
+      try {
+        if (uri) {
+          const copy: SavedDocPicture = { id, ...about, bytes: (await keepPicture(uri)).toString('base64') };
+          (block.docPictures ??= []).push(copy);
+          continue;
+        }
+      } catch (e) {
+        why = (e as Error).message;
+      }
+      const name = about.alt ? `The picture "${about.alt}"` : 'A picture with no alt text';
+      if (options.mustKeepPictures) throw new FormatError(`${name} would leave the Doc with no way to undo it, because no copy could be kept: ${why}. Nothing was changed.`);
+      notes.push(`${name} left the Doc and no copy of it could be kept, so undo_change can't bring it back: ${why}. Google Docs' own version history still has it.`);
+    }
+  }
+  return notes;
 }
 
 /** The ID Google gave each inserted picture, from batchUpdate's replies (one per request, in order). */

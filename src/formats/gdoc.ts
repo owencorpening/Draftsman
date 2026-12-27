@@ -11,7 +11,7 @@
 // Read only, and nothing calls the API yet: this takes the JSON. adapterFor
 // still refuses Google Docs until a picked Doc can be opened (Docs ship in 1.0, Decision 9).
 
-import { FormatError, type ArticleView, type GdocSource } from './types.js';
+import { FormatError, type ArticleView, type DocPicture, type GdocSource } from './types.js';
 import { cellText, imageMarkdown, inlineMarkdown, tableMarkdown, ViewBuilder, type Segment, type TableLines } from './view.js';
 
 /** Where a picture in the view points: the Doc's inline object. */
@@ -107,7 +107,7 @@ interface DocumentTabParts {
   body?: { content?: StructuralElement[] };
   documentStyle?: { pageSize?: { width?: Dimension }; marginLeft?: Dimension; marginRight?: Dimension };
   lists?: Record<string, { listProperties?: { nestingLevels?: NestingLevel[] } }>;
-  inlineObjects?: Record<string, { inlineObjectProperties?: { embeddedObject?: { title?: string; description?: string; size?: Size; imageProperties?: { contentUri?: string } } } }>;
+  inlineObjects?: Record<string, { inlineObjectProperties?: { embeddedObject?: { title?: string; description?: string; size?: Size; imageProperties?: { contentUri?: string; sourceUri?: string; cropProperties?: Record<string, number>; angle?: number; brightness?: number; contrast?: number; transparency?: number } } } }>;
 }
 
 interface Tab {
@@ -323,6 +323,31 @@ export function hiddenInDoc(el: StructuralElement, how: 'rebuilt' | 'replaced' |
   return found;
 }
 
+/** Where Draftsman's own uploads are inserted from (viewUrl in src/drive-pictures.ts), which Google keeps as the picture's source. */
+const OUR_UPLOAD = 'https://drive.google.com/';
+
+/** The Doc's pictures by ID, with what a copy of one needs. */
+export function picturesOf(parts: Pick<Parts, 'objects'>): Map<string, DocPicture> {
+  return new Map(
+    Object.entries(parts.objects).map(([id, o]) => {
+      const e = o.inlineObjectProperties?.embeddedObject;
+      const image = e?.imageProperties;
+      const [w, h] = [points(e?.size?.width), points(e?.size?.height)];
+      const adjusted = [image?.angle, image?.brightness, image?.contrast, image?.transparency, ...Object.values(image?.cropProperties ?? {})].some(Boolean);
+      return [
+        id,
+        {
+          alt: e?.description || e?.title || '',
+          ...(image?.contentUri ? { uri: image.contentUri } : {}),
+          ...(w && h ? { size: { width: w, height: h } } : {}),
+          ...(adjusted ? { adjusted } : {}),
+          ...(image?.sourceUri?.startsWith(OUR_UPLOAD) ? { uploaded: true as const } : {}),
+        },
+      ];
+    }),
+  );
+}
+
 /** A Doc's JSON (from documents.get) as a markdown view. */
 export function gdocViewOf(doc: GoogleDocument, options: GdocOptions = {}): ArticleView {
   if (!doc.documentId) throw new FormatError("The Docs API's answer has no document ID.");
@@ -347,5 +372,5 @@ export function gdocViewOf(doc: GoogleDocument, options: GdocOptions = {}): Arti
     const el = from && parts.content.find((e) => (e.startIndex ?? 0) === from.startIndex);
     return el ? hiddenInDoc(el, 'replaced') : [];
   };
-  return { kind: 'gdoc', target: doc.documentId, text, version: doc.revisionId, source, hidden, ...(doc.title ? { title: doc.title } : {}) };
+  return { kind: 'gdoc', target: doc.documentId, text, version: doc.revisionId, source, hidden, pictures: picturesOf(parts), ...(doc.title ? { title: doc.title } : {}) };
 }

@@ -44,7 +44,7 @@ import { loadStyle, STYLES_DIR } from './styles.js';
 import { TableFiles, TABLE_FORMATS } from './table-files.js';
 import { TableSources } from './table-source.js';
 import { TableFigures, type Render } from './table-figures.js';
-import { filesOnly, pictureToTable } from './table-pictures.js';
+import { pictureToTable } from './table-pictures.js';
 import { GRID_MAX, IMAGE_GRID_URI, ImageGrid, showsApps, THUMBNAILS_META, UI_MIME } from './ui/image-grid.js';
 import { IMAGE_GRID_HTML } from './ui/image-grid-page.js';
 import { VERSION } from './version.js';
@@ -436,7 +436,7 @@ export function createServer(options: ServerOptions = {}): McpServer {
         'Show you one picture that is already in the article, made smaller if it is large, so you can write its alt text or judge ' +
         'whether it fits. Give the line read_article lists it on. If shown is false, or you can’t see a picture in the result, follow ' +
         'message: never describe a picture you haven’t seen. It opens pictures inside a Word file, files beside the article or in the ' +
-        'working folder, and pictures Draftsman put into a Google Doc; it downloads nothing. Changes nothing.',
+        'working folder, and pictures in a Google Doc, which it asks Google for; it downloads nothing else. Changes nothing.',
       inputSchema: z.object({
         path: z.string().describe(ARTICLE_PATH),
         line: z.number().int().min(1).describe('1-based line the picture is on'),
@@ -699,7 +699,7 @@ export function createServer(options: ServerOptions = {}): McpServer {
       title: 'Find tables',
       description:
         'List the markdown tables in an article: their lines, header, column alignment, rows, and the paragraph before ' +
-        'each, so you can write a caption. Tables inside code are ignored. In a markdown or Word file, pictures lists apart the ' +
+        'each, so you can write a caption. Tables inside code are ignored. pictures lists apart the ' +
         'pictures with no record of where they came from: any of them may be a table pasted in as a picture. It can’t know, ' +
         'so look at each with view_picture (its line and picture) before you say it is a table; picture_to_table puts one you typed from it in its place.',
       inputSchema: z.object({ path: z.string().describe(ARTICLE_PATH) }),
@@ -712,8 +712,8 @@ export function createServer(options: ServerOptions = {}): McpServer {
             picture: z.number().describe('Which picture on that line, for view_picture'),
             markdown: z.string().describe('The picture exactly as written'),
             alt: z.string(),
-            file: z.string().describe('The image file’s full path, its web address, or its name inside the Word file (docx:…)'),
-            exists: z.boolean().describe('False when the image file is missing, or missing from the Word file'),
+            file: z.string().describe('The image file’s full path, its web address, or its name inside the Word file (docx:…) or Google Doc (gdoc:…)'),
+            exists: z.boolean().describe('False when the image file is missing, or missing from the Word file, or when Google gives no copy of it, as for a drawing in a Doc'),
             caption: z.object({ line: z.number(), text: z.string() }).optional(),
             before: z.string(),
           }),
@@ -730,11 +730,11 @@ export function createServer(options: ServerOptions = {}): McpServer {
     {
       title: 'Put a typed table in place of a picture',
       description:
-        'Replace a picture of a table with a table you typed from it as markdown, which becomes a Word table in a Word file, as one change undo_change can reverse. Look at the ' +
+        'Replace a picture of a table with a table you typed from it as markdown, which becomes a real table in a Word file or a Google Doc, as one change undo_change can reverse. Look at the ' +
         'picture yourself, type every cell as it stands there, show the user the table beside the picture, and call this only ' +
         'after they say yes. Never guess a cell: write [?] in one you can’t read; the result lists them under unread. If you ' +
         'can’t see pictures, ask the user for the numbers. A row with more or fewer cells than the header is refused. The ' +
-        'picture’s file is kept. After this, render_table makes the table a figure. Markdown and Word files only, so far: not a Google Doc.',
+        'picture’s file is kept; a Google Doc’s own picture leaves the Doc, and undo has a copy of it. After this, render_table makes the table a figure.',
       inputSchema: z.object({
         path: z.string().describe(ARTICLE_PATH),
         line: z.number().int().min(1).describe('The picture’s line, from find_tables'),
@@ -744,10 +744,7 @@ export function createServer(options: ServerOptions = {}): McpServer {
       annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: false },
     },
     (args) =>
-      run(async () => {
-        filesOnly(args.path); // before recorded, which opens the article
-        return recorded('picture_to_table', args.path, async () => ({ ...(await pictureToTable(articles, args)) }))();
-      }, scrub),
+      run(recorded('picture_to_table', args.path, async () => ({ ...(await pictureToTable(articles, args)) })), scrub),
   );
 
   server.registerTool(

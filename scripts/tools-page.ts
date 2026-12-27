@@ -49,8 +49,6 @@ export interface Entry {
   does: string;
   /** Set when it takes markdown files only. */
   markdownOnly?: true;
-  /** Set when it takes markdown and Word files, but no Google Doc. */
-  filesOnly?: true;
   /** Set when it takes Word files only. */
   wordOnly?: true;
   /** What each optional input is when left out: its value, or words for it. */
@@ -107,8 +105,8 @@ export const GROUPS: { title: string; tools: Record<string, Entry> }[] = [
         example: { ask: 'Read article.md.', args: { path: article }, back: 'All 54 lines, each with its number. The title, “Who Keeps the Water Running in a Town of 800”, is on line 3. There are no pictures yet.' },
       },
       view_picture: {
-        seen: '62bae0aa',
-        does: 'Lets the AI look at a picture already in the article, to write its alt text or to see whether it fits. A large one is made smaller first. In an app that doesn’t pass pictures on, the AI is told to ask you what it shows. A picture on the web isn’t downloaded, and in a Google Doc only the pictures Draftsman put there can be shown.',
+        seen: 'b13840e1',
+        does: 'Lets the AI look at a picture already in the article, to write its alt text or to see whether it fits. A large one is made smaller first. In an app that doesn’t pass pictures on, the AI is told to ask you what it shows. A picture on the web isn’t downloaded. A picture in a Google Doc is, from Google.',
         defaults: { picture: { value: 1 } },
         example: { ask: 'What does the first picture show?', args: { path: article, line: 7 }, back: 'The AI sees the picture, 447 by 213, and that its alt text is “a small-town water tower at sunrise”.' },
       },
@@ -198,15 +196,14 @@ export const GROUPS: { title: string; tools: Record<string, Entry> }[] = [
     title: 'Tables and figures',
     tools: {
       find_tables: {
-        seen: 'c485b475',
-        does: 'Lists the tables in an article, with their columns and rows. In a markdown or Word file it also lists pictures that may be tables: those with no record of where they came from. It can’t see what a picture shows, so the AI has to look.',
+        seen: 'f178fbf8',
+        does: 'Lists the tables in an article, with their columns and rows. It also lists pictures that may be tables: those with no record of where they came from. It can’t see what a picture shows, so the AI has to look.',
         example: { ask: 'What tables are in article.md?', args: { path: article }, back: 'Two: “Town size” with 4 columns and 3 rows (line 15), and “Cost” with 2 columns and 5 rows (line 29).' },
       },
       picture_to_table: {
-        seen: 'dd2620d3',
+        seen: 'e125d1a5',
         does: 'Puts a table the AI typed from a picture in the picture’s place, once you’ve checked the numbers. A cell the AI couldn’t read is marked `[?]`, not guessed.',
-        filesOnly: true,
-        article: { file: 'yes', doc: 'no', how: 'replaces the picture with the table', undo: 'The picture’s own file is never changed.' },
+        article: { file: 'yes', doc: 'yes', how: 'replaces the picture with the table', undo: 'The picture’s own file is never changed. In a Google Doc, the picture goes in again from a copy kept with the undo history on your computer; you add its alt text and any cropping again by hand.' },
         example: {
           ask: 'Yes, those numbers match the screenshot.',
           args: { path: article, line: 43, picture: '![](pump-hours.png)', table: '| Pump | Hours |\n| --- | ---: |\n| North | 310 |\n| South | 275 |' },
@@ -516,7 +513,6 @@ export function toolsPage(tools: ToolDefinition[], everywhere: string[]): string
       out.push(`### ${name}`, '', e.does, '');
       if (!everywhere.includes(name)) out.push('Only in apps that can show Draftsman’s own pages in the chat (MCP Apps). In other apps, the AI lists the pictures instead.', '');
       if (e.markdownOnly) out.push('Markdown files only, so far: not a Word file or a Google Doc.', '');
-      if (e.filesOnly) out.push('Markdown and Word files only, so far: not a Google Doc.', '');
       if (e.wordOnly) out.push('Word files only, so far: not markdown or a Google Doc.', '');
       out.push(...inputs(t, e, articlePath));
       if (t.annotations?.readOnlyHint) out.push(`- **Changes:** nothing; it only reads.${e.cache ? ` In Draftsman’s cache folder, not beside your article, it keeps ${e.cache}.` : ''}`);

@@ -468,7 +468,30 @@ export class Google {
     return {
       get: async (documentId: string) => (await this.call('GET', `${DOCS_URL}/${encodeURIComponent(documentId)}`)) as GoogleDocument,
       batchUpdate: (documentId: string, batch: DocsBatch) => this.call('POST', `${DOCS_URL}/${encodeURIComponent(documentId)}:batchUpdate`, batch),
+      picture: (uri: string) => this.picture(uri),
     };
+  }
+
+  /**
+   * The bytes behind the address documents.get gives for a picture. The
+   * address is itself the permission, so no token is sent, only Google's own
+   * hosts are asked, and no error repeats it.
+   */
+  private async picture(uri: string): Promise<Buffer> {
+    const u = URL.canParse(uri) ? new URL(uri) : undefined;
+    if (u?.protocol !== 'https:' || !(u.hostname === 'docs.google.com' || u.hostname.endsWith('.googleusercontent.com'))) {
+      throw new GoogleError("the picture's address isn't one of Google's");
+    }
+    const what = { call: 'the request for the picture', edit: false };
+    let res: HttpResponse;
+    try {
+      res = await this.o.http(uri, { method: 'GET', headers: {} });
+    } catch (e) {
+      if (!(e instanceof NetworkError)) throw e;
+      throw new GoogleError(`Google sent no full answer to ${what.call}: ${e.message}`, undefined, what);
+    }
+    if (res.status !== 200) throw new GoogleError(`Google answered ${res.status} when asked for the picture`, res.status);
+    return res.body;
   }
 
   private folder?: Promise<string>;
