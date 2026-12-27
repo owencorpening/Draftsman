@@ -376,6 +376,7 @@ export class Batch {
 const CHANGE_WORDS: Record<ChangeTool, [string, string]> = {
   place_image: ['image placed', 'images placed'],
   render_table: ['table made a figure', 'tables made figures'],
+  picture_to_table: ['picture replaced by a table', 'pictures replaced by tables'],
   render_pullquote: ['pull quote placed', 'pull quotes placed'],
   save_table: ['table figure linked to its data file', 'table figures linked to their data files'],
   render_cover: ['cover placed', 'covers placed'],

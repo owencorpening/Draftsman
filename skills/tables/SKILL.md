@@ -9,7 +9,7 @@ Many platforms can't show a markdown table. Draftsman turns each one into a styl
 
 ## Steps
 
-1. Call `find_tables` on the article.
+1. Call `find_tables` on the article. When you need more of the text than it gives, call `read_article`. If the draft has a picture of a table, see "A table pasted in as a picture" below.
 2. For each table, write a short caption saying what it shows, from the table and the paragraph before it. Show the captions to the user and let them change any before rendering.
 3. Call `render_table` for each table with its line and caption. Line numbers change after each one, so call `find_tables` again before the next.
 4. Pass on any warnings. If there's no sheet because Google isn't set up or the user isn't signed in, say so once and tell them they can run `npx draftsman google-sign-in` in a terminal. The image still goes in, and `save_table` can give them the data as a file.
@@ -23,6 +23,20 @@ Many platforms can't show a markdown table. Draftsman turns each one into a styl
 - For a Google Doc, call `pick_google_doc` first: tell the user a browser window is opening where they pick the Doc and click Insert (Google's name for the button; it only lets Draftsman open the Doc, nothing is inserted), then pass the link it returns as the path. If it answers with status "waiting", the user hasn't picked yet: call it again, which keeps waiting on the same window. Draftsman can open only a Doc the user picked this way; if a tool says to pick it first, do the same. If no browser can open, ask the user to run `npx draftsman google-sign-in --pick` in a terminal and paste the link it prints.
 - If a result has `notes`, tell the user each one. In a Google Doc they say which pictures need their alt text added by hand (Google doesn't take it from Draftsman) and whether a picture's copy in Drive is still shared by link.
 - Each `render_table` and each `renumber_figures` is one edit that `undo_change` reverses. Undoing a table puts it back but can't delete its Google Sheet; tell the user it's still in their Drive.
+
+## A table pasted in as a picture
+
+In a markdown article, `find_tables` also lists `pictures` that may be tables. It goes only by what is on record about them, so most may be ordinary photos.
+
+1. Look at each picture with `view_picture`. Leave out the ones that aren't tables; don't tell the user a picture is a table before you have seen it.
+2. Type the table from the picture, every row and column, as it stands there. Don't round, reorder or correct anything. Write `[?]` in a cell you can't read; never guess one.
+3. Show the user the typed table beside the picture, or with the picture's file name if your app can't show it. Ask them to check the numbers against it, name each `[?]` and ask for its value. Then wait for a yes, in a batch on auto-accept too.
+4. On the yes, call `picture_to_table`. The picture leaves the article, but its file stays. If the result lists `unread` cells, settle those with the user before going on.
+5. The table is now like any other: go on with the steps above. If the result has a `caption`, use its words for the figure, and offer to delete the old caption line with `apply_change`, or there will be two. Then call `renumber_figures`.
+
+If your app can't show you pictures, or the file is missing, say so and ask the user for the numbers, or for the spreadsheet they came from. Don't type a table from the alt text or the text around it.
+
+In a Word file or a Google Doc these pictures aren't listed yet. If the user points one out, find it with `read_article`, look at it with `view_picture`, and show the user the table you typed, for them to check and put in themselves.
 
 ## A table as a file
 

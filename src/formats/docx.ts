@@ -108,7 +108,11 @@ export interface DocxPackage {
 }
 
 async function part(zip: JSZip, name: string): Promise<string | undefined> {
-  return zip.file(name)?.async('string');
+  try {
+    return await zip.file(name)?.async('string');
+  } catch {
+    throw new FormatError(`The Word file is damaged: its ${name} can't be read. Open it in Word, which may be able to repair it, and save it again.`);
+  }
 }
 
 function readStyles(xml: string | undefined): Map<string, StyleInfo> {
@@ -437,4 +441,15 @@ export async function readDocx(target: string, cwd: string): Promise<{ view: Art
   }
   const pkg = await openDocx(bytes, file);
   return { view: docxViewOf(file, pkg), pkg };
+}
+
+/** The bytes of a picture a view names (docx:word/media/…), or undefined when the file has no such part. */
+export async function docxPicture(file: string, url: string): Promise<Buffer | undefined> {
+  const name = url.slice(MEDIA_PREFIX.length);
+  const zip = await JSZip.loadAsync(await readFile(file));
+  try {
+    return await zip.file(name)?.async('nodebuffer');
+  } catch {
+    throw new FormatError(`The Word file is damaged: its picture ${name} can't be read.`);
+  }
 }

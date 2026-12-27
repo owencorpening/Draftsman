@@ -14,7 +14,7 @@ import { ImageError } from './images.js';
 import { formatDoc, parseDoc } from './markdown.js';
 
 /** The tools whose edits go in the undo history. */
-export type ChangeTool = 'apply_change' | 'render_pullquote' | 'renumber_figures' | 'place_image' | 'render_table' | 'render_cover' | 'save_table';
+export type ChangeTool = 'apply_change' | 'render_pullquote' | 'renumber_figures' | 'place_image' | 'render_table' | 'render_cover' | 'save_table' | 'picture_to_table';
 
 export interface Entry {
   at: string;
@@ -45,6 +45,7 @@ const UNDO_NOTES: Partial<Record<ChangeTool, string>> = {
   render_pullquote: 'The pull quote image and its provenance file are still in the images folder; delete them if you no longer want them.',
   render_cover: 'The cover image and its provenance file are still in the images folder; delete them if you no longer want them.',
   save_table: 'The figure’s link is as it was. The data file is still beside the article; delete it if you no longer want it.',
+  picture_to_table: 'The picture is back in the article. Its file was never changed.',
   render_table:
     'The table is back, but the Google Sheet made for it is still in your Drive and anyone with its link can still open it. Delete it in Drive if you no longer want it. The image file is still in the images folder.',
 };
@@ -88,7 +89,7 @@ export class Changes {
     const current = doc.lines.slice(startLine - 1, endLine);
     if (!same(current, linesOf(args.original))) {
       throw new ImageError(
-        `Lines ${startLine}–${endLine} no longer read as expected, so nothing was changed. Read the article again. They now read:\n${current.join('\n')}`,
+        `Lines ${startLine}–${endLine} no longer read as expected, so nothing was changed. Read the article again with read_article. They now read:\n${current.join('\n')}`,
       );
     }
     const replacement = linesOf(args.replacement);

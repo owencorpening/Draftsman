@@ -120,7 +120,7 @@ describe('line splices', () => {
     const slot = findSlots(demo)[0]!;
     const edits = [
       markSlot(demo, 1, 'a water tower').text,
-      placeInArticle(demo, slot.line, slot.column, slot.markdown, '![A tower](images/tower.jpg)', 'Photo by Someone, Pixabay.'),
+      placeInArticle(demo, slot.line, slot.column, slot.markdown, '![A tower](images/tower.jpg)', ['Photo by Someone, Pixabay.']).text,
       renumberFigures(`${demo}\n![b](images/b.png)\n\n*Figure 2. B.*\n\n![a](images/a.png)\n\n*Figure 1. A.*\n\nSee Figure 1.\n`).text,
       demo.replace('## What helps', '## What helps\n\nA new paragraph.\n\n- and\n- a list'),
     ];

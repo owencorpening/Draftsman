@@ -218,7 +218,8 @@ describe('review_article', () => {
 
     it('Draftsman’s own pictures in a Word file whose images folder is gone are left alone', async () => {
       const r = await new Review({ cwd: path.resolve('demo/runs/word'), imagesFolder: 'images', http: replayHttp([], []).http }).review({ path: 'article.docx', checkLinks: false });
-      expect(r.findings).toEqual([]);
+      // Its three photos have no number and its tables do; the pull quote on line 35 needs none.
+      expect(r.findings.map((f) => [f.line, f.kind])).toEqual([5, 21, 37].map((line) => [line, 'figure-caption-missing']));
     });
 
     it('a Google Doc: one with no credit is reported, and a line below it settles it', async () => {
