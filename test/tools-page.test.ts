@@ -381,8 +381,8 @@ describe('a tool that can change things', () => {
       // Signed in, so render_table makes its Sheet.
       const s = await start({ kind, signedIn: true, folderSet: tool !== 'set_image_folder' });
       const args = asked ? await ASKED[tool]!(s) : await ready(tool, s);
-      if (e.markdownOnly && kind !== 'markdown') {
-        const did = await changes(s, () => expect(s.call(tool, args)).rejects.toThrow(/markdown articles only/));
+      if (e.filesOnly && kind === 'doc') {
+        const did = await changes(s, () => expect(s.call(tool, args)).rejects.toThrow(/markdown and Word files only/));
         expect(did).toMatchObject({ doc: false, touched: [], hosts: [] });
         continue;
       }
@@ -451,7 +451,7 @@ describe('the network', () => {
     expect((await changes(linked, () => linked.call('review_article', { path: 'article.md', checkLinks: false }))).hosts).toEqual([]);
   });
 
-  it.each(names.filter((n) => !ENTRIES[n]!.markdownOnly && !ENTRIES[n]!.wordOnly).filter((n) => 'path' in ENTRIES[n]!.example.args || 'target' in ENTRIES[n]!.example.args))('with a Google Doc, %s goes through Google and nowhere else', { timeout: 60_000 }, async (tool) => {
+  it.each(names.filter((n) => !ENTRIES[n]!.filesOnly && !ENTRIES[n]!.wordOnly).filter((n) => 'path' in ENTRIES[n]!.example.args || 'target' in ENTRIES[n]!.example.args))('with a Google Doc, %s goes through Google and nowhere else', { timeout: 60_000 }, async (tool) => {
     const s = await start({ kind: 'doc' });
     const args = await ready(tool, s);
     const { hosts } = await changes(s, () => s.call(tool, args));

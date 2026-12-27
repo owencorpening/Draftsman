@@ -1285,17 +1285,17 @@ export function createServer(options: ServerOptions = {}): McpServer {
     {
       title: 'Export a copy to publish',
       description:
-        'Write a publish-ready copy of a finished markdown article in a folder beside it, <article>-export: one HTML page to ' +
+        'Write a publish-ready copy of a finished markdown or Word article in a folder beside it, <article>-export: one HTML page to ' +
         'open in a browser and copy from, the same article as markdown, its image files numbered in order, and image-list.txt, ' +
         'which says where each image goes, with its alt text, caption, credit and link. Changes nothing in the article, ' +
-        'publishes nothing and uses no network. A second export replaces only the files the first one wrote. Markdown ' +
-        'files only, so far. If ready is false, the copy isn’t fit to publish yet: tell the user every warning, and each ' +
+        'publishes nothing and uses no network. A second export replaces only the files the first one wrote. Not for ' +
+        'a Google Doc yet. From a Word file, warnings also name what the copy can’t carry, such as comments and footnotes. If ready is false, the copy isn’t fit to publish yet: tell the user every warning, and each ' +
         'finding by its message, before anything else. They are what review_article finds without checking web links, so run ' +
         'review_article first when the links haven’t been checked. Then tell the user where the page and the image list are. ' +
         'What a site’s editor keeps when the page is pasted isn’t known, so don’t promise it: tell the user to compare the ' +
         'draft with the page and the image list.',
       inputSchema: z.object({
-        path: z.string().describe('The article: a markdown file (.md or .markdown), absolute or relative to the working folder. Not a Word file or a Google Doc'),
+        path: z.string().describe('The article: a markdown file (.md or .markdown) or a Word file (.docx), absolute or relative to the working folder. Not a Google Doc'),
       }),
       outputSchema: z.object({
         path: z.string(),

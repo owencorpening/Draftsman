@@ -81,6 +81,6 @@ A photo's `.provenance.json` keeps the alt text from when it was placed. Where t
 | The rejected photo gone from the file | Fine | Still inside `article.docx` | [#104](https://github.com/owencorpening/Draftsman/issues/104) |
 | The AI seeing the plan, to improve its alt text | Done | Can't see it | [#105](https://github.com/owencorpening/Draftsman/issues/105) |
 | Asking before placing a photo | Asked | Didn't ask | [#106](https://github.com/owencorpening/Draftsman/issues/106) |
-| A copy to publish from | Made | Not built for Word yet | [#82](https://github.com/owencorpening/Draftsman/issues/82) |
+| A copy to publish from | Made | Not made: `export_article` has taken Word files only since 2026-12-27, after this run | [#82](https://github.com/owencorpening/Draftsman/issues/82) |
 
 `review_article` on both finished files finds nothing left to fix. It doesn't look for the pieces above.
