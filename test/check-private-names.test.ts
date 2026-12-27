@@ -94,6 +94,26 @@ describe.skipIf(process.platform === 'win32')('check-private-names.sh', () => {
     }
   });
 
+  // On macOS, cut stops at a line that isn't valid UTF-8 (#110). The second run
+  // has a stand-in that does the same, so that this fails on Linux as well.
+  it('names a match after a line that is not valid UTF-8, also where cut stops at such a line', async () => {
+    const dir = await repo({ 'a.txt': 'clean\n' });
+    await writeFile(path.join(dir, 'latin1.txt'), Buffer.from('caf\xe9\ncaf\xe9 zebra-unicorn\nclean\nzebra-unicorn\n', 'latin1'));
+    const bin = await mkdtemp(path.join(tmpdir(), 'draftsman-names-bin-'));
+    const realCut = execFileSync('bash', ['-c', 'command -v cut'], { encoding: 'utf8' }).trim();
+    await writeFile(
+      path.join(bin, 'cut'),
+      `#!/usr/bin/env bash\nif [[ "$LC_ALL" != C ]]; then echo "cut: stdin: Illegal byte sequence" >&2; exit 1; fi\nexec '${realCut}' "$@"\n`,
+      { mode: 0o755 },
+    );
+    for (const PATH of [process.env['PATH'] ?? '', `${bin}${path.delimiter}${process.env['PATH']}`]) {
+      const r = check(dir, 'zebra-unicorn', { LC_ALL: 'en_US.UTF-8', PATH });
+      expect(r.out).toContain('latin1.txt: line(s) 2,4\n');
+      expect(r.status).toBe(1);
+      expect(r.out).not.toMatch(/zebra/i);
+    }
+  });
+
   it('finds a name in what a symbolic link points to, also when nothing is there', async () => {
     const dir = await repo({ 'a.txt': 'clean\n' });
     await symlink('../zebra-unicorn/notes', path.join(dir, 'link'));
