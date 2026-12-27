@@ -14,3 +14,5 @@ extension/.vscode-test/
 google-client.json
 # The Word side panel's build (npm run word-panel).
 panels/word/out/
+# The Docs side panel's build (npm run gdocs-panel).
+panels/gdocs/out/
