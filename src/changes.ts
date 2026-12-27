@@ -14,7 +14,7 @@ import { ImageError } from './images.js';
 import { formatDoc, parseDoc } from './markdown.js';
 
 /** The tools whose edits go in the undo history. */
-export type ChangeTool = 'apply_change' | 'render_pullquote' | 'renumber_figures' | 'place_image' | 'render_table' | 'render_cover' | 'save_table' | 'picture_to_table';
+export type ChangeTool = 'apply_change' | 'render_pullquote' | 'renumber_figures' | 'place_image' | 'render_table' | 'render_cover' | 'save_table' | 'set_table_source' | 'picture_to_table';
 
 export interface Entry {
   at: string;

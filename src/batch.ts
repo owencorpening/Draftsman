@@ -378,6 +378,7 @@ const CHANGE_WORDS: Record<ChangeTool, [string, string]> = {
   render_table: ['table made a figure', 'tables made figures'],
   picture_to_table: ['picture replaced by a table', 'pictures replaced by tables'],
   render_pullquote: ['pull quote placed', 'pull quotes placed'],
+  set_table_source: ['table source', 'table sources'],
   save_table: ['table figure linked to its data file', 'table figures linked to their data files'],
   render_cover: ['cover placed', 'covers placed'],
   renumber_figures: ['figure renumbering', 'figure renumberings'],

@@ -2,7 +2,7 @@
 
 # Draftsman’s tools
 
-Draftsman gives your AI app 29 tools. You don’t call them yourself: you ask for something in your own words, and the AI picks the tool. This page is for looking up what a tool does, what it needs and what it can change. To get started, see the [guides](README.md).
+Draftsman gives your AI app 30 tools. You don’t call them yourself: you ask for something in your own words, and the AI picks the tool. This page is for looking up what a tool does, what it needs and what it can change. To get started, see the [guides](README.md).
 
 Every example here is run on the [demo article](../demo/article.md) by Draftsman’s tests, which also check what each tool changes and which services it uses. The people and numbers in the demo are made up.
 
@@ -45,6 +45,7 @@ A dash means never. “Only if asked” means one of the tool’s inputs has to 
 | [`find_tables`](#find_tables) | – | – | – | – | – |
 | [`picture_to_table`](#picture_to_table) | changes it | – | – | – | – |
 | [`render_table`](#render_table) | changes it | changes it | writes them | makes a new one | Google, if signed in |
+| [`set_table_source`](#set_table_source) | changes it | changes it | writes them | – | – |
 | [`save_table`](#save_table) | only if asked | – | writes them | – | – |
 | [`renumber_figures`](#renumber_figures) | changes it | changes it | – | – | – |
 | [`find_blockquotes`](#find_blockquotes) | – | – | – | – | – |
@@ -305,7 +306,7 @@ Markdown files only, so far: not a Word file or a Google Doc.
 
 ### render_table
 
-Turns a table into an image with a numbered caption. If you’re signed in to Google, the image links to a new Google Sheet with the data.
+Turns a table into an image with a numbered caption, and a line under it saying whose data it is if you give one. If you’re signed in to Google, the image links to a new Google Sheet with the data.
 
 | It takes | Kind | If left out | What it is |
 | --- | --- | --- | --- |
@@ -313,8 +314,10 @@ Turns a table into an image with a numbered caption. If you’re signed in to Go
 | `line` | a number | **needed** | Any line of the table, e.g. its startLine from find_tables. |
 | `caption` | text | **needed** | What the table shows, one line, without "Figure N.". |
 | `alt` | text | the table’s columns and number of rows | Alt text; by default it names the table’s columns and row count. |
+| `source` | text | no source line | Whose data it is, one line, without "Source:". Only what the user said or the article names. |
+| `sourceLink` | text | the source has no link | The source’s web address, if the user or the article gives one. Needs source. |
 
-- **Changes in the article:** replaces the table with its image and caption, and renumbers the figures.
+- **Changes in the article:** replaces the table with its image, caption and source, and renumbers the figures.
 - **Undo:** yes, with `undo_change`. The image’s files stay in the images folder, and a Google Sheet stays in your Drive.
 - **Writes files:** the image, and a record with the table’s data, in the images folder.
 - **Google Sheet:** if you’re signed in to Google, makes a new Sheet in your Drive that anyone with the link can view. It never changes a Sheet you already have.
@@ -323,6 +326,27 @@ Turns a table into an image with a numbered caption. If you’re signed in to Go
 > **You ask:** “Make the town size table a figure.”
 >
 > **What comes back:** The table is now an image with the caption “Figure 1. Operators by town size.” There is no Google Sheet, because you aren’t signed in.
+
+### set_table_source
+
+Adds a line under a table figure’s caption saying whose data it is, or replaces the one there. The image isn’t drawn again. It can also note that a table needs no source, so the review stops suggesting one.
+
+| It takes | Kind | If left out | What it is |
+| --- | --- | --- | --- |
+| `path` | text | **needed** | [The article](#the-article) |
+| `line` | a number | **needed** | The line of the table figure’s image or caption. |
+| `source` | text | only with `none` | Whose data it is, one line, without "Source:". |
+| `sourceLink` | text | the source has no link | The source’s web address, if there is one. Needs source. |
+| `none` | yes or no | no | The user says this table needs no source. Leave source out. |
+
+- **Changes in the article:** puts one line under the figure’s caption. With `none`, it changes nothing there.
+- **Undo:** yes, with `undo_change`. The image’s record in the images folder still names the source.
+- **Writes files:** the figure’s record in the images folder, which it updates.
+- **Network:** none.
+
+> **You ask:** “The town size numbers are from the state water board. Say so under the figure.”
+>
+> **What comes back:** Under the caption it now says “Source: State water board”.
 
 ### save_table
 
@@ -493,7 +517,7 @@ Takes back the last change Draftsman made to the article, other than an image sp
 
 ### review_article
 
-Lists what’s left to do before you publish: empty image spots, pictures with no credit or source, missing credits or alt text, figure numbers out of order, pictures without a number when others have one, dead links and more.
+Lists what’s left to do before you publish: empty image spots, pictures with no credit or source, missing credits or alt text, figure numbers out of order, pictures without a number when others have one, dead links and more. Apart from those, it suggests a source for a table figure that names none.
 
 | It takes | Kind | If left out | What it is |
 | --- | --- | --- | --- |

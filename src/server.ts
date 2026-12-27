@@ -37,6 +37,7 @@ import { DefinitionError, PRESETS_DIR, SHAPES } from './imagelib/index.js';
 import { dropUnfilledSettings, FolderError, loadConfig, loadSources, setImageFolder, workingFolder } from './config.js';
 import { loadStyle, STYLES_DIR } from './styles.js';
 import { TableFiles, TABLE_FORMATS } from './table-files.js';
+import { TableSources } from './table-source.js';
 import { TableFigures, type Render } from './table-figures.js';
 import { markdownOnly, pictureToTable } from './table-pictures.js';
 import { GRID_MAX, IMAGE_GRID_URI, ImageGrid, showsApps, THUMBNAILS_META, UI_MIME } from './ui/image-grid.js';
@@ -198,6 +199,7 @@ export function createServer(options: ServerOptions = {}): McpServer {
     ...(options.now ? { now: options.now } : {}),
   });
   const tableFiles = new TableFiles({ cwd, articles, imagesFolder: config.imagesFolder });
+  const tableSources = new TableSources({ cwd, articles, imagesFolder: config.imagesFolder });
   const changes = new Changes({ cwd, articles, cacheDir: options.cacheDir ?? defaultCacheDir(env), ...(options.now ? { now: options.now } : {}) });
   const carousel = new Carousel({
     cwd,
@@ -720,18 +722,55 @@ export function createServer(options: ServerOptions = {}): McpServer {
         'When the user is signed in to Google, the data goes into a new Google Sheet that anyone with the link can view, ' +
         'and the image links to it, so the table shows on platforms that can’t render tables and readers can still use ' +
         'the numbers. Without Google the image goes in unlinked and the result says why. Figure numbers in the whole ' +
-        'article are updated. Write a short caption saying what the table shows. The edit is one change undo_change can ' +
+        'article are updated. Write a short caption saying what the table shows. source puts "Source: …" under the caption: ' +
+        'ask the user where the numbers come from, or use a source the article itself names for them. Never make one up or ' +
+        'guess, and name the user’s own data as the source only if they say so. The edit is one change undo_change can ' +
         'reverse, but undo can’t delete the sheet.',
       inputSchema: z.object({
         path: z.string().describe(ARTICLE_PATH),
         line: z.number().int().min(1).describe('Any line of the table, e.g. its startLine from find_tables'),
         caption: z.string().min(1).describe('What the table shows, one line, without "Figure N."'),
         alt: z.string().optional().describe('Alt text; by default it names the table’s columns and row count'),
+        source: z.string().optional().describe('Whose data it is, one line, without "Source:". Only what the user said or the article names'),
+        sourceLink: z.string().optional().describe('The source’s web address, if the user or the article gives one. Needs source'),
       }),
       annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: true },
     },
-    ({ path, line, caption, alt }) =>
-      run(recorded('render_table', path, async () => ({ ...(await tables.render({ path, line, caption, ...(alt ? { alt } : {}) })) })), scrub),
+    ({ path, line, caption, alt, source, sourceLink }) =>
+      run(
+        recorded('render_table', path, async () => ({
+          ...(await tables.render({ path, line, caption, ...(alt ? { alt } : {}), ...(source ? { source } : {}), ...(sourceLink ? { sourceLink } : {}) })),
+        })),
+        scrub,
+      ),
+  );
+
+  server.registerTool(
+    'set_table_source',
+    {
+      title: 'Say whose data a table figure shows',
+      description:
+        'Put "Source: …" under the caption of a table figure that is already in the article, in the look of a photo credit, ' +
+        'or replace the one there. The image isn’t drawn again. Use only a source the user gives or the article itself ' +
+        'names for these numbers: never make one up or guess, and name the user’s own data as the source only if they say ' +
+        'so. If the user says the table needs no source, pass none: true instead: the article stays as it is, and ' +
+        'review_article stops suggesting one. A source line is one change undo_change can reverse.',
+      inputSchema: z.object({
+        path: z.string().describe(ARTICLE_PATH),
+        line: z.number().int().min(1).describe('The line of the table figure’s image or caption'),
+        source: z.string().optional().describe('Whose data it is, one line, without "Source:"'),
+        sourceLink: z.string().optional().describe('The source’s web address, if there is one. Needs source'),
+        none: z.boolean().optional().describe('The user says this table needs no source. Leave source out'),
+      }),
+      annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+    },
+    ({ path, line, source, sourceLink, none }) =>
+      run(
+        recorded('set_table_source', path, async () => ({
+          ...(await tableSources.set({ path, line, ...(source ? { source } : {}), ...(sourceLink ? { sourceLink } : {}), ...(none ? { none } : {}) })),
+        })),
+        scrub,
+      ),
   );
 
   server.registerTool(
@@ -928,7 +967,7 @@ export function createServer(options: ServerOptions = {}): McpServer {
       title: 'Undo the last change',
       description:
         'Reverse the last change on an article made by apply_change, place_image, picture_to_table, render_table, render_pullquote, render_cover, ' +
-        'save_table (its link) or renumber_figures, putting the original lines back where the new text still stands, ' +
+        'save_table (its link), set_table_source or renumber_figures, putting the original lines back where the new text still stands, ' +
         'even if other parts of the file were edited since. Call it again to undo earlier changes, one at a time. If the ' +
         'new text itself was edited, it refuses and changes nothing.',
       inputSchema: z.object({ path: z.string().describe(ARTICLE_PATH) }),
@@ -1069,7 +1108,8 @@ export function createServer(options: ServerOptions = {}): McpServer {
         'that don’t exist; pictures with no caption when others in the article are numbered; pull quotes no longer word for word in the article; relative links to missing files; and, with ' +
         'checkLinks (on by default), dead http(s) links. A link that times out or answers 5xx is "couldn’t check", not dead. ' +
         'Links in the credit of an image Draftsman placed aren’t checked (creditLinksSkipped): they came from the image source itself. ' +
-        'It doesn’t judge bullet lists: do that with find_lists and get_criteria. Ask the user before running any fix. ' +
+        'suggestions are extras that don’t keep the article from being ready, such as a table figure that names no source: ' +
+        'offer them last, and never as problems. It doesn’t judge bullet lists: do that with find_lists and get_criteria. Ask the user before running any fix. ' +
         'Tell the user each finding by its message, not its kind (a name like table-not-figure is for you, not them).',
       inputSchema: z.object({
         path: z.string().describe(ARTICLE_PATH),
@@ -1087,6 +1127,7 @@ export function createServer(options: ServerOptions = {}): McpServer {
             fix: z.enum(['place_image', 'render_table', 'render_pullquote', 'render_cover', 'renumber_figures', 'apply_change']).nullable(),
           }),
         ),
+        suggestions: z.array(z.object({ line: z.number(), where: z.string().optional(), message: z.string(), fix: z.enum(['set_table_source']) })),
         counts: z.record(z.string(), z.number()),
         linksChecked: z.number(),
         creditLinksSkipped: z.number(),

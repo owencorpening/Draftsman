@@ -10,12 +10,13 @@ The last check before publishing. Draftsman finds what it can check for itself; 
 ## Steps
 
 1. Call `review_article` on the article. Links are checked over the network by default; pass `checkLinks: false` if the user is offline or asks for a quick check.
-2. If it finds nothing, say the article is clean, then go on to step 5.
-3. Group the findings by kind and show each group with its lines and messages, in this order: image spots and images (missing files, provenance, alt text, credits), tables, figure numbers, pull quotes, links. Put "couldn't check" links last, as links for the user to check by hand, not as problems.
+2. If it finds nothing, say the article is clean, mention any `suggestions`, then go on to step 5.
+3. Group the findings by kind and show each group with its lines and messages, in this order: image spots and images (missing files, provenance, alt text, credits), tables, figure numbers, pull quotes, links. Put "couldn't check" links last, as links for the user to check by hand, not as problems. After those, mention the `suggestions`, such as a table figure that doesn't say where its numbers come from: they are offers, and an article with only suggestions is ready.
 4. For each group, offer the tool that fixes it, named in the finding's `fix`, and wait for the user to agree before running anything:
    - `place_image` for image spots: use the images skill, which searches with `search_images`, checks with `check_license` and places only what passed.
    - `render_table` for tables, and `renumber_figures` for figure numbers: use the tables skill.
    - A picture with no "Figure N." caption in an article that numbers the others: offer a caption that says what it shows, add it with `apply_change` as its own line below the picture (`*Figure ?. What it shows.*`), then call `renumber_figures`. The user may want it left without one; that's fine.
+   - `set_table_source` for a suggested table source: ask the user whose data it is, or offer the source the article itself names. Never make one up. If they say it needs none, pass `none: true`.
    - `render_pullquote` for a pull quote that no longer matches: offer to re-render it from the article's current text, or to remove it.
    - `render_cover` for a cover whose file or provenance is missing: use the cover skill to make it again.
    - `apply_change` for alt text, a missing credit, a caption, a reference or a link: show the line as it is and as it would be, and apply only the version the user accepts.

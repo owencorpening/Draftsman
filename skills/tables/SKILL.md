@@ -11,9 +11,10 @@ Many platforms can't show a markdown table. Draftsman turns each one into a styl
 
 1. Call `find_tables` on the article. When you need more of the text than it gives, call `read_article`. If the draft has a picture of a table, see "A table pasted in as a picture" below.
 2. For each table, write a short caption saying what it shows, from the table and the paragraph before it. Show the captions to the user and let them change any before rendering.
-3. Call `render_table` for each table with its line and caption. Line numbers change after each one, so call `find_tables` again before the next.
-4. Pass on any warnings. If there's no sheet because Google isn't set up or the user isn't signed in, say so once and tell them they can run `npx draftsman google-sign-in` in a terminal. The image still goes in, and `save_table` can give them the data as a file.
-5. After adding, moving or deleting any figure by hand, call `renumber_figures`, and tell the user about any reference it couldn't match.
+3. Find out whose data each table shows. If the article itself names the source of these numbers, offer that; otherwise ask the user where they come from, once for all the tables. See "Whose data it is" below.
+4. Call `render_table` for each table with its line and caption, and its `source` (and `sourceLink`) if there is one. Line numbers change after each one, so call `find_tables` again before the next.
+5. Pass on any warnings. If there's no sheet because Google isn't set up or the user isn't signed in, say so once and tell them they can run `npx draftsman google-sign-in` in a terminal. The image still goes in, and `save_table` can give them the data as a file.
+6. After adding, moving or deleting any figure by hand, call `renumber_figures`, and tell the user about any reference it couldn't match.
 
 ## Rules
 
@@ -23,6 +24,15 @@ Many platforms can't show a markdown table. Draftsman turns each one into a styl
 - For a Google Doc, call `pick_google_doc` first: tell the user a browser window is opening where they pick the Doc and click Insert (Google's name for the button; it only lets Draftsman open the Doc, nothing is inserted), then pass the link it returns as the path. If it answers with status "waiting", the user hasn't picked yet: call it again, which keeps waiting on the same window. Draftsman can open only a Doc the user picked this way; if a tool says to pick it first, do the same. If no browser can open, ask the user to run `npx draftsman google-sign-in --pick` in a terminal and paste the link it prints.
 - If a result has `notes`, tell the user each one. In a Google Doc they say which pictures need their alt text added by hand (Google doesn't take it from Draftsman) and whether a picture's copy in Drive is still shared by link.
 - Each `render_table` and each `renumber_figures` is one edit that `undo_change` reverses. Undoing a table puts it back but can't delete its Google Sheet; tell the user it's still in their Drive.
+
+## Whose data it is
+
+`source` puts a line such as "Source: State water board" under the caption, in the look of a photo credit.
+
+- Never make a source up, and don't guess one from the topic or from what you know. Use only what the user tells you or what the article says about these numbers, and a link only if one of them gives it.
+- When the numbers are the user's own, write a line such as "Source: the author's measurements" only if the user says that is what it should say.
+- If the user doesn't know or doesn't answer, render without one and say so. For a figure already in the article, add it later with `set_table_source`, given the line of its image or caption: the image isn't drawn again.
+- If the user says a table needs no source, call `set_table_source` with `none: true` once it is a figure, so `review_article` stops suggesting one.
 
 ## A table pasted in as a picture
 
@@ -52,4 +62,4 @@ When the user wants the data as CSV or Excel, call `save_table` with the table's
 Only inside a batch run:
 
 - When `plan_batch` shows `figures` on, call `renumber_figures` on each article whose figures are out of order, without asking, and report what changed.
-- When it shows `tables` on, write each caption and render each table without waiting for the user, and list each caption and sheet link in your report. Tables have their own switch because every one makes a Google Sheet anyone with the link can open; if `tables` is off, show the captions and wait as usual, even when other jobs are on.
+- When it shows `tables` on, write each caption and render each table without waiting for the user, and list each caption and sheet link in your report. Give a `source` only where the article itself names it for those numbers; list the other tables in your report as having none, and ask about them there. Tables have their own switch because every one makes a Google Sheet anyone with the link can open; if `tables` is off, show the captions and wait as usual, even when other jobs are on.
