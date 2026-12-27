@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- For people working on Draftsman: on macOS, `npm run check-names` names the matching line in a file that isn't valid UTF-8, instead of saying the file can't be read ([#110](https://github.com/owencorpening/Draftsman/issues/110)).
 - Search for an image by type. `search_images` takes an optional `type` (photo, illustration or vector). Pixabay can search by all three, Openverse by photo and illustration, Wikimedia Commons by vector and The Cleveland Museum of Art by photo; Pexels has only photos. Any other source is still searched, but the result says it couldn't tell and marks each of its pictures. A search with no type is unchanged.
 - A broad request such as "make this publish-ready" no longer adds photos or turns tables into figures ([#106](https://github.com/owencorpening/Draftsman/issues/106)). The skills do the rest, then say in one line how to ask for them and which setting does it without asking in a batch. Asking for them, and batches, work as before.
 - A table's Google Sheet is more than its values: the brand's first color and font in the header (or a dark default), banded rows, money, percentages, dates and numbers formatted as such, a filter on the header row, the highest and lowest values in each number column marked, a column chart on its own tab, and an About tab naming the article, the caption, the source and, for a Google Doc, its link. Each is sent on its own, so one Google refuses is named in a warning and the sheet still has all its data. Same permission as before, no cost.
