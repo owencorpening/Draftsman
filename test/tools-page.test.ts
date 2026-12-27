@@ -18,6 +18,8 @@ const tools = await listTools(true);
 const everywhere = (await listTools(false)).map((t) => t.name);
 const readOnly = tools.filter((t) => t.annotations?.readOnlyHint).map((t) => t.name);
 const names = Object.keys(ENTRIES);
+/** The kind of article a tool's example runs on: a Word file for a Word-only tool. */
+const home = (tool: string): Kind => (ENTRIES[tool]!.wordOnly ? 'word' : 'markdown');
 
 const open: Sandbox[] = [];
 async function start(...args: Parameters<typeof sandbox>): Promise<Sandbox> {
@@ -232,6 +234,11 @@ const SAID: Record<string, (r: Result, s: Sandbox) => string | Promise<string>> 
     expect(r['findings']).toHaveLength(5);
     return `Not yet, five things are left: ${counts['placeholder']} image spots are empty and ${counts['table-not-figure']} tables aren’t figures.`;
   },
+  sync_panel: (r) => {
+    const { findings, metrics, part } = r as { findings: { total: number }; metrics: { blockiness: { score: number } }; part: string };
+    expect(part).toMatch(/^customXml\/item\d+\.xml$/);
+    return `The panel’s list is ready, with ${count(findings.total, 'finding')}: no low contrast and no picture without alt text. Its blockiness score is ${metrics.blockiness.score}, where higher is blockier.`;
+  },
   export_article: async (r, s) => {
     const made = Object.keys(await s.files()).filter((f) => f.startsWith('article-export/')).map((f) => f.slice('article-export/'.length));
     expect(made).toEqual(['.draftsman-export.json', 'article.html', 'article.md', 'image-list.txt']);
@@ -254,7 +261,7 @@ const SAID: Record<string, (r: Result, s: Sandbox) => string | Promise<string>> 
 describe('every example on the page', () => {
   it.each(names)('%s comes back as the page says', { timeout: 60_000 }, async (tool) => {
     // The two examples about setting up start from a folder that isn't.
-    const s = await start({ folderSet: tool !== 'set_image_folder' });
+    const s = await start({ kind: home(tool), folderSet: tool !== 'set_image_folder' });
     const args = await ready(tool, s);
     expect(await SAID[tool]!(await s.call(tool, args), s)).toBe(ENTRIES[tool]!.example.back);
   });
@@ -343,6 +350,11 @@ describe('a tool that can change things', () => {
         expect(did).toMatchObject({ doc: false, touched: [], hosts: [] });
         continue;
       }
+      if (e.wordOnly && kind !== 'word') {
+        const did = await changes(s, () => expect(s.call(tool, args)).rejects.toThrow(/works on Word files/));
+        expect(did).toMatchObject({ doc: false, touched: [], hosts: [] });
+        continue;
+      }
       if (asked && kind === 'doc' && e.article && e.article.doc === 'no') {
         const did = await changes(s, () => expect(s.call(tool, args)).rejects.toThrow());
         expect(did.doc).toBe(false);
@@ -384,7 +396,7 @@ describe('the network', () => {
   it.each(names)('%s uses the services the page names, and no other', { timeout: 60_000 }, async (tool) => {
     const { network } = ENTRIES[tool]!;
     const article = tool === 'review_article' ? 'See [the report](https://example.org/report).\n' : undefined;
-    const s = await start({ signedIn: true, folderSet: tool !== 'set_image_folder', ...(article ? { article } : {}) });
+    const s = await start({ kind: home(tool), signedIn: true, folderSet: tool !== 'set_image_folder', ...(article ? { article } : {}) });
     const args = ONLINE[tool] ? await ONLINE[tool](s) : await ready(tool, s);
     const did = await changes(s, () => s.call(tool, args));
     expect(did.hosts).toEqual([...(network?.hosts ?? [])].sort());
@@ -403,7 +415,7 @@ describe('the network', () => {
     expect((await changes(linked, () => linked.call('review_article', { path: 'article.md', checkLinks: false }))).hosts).toEqual([]);
   });
 
-  it.each(names.filter((n) => !ENTRIES[n]!.markdownOnly).filter((n) => 'path' in ENTRIES[n]!.example.args || 'target' in ENTRIES[n]!.example.args))('with a Google Doc, %s goes through Google and nowhere else', { timeout: 60_000 }, async (tool) => {
+  it.each(names.filter((n) => !ENTRIES[n]!.markdownOnly && !ENTRIES[n]!.wordOnly).filter((n) => 'path' in ENTRIES[n]!.example.args || 'target' in ENTRIES[n]!.example.args))('with a Google Doc, %s goes through Google and nowhere else', { timeout: 60_000 }, async (tool) => {
     const s = await start({ kind: 'doc' });
     const args = await ready(tool, s);
     const { hosts } = await changes(s, () => s.call(tool, args));

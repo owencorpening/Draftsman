@@ -35,6 +35,7 @@ const TOOLS = [
   'search_images',
   'set_image_folder',
   'summarize_batch',
+  'sync_panel',
   'undo_change',
 ];
 

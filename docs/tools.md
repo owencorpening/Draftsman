@@ -2,7 +2,7 @@
 
 # Draftsman’s tools
 
-Draftsman gives your AI app 27 tools. You don’t call them yourself: you ask for something in your own words, and the AI picks the tool. This page is for looking up what a tool does, what it needs and what it can change. To get started, see the [guides](README.md).
+Draftsman gives your AI app 28 tools. You don’t call them yourself: you ask for something in your own words, and the AI picks the tool. This page is for looking up what a tool does, what it needs and what it can change. To get started, see the [guides](README.md).
 
 Every example here is run on the [demo article](../demo/article.md) by Draftsman’s tests, which also check what each tool changes and which services it uses. The people and numbers in the demo are made up.
 
@@ -53,6 +53,7 @@ A dash means never. “Only if asked” means one of the tool’s inputs has to 
 | [`apply_change`](#apply_change) | changes it | changes it | – | – | – |
 | [`undo_change`](#undo_change) | changes it | changes it | – | – | – |
 | [`review_article`](#review_article) | – | – | – | – | The article’s links |
+| [`sync_panel`](#sync_panel) | changes it | – | – | – | – |
 | [`export_article`](#export_article) | – | – | writes them | – | – |
 | [`build_carousel`](#build_carousel) | – | – | writes them | – | – |
 | [`plan_batch`](#plan_batch) | – | – | – | – | – |
@@ -469,6 +470,25 @@ Lists what’s left to do before you publish: empty image spots, missing credits
 > **You ask:** “Is article.md ready to publish?”
 >
 > **What comes back:** Not yet, five things are left: 3 image spots are empty and 2 tables aren’t figures.
+
+### sync_panel
+
+Keeps the side panel in Word up to date: reads back what you decided there, checks the document again, and leaves the new list, and any alt text the AI drafted, for you to go through in the panel.
+
+Word files only, so far: not markdown or a Google Doc.
+
+| It takes | Kind | If left out | What it is |
+| --- | --- | --- | --- |
+| `path` | text | **needed** | The article: a Word file (.docx), absolute or relative to the working folder. Not markdown or a Google Doc. |
+| `altText` | a list | none | Alt text drafts for the user to approve in the panel (default none). A picture whose alt text the user already approved, edited or marked decorative keeps it. |
+
+- **Changes in the article:** keeps the side panel’s list inside the Word file, as a part of its own. Nothing a reader sees changes.
+- **Undo:** `undo_change` can’t take this back, and needn’t: the list changes nothing a reader sees.
+- **Network:** none.
+
+> **You ask:** “Get article.docx ready for the side panel.”
+>
+> **What comes back:** The panel’s list is ready, with 0 findings: no low contrast and no picture without alt text. Its blockiness score is 16, where higher is blockier.
 
 ### export_article
 
