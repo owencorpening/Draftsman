@@ -327,3 +327,28 @@ describe('save_table on a Doc', () => {
     await expect(call('save_table', { path: LINK, line: figure, link: true })).rejects.toThrow(/nobody else could open it/);
   });
 });
+
+describe('a table source in a Doc', () => {
+  it('goes in with the figure, or later as one change undo_change reverses, link and all', async () => {
+    const { google, call } = await connect();
+    await append(call, google.docs, '| Item | Cost |\n| --- | --- |\n| Tank | 40 |');
+    const { tables } = (await call('find_tables', { path: LINK })) as { tables: { startLine: number }[] };
+    const line = tables.at(-1)!.startLine;
+    const sourced = '*Source: [Town R&D \\[2024\\], Figure 9](https://example.org/a_%28b%29)*';
+    const caption = () => viewOf(google.docs).split('\n').findIndex((l) => /^\*?Figure \d+\. Costs/.test(l)) + 1;
+
+    await call('render_table', { path: LINK, line, caption: 'Costs', source: 'Town R&D [2024], Figure 9', sourceLink: 'https://example.org/a_(b)' });
+    expect(viewOf(google.docs)).toContain(sourced);
+    expect(((await call('review_article', { path: LINK, checkLinks: false })).suggestions as unknown[])).toEqual([]);
+    await call('undo_change', { path: LINK });
+    expect(viewOf(google.docs)).not.toContain('Source:');
+
+    await call('render_table', { path: LINK, line, caption: 'Costs' });
+    const before = viewOf(google.docs);
+    expect((await call('review_article', { path: LINK, checkLinks: false })).suggestions).toEqual([expect.objectContaining({ fix: 'set_table_source', where: expect.any(String) })]);
+    await call('set_table_source', { path: LINK, line: caption(), source: 'Town R&D [2024], Figure 9', sourceLink: 'https://example.org/a_(b)' });
+    expect(viewOf(google.docs)).toContain(sourced);
+    await call('undo_change', { path: LINK });
+    expect(viewOf(google.docs)).toBe(before);
+  });
+});

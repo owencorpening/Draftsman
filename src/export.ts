@@ -16,9 +16,10 @@ import MarkdownIt from 'markdown-it';
 
 import { articleRef, Articles, type Article } from './articles.js';
 import { titleLine } from './carousel.js';
-import { CAPTION } from './figures.js';
 import { ImageError } from './images.js';
+import { LICENSES } from './imagelib/index.js';
 import { findBlocks, formatDoc, parseDoc } from './markdown.js';
+import { saidOwn, sourceProblem, underPicture, type UnderPicture } from './picture-source.js';
 import { findRefs, localPath, type Finding, type ReviewResult } from './review.js';
 import { PENDING } from './slots.js';
 import { where } from './where.js';
@@ -356,14 +357,15 @@ export class Exporter {
           const rest = children.slice(at + 1);
           const lineEnd = rest.findIndex((c) => c.type === 'softbreak' || c.type === 'hardbreak');
           const lineOnly = [...row, ...(lineEnd < 0 ? rest : rest.slice(0, lineEnd))].every((c) => ['image', 'link_open', 'link_close'].includes(c.type) || !c.content.trim());
-          const under = lineOnly ? captionAndCredit(lines, blocks, line, prov?.credit) : { caption: null, credit: null };
+          const found = underPicture(lines, blocks, line, prov?.credit);
+          const under = lineOnly ? found : { caption: null, credit: null };
 
           let file: string | null = null;
           if (got.bytes) {
             file = `${PICTURES}/${String(number).padStart(2, '0')}-${fileName(got.name, got.type.ext)}`;
             files.set(file, got.bytes);
           }
-          const { license, unknown } = licenseOf(got, src);
+          const { license, unknown } = licenseOf(got, src, found);
           const image: ExportedImage = {
             number,
             line,
@@ -504,11 +506,12 @@ export class Exporter {
     if (!bytes) return { ...missing(`${shown} can't be read`), ...kept };
     const type = pictureType(bytes);
     if (!type) return { ...missing(`${shown} isn't a PNG, JPEG, GIF, WebP, AVIF or SVG picture`), ...kept };
-    return { status: 'copied', bytes, type, name: path.basename(file), ours: file.startsWith(imagesDir + path.sep), ...kept };
+    return { status: 'copied', bytes, type, name: path.basename(file), ours: file.startsWith(imagesDir + path.sep), own: await saidOwn(file), ...kept };
   }
 }
 
-type Got = { prov?: Provenance; why?: string } & (
+/** own: its sidecar says it is the user's own work. */
+type Got = { prov?: Provenance; why?: string; own?: boolean } & (
   | { status: 'copied'; bytes: Buffer; type: { ext: string; mime: string }; name: string; ours: boolean }
   | { status: 'on the web' | 'missing' | 'not chosen yet'; bytes?: undefined }
 );
@@ -535,11 +538,13 @@ function addresses(tokens: Token[]): string[] {
 const addressesOf = (md: Parser, urls: string[]) => urls.map((u) => md.normalizeLink(u));
 
 /** What is known of an image's license, and why it counts as unknown when it does. */
-function licenseOf(got: Got, src: string): { license: string; unknown?: string } {
+function licenseOf(got: Got, src: string, under: UnderPicture): { license: string; unknown?: string } {
   const p = got.prov;
   if (got.status === 'missing' || got.status === 'not chosen yet') return { license: 'no picture' };
+  const problem = sourceProblem({ record: p, under, own: got.own ?? false, bytes: got.bytes });
+  if (!p && !problem) return { license: got.own || under.own ? LICENSES['own']!.name : 'not recorded; see its credit' };
   if (!p) return { license: 'UNKNOWN: no record', unknown: `has no record of where it came from${isHttp(src) || src.startsWith('data:') ? '' : ' beside its file'}, so its license isn't known.` };
-  if (got.bytes && p.image?.sha256 && p.image.sha256 !== sha(got.bytes)) {
+  if (problem === 'other-file') {
     return { license: 'UNKNOWN: the file changed since its record was made', unknown: 'isn\'t the file its record describes, so its license isn\'t known.' };
   }
   if (p.kind === 'cover' && p.photo) return { license: `made by Draftsman, with a photo under ${p.photo.license?.name ?? 'a license that passed the check'}` };
@@ -547,26 +552,6 @@ function licenseOf(got: Got, src: string): { license: string; unknown?: string }
   const name = [p.license?.name, p.license?.version].filter(Boolean).join(' ');
   if (p.license?.pass !== true || p.license.id === 'unknown' || !name) return { license: 'UNKNOWN', unknown: 'was placed with its license unknown.' };
   return { license: name };
-}
-
-/** The caption and credit under an image: the lines after it in its own block, then up to two blocks below. */
-function captionAndCredit(lines: string[], blocks: [number, number][], line: number, credit: string | undefined): { caption: string | null; credit: string | null } {
-  const out: { caption: string | null; credit: string | null } = { caption: null, credit: null };
-  const at = blocks.findIndex(([s, e]) => s <= line - 1 && line - 1 <= e);
-  if (at < 0) return out;
-  const own = lines.slice(line, blocks[at]![1] + 1);
-  const below = blocks.slice(at + 1, at + 3).map(([s, e]) => lines.slice(s, e + 1).join('\n'));
-  for (const text of [...own, ...below].map((t) => t.trim())) {
-    if (/!\[/.test(text)) break;
-    const emphasis = /^([*_])(?!\1)([\s\S]*[^\\])\1$/.exec(text);
-    const words = emphasis ? emphasis[2]!.trim() : text;
-    if (CAPTION.test(text) && !out.caption) out.caption = words;
-    else if (credit && text.includes(credit) && !out.credit) out.credit = credit;
-    else if (emphasis && !out.credit && /^(?:photo|image|picture|illustration|credit|source|courtesy)\b/i.test(words.replace(/^\[/, ''))) out.credit = words;
-    else if (emphasis && !out.caption) out.caption = words;
-    else break;
-  }
-  return out;
 }
 
 /** An image's place, by the heading above it and the words just before it. */

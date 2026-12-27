@@ -14,12 +14,13 @@ import { articleRef, Articles } from './articles.js';
 import { CAPTION, captionsOf, renumberFigures } from './figures.js';
 import { NetworkError, type Http } from './http.js';
 import { findBlocks, findFences, maskInlineCode, parseDoc } from './markdown.js';
+import { saidOwn, sidecarOf, sourceProblem, underPicture } from './picture-source.js';
 import { quoteMismatch } from './quotes.js';
 import { findSlots } from './slots.js';
 import { findTables } from './tables.js';
 import { OBJECT_PREFIX } from './formats/index.js';
 import { pictureIndex, type PictureRecord } from './gdoc-pictures.js';
-import { isWordMedia, sourcesOf, wordMediaFiles } from './word-media.js';
+import { isOurWordMedia, isWordMedia, sourcesOf, wordMediaFiles } from './word-media.js';
 
 export const FINDING_KINDS = [
   'placeholder',
@@ -29,6 +30,7 @@ export const FINDING_KINDS = [
   'credit-missing',
   'credit-orphaned',
   'license-unknown',
+  'source-unknown',
   'table-not-figure',
   'figure-order',
   'figure-duplicate',
@@ -52,10 +54,19 @@ export interface Finding {
   fix: FixTool;
 }
 
+/** Something worth offering that doesn't keep an article from being ready. */
+export interface Suggestion {
+  line: number;
+  message: string;
+  fix: 'set_table_source';
+}
+
 export interface ReviewResult {
   path: string;
   checkLinks: boolean;
   findings: Finding[];
+  /** Not in findings or counts: an article with only suggestions is ready. */
+  suggestions: Suggestion[];
   /** How many of each kind, for a quick read. */
   counts: Partial<Record<FindingKind, number>>;
   /** http(s) addresses checked this run. */
@@ -83,12 +94,14 @@ export interface ReviewOptions {
 
 interface Provenance {
   kind?: 'table' | 'pullquote' | 'blockquote' | 'cover';
-  image?: { file?: string; hotlink?: string; alt?: string };
+  image?: { file?: string; hotlink?: string; alt?: string; sha256?: string };
   credit?: string;
   /** The article the image was placed in: a path relative to the images folder, or a Doc's link. */
   article?: { file?: string };
   quote?: string;
   source?: { name?: string };
+  /** Whose data a table figure shows, or that the user wants no source line. */
+  dataSource?: { none?: boolean } | null;
   license?: { id?: string | null; unknown?: { placedAt?: string } };
 }
 
@@ -176,6 +189,9 @@ async function pool<T, R>(items: T[], limit: number, work: (item: T) => Promise<
   return out;
 }
 
+/** A line under a figure that says whose data it is, in the writer's own words too. */
+const NAMES_SOURCE = /^\s*[*_]*\s*(?:sources?|data|credit|courtesy)\b/i;
+
 const short = (s: string, n = 60) => (s.length > n ? `${s.slice(0, n - 1)}…` : s);
 
 /** Which tool remakes an image, from its provenance, else from the name Draftsman gave the file. */
@@ -184,6 +200,21 @@ function remakeTool(file: string, prov: Provenance | undefined): FixTool {
   if (prov?.kind === 'pullquote' || prov?.kind === 'blockquote' || (!prov && /-pullquote(-\d+)?\.png$/i.test(file))) return 'render_pullquote';
   if (prov?.kind === 'cover' || (!prov && /-cover(-\d+)?\.png$/i.test(file))) return 'render_cover';
   return 'place_image';
+}
+
+/**
+ * Whether a picture Draftsman put in a Word file, whose record is gone, is a table figure, a pull quote
+ * or a cover: it has a figure caption, or its alt text begins with the title, is words of the article, or is
+ * a quote with who said it (a styled blockquote, whose words are no longer in the text).
+ */
+function madeFromArticle(alt: string, caption: string | null, lines: string[]): boolean {
+  if (caption !== null && CAPTION.test(caption)) return true;
+  const title = lines.map((l) => /^#\s+(.+?)\s*#*$/.exec(l)?.[1]).find(Boolean);
+  if (title && alt.startsWith(title)) return true;
+  const quote = alt.replace(/ \u2014 [^\u2014]*$/, '');
+  if (quote.split(/\s+/).length < 5) return false;
+  const text = lines.filter((l) => !l.includes('![')).join('\n');
+  return quote !== alt || quoteMismatch(text, quote) === undefined;
 }
 
 /** Whether a picture is one an article would number: on a line of its own, and not a cover, a pull quote or a table (which has its own finding). */
@@ -211,6 +242,7 @@ export class Review {
     const imagesDir = path.join(dir, this.o.imagesFolder);
     const { lines } = parseDoc(text);
     const findings: Finding[] = [];
+    const suggestions: Suggestion[] = [];
     const add = (line: number, kind: FindingKind, message: string, fix: FixTool) => findings.push({ line, kind, message, fix });
 
     // Image placeholders.
@@ -246,6 +278,11 @@ export class Review {
       if (!img.text.trim() && !inDoc) add(img.line, 'alt-missing', `An image (${short(img.url, 50)}) has no alt text.`, 'apply_change');
 
       let prov: Provenance | undefined;
+      /** Its file, when it is one on this computer that the article links to. */
+      let local: string | undefined;
+      /** Its source isn't asked about: the finding for its lost record is made below, or it has no source to find. */
+      let reported = false;
+      const under = underPicture(lines, blocks, img.line);
       /** In a Word file, the records of the other image files with the same bytes: the picture may be any of them. */
       let twins: Provenance[] = [];
       if (isHttp(img.url)) {
@@ -260,6 +297,7 @@ export class Review {
           if (p) provs.push(p);
         }
         prov = provs[0];
+        if (prov && provs.some((p) => p.dataSource?.none)) prov = { ...prov, dataSource: { none: true } };
         twins = provs.slice(1);
         // Files with the same bytes share one picture name: the picture may be any of them, so it accounts for each one's credit.
         for (const p of twins) if (p.credit) creditedAt.set(p.credit, [...(creditedAt.get(p.credit) ?? []), img.line]);
@@ -287,9 +325,37 @@ export class Review {
         if (!existsSync(file)) {
           add(img.line, 'image-missing', `The image file ${short(path.relative(dir, file), 50)} is missing.`, ours ? remakeTool(file, prov) : 'apply_change');
         }
-        if (ours && !prov) add(img.line, 'provenance-missing', `${short(path.relative(dir, file), 50)} has no provenance file beside it.`, remakeTool(file, undefined));
+        local = file;
+        // One Draftsman made, or one with a credit that isn't the user's own: its record is lost.
+        if (ours && !prov && (remakeTool(file, undefined) !== 'place_image' || (under.credited && !under.own)) && !(await saidOwn(file))) {
+          reported = true;
+          add(img.line, 'provenance-missing', `${short(path.relative(dir, file), 50)} has no provenance file beside it.`, remakeTool(file, undefined));
+        }
+      } else if (!/^data:/i.test(img.url)) reported = true; // an address no copy can be made from
+
+      const fromArticle = !prov && isOurWordMedia(img.url) && madeFromArticle(img.text, under.caption, lines);
+      const there = local === undefined || existsSync(local);
+      if (!reported && there) {
+        const bytes = local ? await readFile(local).catch(() => undefined) : undefined;
+        const problem = sourceProblem({ record: prov, under, own: local ? await saidOwn(local) : false, bytes });
+        if (problem && !fromArticle) {
+          const name = img.text.trim() ? `"${short(img.text.trim(), 60)}"` : local ? short(path.relative(dir, local), 50) : isHttp(img.url) ? short(img.url, 50) : 'with no alt text';
+          add(
+            img.line,
+            'source-unknown',
+            problem === 'other-file'
+              ? `The picture ${name} isn't the file its record describes, so where it came from isn't known. Place it again, or put the recorded file back.`
+              : `The picture ${name} has no credit${isOurWordMedia(img.url) ? ', and its record is gone from the images folder' : ', and there is no record of where it came from'}. ` +
+                  'If it\'s yours, say so in a line below it, such as "Photo by the author"' +
+                  (local ? `, or, to show no credit, save {"license": "own"} as ${path.basename(sidecarOf(local))} beside it` : '') +
+                  '. If it isn\'t, find out who made it and whether you may use it, then credit them, or replace it.',
+            problem === 'other-file' ? remakeTool(local!, prov) : 'apply_change',
+          );
+        }
       }
-      if ([prov, ...twins].every((p) => canBeFigure(img, p, lines))) figures.push(img.line);
+      // A cover or a pull quote whose record is gone isn't one the article would number.
+      const unnumbered = fromArticle && !(under.caption !== null && CAPTION.test(under.caption));
+      if (!unnumbered && [prov, ...twins].every((p) => canBeFigure(img, p, lines))) figures.push(img.line);
       if (!prov) continue;
 
       // Placed on the user's say-so with its license unknown: listed every time, until it is placed again with a real license.
@@ -315,6 +381,11 @@ export class Review {
         const at = blocks.findIndex(([s, e]) => s <= img.line - 1 && img.line - 1 <= e);
         const next = blocks[at + 1];
         if (!next || !CAPTION.test(lines[next[0]]!)) add(img.line, 'figure-caption-missing', 'This table figure has no "Figure N." caption below it.', 'apply_change');
+        const captioned = !!next && CAPTION.test(lines[next[0]]!);
+        const under = [...(captioned ? lines.slice(next[0] + 1, next[1] + 1) : []), lines[blocks[at + (captioned ? 2 : 1)]?.[0] ?? -1] ?? ''];
+        if (!prov.dataSource?.none && !under.some((l) => NAMES_SOURCE.test(l))) {
+          suggestions.push({ line: img.line, message: 'This table figure doesn’t say where its numbers come from. You can add a source under its caption, or say that it needs none.', fix: 'set_table_source' });
+        }
       }
       if (prov.kind === 'pullquote' && prov.quote) {
         const why = quoteMismatch(text, prov.quote);
@@ -398,7 +469,7 @@ export class Review {
     findings.sort((a, b) => a.line - b.line || FINDING_KINDS.indexOf(a.kind) - FINDING_KINDS.indexOf(b.kind));
     const counts: ReviewResult['counts'] = {};
     for (const f of findings) counts[f.kind] = (counts[f.kind] ?? 0) + 1;
-    return { path: full, checkLinks, findings, counts, linksChecked, creditLinksSkipped };
+    return { path: full, checkLinks, findings, suggestions, counts, linksChecked, creditLinksSkipped };
   }
 }
 

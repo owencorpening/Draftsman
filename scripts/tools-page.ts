@@ -96,6 +96,23 @@ export const GROUPS: { title: string; tools: Record<string, Entry> }[] = [
     },
   },
   {
+    title: 'Reading the article',
+    tools: {
+      read_article: {
+        seen: 'b54ada7c',
+        does: 'Gives the AI the article’s text, with the line numbers the other tools use. It’s how the AI reads a Word file or a Google Doc. A long article comes in parts.',
+        defaults: { startLine: { value: 1 } },
+        example: { ask: 'Read article.md.', args: { path: article }, back: 'All 54 lines, each with its number. The title, “Who Keeps the Water Running in a Town of 800”, is on line 3. There are no pictures yet.' },
+      },
+      view_picture: {
+        seen: '62bae0aa',
+        does: 'Lets the AI look at a picture already in the article, to write its alt text or to see whether it fits. A large one is made smaller first. In an app that doesn’t pass pictures on, the AI is told to ask you what it shows. A picture on the web isn’t downloaded, and in a Google Doc only the pictures Draftsman put there can be shown.',
+        defaults: { picture: { value: 1 } },
+        example: { ask: 'What does the first picture show?', args: { path: article, line: 7 }, back: 'The AI sees the picture, 447 by 213, and that its alt text is “a small-town water tower at sunrise”.' },
+      },
+    },
+  },
+  {
     title: 'Images',
     tools: {
       find_slots: {
@@ -194,10 +211,10 @@ export const GROUPS: { title: string; tools: Record<string, Entry> }[] = [
         },
       },
       render_table: {
-        seen: '1244999f',
-        does: 'Turns a table into an image with a numbered caption. If you’re signed in to Google, the image links to a new Google Sheet with the data.',
-        defaults: { alt: { words: 'the table’s columns and number of rows' } },
-        article: { file: 'yes', doc: 'yes', how: 'replaces the table with its image and caption, and renumbers the figures', undo: 'The image’s files stay in the images folder, and a Google Sheet stays in your Drive.' },
+        seen: 'b505686e',
+        does: 'Turns a table into an image with a numbered caption, and a line under it saying whose data it is if you give one. If you’re signed in to Google, the image links to a new Google Sheet with the data.',
+        defaults: { alt: { words: 'the table’s columns and number of rows' }, source: { words: 'no source line' }, sourceLink: { words: 'the source has no link' } },
+        article: { file: 'yes', doc: 'yes', how: 'replaces the table with its image, caption and source, and renumbers the figures', undo: 'The image’s files stay in the images folder, and a Google Sheet stays in your Drive.' },
         files: { when: 'yes', what: 'the image, and a record with the table’s data, in the images folder' },
         sheet: 'if you’re signed in to Google, makes a new Sheet in your Drive that anyone with the link can view. It never changes a Sheet you already have',
         network: { short: 'Google, if signed in', what: 'Google Sheets and Google Drive, if you’re signed in to Google. Otherwise none', hosts: SHEETS },
@@ -205,6 +222,18 @@ export const GROUPS: { title: string; tools: Record<string, Entry> }[] = [
           ask: 'Make the town size table a figure.',
           args: { path: article, line: 15, caption: 'Operators by town size' },
           back: 'The table is now an image with the caption “Figure 1. Operators by town size.” There is no Google Sheet, because you aren’t signed in.',
+        },
+      },
+      set_table_source: {
+        seen: '16dac285',
+        does: 'Adds a line under a table figure’s caption saying whose data it is, or replaces the one there. The image isn’t drawn again. It can also note that a table needs no source, so the review stops suggesting one.',
+        defaults: { source: { words: 'only with `none`' }, sourceLink: { words: 'the source has no link' }, none: { value: false } },
+        article: { file: 'yes', doc: 'yes', how: 'puts one line under the figure’s caption. With `none`, it changes nothing there', undo: 'The image’s record in the images folder still names the source.' },
+        files: { when: 'yes', what: 'the figure’s record in the images folder, which it updates' },
+        example: {
+          ask: 'The town size numbers are from the state water board. Say so under the figure.',
+          args: { path: article, line: 15, source: 'State water board' },
+          back: 'Under the caption it now says “Source: State water board”.',
         },
       },
       save_table: {
@@ -294,7 +323,7 @@ export const GROUPS: { title: string; tools: Record<string, Entry> }[] = [
         },
       },
       undo_change: {
-        seen: '90dd8858',
+        seen: 'b06986a1',
         does: 'Takes back the last change Draftsman made to the article, other than an image spot added with `mark_slot`. Used again, it goes further back, one change at a time.',
         article: { file: 'yes', doc: 'yes', how: 'puts the lines back as they were before the change. Edits made elsewhere since then stay', undo: { no: 'there is no redo' } },
         example: { ask: 'Undo that.', args: { path: article }, back: 'The town size table is back, on lines 15 to 19. Its image is still in the images folder.' },
@@ -305,8 +334,8 @@ export const GROUPS: { title: string; tools: Record<string, Entry> }[] = [
     title: 'The finished article',
     tools: {
       review_article: {
-        seen: 'dc5bc710',
-        does: 'Lists what’s left to do before you publish: empty image spots, missing credits or alt text, figure numbers out of order, pictures without a number when others have one, dead links and more.',
+        seen: '31dece1b',
+        does: 'Lists what’s left to do before you publish: empty image spots, pictures with no credit or source, missing credits or alt text, figure numbers out of order, pictures without a number when others have one, dead links and more. Apart from those, it suggests a source for a table figure that names none.',
         defaults: { checkLinks: { value: true } },
         network: { short: 'The article’s links', what: 'asks each site the article links to whether the page is there. With `checkLinks` off, none', hosts: ['example.org'] },
         example: { ask: 'Is article.md ready to publish?', args: { path: article }, back: 'Not yet, five things are left: 3 image spots are empty and 2 tables aren’t figures.' },

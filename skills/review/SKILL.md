@@ -1,6 +1,6 @@
 ---
 name: review
-description: Review a markdown, Word or Google Docs article before publishing with the Draftsman tools, listing what's left (image spots, missing credits or alt text, tables not yet figures, figure numbers out of order, pull quotes that no longer match, dead links) and offering the tool that fixes each one, then judging its bullet lists by the user's criteria. Use when the user asks whether a draft is ready, for a pre-publish check, or to review an article.
+description: Review a markdown, Word or Google Docs article before publishing with the Draftsman tools, listing what's left (image spots, pictures with no credit or source, missing credits or alt text, tables not yet figures, figure numbers out of order, pull quotes that no longer match, dead links) and offering the tool that fixes each one, then judging its bullet lists by the user's criteria. Use when the user asks whether a draft is ready, for a pre-publish check, or to review an article.
 ---
 
 # Review
@@ -10,15 +10,17 @@ The last check before publishing. Draftsman finds what it can check for itself; 
 ## Steps
 
 1. Call `review_article` on the article. Links are checked over the network by default; pass `checkLinks: false` if the user is offline or asks for a quick check.
-2. If it finds nothing, say the article is clean, then go on to step 5.
-3. Group the findings by kind and show each group with its lines and messages, in this order: image spots and images (missing files, provenance, alt text, credits), tables, figure numbers, pull quotes, links. Put "couldn't check" links last, as links for the user to check by hand, not as problems.
+2. If it finds nothing, say the article is clean, mention any `suggestions`, then go on to step 5.
+3. Group the findings by kind and show each group with its lines and messages, in this order: image spots and images (missing files, provenance, alt text, credits), tables, figure numbers, pull quotes, links. Put "couldn't check" links last, as links for the user to check by hand, not as problems. After those, mention the `suggestions`, such as a table figure that doesn't say where its numbers come from: they are offers, and an article with only suggestions is ready.
 4. For each group, offer the tool that fixes it, named in the finding's `fix`, and wait for the user to agree before running anything:
    - `place_image` for image spots: use the images skill, which searches with `search_images`, checks with `check_license` and places only what passed.
    - `render_table` for tables, and `renumber_figures` for figure numbers: use the tables skill.
    - A picture with no "Figure N." caption in an article that numbers the others: offer a caption that says what it shows, add it with `apply_change` as its own line below the picture (`*Figure ?. What it shows.*`), then call `renumber_figures`. The user may want it left without one; that's fine.
+   - `set_table_source` for a suggested table source: ask the user whose data it is, or offer the source the article itself names. Never make one up. If they say it needs none, pass `none: true`.
    - `render_pullquote` for a pull quote that no longer matches: offer to re-render it from the article's current text, or to remove it.
    - `render_cover` for a cover whose file or provenance is missing: use the cover skill to make it again.
    - `apply_change` for alt text, a missing credit, a caption, a reference or a link: show the line as it is and as it would be, and apply only the version the user accepts.
+   - A picture with no credit and no record of where it came from (`source-unknown`): ask the user whose it is. If they say it's theirs, add a line below it in their words, such as "Photo by the author", or, if they want no credit shown and the finding offers it, save the sidecar file it names. If it's someone else's, ask who made it and where it's from, or offer to replace it. Never write a credit or a license the user didn't give you, and never assume a picture is theirs.
    - No tool (`fix` is null): tell the user what to check or do by hand. For a picture in a Google Doc with no alt text, that's adding it in Docs (right-click the picture, Alt text), using the alt text the finding quotes. Don't try `apply_change` for it: Google Docs doesn't take alt text from Draftsman, and the edit would put the picture in again, still without.
 5. Call `get_criteria` with job `lists`, then `find_lists` on the article, and judge each list by the criteria, as the lists skill does. Show only the lists worth changing, each as it is and as proposed, with one line on why.
 6. After any fix, call `review_article` again and show what's left. Each change Draftsman makes is one edit that `undo_change` reverses.

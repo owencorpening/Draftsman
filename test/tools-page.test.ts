@@ -76,12 +76,17 @@ const BEFORE: Record<string, (s: Sandbox) => Promise<unknown>> = {
   },
   place_image: (s) => BEFORE['show_image_grid']!(s),
   find_original: (s) => s.call('search_images', { query: 'pump station', sources: ['local'] }),
+  view_picture: async (s) => {
+    const args = await ready('place_image', s);
+    await s.call('place_image', args);
+  },
   renumber_figures: async (s) => {
     for (const caption of ['Operators by town size', 'Where the budget goes']) await s.call('render_table', { path: s.article, line: (await tablesIn(s))[0]!.startLine, caption });
     const lines = (await seen(s)).split('\n');
     const caption = lines.findIndex((l) => l.includes('Figure 1. Operators by town size')) + 1;
     await s.call('apply_change', { path: s.article, startLine: caption, endLine: caption, original: lines[caption - 1], replacement: 'The table was here.' });
   },
+  set_table_source: async (s) => s.call('render_table', { path: s.article, line: (await tablesIn(s))[0]!.startLine, caption: 'Operators by town size' }),
   // The demo has no picture of a table, so one of its image spots becomes one. A Word file or a Doc is refused before it is looked for.
   picture_to_table: async (s) => {
     if (s.article !== 'article.md') return;
@@ -109,6 +114,7 @@ async function argsFor(tool: string, s: Sandbox): Promise<Result> {
   if ('target' in args) args['target'] = s.article;
   if ('batch' in args) args['batch'] = batches.get(s);
   if (s.article === 'article.md') return args;
+  if (tool === 'view_picture') return { ...args, line: ((await s.call('read_article', { path: s.article }))['pictures'] as { line: number }[])[0]!.line };
   const shift = 7 - (await spots(s))[0]!.line;
   for (const k of ['line', 'startLine', 'endLine']) if (typeof args[k] === 'number') args[k] = (args[k] as number) - shift;
   return args;
@@ -138,6 +144,15 @@ const SAID: Record<string, (r: Result, s: Sandbox) => string | Promise<string>> 
   pick_google_doc: (r) => {
     expect(r).toMatchObject({ status: 'picked', link: DOC_LINK });
     return `Your browser opens and you pick the Doc. The AI gets its link and its title, ${quoted(r['title'])}.`;
+  },
+  read_article: (r) => {
+    const heading = (r['text'] as string).split('\n').find((l) => /^\d+: # /.test(l))!;
+    expect(r['nextLine']).toBeUndefined();
+    return `All ${String(r['lines'])} lines, each with its number. The title, ${quoted(heading.replace(/^\d+: # /, ''))}, is on line ${heading.split(':')[0]!}. There are ${(r['pictures'] as unknown[]).length || 'no'} pictures yet.`;
+  },
+  view_picture: (r) => {
+    expect(r['shown']).toBe(true);
+    return `The AI sees the picture, ${String(r['width'])} by ${String(r['height'])}, and that its alt text is ${quoted(r['alt'])}.`;
   },
   find_slots: (r) => {
     const [a, b, c, ...more] = (r['slots'] as { line: number; description: string }[]).map((x) => `${quoted(x.description)} (line ${x.line})`);
@@ -189,6 +204,11 @@ const SAID: Record<string, (r: Result, s: Sandbox) => string | Promise<string>> 
     const caption = /^\*(Figure .*)\*$/m.exec(await s.text())![1]!;
     expect((r['warnings'] as string[]).join()).toMatch(/Not signed in/i);
     return `The table is now an image with the caption ${quoted(caption)} There is ${r['sheet'] ? 'a' : 'no'} Google Sheet, because you aren’t signed in.`;
+  },
+  set_table_source: async (r, s) => {
+    const lines = (await s.text()).split('\n');
+    expect(lines[(r['line'] as number) - 3]).toMatch(/^\*Figure 1\. /);
+    return `Under the caption it now says ${quoted(lines[(r['line'] as number) - 1]!.replace(/^\*|\*$/g, ''))}.`;
   },
   save_table: async (r, s) => {
     const name = path.basename(r['file'] as string);

@@ -28,6 +28,7 @@ import { Originals } from './originals.js';
 import { Covers } from './cover.js';
 import { Exporter } from './export.js';
 import { PullQuotes } from './pullquotes.js';
+import { readArticlePart, viewPicture } from './read-article.js';
 import { FINDING_KINDS, Review } from './review.js';
 import { PanelMailbox } from './panel-mailbox.js';
 import { BrandCorrection, MAILBOX_FINDING_KINDS } from './mailbox.js';
@@ -38,6 +39,7 @@ import { DefinitionError, PRESETS_DIR, SHAPES } from './imagelib/index.js';
 import { dropUnfilledSettings, FolderError, loadConfig, loadSources, setImageFolder, workingFolder } from './config.js';
 import { loadStyle, STYLES_DIR } from './styles.js';
 import { TableFiles, TABLE_FORMATS } from './table-files.js';
+import { TableSources } from './table-source.js';
 import { TableFigures, type Render } from './table-figures.js';
 import { markdownOnly, pictureToTable } from './table-pictures.js';
 import { GRID_MAX, IMAGE_GRID_URI, ImageGrid, showsApps, THUMBNAILS_META, UI_MIME } from './ui/image-grid.js';
@@ -56,7 +58,8 @@ const slotShape = z.object({
   after: z.string().describe('The block after it, or empty'),
 });
 
-type Result = { content: { type: 'text'; text: string }[]; structuredContent?: Record<string, unknown>; _meta?: Record<string, unknown>; isError?: boolean };
+type Content = { type: 'text'; text: string } | { type: 'image'; data: string; mimeType: string };
+type Result = { content: Content[]; structuredContent?: Record<string, unknown>; _meta?: Record<string, unknown>; isError?: boolean };
 
 /**
  * Runs a tool body. Bad input from the AI (SlotError, ImageError, an article
@@ -93,8 +96,8 @@ export interface ServerOptions {
   render?: Render;
   /** Picture fingerprints for find_original; Chrome's by default. */
   fingerprint?: (images: Buffer[]) => Promise<(string | null)[]>;
-  /** Makes image grid thumbnails small; Chrome's by default. */
-  shrink?: (images: Buffer[]) => Promise<(Buffer | null)[]>;
+  /** Makes image grid thumbnails and view_picture's pictures small; Chrome's by default. */
+  shrink?: (images: Buffer[], width?: number, height?: number) => Promise<(Buffer | null)[]>;
   renderOptions?: RenderOptions;
   log?: (message: string) => void;
   now?: () => Date;
@@ -179,10 +182,11 @@ export function createServer(options: ServerOptions = {}): McpServer {
     fingerprint: options.fingerprint ?? ((bytes) => fingerprintImages(bytes, options.renderOptions ?? {})),
     ...(options.now ? { now: options.now } : {}),
   });
+  const shrink = options.shrink ?? ((bytes: Buffer[], width?: number, height?: number) => shrinkImages(bytes, options.renderOptions ?? {}, width, height));
   const imageGrid = new ImageGrid({
     images,
     http,
-    shrink: options.shrink ?? ((bytes) => shrinkImages(bytes, options.renderOptions ?? {})),
+    shrink: (bytes) => shrink(bytes),
     log: (m) => log(images.scrub(m)),
   });
   const tables = new TableFigures({
@@ -197,6 +201,7 @@ export function createServer(options: ServerOptions = {}): McpServer {
     ...(options.now ? { now: options.now } : {}),
   });
   const tableFiles = new TableFiles({ cwd, articles, imagesFolder: config.imagesFolder });
+  const tableSources = new TableSources({ cwd, articles, imagesFolder: config.imagesFolder });
   const changes = new Changes({ cwd, articles, cacheDir: options.cacheDir ?? defaultCacheDir(env), ...(options.now ? { now: options.now } : {}) });
   const carousel = new Carousel({
     cwd,
@@ -361,6 +366,75 @@ export function createServer(options: ServerOptions = {}): McpServer {
           if (progress) clearInterval(progress);
         }
       }, scrub),
+  );
+
+  server.registerTool(
+    'read_article',
+    {
+      title: 'Read the article',
+      description:
+        'Return the article’s text as markdown, the way every other tool sees it. Use it whenever you need to read a Word file or a ' +
+        'Google Doc, or need line numbers for another tool. Each line starts with its number and a colon, which aren’t part of the ' +
+        'text: leave them out when you quote a line or give it to apply_change. A long article comes in parts: when nextLine is there, ' +
+        'call again with startLine set to it, until it isn’t. pictures lists the pictures on these lines with their alt text; ' +
+        'view_picture shows one. Line numbers move after each change to the article, so read it again before the next. Changes nothing.',
+      inputSchema: z.object({
+        path: z.string().describe(ARTICLE_PATH),
+        startLine: z.number().int().min(1).optional().describe('First line to return, 1-based'),
+      }),
+      outputSchema: z.object({
+        path: z.string(),
+        kind: z.enum(['markdown', 'docx', 'gdoc']),
+        title: z.string().optional(),
+        lines: z.number().describe('How many lines the whole article has'),
+        startLine: z.number(),
+        endLine: z.number(),
+        where: z.string().optional(),
+        text: z.string(),
+        pictures: z.array(z.object({ line: z.number(), picture: z.number(), alt: z.string(), where: z.string().optional() })),
+        nextLine: z.number().optional(),
+      }),
+      annotations: { readOnlyHint: true, openWorldHint: false },
+    },
+    ({ path, startLine }) => run(async () => ({ ...(await readArticlePart(articles, path, startLine)) })),
+  );
+
+  server.registerTool(
+    'view_picture',
+    {
+      title: 'Look at a picture in the article',
+      description:
+        'Show you one picture that is already in the article, made smaller if it is large, so you can write its alt text or judge ' +
+        'whether it fits. Give the line read_article lists it on. If shown is false, or you can’t see a picture in the result, follow ' +
+        'message: never describe a picture you haven’t seen. It opens pictures inside a Word file, files beside the article or in the ' +
+        'working folder, and pictures Draftsman put into a Google Doc; it downloads nothing. Changes nothing.',
+      inputSchema: z.object({
+        path: z.string().describe(ARTICLE_PATH),
+        line: z.number().int().min(1).describe('1-based line the picture is on'),
+        picture: z.number().int().min(1).optional().describe('Which picture on that line, when it has more than one'),
+      }),
+      outputSchema: z.object({
+        path: z.string(),
+        line: z.number(),
+        where: z.string().optional(),
+        alt: z.string(),
+        shown: z.boolean(),
+        width: z.number().optional(),
+        height: z.number().optional(),
+        message: z.string(),
+      }),
+      annotations: { readOnlyHint: true, openWorldHint: false },
+    },
+    async (args) => {
+      let image: { data: Buffer; mimeType: string } | undefined;
+      const result = await run(async () => {
+        const seen = await viewPicture({ articles, cwd, shrink }, args);
+        image = seen.image;
+        return { ...seen.info };
+      });
+      if (image) result.content.push({ type: 'image', data: image.data.toString('base64'), mimeType: image.mimeType });
+      return result;
+    },
   );
 
   server.registerTool(
@@ -651,18 +725,55 @@ export function createServer(options: ServerOptions = {}): McpServer {
         'When the user is signed in to Google, the data goes into a new Google Sheet that anyone with the link can view, ' +
         'and the image links to it, so the table shows on platforms that can’t render tables and readers can still use ' +
         'the numbers. Without Google the image goes in unlinked and the result says why. Figure numbers in the whole ' +
-        'article are updated. Write a short caption saying what the table shows. The edit is one change undo_change can ' +
+        'article are updated. Write a short caption saying what the table shows. source puts "Source: …" under the caption: ' +
+        'ask the user where the numbers come from, or use a source the article itself names for them. Never make one up or ' +
+        'guess, and name the user’s own data as the source only if they say so. The edit is one change undo_change can ' +
         'reverse, but undo can’t delete the sheet.',
       inputSchema: z.object({
         path: z.string().describe(ARTICLE_PATH),
         line: z.number().int().min(1).describe('Any line of the table, e.g. its startLine from find_tables'),
         caption: z.string().min(1).describe('What the table shows, one line, without "Figure N."'),
         alt: z.string().optional().describe('Alt text; by default it names the table’s columns and row count'),
+        source: z.string().optional().describe('Whose data it is, one line, without "Source:". Only what the user said or the article names'),
+        sourceLink: z.string().optional().describe('The source’s web address, if the user or the article gives one. Needs source'),
       }),
       annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: true },
     },
-    ({ path, line, caption, alt }) =>
-      run(recorded('render_table', path, async () => ({ ...(await tables.render({ path, line, caption, ...(alt ? { alt } : {}) })) })), scrub),
+    ({ path, line, caption, alt, source, sourceLink }) =>
+      run(
+        recorded('render_table', path, async () => ({
+          ...(await tables.render({ path, line, caption, ...(alt ? { alt } : {}), ...(source ? { source } : {}), ...(sourceLink ? { sourceLink } : {}) })),
+        })),
+        scrub,
+      ),
+  );
+
+  server.registerTool(
+    'set_table_source',
+    {
+      title: 'Say whose data a table figure shows',
+      description:
+        'Put "Source: …" under the caption of a table figure that is already in the article, in the look of a photo credit, ' +
+        'or replace the one there. The image isn’t drawn again. Use only a source the user gives or the article itself ' +
+        'names for these numbers: never make one up or guess, and name the user’s own data as the source only if they say ' +
+        'so. If the user says the table needs no source, pass none: true instead: the article stays as it is, and ' +
+        'review_article stops suggesting one. A source line is one change undo_change can reverse.',
+      inputSchema: z.object({
+        path: z.string().describe(ARTICLE_PATH),
+        line: z.number().int().min(1).describe('The line of the table figure’s image or caption'),
+        source: z.string().optional().describe('Whose data it is, one line, without "Source:"'),
+        sourceLink: z.string().optional().describe('The source’s web address, if there is one. Needs source'),
+        none: z.boolean().optional().describe('The user says this table needs no source. Leave source out'),
+      }),
+      annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+    },
+    ({ path, line, source, sourceLink, none }) =>
+      run(
+        recorded('set_table_source', path, async () => ({
+          ...(await tableSources.set({ path, line, ...(source ? { source } : {}), ...(sourceLink ? { sourceLink } : {}), ...(none ? { none } : {}) })),
+        })),
+        scrub,
+      ),
   );
 
   server.registerTool(
@@ -859,7 +970,7 @@ export function createServer(options: ServerOptions = {}): McpServer {
       title: 'Undo the last change',
       description:
         'Reverse the last change on an article made by apply_change, place_image, picture_to_table, render_table, render_pullquote, render_cover, ' +
-        'save_table (its link) or renumber_figures, putting the original lines back where the new text still stands, ' +
+        'save_table (its link), set_table_source or renumber_figures, putting the original lines back where the new text still stands, ' +
         'even if other parts of the file were edited since. Call it again to undo earlier changes, one at a time. If the ' +
         'new text itself was edited, it refuses and changes nothing.',
       inputSchema: z.object({ path: z.string().describe(ARTICLE_PATH) }),
@@ -995,11 +1106,13 @@ export function createServer(options: ServerOptions = {}): McpServer {
         'List what is left before an article is ready to publish. Changes nothing. Each finding has its line, a kind, a ' +
         'one-line message and the tool that fixes it (fix: null when it is the user’s call): image placeholders still ' +
         'pending; placed images, table figures and pull quotes whose file, provenance file, alt text or required credit is ' +
-        'missing; tables not yet figures; figure captions out of order, duplicated or unnumbered, and references to figures ' +
+        'missing; pictures with no credit and no record of where they came from (ask the user whose they are, and never write a ' +
+        'credit they didn’t give you); tables not yet figures; figure captions out of order, duplicated or unnumbered, and references to figures ' +
         'that don’t exist; pictures with no caption when others in the article are numbered; pull quotes no longer word for word in the article; relative links to missing files; and, with ' +
         'checkLinks (on by default), dead http(s) links. A link that times out or answers 5xx is "couldn’t check", not dead. ' +
         'Links in the credit of an image Draftsman placed aren’t checked (creditLinksSkipped): they came from the image source itself. ' +
-        'It doesn’t judge bullet lists: do that with find_lists and get_criteria. Ask the user before running any fix. ' +
+        'suggestions are extras that don’t keep the article from being ready, such as a table figure that names no source: ' +
+        'offer them last, and never as problems. It doesn’t judge bullet lists: do that with find_lists and get_criteria. Ask the user before running any fix. ' +
         'Tell the user each finding by its message, not its kind (a name like table-not-figure is for you, not them).',
       inputSchema: z.object({
         path: z.string().describe(ARTICLE_PATH),
@@ -1017,6 +1130,7 @@ export function createServer(options: ServerOptions = {}): McpServer {
             fix: z.enum(['place_image', 'render_table', 'render_pullquote', 'render_cover', 'renumber_figures', 'apply_change']).nullable(),
           }),
         ),
+        suggestions: z.array(z.object({ line: z.number(), where: z.string().optional(), message: z.string(), fix: z.enum(['set_table_source']) })),
         counts: z.record(z.string(), z.number()),
         linksChecked: z.number(),
         creditLinksSkipped: z.number(),

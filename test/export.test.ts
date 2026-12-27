@@ -170,6 +170,19 @@ describe('export_article', () => {
     expect(await s.read('image-list.txt')).not.toContain('BEFORE YOU PUBLISH');
   });
 
+  it('agrees with review_article on a picture with no record: a credit or the user’s word settles it for both', async () => {
+    const run = async (below: string, files: Record<string, string> = {}) => {
+      const s = await setup(`# T\n\nText.\n\n![mine](mine.png)\n\n${below}\n`, { 'mine.png': PNG, ...files });
+      const r = await s.run();
+      return { unknown: r.warnings.some((w) => /^LICENSE UNKNOWN/.test(w)), found: r.findings.some((f) => f.kind === 'source-unknown'), ready: r.ready, license: r.images[0]!.license };
+    };
+    expect(await run('More.')).toEqual({ unknown: true, found: true, ready: false, license: 'UNKNOWN: no record' });
+    expect(await run('*Photo by the author*')).toEqual({ unknown: false, found: false, ready: true, license: 'Your own work' });
+    expect(await run('More.', { 'mine.json': '{ "license": "own" }' })).toEqual({ unknown: false, found: false, ready: true, license: 'Your own work' });
+    // Someone else's: the credit is there, and what they allow isn't guessed.
+    expect(await run('Photo by Kim Lee')).toEqual({ unknown: false, found: false, ready: true, license: 'not recorded; see its credit' });
+  });
+
   it('can’t be missed when an image is missing, not chosen, or of unknown license', async () => {
     const text = [
       '# T', '', 'Text.', '', '![gone](images/gone.png)', '', '![a pump](draftsman:pending)', '', '![mine](mine.jpg)', '', '![say-so](images/sayso.jpg)', '',

@@ -76,10 +76,12 @@ Draftsman works on files on your computer, so it needs an AI app that runs local
 
 | Tool | What it does |
 | --- | --- |
+| `read_article`, `view_picture` | Return the article's text as markdown with the line numbers the other tools use, in parts when it is long, and one picture already in it as an image the AI can look at |
 | `find_slots`, `mark_slot` | List or add image placeholders |
 | `search_images`, `check_license` | Search the enabled sources, and pass only images where commercial use and changes are both clearly allowed |
 | `place_image` | Download or hotlink as the source requires, write the credit and alt text, save provenance, call the on-pick URL |
-| `find_tables`, `picture_to_table`, `render_table` | List tables and pictures that may be tables, put a typed table in a picture's place, and turn a table into a clickable styled image with a caption, linked to a new Google Sheet of its data |
+| `find_tables`, `picture_to_table`, `render_table` | List tables and pictures that may be tables, put a typed table in a picture's place, and turn a table into a clickable styled image with a caption, linked to a new Google Sheet of its data, with a source line if one is given |
+| `set_table_source` | Add or replace the source line of a table figure already in the article, or record that it needs none |
 | `save_table` | Save a table's data, or a table figure's, as CSV or Excel beside the article, and link the figure to it if asked |
 | `render_pullquote` | Turn a quote into a styled image placed by its source, refusing any text not found word for word in the article |
 | `render_cover` | Make the header or link-preview image from the article's title, with an optional subtitle and a photo already in the article that passed the license check |
@@ -268,8 +270,9 @@ Rendering
 - A neutral default style and a sample brand style ship with it, and the user can name their own in the config. Every style file is checked when the server starts, with an error naming the file and field.
 - Rendered tables match reference images within the renderer's tolerance, for both shipped styles.
 - In the article, the table is replaced by the image, linked to the sheet when there is one, with alt text and a numbered caption below it ("Figure N. …"). The image goes in the `images` folder beside the article with a provenance file holding the original table, the sheet, the style and the file's hash. If a step fails, the article is left unchanged.
+- With a source, a line in the look of a photo credit goes under the caption: `*Source: [name](link)*`, the link optional. The name comes from the user or the article, never from the AI's own knowledge. `set_table_source` writes the same line for a figure already there, without drawing it again.
 
-Tests: `test/render-table.test.ts`
+Tests: `test/render-table.test.ts`, `test/table-source.test.ts`
 
 Google Sheets
 
@@ -287,6 +290,7 @@ Figure numbering
 - `renumber_figures` numbers every caption that starts "Figure N" or "Fig. N", in document order, and updates references in the text ("Figure 3", "Figures 2 and 3", "Figs. 2–4") so they follow their figures. Code is left alone.
 - Numbers are in order after a figure is added, moved or deleted, and references still point at the same figures. A reference to a deleted figure is left as it is and reported.
 - `render_table` numbers its new caption the same way.
+- A source line under a caption (`*Source: …*`) is left as it is: a "Figure 2" in it is a figure of that source.
 
 Tests: `test/figures.test.ts`
 
@@ -457,7 +461,9 @@ What it finds
 - `review_article` takes an article and lists what's left before publishing. It changes nothing. Each finding has its line, a kind, a one-line message and the tool that fixes it (none when it's a hand edit or the user's call).
 - Image placeholders still at `draftsman:pending`. Fixed by `place_image`.
 - Placed images, table figures and pull-quote images whose file is missing, whose provenance file is missing, or whose alt text is empty; and placed stock images whose credit, in the source's format as recorded in the provenance, is no longer in the article. An image counts as Draftsman's when it's in the config's images folder beside the article; any other local image is still checked for its file and its alt text.
+- Pictures with no visible credit and no record of where they came from (`source-unknown`), in markdown, Word and Google Docs, and a picture whose file isn't the one its record describes. `src/picture-source.ts` decides, for `export_article` too, so the two can't disagree. A credit is a line such as "Photo by …", "Source: …" or a license name, beside the picture, in its caption, or in the two blocks below it. The user says a picture is their own with such a line ("Photo by the author") or, for a file beside the article, with `"license": "own"` in its sidecar. Draftsman never guesses a credit or a license.
 - Markdown tables not yet turned into figures. Fixed by `render_table`.
+- Apart from the findings, as a suggestion: a table figure with no line under it saying whose data it is. Fixed by `set_table_source`, which can also record that the user wants none. A suggestion isn't in the counts, and an article with only suggestions is ready.
 - Figure captions out of order, duplicated, or still numbered "?", and references to a figure that doesn't exist, all read from the same logic as `renumber_figures`, never a copy of it. A table figure with no caption below it is reported too.
 - Pull-quote images whose quote is no longer word for word in one paragraph of the article, by `render_pullquote`'s matching rules (whitespace, inline markdown and typographic marks ignored, nothing else). Styled blockquotes are left alone, since their text was replaced by the image. The message says where the quote stops matching.
 - Relative links to files that don't exist (a `#fragment` or `?query` is ignored; root-relative links are skipped, since the site's root isn't known).
@@ -478,7 +484,7 @@ Link checks in tests use recorded responses only, including recorded DNS failure
 - It writes `<article>-export/` beside the article: `<article>.html`, `<article>.md`, `images/01-….png` and so on in the article's order, `image-list.txt`, and `files/` for a CSV or Excel file the article links to. The article isn't changed, nothing is published, no login is kept and no network request is made.
 - `.draftsman-export.json` in that folder records each file written and its hash. A later export replaces a file only if the record has it and it hasn't changed since; otherwise it stops, names the file and writes nothing. `plan_batch` skips a folder with that record.
 - The page holds its pictures itself and has a policy that allows nothing else: no script, nothing from the web. HTML in the article is shown as text, and HTML comments are left out. A picture used from the web is named in its place, not loaded.
-- Warnings are in the answer, in a box on top of the page (which isn't selected when the page is copied) and in the list: a missing or unchosen image, a license that is unknown or has no record, a file that isn't the one its record describes, a lost credit, a link to a file on the writer's computer, a picture inside HTML. `review_article`'s findings are added, with links not checked. `ready` is true only when there are none of either.
+- Warnings are in the answer, in a box on top of the page (which isn't selected when the page is copied) and in the list: a missing or unchosen image, a license that is unknown, a picture with neither a record nor a credit, a file that isn't the one its record describes, a lost credit, a link to a file on the writer's computer, a picture inside HTML. `review_article`'s findings are added, with links not checked. `ready` is true only when there are none of either.
 - The `handoff` skill takes the export to a private draft through a Substack MCP server the user set up, using only that server's `upload_image` and `create_draft`, as [substack-mcp](https://github.com/conorbronsdon/substack-mcp) 1.7.0 defines them. It lists what is open, asks once before the first upload, stops without a draft when an upload fails, and never publishes. With no such server, or one with other names or inputs, it gives the steps in [skills/handoff/by-hand.md](skills/handoff/by-hand.md). Draftsman itself holds no Substack login and no Substack address, and `test/handoff.test.ts` keeps it so.
 
 Tests: `test/export.test.ts`, `test/handoff.test.ts`, `test/review.test.ts`, `test/demo.test.ts`, `test/batch.test.ts`, `test/skills.test.ts`
