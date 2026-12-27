@@ -28,3 +28,6 @@ h2 { font-size: 14px; margin: 18px 0 6px; }
 #corrections li { margin: 0 0 10px; }
 #corrections .actions { display: flex; gap: 6px; margin-top: 4px; }
 .hint { margin: 0 0 8px; color: var(--muted); font-size: 12px; }
+#pack-form { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+#pack-form input { flex: 1 1 160px; font: inherit; padding: 3px 6px; }
+#pack-status { color: var(--muted); }

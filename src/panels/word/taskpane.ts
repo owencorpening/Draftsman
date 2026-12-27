@@ -4,6 +4,7 @@
 // can be tested without Word lives in panel.ts, places.ts and strip.ts.
 
 import { MAILBOX_NS } from '../../mailbox-part.js';
+import { enterPackKey, features, PACK_WHY, storedPack, type Features } from './pack.js';
 import { describeChange, type BrandChange } from '../../brand.js';
 import type { AltTextDraft, BrandCorrection, MailboxFinding } from '../../mailbox.js';
 import { applyFinding, checkOpenDocument, decideAltText, decideCorrection, documentBrand, pendingCorrections, jumpTo, officeHost, openFindings, pendingDrafts, readMailbox, skipFinding, type AltTextDecision, type DecisionResult, type CustomXmlParts, type OfficeGlobals, type PanelState, type WordHost } from './panel.js';
@@ -32,7 +33,7 @@ export function drawStrip(page: Document, state: PanelState): void {
 }
 
 /** Draws the open findings, each with Jump and Skip. */
-export function drawFindings(page: Document, host: WordHost, findings: MailboxFinding[], redraw: () => Promise<void>): void {
+export function drawFindings(page: Document, host: WordHost, findings: MailboxFinding[], redraw: () => Promise<void>, can: Features = features(false)): void {
   page.getElementById('findings')!.replaceChildren(
     ...findings.map((f) => {
       const li = el(page, 'li');
@@ -52,7 +53,7 @@ export function drawFindings(page: Document, host: WordHost, findings: MailboxFi
       skip.setAttribute('aria-label', `Skip: ${f.message}`);
       skip.addEventListener('click', () => void skipFinding(host, f.id).then(redraw));
       actions.append(jump);
-      if (f.fix && f.location.type === 'text') {
+      if (can.apply && f.fix && f.location.type === 'text') {
         const apply = el(page, 'button', 'Apply');
         apply.type = 'button';
         apply.setAttribute('aria-label', `Apply the fix: ${f.message}`);
@@ -133,6 +134,8 @@ export function drawCorrections(page: Document, host: WordHost, corrections: Bra
   page.getElementById('corrections-section')!.hidden = corrections.length === 0;
 }
 
+let can = features(false);
+
 async function refresh(host: WordHost): Promise<void> {
   const status = document.getElementById('status')!;
   const listStatus = document.getElementById('list-status')!;
@@ -144,13 +147,15 @@ async function refresh(host: WordHost): Promise<void> {
   }
   const state = await readMailbox(host).catch(() => ({ kind: 'none' as const }));
   const findings = state.kind === 'ok' ? openFindings(state.mailbox) : [];
-  drawFindings(document, host, findings, () => refresh(host));
-  drawCorrections(document, host, state.kind === 'ok' ? pendingCorrections(state.mailbox) : [], () => refresh(host));
-  const drafts = state.kind === 'ok' ? pendingDrafts(state.mailbox) : [];
+  drawFindings(document, host, findings, () => refresh(host), can);
+  drawCorrections(document, host, can.brand && state.kind === 'ok' ? pendingCorrections(state.mailbox) : [], () => refresh(host));
+  const drafts = can.altText && state.kind === 'ok' ? pendingDrafts(state.mailbox) : [];
   drawDrafts(document, host, drafts, () => refresh(host));
   // A message from a decision just made stays; otherwise say why the list is empty.
   const altStatus = document.getElementById('alt-status')!;
-  if (!drafts.length && !altStatus.textContent) altStatus.textContent = 'No drafts waiting. Your AI can draft alt text with Draftsman.';
+  if (!can.altText) altStatus.textContent = 'Approving alt text, Apply and brand corrections come with the Accessibility and Brand Pack.';
+  else if (!drafts.length && !altStatus.textContent) altStatus.textContent = 'No drafts waiting. Your AI can draft alt text with Draftsman.';
+  document.getElementById('pack-section')!.hidden = can.apply;
   listStatus.textContent =
     state.kind === 'none'
       ? 'Ask your AI to check this document with Draftsman. Its list shows here.'
@@ -164,5 +169,21 @@ async function refresh(host: WordHost): Promise<void> {
 Office.onReady(() => {
   const host = officeHost({ word: Word, customXmlParts: Office.context.document.customXmlParts, namespace: MAILBOX_NS });
   document.getElementById('refresh')!.addEventListener('click', () => void refresh(host));
-  void refresh(host);
+  const packStatus = document.getElementById('pack-status')!;
+  document.getElementById('pack-form')!.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const input = document.getElementById('pack-key') as HTMLInputElement;
+    void enterPackKey(localStorage, input.value).then((r) => {
+      packStatus.textContent = r.ok ? `Unlocked for ${r.license.seats} ${r.license.seats === 1 ? 'seat' : 'seats'}.` : PACK_WHY[r.why];
+      if (r.ok) {
+        can = features(true);
+        input.value = '';
+        void refresh(host);
+      }
+    });
+  });
+  void storedPack(localStorage).then((r) => {
+    can = features(r.ok);
+    void refresh(host);
+  });
 });
