@@ -1,0 +1,104 @@
+{
+  "recordedAt": "2026-12-27",
+  "note": "Live response from The Metropolitan Museum of Art, recorded with scripts/record.ts.",
+  "request": {
+    "method": "GET",
+    "url": "https://collectionapi.metmuseum.org/public/collection/v1/objects/374483"
+  },
+  "response": {
+    "status": 200,
+    "contentType": "application/json",
+    "body": {
+      "objectID": 374483,
+      "isHighlight": false,
+      "accessionNumber": "43.33.87",
+      "accessionYear": "1943",
+      "isPublicDomain": false,
+      "primaryImage": "",
+      "primaryImageSmall": "",
+      "additionalImages": [],
+      "constituents": [
+        {
+          "constituentID": 97361,
+          "role": "Artist",
+          "name": "Hugh Botts",
+          "constituentULAN_URL": "http://vocab.getty.edu/page/ulan/500524888",
+          "constituentWikidata_URL": "",
+          "gender": ""
+        },
+        {
+          "constituentID": 163465,
+          "role": "Publisher",
+          "name": "Published by WPA",
+          "constituentULAN_URL": "http://vocab.getty.edu/page/ulan/500227524",
+          "constituentWikidata_URL": "https://www.wikidata.org/wiki/Q1200079",
+          "gender": ""
+        }
+      ],
+      "department": "Drawings and Prints",
+      "objectName": "Print",
+      "title": "Lighthouse",
+      "culture": "",
+      "period": "",
+      "dynasty": "",
+      "reign": "",
+      "portfolio": "",
+      "artistRole": "Artist",
+      "artistPrefix": "",
+      "artistDisplayName": "Hugh Botts",
+      "artistDisplayBio": "American, New York 1903–1964 Cranford, New Jersey",
+      "artistSuffix": "",
+      "artistAlphaSort": "Botts, Hugh",
+      "artistNationality": "American",
+      "artistBeginDate": "1903",
+      "artistEndDate": "1964",
+      "artistGender": "",
+      "artistWikidata_URL": "",
+      "artistULAN_URL": "http://vocab.getty.edu/page/ulan/500524888",
+      "objectDate": "1935–43",
+      "objectBeginDate": 1935,
+      "objectEndDate": 1943,
+      "medium": "Lithograph",
+      "dimensions": "image: 9 x 11 in. (22.9 x 27.9 cm) sheet: 11 1/2 x 14 in. (29.2 x 35.6 cm)",
+      "measurements": null,
+      "creditLine": "Gift of the Work Projects Administration, New York, 1943",
+      "geographyType": "",
+      "city": "",
+      "state": "",
+      "county": "",
+      "country": "",
+      "region": "",
+      "subregion": "",
+      "locale": "",
+      "locus": "",
+      "excavation": "",
+      "river": "",
+      "classification": "Prints",
+      "rightsAndReproduction": "",
+      "linkResource": "",
+      "metadataDate": "2025-03-06T04:54:30Z",
+      "repository": "Metropolitan Museum of Art, New York, NY",
+      "objectURL": "https://www.metmuseum.org/art/collection/search/374483",
+      "tags": [
+        {
+          "term": "Human Figures",
+          "AAT_URL": "http://vocab.getty.edu/page/aat/300404114",
+          "Wikidata_URL": "https://www.wikidata.org/wiki/Q5937779"
+        },
+        {
+          "term": "Towers",
+          "AAT_URL": "http://vocab.getty.edu/page/aat/300004847",
+          "Wikidata_URL": "https://www.wikidata.org/wiki/Q12518"
+        },
+        {
+          "term": "Boats",
+          "AAT_URL": "http://vocab.getty.edu/page/aat/300178749",
+          "Wikidata_URL": "https://www.wikidata.org/wiki/Q35872"
+        }
+      ],
+      "objectWikidata_URL": "",
+      "isTimelineWork": false,
+      "GalleryNumber": ""
+    }
+  }
+}

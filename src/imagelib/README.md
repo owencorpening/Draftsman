@@ -16,7 +16,7 @@ Source definitions (one JSON file per image source, described by `sources/source
 | Export | What it does |
 | --- | --- |
 | `parseDefinition(file, text)` | Reads one definition and checks it against the schema and the rules the schema can't express. Throws `DefinitionError`. |
-| `PRESETS_DIR` | The folder of shipped presets: Pixabay, Openverse, Wikimedia Commons, The Cleveland Museum of Art, Pexels and a local folder. |
+| `PRESETS_DIR` | The folder of shipped presets: Pixabay, Openverse, Wikimedia Commons, The Cleveland Museum of Art, The Metropolitan Museum of Art, Pexels and a local folder. |
 | `SourceDefinition`, `sourceJsonSchema()` | The definition's schema, and its JSON Schema. |
 
 Searching:
@@ -26,6 +26,7 @@ Searching:
 | `searchQueries(description)` | The queries to try for an image spot's description, best first: the subject before style and time-of-day words, then shorter phrases. |
 | `searchUrl(def, query, count, filter?)`, `withKey(def, url, key)` | The URL to fetch for a search, with the shape and smallest size if the source can filter by them (`search.filters` in its definition) and the type (`search.types`), and the same with the caller's key where the source wants it. For a source with `client-credentials` auth (Openverse), the key is the access token the caller got for its user's client ID and secret; without one it is still searched. |
 | `errorOf(def, body)` | The error a source reports in a 200 answer, where its definition says one can be (`search.error`), and whether it means the source is busy and worth trying again shortly. Check it before reading results. |
+| `lookupUrls(def, body)` | For a source whose search answers with ids only (`search.lookup`, as The Metropolitan Museum of Art's does): the address of each result's record. Fetch those and give each to `toCandidate`. Empty for any other source. |
 | `resultsOf(def, body)`, `toCandidate(def, item)` | The results in a source's answer, and one result as a `Candidate`: page, image and thumbnail links, title, creator and the license facts. |
 | `searchFolder(def, folder, query, count, { sizes })` | Searches a folder of images on disk, reading each image's sidecar (`<image>.json`, or CreditLine's `<image>.meta.json`), and with `sizes` each image's width and height. |
 | `filterBySize(results, filter)` | The results with the shape and smallest size asked for, and how many were left out for each reason, an unknown size among them. Use it after a filtered search: a source may apply only part of the filter. |

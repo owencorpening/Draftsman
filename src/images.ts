@@ -20,6 +20,7 @@ import {
   creditFor,
   errorOf,
   filterBySize,
+  lookupUrls,
   markdownUrl,
   provenanceRecord,
   rankByTitle,
@@ -46,6 +47,19 @@ export class ImageError extends Error {}
 
 /** The source is up but too busy to search just now. */
 class BusyError extends ImageError {}
+
+/** The source answered with a status other than 200. */
+class StatusError extends ImageError {
+  constructor(
+    message: string,
+    readonly status: number,
+  ) {
+    super(message);
+  }
+}
+
+/** How many records to look up at once, for a source whose search answers with ids only. */
+const LOOKUPS_AT_ONCE = 5;
 
 /**
  * How long to wait before each new try when a source says it's busy, in
@@ -267,11 +281,47 @@ export class ImageService {
     const cached = await this.cache.get(`${def.id} ${url}`);
     const body = cached ?? (await this.fetchPatiently(def, url, waits));
     if (cached === undefined) await this.cache.set(`${def.id} ${url}`, body, def.use.cacheSeconds);
+    // Sizes to filter by are only worth more lookups if the source gives them.
+    if (def.search.lookup) return keep(await this.lookUp(s, lookupUrls(def, body), sized && def.fields.width ? Infinity : count, result));
     return keep(
       resultsOf(def, body)
         .map((item) => toCandidate(def, item))
         .filter((c): c is Candidate => !!c),
     );
+  }
+
+  /**
+   * Looks up records a few at a time, in order, until enough of them have a
+   * picture to offer. A record that's gone (404) is passed over. If the source
+   * fails partway, what was found is kept and the failure reported with it.
+   */
+  private async lookUp(s: LoadedSource, urls: string[], enough: number, result: SearchResult): Promise<Candidate[]> {
+    const def = s.def as ApiSourceDefinition;
+    const record = async (url: string): Promise<unknown> => {
+      const cached = await this.cache.get(`${def.id} ${url}`);
+      if (cached !== undefined) return cached;
+      const body = await this.fetchJson(def, url).catch((e: unknown) => {
+        if (e instanceof StatusError && e.status === 404) return undefined;
+        throw e;
+      });
+      if (body !== undefined) await this.cache.set(`${def.id} ${url}`, body, def.use.cacheSeconds);
+      return body;
+    };
+    const found: Candidate[] = [];
+    for (let i = 0; i < urls.length && found.length < enough; i += LOOKUPS_AT_ONCE) {
+      const answers = await Promise.allSettled(urls.slice(i, i + LOOKUPS_AT_ONCE).map(record));
+      for (const a of answers) {
+        const c = a.status === 'fulfilled' ? toCandidate(def, a.value) : undefined;
+        if (c) found.push(c);
+      }
+      const failure = answers.find((a) => a.status === 'rejected');
+      if (failure) {
+        if (!found.length) throw failure.reason;
+        this.failed(s, failure.reason, result);
+        break;
+      }
+    }
+    return found;
   }
 
   /** What to send a source as its key: the user's key, or a token from their registration. Undefined when there is none. */
@@ -314,7 +364,7 @@ export class ImageService {
     }
     const text = res.body.toString('utf8');
     // Scrubbed before it's cut short, so no key is cut in half and missed.
-    if (res.status !== 200) throw new ImageError(`${def.name} answered ${res.status}: ${this.scrub(text).slice(0, 200)}`);
+    if (res.status !== 200) throw new StatusError(`${def.name} answered ${res.status}: ${this.scrub(text).slice(0, 200)}`, res.status);
     let body: unknown;
     try {
       body = JSON.parse(text);

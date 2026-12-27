@@ -72,7 +72,9 @@ export function licenseOf(def: SourceDefinition, item: unknown, pageUrl: string 
       ? { ...base, licenseId: def.license.fixed, raw: def.license.fixed, url: def.license.url }
       : { ...base, raw: '', rejected: [...base.rejected, `the result's page isn't on ${def.name}, so its license can't be confirmed`] };
   }
-  const raw = asText(getPath(item, def.license.field)) ?? '';
+  // A field that is true states a license by its name ("isPublicDomain"); one that is false states none.
+  const stated = getPath(item, def.license.field);
+  const raw = (stated === true ? def.license.field.split('.').at(-1) : asText(stated)) ?? '';
   const version = def.license.versionField ? asText(getPath(item, def.license.versionField)) : undefined;
   const url = def.license.urlField ? asText(getPath(item, def.license.urlField)) : undefined;
   const licenseId = mapLicense(raw, def.license.map);
@@ -123,6 +125,14 @@ export function resultsOf(def: ApiSourceDefinition, body: unknown): unknown[] {
   if (Array.isArray(list)) return list;
   if (list && typeof list === 'object') return Object.values(list);
   return [];
+}
+
+/** For a source whose search answers with ids only (search.lookup): where to look up the record of each, in order. */
+export function lookupUrls(def: ApiSourceDefinition, body: unknown): string[] {
+  const { lookup } = def.search;
+  if (!lookup) return [];
+  const ids = resultsOf(def, body).map(asText).filter((id) => id !== undefined);
+  return ids.slice(0, lookup.max).map((id) => fillUrl(lookup.url, { id }));
 }
 
 const IMAGE_FILE = /\.(jpe?g|png|webp|gif)$/i;

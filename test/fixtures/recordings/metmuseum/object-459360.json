@@ -1,0 +1,111 @@
+{
+  "recordedAt": "2026-12-27",
+  "note": "Live response from The Metropolitan Museum of Art, recorded with scripts/record.ts.",
+  "request": {
+    "method": "GET",
+    "url": "https://collectionapi.metmuseum.org/public/collection/v1/objects/459360"
+  },
+  "response": {
+    "status": 200,
+    "contentType": "application/json",
+    "body": {
+      "objectID": 459360,
+      "isHighlight": false,
+      "accessionNumber": "1975.1.705",
+      "accessionYear": "1975",
+      "isPublicDomain": true,
+      "primaryImage": "https://images.metmuseum.org/CRDImages/rl/original/DP359023.jpg",
+      "primaryImageSmall": "https://images.metmuseum.org/CRDImages/rl/web-large/DP359023.jpg",
+      "additionalImages": [
+        "https://images.metmuseum.org/CRDImages/rl/original/DT3307.jpg",
+        "https://images.metmuseum.org/CRDImages/rl/original/sf-rlc-1975-1-705.JPG"
+      ],
+      "constituents": [
+        {
+          "constituentID": 162405,
+          "role": "Artist",
+          "name": "Georges Seurat",
+          "constituentULAN_URL": "http://vocab.getty.edu/page/ulan/500008873",
+          "constituentWikidata_URL": "https://www.wikidata.org/wiki/Q34013",
+          "gender": ""
+        }
+      ],
+      "department": "Robert Lehman Collection",
+      "objectName": "Drawing",
+      "title": "The Lighthouse at Honfleur",
+      "culture": "",
+      "period": "",
+      "dynasty": "",
+      "reign": "",
+      "portfolio": "",
+      "artistRole": "Artist",
+      "artistPrefix": "",
+      "artistDisplayName": "Georges Seurat",
+      "artistDisplayBio": "French, Paris 1859–1891 Paris",
+      "artistSuffix": "",
+      "artistAlphaSort": "Seurat, Georges",
+      "artistNationality": "French",
+      "artistBeginDate": "1859",
+      "artistEndDate": "1891",
+      "artistGender": "",
+      "artistWikidata_URL": "https://www.wikidata.org/wiki/Q34013",
+      "artistULAN_URL": "http://vocab.getty.edu/page/ulan/500008873",
+      "objectDate": "1886",
+      "objectBeginDate": 1886,
+      "objectEndDate": 1886,
+      "medium": "Conté crayon heightened with gouache on laid paper",
+      "dimensions": "9 1/2 × 12 1/8 in. (24.1 × 30.8 cm)\r\nFramed: 18 × 24 in. (45.7 × 61 cm)",
+      "measurements": [
+        {
+          "elementName": "Overall",
+          "elementDescription": null,
+          "elementMeasurements": {
+            "Height": 24.1,
+            "Width": 30.8
+          }
+        },
+        {
+          "elementName": "Framed",
+          "elementDescription": null,
+          "elementMeasurements": {
+            "Height": 45.720093,
+            "Width": 60.96012
+          }
+        }
+      ],
+      "creditLine": "Robert Lehman Collection, 1975",
+      "geographyType": "",
+      "city": "",
+      "state": "",
+      "county": "",
+      "country": "",
+      "region": "",
+      "subregion": "",
+      "locale": "",
+      "locus": "",
+      "excavation": "",
+      "river": "",
+      "classification": "Drawings",
+      "rightsAndReproduction": "",
+      "linkResource": "",
+      "metadataDate": "2025-01-29T04:54:03.16Z",
+      "repository": "Metropolitan Museum of Art, New York, NY",
+      "objectURL": "https://www.metmuseum.org/art/collection/search/459360",
+      "tags": [
+        {
+          "term": "Boats",
+          "AAT_URL": "http://vocab.getty.edu/page/aat/300178749",
+          "Wikidata_URL": "https://www.wikidata.org/wiki/Q35872"
+        },
+        {
+          "term": "Lighthouses",
+          "AAT_URL": "http://vocab.getty.edu/page/aat/300007741",
+          "Wikidata_URL": "https://www.wikidata.org/wiki/Q39715"
+        }
+      ],
+      "objectWikidata_URL": "https://www.wikidata.org/wiki/Q20188335",
+      "isTimelineWork": false,
+      "GalleryNumber": ""
+    }
+  }
+}

@@ -1,0 +1,94 @@
+{
+  "$schema": "./source.schema.json",
+  "id": "metmuseum",
+  "name": "The Metropolitan Museum of Art",
+  "kind": "api",
+  "enabledByDefault": false,
+  "terms": {
+    "read": "2026-12-27",
+    "links": [
+      {
+        "url": "https://metmuseum.github.io/",
+        "about": "API documentation, updated September 4, 2026: access, request limit, the fields of a record"
+      },
+      {
+        "url": "https://github.com/metmuseum/openaccess",
+        "about": "The museum's open access data: attribution, trademarks, and which artworks the policy covers"
+      }
+    ],
+    "notes": [
+      "Not read yet: the API's terms and conditions and the museum's Open Access page (https://www.metmuseum.org/policies/terms-and-conditions, https://www.metmuseum.org/about-the-met/policies-and-documents/open-access). The site answered a script with a browser check. The API documentation says use of the API is subject to them.",
+      "API documentation: \"we do not require API users to register or obtain an API key\". \"Please limit request rate to 80 requests per second.\" Draftsman looks up at most five records at a time and 40 for one search.",
+      "API documentation: the API gives access to \"corresponding high resolution images (JPEG format) that are in the public domain\", and a record has its image \"if the image is available under Open Access\". So images are downloaded. Nothing is said there about hotlinking.",
+      "API documentation: isPublicDomain, \"When 'true' indicates an artwork in the Public Domain\". Only true passes the license check; false, or none, fails. A record that isn't open access has no image address either, so it isn't offered at all.",
+      "API documentation: rightsAndReproduction is the \"credit line for artworks still under copyright\". A public domain record that has one contradicts itself, so it fails the check.",
+      "Open access data: artworks covered by the policy carry the CC0 icon on the museum's website. The record itself says public domain, not CC0, so the credit says public domain.",
+      "Open access data: \"Please consider attributing or citing\" the museum, and \"You must not use The Metropolitan Museum of Art's trademarks or otherwise claim or imply that the Museum or any other third party endorses you\". That is written about the data; the credit names the museum, and the caution is passed on with every image.",
+      "A record says when a work is only in someone's style or by their followers (artistPrefix, artistSuffix). The credit keeps those words.",
+      "The search (version 1.1; the one before was retired on October 1, 2026) answers with record numbers only, so each record is looked up. hasImages=true also brings back works still under copyright, whose records have no image.",
+      "A record doesn't give its picture's size in pixels.",
+      "The API's data is updated regularly, so searches and records are cached for an hour.",
+      "No endpoint is documented to call when an image is used, so there is no on-pick URL."
+    ]
+  },
+  "auth": {
+    "type": "none"
+  },
+  "search": {
+    "url": "https://collectionapi.metmuseum.org/public/collection/v1.1/search?hasImages=true&q={query}&limit=40",
+    "results": "objectIDs",
+    "maxCount": 40,
+    "lookup": {
+      "url": "https://collectionapi.metmuseum.org/public/collection/v1/objects/{id}",
+      "max": 40
+    },
+    "types": {
+      "read": "2026-12-27",
+      "docs": "https://metmuseum.github.io/",
+      "notes": [
+        "medium: \"Returns objects that match the query and are of the specified medium or object type\". The documentation's examples don't name Photographs, but the search takes it: the records it brought back on December 27, 2026 were photographs.",
+        "Drawings, prints and paintings are types of their own, and none of them means illustration, so there is no rule for it, or for vector."
+      ],
+      "photo": [
+        {
+          "param": "medium",
+          "value": "Photographs"
+        }
+      ]
+    }
+  },
+  "fields": {
+    "id": "objectID",
+    "title": "title",
+    "pageUrl": "objectURL",
+    "imageUrl": "primaryImage",
+    "thumbnailUrl": "primaryImageSmall",
+    "creator": {
+      "template": "[?{artistPrefix} ?]{artistDisplayName}[?, {artistSuffix}?][? ({artistDisplayBio})?]"
+    }
+  },
+  "license": {
+    "field": "isPublicDomain",
+    "map": [
+      {
+        "match": "^isPublicDomain$",
+        "license": "public-domain"
+      }
+    ]
+  },
+  "reject": [
+    {
+      "field": "rightsAndReproduction",
+      "when": "present",
+      "reason": "the record has a copyright line, so a person needs to judge it"
+    }
+  ],
+  "use": {
+    "mode": "download",
+    "cacheSeconds": 3600,
+    "prohibited": [
+      "Public domain covers the artwork and the museum's picture of it only: if it shows a recognisable person, a logo or a brand, check that the use is fine. Don't suggest that the museum endorses the article."
+    ]
+  },
+  "credit": "[{title}]({page})[?, {creator}?], The Metropolitan Museum of Art[?, {licenseLink}?]"
+}

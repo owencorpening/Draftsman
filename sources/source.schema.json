@@ -97,7 +97,7 @@
                 "field": {
                   "type": "string",
                   "minLength": 1,
-                  "description": "Where the license name is"
+                  "description": "Where the license name is; for a true or false field, true reads as the field’s own name and false as no license"
                 },
                 "versionField": {
                   "type": "string",
@@ -390,6 +390,29 @@
               "type": "integer",
               "minimum": 1,
               "maximum": 9007199254740991
+            },
+            "lookup": {
+              "description": "For a source whose search answers with ids only: the record of each is then looked up, until there are enough results",
+              "type": "object",
+              "properties": {
+                "url": {
+                  "type": "string",
+                  "format": "starts_with",
+                  "pattern": "^https:\\/\\/.*",
+                  "description": "Where one result’s record is: a template with {id}, filled in URL-encoded"
+                },
+                "max": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 100,
+                  "description": "The most records to look up for one search"
+                }
+              },
+              "required": [
+                "url",
+                "max"
+              ],
+              "additionalProperties": false
             },
             "filters": {
               "type": "object",
@@ -1161,7 +1184,7 @@
                 "field": {
                   "type": "string",
                   "minLength": 1,
-                  "description": "Where the license name is"
+                  "description": "Where the license name is; for a true or false field, true reads as the field’s own name and false as no license"
                 },
                 "versionField": {
                   "type": "string",
