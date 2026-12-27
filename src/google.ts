@@ -35,6 +35,7 @@ import type { AddressInfo } from 'node:net';
 import { gdocLink, type DocsBatch, type DocsClient, type GoogleDocument } from './formats/index.js';
 import { NetworkError, type Http, type HttpRequest, type HttpResponse } from './http.js';
 import type { KeyLookup } from './keys.js';
+import { sheetParts, type SheetLook } from './sheet-look.js';
 
 export const SCOPE = 'https://www.googleapis.com/auth/drive.file';
 export const AUTH_URL = 'https://accounts.google.com/o/oauth2/v2/auth';
@@ -523,7 +524,7 @@ export class Google {
    * Makes a new sheet holding the rows, then shares it so anyone with the link
    * can view it. If sharing fails the sheet still exists, and `shared` is false.
    */
-  async createSheet(title: string, rows: string[][]): Promise<Sheet & { shareError?: string }> {
+  async createSheet(title: string, rows: string[][], look?: SheetLook): Promise<Sheet & { shareError?: string; extrasFailed?: string[] }> {
     const created = await this.call('POST', SHEETS_URL, {
       properties: { title },
       sheets: [{ properties: { sheetId: 0, title: 'Data', gridProperties: { frozenRowCount: 1 } } }],
@@ -540,6 +541,14 @@ export class Google {
       majorDimension: 'ROWS',
       values,
     });
+    // The brand's look, number formats, a filter, the highest and lowest values, a chart and an About tab
+    // (src/sheet-look.ts), each sent on its own: a part that fails leaves the sheet as it was, and is named.
+    const extrasFailed: string[] = [];
+    if (look) {
+      for (const part of sheetParts(rows, look)) {
+        await this.call('POST', `${SHEETS_URL}/${id}:batchUpdate`, { requests: part.requests }).catch(() => extrasFailed.push(part.label));
+      }
+    }
     // Columns as wide as their contents, so no header is cut off. Only looks: if it fails, the sheet stands as it is.
     const columns = Math.max(0, ...rows.map((r) => r.length));
     if (columns) {
@@ -547,12 +556,13 @@ export class Google {
         requests: [{ autoResizeDimensions: { dimensions: { sheetId: 0, dimension: 'COLUMNS', startIndex: 0, endIndex: columns } } }],
       }).catch(() => undefined);
     }
+    const failed = extrasFailed.length ? { extrasFailed } : {};
 
     try {
       await this.call('POST', `${DRIVE_URL}/${id}/permissions`, { type: 'anyone', role: 'reader' });
-      return { id, url, shared: true };
+      return { id, url, shared: true, ...failed };
     } catch (e) {
-      return { id, url, shared: false, shareError: (e as Error).message };
+      return { id, url, shared: false, shareError: (e as Error).message, ...failed };
     }
   }
 }
