@@ -32,14 +32,18 @@ export function lineSplices(before: string, after: string): Splice[] {
   }
 
   // Longest common subsequence of the middle, by dynamic programming.
-  // lcs[i][j] = LCS length of am[i..] and bm[j..], stored row by row.
+  // lcs[i][j] = the weight of the LCS of am[i..] and bm[j..], stored row by row.
+  // A line of text outweighs every blank line together: matching a blank line instead
+  // of an unchanged paragraph would have that paragraph taken out and written again.
   const n = am.length;
   const m = bm.length;
   const width = m + 1;
+  const text = Math.min(n, m) + 1;
+  const weight = am.map((line) => (line.trim() === '' ? 1 : text));
   const lcs = new Uint32Array((n + 1) * width);
   for (let i = n - 1; i >= 0; i--) {
     for (let j = m - 1; j >= 0; j--) {
-      lcs[i * width + j] = am[i] === bm[j] ? lcs[(i + 1) * width + j + 1]! + 1 : Math.max(lcs[(i + 1) * width + j]!, lcs[i * width + j + 1]!);
+      lcs[i * width + j] = am[i] === bm[j] ? lcs[(i + 1) * width + j + 1]! + weight[i]! : Math.max(lcs[(i + 1) * width + j]!, lcs[i * width + j + 1]!);
     }
   }
 
