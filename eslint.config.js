@@ -3,7 +3,7 @@ import globals from 'globals';
 import tseslint from 'typescript-eslint';
 
 export default tseslint.config(
-  { ignores: ['dist/', 'node_modules/', 'test/output/', '.cache/', 'extension/out/', 'extension/node_modules/', 'extension/.vscode-test/', 'panels/word/out/'] },
+  { ignores: ['dist/', 'node_modules/', 'test/output/', '.cache/', 'extension/out/', 'extension/node_modules/', 'extension/.vscode-test/', 'panels/word/out/', 'panels/gdocs/out/'] },
   js.configs.recommended,
   ...tseslint.configs.recommended,
   {
@@ -11,6 +11,12 @@ export default tseslint.config(
     rules: {
       '@typescript-eslint/no-unused-vars': ['error', { argsIgnorePattern: '^_', varsIgnorePattern: '^_' }],
     },
+  },
+  // The Docs panel's Apps Script: its globals are Apps Script's, and Apps Script calls its functions by name.
+  {
+    files: ['panels/gdocs/*.js'],
+    languageOptions: { sourceType: 'script', globals: { DocumentApp: 'readonly', HtmlService: 'readonly', DraftsmanPanel: 'readonly' } },
+    rules: { '@typescript-eslint/no-unused-vars': 'off', 'no-unused-vars': 'off' },
   },
   // The image library (src/imagelib, SPEC.md Decision 4): everyone else goes through its index,
   // and it reaches nothing outside its own folder.

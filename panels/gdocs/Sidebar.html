@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <base target="_top">
+  <meta charset="utf-8">
+  <style>
+    :root { --ink: #1f2933; --muted: #52606d; --line: #d9e2ec; --good: #1f6f43; --attention: #8a4b00; }
+    body { margin: 0; padding: 12px; font: 13px/1.45 Arial, sans-serif; color: var(--ink); }
+    header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+    h1 { font-size: 15px; margin: 0; }
+    button { font: inherit; padding: 3px 9px; border: 1px solid var(--ink); border-radius: 4px; background: #fff; color: var(--ink); cursor: pointer; }
+    button:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+    #status { margin: 0 0 10px; color: var(--muted); }
+    #strip { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    #strip li { border: 1px solid var(--line); border-radius: 6px; padding: 8px; }
+    #strip .label { display: block; font-size: 11px; color: var(--muted); }
+    #strip .value { display: block; font-size: 15px; font-weight: bold; }
+    #strip .attention .value { color: var(--attention); }
+    #strip .good .value { color: var(--good); }
+    #strip .attention::before { content: "Needs a look"; display: block; font-size: 11px; color: var(--attention); }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Draftsman</h1>
+    <button id="refresh" type="button">Check again</button>
+  </header>
+  <p id="status" role="status" aria-live="polite">Reading the document…</p>
+  <ul id="strip" aria-label="How the document reads"></ul>
+  <script>
+    // Text only: nothing from the document is read as HTML.
+    function draw(state) {
+      var list = document.getElementById('strip');
+      list.textContent = '';
+      state.strip.forEach(function (item) {
+        var li = document.createElement('li');
+        li.className = item.tone;
+        li.title = item.note;
+        var label = document.createElement('span');
+        label.className = 'label';
+        label.textContent = item.label;
+        var value = document.createElement('span');
+        value.className = 'value';
+        value.textContent = item.value;
+        li.appendChild(label);
+        li.appendChild(value);
+        list.appendChild(li);
+      });
+      document.getElementById('status').textContent = state.findings
+        ? state.findings + (state.findings === 1 ? ' thing needs' : ' things need') + ' a look. Ask your AI to go through them with Draftsman.'
+        : 'Nothing to fix that Draftsman can check.';
+    }
+    function fail(error) {
+      document.getElementById('status').textContent = 'The document couldn’t be checked: ' + error.message;
+    }
+    function refresh() {
+      document.getElementById('status').textContent = 'Reading the document…';
+      google.script.run.withSuccessHandler(draw).withFailureHandler(fail).panelState();
+    }
+    document.getElementById('refresh').addEventListener('click', refresh);
+    refresh();
+  </script>
+</body>
+</html>
