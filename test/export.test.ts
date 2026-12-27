@@ -1,13 +1,14 @@
-// export_article: a publish-ready copy of a markdown article, in a folder beside it.
+// export_article: a publish-ready copy of a markdown or Word article, in a folder beside it.
 
 import { createHash } from 'node:crypto';
 import { existsSync } from 'node:fs';
-import { mkdir, readdir, readFile, rm, symlink, writeFile } from 'node:fs/promises';
+import { cp, mkdir, readdir, readFile, rm, symlink, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 
 import { Client } from '@modelcontextprotocol/client';
 import { InMemoryTransport } from '@modelcontextprotocol/server';
+import JSZip from 'jszip';
 import puppeteer from 'puppeteer-core';
 import { describe, expect, it } from 'vitest';
 
@@ -367,11 +368,168 @@ describe('exporting again', () => {
     expect(await s.refused('post-export/post.md')).toMatch(/is itself an exported copy/);
   });
 
-  it('refuses a Word file and an article outside the working folder', async () => {
+  it('refuses a damaged Word file and an article outside the working folder', async () => {
     const s = await setup('Text.\n', { 'post.docx': 'x' });
-    expect(await s.refused('post.docx')).toMatch(/markdown articles only/);
+    expect(await s.refused('post.docx')).toMatch(/isn't a valid \.docx zip/);
     const other = await setup('Text.\n');
     expect(await s.refused(path.relative(s.dir, path.join(other.dir, 'post.md')))).toMatch(/outside the working folder/);
+  });
+});
+
+describe('a Word file', () => {
+  const root = path.join(import.meta.dirname, '..');
+  const NS =
+    'xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" ' +
+    'xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture"';
+  const r = (text: string, look = '') => `<w:r>${look ? `<w:rPr>${look}</w:rPr>` : ''}<w:t xml:space="preserve">${text}</w:t></w:r>`;
+  const p = (inner: string, props = '') => `<w:p>${props ? `<w:pPr>${props}</w:pPr>` : ''}${inner}</w:p>`;
+  const item = (text: string, level = 0) => p(r(text), `<w:numPr><w:ilvl w:val="${level}"/><w:numId w:val="7"/></w:numPr>`);
+  const pic = (id: string, alt: string, crop = '', turn = '') =>
+    `<w:r><w:drawing><wp:inline><wp:extent cx="1" cy="1"/><wp:docPr id="1" name="x" descr="${alt}"/><a:graphic><a:graphicData uri="x"><pic:pic><pic:blipFill><a:blip r:embed="${id}"/>${crop}</pic:blipFill>` +
+    `<pic:spPr><a:xfrm${turn}/></pic:spPr></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r>`;
+
+  /** A Word file with this body, and these pictures as rId1, rId2 and so on; null for one that isn't in the file. */
+  async function docx(body: string, media: [string, Buffer | null][] = []): Promise<Buffer> {
+    const zip = new JSZip();
+    zip.file('word/document.xml', `<?xml version="1.0" encoding="UTF-8"?><w:document ${NS}><w:body>${body}<w:sectPr/></w:body></w:document>`);
+    zip.file('word/numbering.xml', `<w:numbering ${NS}><w:abstractNum w:abstractNumId="1"><w:lvl w:ilvl="0"><w:numFmt w:val="decimal"/></w:lvl><w:lvl w:ilvl="1"><w:numFmt w:val="bullet"/></w:lvl></w:abstractNum><w:num w:numId="7"><w:abstractNumId w:val="1"/></w:num></w:numbering>`);
+    const rel = (id: string, type: string, target: string, more = '') => `<Relationship Id="${id}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/${type}" Target="${target}"${more}/>`;
+    zip.file(
+      'word/_rels/document.xml.rels',
+      `<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${media.map(([name], i) => rel(`rId${i + 1}`, 'image', `media/${name}`)).join('')}${rel('link', 'hyperlink', 'https://example.org/a?b=1&amp;c=2', ' TargetMode="External"')}</Relationships>`,
+    );
+    for (const [name, bytes] of media) if (bytes) zip.file(`word/media/${name}`, bytes);
+    return zip.generateAsync({ type: 'nodebuffer' });
+  }
+  const exported = async (body: string, media?: [string, Buffer | null][], files: Record<string, string | Buffer> = {}) => {
+    const bytes = await docx(body, media);
+    const s = await setup('', { 'post.docx': bytes, ...files });
+    const made = await s.run('post.docx');
+    expect(await readFile(path.join(s.dir, 'post.docx'))).toEqual(bytes);
+    return { ...s, made };
+  };
+  /** The page's article, without its pictures' bytes. */
+  const body = async (s: { read: (name: string) => Promise<string> }) => (await s.read('post.html')).split('<article>')[1]!.replace(/base64,[^"]+/g, 'base64,…');
+
+  it('exports the demo article as the markdown one is, word for word', async () => {
+    const s = await setup((await readFile(path.join(root, 'demo/article.md'), 'utf8')).replace(/^<!--[\s\S]*?-->\n\n/, ''));
+    const markdown = await s.run();
+    const files = await Promise.all(['post.html', 'post.md', 'image-list.txt'].map(s.read));
+    await rm(path.join(s.dir, 'post-export'), { recursive: true });
+    await s.write('post.docx', await readFile(path.join(root, 'demo/article.docx')));
+    const word = await s.run('post.docx');
+    expect(word.images).toEqual(markdown.images);
+    expect(word.findings).toEqual(markdown.findings);
+    expect(word.warnings).toEqual(markdown.warnings);
+    expect(await s.read('post.html')).toBe(files[0]);
+    expect(await s.read('post.md')).toBe(files[1]);
+    expect((await s.read('image-list.txt')).replace('post.docx', 'post.md').replace(/^Note: Fonts.*\n/m, '')).toBe(files[2]);
+  });
+
+  it('copies the finished demo’s pictures under their own names, with credits, captions, links and licenses', async () => {
+    for (const [demo, want] of [
+      ['one-prompt', [['images/01-image1.png', 'UNKNOWN: no record', null, null], ['images/02-rain-barrel-collecting-water-from-a-roof-wikimedia-122928590.jpg', 'CC BY-SA', null, /by Michael32710/], ['images/03-vegetable-bed-mulched-with-straw-wikimedia-113948366.jpg', 'CC BY-SA', null, /by Oprienko/]]],
+      ['tables', [['images/01-moisture-and-drying-time-for-a-bare-bed-and-beds-u-table.png', 'made by Draftsman from the article', /^Figure 1\. Moisture/, null], ['images/02-image1.png', 'UNKNOWN: no record', null, null]]],
+    ] as [string, [string, string, RegExp | null, RegExp | null][]][]) {
+      const s = await setup('');
+      await cp(path.join(root, 'demo/before-after', demo, 'after/word'), s.dir, { recursive: true });
+      const before = await s.all();
+      const made = await s.run('article.docx');
+      expect(made.images.map((i) => [i.file, i.license, i.status])).toEqual(want.map(([file, license]) => [file, license, 'copied']));
+      made.images.forEach((image, n) => {
+        for (const [got, re] of [[image.caption, want[n]![2]], [image.credit, want[n]![3]]] as const) {
+          if (re) expect(got).toMatch(re);
+          else expect(got).toBeNull();
+        }
+      });
+      // The bytes are the ones in the Word file.
+      const zip = await JSZip.loadAsync(await readFile(path.join(s.dir, 'article.docx')));
+      const inside = await Promise.all(zip.file(/^word\/media\/./).map(async (f) => sha(await f.async('nodebuffer'))));
+      for (const i of made.images) expect(inside).toContain(sha(await readFile(path.join(made.folder, i.file!))));
+      const markdown = await readFile(made.markdown, 'utf8');
+      expect(markdown).not.toContain('docx:');
+      for (const i of made.images) expect(markdown).toContain(`](${i.file})`);
+      expect(made.images[0]!.source).toMatch(/^inside the Word file, word\/media\//);
+      if (demo === 'tables') {
+        expect(made.dataFiles).toEqual(['files/moisture-and-drying-time-for-a-bare-bed-and-beds-u-table.csv']);
+        expect(made.images[0]!.link).toBe(made.dataFiles[0]);
+      } else expect(made.notes.join()).toMatch(/The cover images\/what-a-season.* isn't in it/);
+      // Nothing beside the export folder is touched, and a second export replaces the first.
+      const after = await s.all();
+      for (const [name, bytes] of Object.entries(before)) expect(after[name], name).toBe(bytes);
+      expect((await s.run('article.docx')).replaced).toBe(true);
+    }
+  });
+
+  it('is ready when nothing is left, with text, links and pictures in it', async () => {
+    const s = await exported(p(r('Plain &lt;b&gt;, ') + r('bold', '<w:b/>') + `<w:hyperlink r:id="link">${r(' a link')}</w:hyperlink>`) + p(pic('rId1', 'A tower')) + p(r('Photo by the author')), [['image1.jpeg', PNG]]);
+    expect([s.made.ready, s.made.warnings, s.made.findings]).toEqual([true, [], []]);
+    expect(await body(s)).toContain('<p>Plain &lt;b&gt;, <strong>bold</strong> <a href="https://example.org/a?b=1&amp;c=2">a link</a></p>\n<p><img src="data:image/png;base64,…" alt="A tower"></p>\n<p>Photo by the author</p>');
+    expect(await readFile(path.join(s.dir, 'post-export/images/01-image1.png'))).toEqual(PNG);
+    expect(s.made.images[0]).toMatchObject({ license: 'Your own work', source: 'inside the Word file, word/media/image1.jpeg' });
+  });
+
+  it('names everything the copy can’t carry, and where it was', async () => {
+    const field = (code: string, text: string) => `<w:r><w:fldChar w:fldCharType="begin"/></w:r><w:r><w:instrText> ${code} </w:instrText></w:r><w:r><w:fldChar w:fldCharType="separate"/></w:r>${r(text)}<w:r><w:fldChar w:fldCharType="end"/></w:r>`;
+    const s = await exported(
+      p(r('First words.') + '<w:r><w:commentReference w:id="1"/></w:r>') +
+        p(r('Second words.') + '<w:r><w:footnoteReference w:id="2"/></w:r><w:r><w:commentReference w:id="2"/></w:r>') +
+        p(r('10') + r('2', '<w:vertAlign w:val="superscript"/>') + r(' gone', '<w:strike/>') + r(' secret', '<w:vanish/>')) +
+        p(r('Kept ') + `<w:ins w:id="3" w:author="x">${r('new')}</w:ins><w:del w:id="4" w:author="x"><w:r><w:delText>old</w:delText></w:r></w:del>`) +
+        p(field('HYPERLINK "https://example.org/lost"', 'an old link')) +
+        // Alone in its paragraph, so the view has no line for it.
+        p('<w:r><w:pict/></w:r>') +
+        p(pic('rId1', 'A crop', '<a:srcRect l="25000" t="0"/>')) +
+        p(pic('rId1', 'A turn', '<a:srcRect/>', ' rot="5400000"')) +
+        '<w:altChunk r:id="x"/>',
+      [['image1.png', PNG]],
+    );
+    const said = s.made.warnings;
+    for (const re of [
+      /^Comments in the Word file, not in this copy: line 1, before the first heading, at "First words\."; line 3, .*"Second words\."\.$/,
+      /^Footnotes or endnotes in the Word file, not in this copy: line 3,/,
+      /^Superscript or subscript text, .*: line 5,/,
+      /^Struck-through text, .*: line 5,/,
+      /^Hidden text in the Word file, which this copy shows: line 5,/,
+      /^Tracked changes .* accepted: line 7,/,
+      /^A link to https:\/\/example\.org\/lost, .* add the link again: line 9,/,
+      /^Drawings, text boxes, .*not in this copy: line 9,/,
+      /^CROPPED PICTURES: .*: line 11,[^;]*$/,
+      /^Pictures turned or flipped in Word, .*: line 13,[^;]*$/,
+      /^A part Draftsman can’t read, .*not in this copy\.$/,
+    ]) expect(said.filter((w) => re.test(w)), String(re)).toHaveLength(1);
+    expect(s.made.ready).toBe(false);
+    const list = await s.read('image-list.txt');
+    const page = await s.read('post.html');
+    for (const w of said) {
+      expect(list).toContain(w);
+      expect(page).toContain(w.replace(/"/g, '&quot;').replace(/'/g, '&#39;'));
+    }
+    expect(await body(s)).toContain('Kept new');
+  });
+
+  it('keeps line breaks, and the numbers of a list that goes on after a paragraph', async () => {
+    const s = await exported(p(`${r('Roses are red')}<w:r><w:br/></w:r>${r('Violets are blue')}`) + item('one') + item('two') + item('under two', 1) + p(r('A break.')) + item('three') + item('four') + p(r('Another.')) + item('a bullet with nothing above it', 1));
+    expect((await body(s)).replace(/\n/g, '')).toContain(
+      '<p>Roses are red<br>Violets are blue</p><ol><li>one</li><li>two<ul><li>under two</li></ul></li></ol><p>A break.</p><ol start="3"><li>three</li><li>four</li></ol><p>Another.</p><ul><li>a bullet with nothing above it</li></ul>',
+    );
+    expect(await s.read('post.md')).toContain('3. three\n4. four\n');
+  });
+
+  it('can’t be missed when a picture is gone from the file or of a kind the web can’t show', async () => {
+    const s = await exported(p(pic('rId1', 'Gone')) + p(pic('rId2', 'A drawing')), [['image1.png', null], ['image2.emf', Buffer.from('not a web picture')]]);
+    expect(s.made.images.map((i) => [i.status, i.file])).toEqual([['missing', null], ['missing', null]]);
+    expect(s.made.warnings).toEqual([
+      expect.stringMatching(/^MISSING IMAGE: Image 1 \("Gone"\), line 1, isn't in this copy: the Word file refers to word\/media\/image1\.png, which isn't in it/),
+      expect.stringMatching(/^MISSING IMAGE: Image 2 \("A drawing"\), line 3, isn't in this copy: word\/media\/image2\.emf in the Word file isn't a PNG/),
+    ]);
+    expect(await body(s)).toContain('[MISSING IMAGE 2: A drawing]');
+  });
+
+  it('doesn’t replace the export of a markdown article with the same name', async () => {
+    const s = await setup('Text.\n', { 'post.docx': await docx(p(r('Text.'))) });
+    await s.run();
+    expect(await s.refused('post.docx')).toMatch(/holds the export of post\.md/);
   });
 });
 

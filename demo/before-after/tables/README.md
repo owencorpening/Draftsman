@@ -64,7 +64,7 @@ Don't say that Draftsman converted the screenshot, or that the figure has a cred
 | The screenshot noticed as a table, or turned into one | Alt text only; the AI suggested cutting it | Alt text only, written without seeing the picture | [#102](https://github.com/owencorpening/Draftsman/issues/102), [#105](https://github.com/owencorpening/Draftsman/issues/105) |
 | A warning that the screenshot has no source | Only in the exported copy | Missing | [#103](https://github.com/owencorpening/Draftsman/issues/103) |
 | Showing the caption before making the figure | Didn't | Didn't | [#106](https://github.com/owencorpening/Draftsman/issues/106) |
-| A copy to publish from | Made | Not built for Word yet | [#82](https://github.com/owencorpening/Draftsman/issues/82) |
+| A copy to publish from | Made | Not made: `export_article` has taken Word files only since 2026-12-27, after this run | [#82](https://github.com/owencorpening/Draftsman/issues/82) |
 
 These are the runs of 2026-12-26. Since then `find_tables` lists such a picture in a markdown article, and `picture_to_table` replaces it with a table the user has checked ([#102](https://github.com/owencorpening/Draftsman/issues/102)). The demo hasn't been run again.
 

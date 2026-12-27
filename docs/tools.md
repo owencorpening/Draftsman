@@ -574,13 +574,13 @@ Word files only, so far: not markdown or a Google Doc.
 
 ### export_article
 
-Makes a copy of a finished article to publish from, in a folder beside it: a web page to open and copy from, the same article as markdown, the pictures numbered in order, and a list of where each one goes. It says what’s missing or not yet known, such as a picture’s license. It never publishes.
+Makes a copy of a finished article to publish from, in a folder beside it: a web page to open and copy from, the same article as markdown, the pictures numbered in order, and a list of where each one goes. It says what’s missing or not yet known, such as a picture’s license, and what a Word file has that the copy can’t, such as comments and footnotes. It never publishes.
 
-Markdown files only, so far: not a Word file or a Google Doc.
+Markdown and Word files only, so far: not a Google Doc.
 
 | It takes | Kind | If left out | What it is |
 | --- | --- | --- | --- |
-| `path` | text | **needed** | The article: a markdown file (.md or .markdown), absolute or relative to the working folder. Not a Word file or a Google Doc. |
+| `path` | text | **needed** | The article: a markdown file (.md or .markdown) or a Word file (.docx), absolute or relative to the working folder. Not a Google Doc. |
 
 - **Writes files:** the folder `<article>-export`. A second export replaces only the files the first one wrote. If you’ve changed one of them, or put a file of your own in the way, it stops and says which.
 - **Network:** none.

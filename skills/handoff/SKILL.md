@@ -1,6 +1,6 @@
 ---
 name: handoff
-description: Take a finished markdown article from Draftsman's export into a private draft on Substack, through a Substack MCP server the user has already set up, with each image uploaded and in its place; or give the manual steps for Substack, WordPress or Medium when there is no such server. It never publishes. Use when the user wants an article in Substack as a draft, asks to hand over an export, or asks how to get an article with its images into Substack, WordPress or Medium.
+description: Take a finished markdown or Word article from Draftsman's export into a private draft on Substack, through a Substack MCP server the user has already set up, with each image uploaded and in its place; or give the manual steps for Substack, WordPress or Medium when there is no such server. It never publishes. Use when the user wants an article in Substack as a draft, asks to hand over an export, or asks how to get an article with its images into Substack, WordPress or Medium.
 ---
 
 # Handoff
@@ -17,6 +17,7 @@ Draftsman has no Substack login and never contacts Substack. Don't ask for a pas
    - An image that is missing or not chosen yet. Offer the images skill, or to leave that spot out of the draft.
    - An image whose license is unknown. Uploading makes it public, so it goes along only if the user says they may use it.
    - A link to a file on the user's computer. Ask for its web address, or keep the words and drop the link.
+   - From a Word file, anything a warning says the copy doesn't have, such as footnotes. The user decides whether the draft can do without it. A cropped picture goes up whole, with the parts cut off in Word, so it waits for the user's yes.
    - An SVG image. Substack doesn't take SVG; ask for a PNG.
 
 If the user wants to fix the article first, do that with the other skills, then start again at 1.

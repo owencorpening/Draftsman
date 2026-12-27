@@ -1,4 +1,4 @@
-// export_article: a publish-ready copy of a markdown article, in a folder
+// export_article: a publish-ready copy of a markdown or Word article, in a folder
 // beside it. One HTML page to paste from, the same article as markdown, its
 // image files numbered in order, and a list of which goes where. The article
 // isn't changed, nothing is published, and nothing here uses the network.
@@ -6,6 +6,10 @@
 // The page is built from the article's own text, which may hold anything, so
 // raw HTML is shown as text, every picture is written into the page, and the
 // page's own policy stops scripts and anything from the web.
+//
+// A Word file goes through its markdown view, so both kinds take one road. Its
+// pictures come out of the file itself, and what the view can't show (comments,
+// footnotes, a crop) is a warning.
 
 import { createHash } from 'node:crypto';
 import { existsSync } from 'node:fs';
@@ -16,13 +20,15 @@ import MarkdownIt from 'markdown-it';
 
 import { articleRef, Articles, type Article } from './articles.js';
 import { titleLine } from './carousel.js';
+import { docxCopy, type DocxCopy } from './formats/index.js';
 import { ImageError } from './images.js';
 import { LICENSES } from './imagelib/index.js';
 import { findBlocks, formatDoc, parseDoc } from './markdown.js';
 import { saidOwn, sourceProblem, underPicture, type UnderPicture } from './picture-source.js';
-import { findRefs, localPath, type Finding, type ReviewResult } from './review.js';
+import { findRefs, localPath, madeFromArticle, type Finding, type ReviewResult } from './review.js';
 import { PENDING } from './slots.js';
 import { where } from './where.js';
+import { isOurWordMedia, isWordMedia, sourcesOf, wordMediaFiles } from './word-media.js';
 
 /** The record, inside an export folder, of the files the export wrote there. */
 export const EXPORT_RECORD = '.draftsman-export.json';
@@ -253,7 +259,7 @@ export class Exporter {
 
   async export(args: { path: string }): Promise<ExportResult> {
     const full = this.articles.path(args.path);
-    if (!/\.(md|markdown)$/i.test(full)) throw new ImageError('export_article works on markdown articles only, so far. Nothing was written.');
+    if (!/\.(md|markdown|docx)$/i.test(full)) throw new ImageError('export_article works on markdown and Word files only, so far. Nothing was written.');
     const article = await this.articles.open(full);
     if (existsSync(path.join(article.dir, EXPORT_RECORD))) throw new ImageError(`${path.basename(full)} is itself an exported copy. Export the article it was made from.`);
     if (!(await this.inside(article.dir))) {
@@ -290,9 +296,15 @@ export class Exporter {
     const dataFiles = new Map<string, string>();
     const imagesDir = path.join(article.dir, this.o.imagesFolder);
     const records = await this.records(article, imagesDir);
+    const word = article.kind === 'docx' ? { copy: await docxCopy(article.view), files: await wordMediaFiles(imagesDir) } : undefined;
 
     const doc = parseDoc(article.text);
-    const top = frontMatter(doc.lines);
+    if (word) {
+      doc.lines = word.copy.lines;
+      for (const { what, lines: at } of word.copy.differs) warnings.push(`${what}${at.length ? `: ${at.map((l) => `line ${l}, ${spot(article.text, l)}`).join('; ')}` : ''}.`);
+      notes.push('Fonts, colors, highlighting, underlining, small caps, alignment, page breaks, headers and footers stay in the Word file. Check the numbers of its numbered lists: letters become numbers, and a new list always starts at 1.');
+    }
+    const top = word ? 0 : frontMatter(doc.lines);
     // Front matter isn't part of the page; blank lines in its place keep the line numbers.
     const lines = doc.lines.map((l, i) => (i < top ? '' : l));
     doc.lines.slice(0, top).forEach((l, i) => {
@@ -307,6 +319,8 @@ export class Exporter {
     /** What each address in the markdown copy should be, in order, to check it by. */
     const expected: string[] = [];
     const htmlLines = new Map<number, boolean>();
+    /** The files on this computer whose pictures are in the article. */
+    const used = new Set<string>();
     let first = 0;
     let textSeen = false;
 
@@ -350,8 +364,9 @@ export class Exporter {
           const src = child.attrGet('src') ?? '';
           const alt = oneLine(md.renderer.renderInlineAsText(child.children ?? [], md.options, env));
           const number = images.length + 1;
-          const got = await this.picture(article, imagesDir, records, src);
+          const got = await this.picture(article, imagesDir, records, src, word);
           const prov = got.prov;
+          got.from?.forEach((f) => used.add(f));
 
           // A caption or credit belongs to an image that has its line to itself.
           const rest = children.slice(at + 1);
@@ -365,7 +380,8 @@ export class Exporter {
             file = `${PICTURES}/${String(number).padStart(2, '0')}-${fileName(got.name, got.type.ext)}`;
             files.set(file, got.bytes);
           }
-          const { license, unknown } = licenseOf(got, src, found);
+          const fromArticle = !prov && isOurWordMedia(src) && madeFromArticle(alt, found.caption, lines);
+          const { license, unknown } = fromArticle ? { license: MADE, unknown: undefined } : licenseOf(got, src, found);
           const image: ExportedImage = {
             number,
             line,
@@ -373,7 +389,7 @@ export class Exporter {
             header: !textSeen || prov?.kind === 'cover',
             status: got.status,
             file,
-            source: src.startsWith('data:') ? 'written into the article' : src,
+            source: src.startsWith('data:') ? 'written into the article' : isWordMedia(src) ? `inside the Word file, ${src.slice('docx:'.length)}` : src,
             alt,
             caption: under.caption ?? (child.attrGet('title') || null),
             credit: under.credit,
@@ -422,7 +438,7 @@ export class Exporter {
     }
 
     for (const c of records.covers) {
-      if (!images.some((i) => i.source && path.resolve(article.dir, localPath(i.source)) === c)) {
+      if (!used.has(c)) {
         notes.push(`The cover ${path.relative(article.dir, c).split(path.sep).join('/')} was made for this article but isn't in it, so it isn't in this copy.`);
       }
     }
@@ -483,12 +499,25 @@ export class Exporter {
     return { web, covers };
   }
 
-  private async picture(article: Article, imagesDir: string, records: { web: Map<string, Provenance> }, src: string): Promise<Got> {
+  private async picture(article: Article, imagesDir: string, records: { web: Map<string, Provenance> }, src: string, word?: { copy: DocxCopy; files: Map<string, string[]> }): Promise<Got> {
     const missing = (why: string): Got => ({ status: 'missing', why });
     if (src === PENDING) return { status: 'not chosen yet' };
     if (isHttp(src)) {
       const prov = records.web.get(src) ?? [...records.web].find(([url]) => parser().normalizeLink(url) === src)?.[1];
       return { status: 'on the web', ...(prov ? { prov } : {}) };
+    }
+    if (word && isWordMedia(src)) {
+      const part = src.slice('docx:'.length);
+      // One Draftsman put in is named for its bytes, so it leads back to its file and that file's record.
+      const from = sourcesOf(src, word.files);
+      let prov: Provenance | undefined;
+      for (const f of from) prov ??= await provenance(f.replace(/\.[^./\\]+$/, '') + '.provenance.json');
+      const kept = { ...(prov ? { prov } : {}), from };
+      const bytes = await word.copy.picture(src).catch(() => undefined);
+      if (!bytes) return { ...missing(`the Word file refers to ${part}, which isn't in it or can't be read`), ...kept };
+      const type = pictureType(bytes);
+      if (!type) return { ...missing(`${part} in the Word file isn't a PNG, JPEG, GIF, WebP, AVIF or SVG picture`), ...kept };
+      return { status: 'copied', bytes, type, name: path.basename(from[0] ?? part), ours: from.length > 0, ...kept };
     }
     const data = /^data:image\/[a-z+.-]+;base64,(.*)$/is.exec(src);
     if (data) {
@@ -500,7 +529,7 @@ export class Exporter {
     const file = path.resolve(article.dir, localPath(src));
     const shown = path.relative(article.dir, file).split(path.sep).join('/');
     const prov = await provenance(file.replace(/\.[^./\\]+$/, '') + '.provenance.json');
-    const kept = prov ? { prov } : {};
+    const kept = { ...(prov ? { prov } : {}), from: [file] };
     if (!existsSync(file)) return { ...missing(`there is no file ${shown}`), ...kept };
     const bytes = await readFile(file).catch(() => undefined);
     if (!bytes) return { ...missing(`${shown} can't be read`), ...kept };
@@ -510,8 +539,8 @@ export class Exporter {
   }
 }
 
-/** own: its sidecar says it is the user's own work. */
-type Got = { prov?: Provenance; why?: string; own?: boolean } & (
+/** own: its sidecar says it is the user's own work. from: the files on this computer it is. */
+type Got = { prov?: Provenance; why?: string; own?: boolean; from?: string[] } & (
   | { status: 'copied'; bytes: Buffer; type: { ext: string; mime: string }; name: string; ours: boolean }
   | { status: 'on the web' | 'missing' | 'not chosen yet'; bytes?: undefined }
 );
@@ -537,29 +566,34 @@ function addresses(tokens: Token[]): string[] {
 }
 const addressesOf = (md: Parser, urls: string[]) => urls.map((u) => md.normalizeLink(u));
 
+const MADE = 'made by Draftsman from the article';
+
 /** What is known of an image's license, and why it counts as unknown when it does. */
 function licenseOf(got: Got, src: string, under: UnderPicture): { license: string; unknown?: string } {
   const p = got.prov;
   if (got.status === 'missing' || got.status === 'not chosen yet') return { license: 'no picture' };
   const problem = sourceProblem({ record: p, under, own: got.own ?? false, bytes: got.bytes });
   if (!p && !problem) return { license: got.own || under.own ? LICENSES['own']!.name : 'not recorded; see its credit' };
-  if (!p) return { license: 'UNKNOWN: no record', unknown: `has no record of where it came from${isHttp(src) || src.startsWith('data:') ? '' : ' beside its file'}, so its license isn't known.` };
+  if (!p) return { license: 'UNKNOWN: no record', unknown: `has no record of where it came from${isHttp(src) || src.startsWith('data:') || isWordMedia(src) ? '' : ' beside its file'}, so its license isn't known.` };
   if (problem === 'other-file') {
     return { license: 'UNKNOWN: the file changed since its record was made', unknown: 'isn\'t the file its record describes, so its license isn\'t known.' };
   }
   if (p.kind === 'cover' && p.photo) return { license: `made by Draftsman, with a photo under ${p.photo.license?.name ?? 'a license that passed the check'}` };
-  if (p.kind && p.kind !== 'image') return { license: 'made by Draftsman from the article' };
+  if (p.kind && p.kind !== 'image') return { license: MADE };
   const name = [p.license?.name, p.license?.version].filter(Boolean).join(' ');
   if (p.license?.pass !== true || p.license.id === 'unknown' || !name) return { license: 'UNKNOWN', unknown: 'was placed with its license unknown.' };
   return { license: name };
 }
+
+/** Where a line is, in the words a reader sees: without markdown's backslashes. */
+const spot = (text: string, line: number) => where(text, line).replace(/\\(?=[^\w\s])/g, '');
 
 /** An image's place, by the heading above it and the words just before it. */
 function placeOf(lines: string[], blocks: [number, number][], line: number): string {
   const at = blocks.findIndex(([s, e]) => s <= line - 1 && line - 1 <= e);
   const before = blocks.slice(0, Math.max(at, 0)).findLast(([s]) => !/^\s*(?:\[?!\[|<!--)/.test(lines[s]!));
   if (!before) return 'at the very top';
-  const said = where(lines.join('\n'), before[1] + 1);
+  const said = spot(lines.join('\n'), before[1] + 1);
   return said.startsWith('the heading') ? `after ${said}` : said.replace(', at "', ', after "');
 }
 

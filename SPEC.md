@@ -92,7 +92,7 @@ Draftsman works on files on your computer, so it needs an AI app that runs local
 | `build_carousel` | Make the slide deck and PDF from the summary block and the article's images |
 | `plan_batch`, `summarize_batch` | Dry-run a batch over a folder or file pattern, and report what changed in each file afterward |
 | `review_article` | List every problem the jobs above would catch |
-| `export_article` | Write a publish-ready copy of a markdown article in a folder beside it: a page to copy from, the markdown, the images numbered in order and a list of where each goes |
+| `export_article` | Write a publish-ready copy of a markdown or Word article in a folder beside it: a page to copy from, the markdown, the images numbered in order and a list of where each goes |
 | `list_setup` | Show which sources, styles and Google sign-in are set up and ready |
 | `pick_google_doc` | Open Google's Picker in the browser, sign in, and return the picked Doc's link and title for the other tools |
 
@@ -485,7 +485,8 @@ Link checks in tests use recorded responses only, including recorded DNS failure
 
 ### Export: `export_article`
 
-- For markdown articles. Word files and the check in real editors ([docs/paste-check.md](docs/paste-check.md)) come later (#82).
+- For markdown and Word files, not a Google Doc. The check in real editors ([docs/paste-check.md](docs/paste-check.md)) comes later (#82).
+- A Word file is exported from its markdown view, so the page and the list are made the same way. Its pictures come out of the file, byte for byte; one Draftsman put in gets back its own file name, credit and license. What the copy can't carry, or shows another way, is a warning with its place (`src/formats/docx-copy.ts`): comments, footnotes, tracked changes, hidden, superscript or struck-through text, equations, drawings, fields, merged cells, and a picture that is cropped or turned in Word, whose file is the whole one. Fonts, colors, headers and footers are named once, in a note. A numbered list keeps its count after a paragraph in between; a new list starts at 1, whatever Word shows.
 - It writes `<article>-export/` beside the article: `<article>.html`, `<article>.md`, `images/01-….png` and so on in the article's order, `image-list.txt`, and `files/` for a CSV or Excel file the article links to. The article isn't changed, nothing is published, no login is kept and no network request is made.
 - `.draftsman-export.json` in that folder records each file written and its hash. A later export replaces a file only if the record has it and it hasn't changed since; otherwise it stops, names the file and writes nothing. `plan_batch` skips a folder with that record.
 - The page holds its pictures itself and has a policy that allows nothing else: no script, nothing from the web. HTML in the article is shown as text, and HTML comments are left out. A picture used from the web is named in its place, not loaded.

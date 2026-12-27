@@ -47,8 +47,8 @@ export interface Entry {
   /** The fingerprint of the definition this entry was written for. */
   seen: string;
   does: string;
-  /** Set when it takes markdown files only. */
-  markdownOnly?: true;
+  /** Set when it takes markdown and Word files, but not a Google Doc. */
+  filesOnly?: true;
   /** Set when it takes Word files only. */
   wordOnly?: true;
   /** What each optional input is when left out: its value, or words for it. */
@@ -357,9 +357,9 @@ export const GROUPS: { title: string; tools: Record<string, Entry> }[] = [
         example: { ask: 'Get article.docx ready for the side panel.', args: { path: 'article.docx' }, back: 'The panel’s list is ready, with 0 findings: no low contrast and no picture without alt text. Its blockiness score is 16, where higher is blockier.' },
       },
       export_article: {
-        seen: '368285f3',
-        does: 'Makes a copy of a finished article to publish from, in a folder beside it: a web page to open and copy from, the same article as markdown, the pictures numbered in order, and a list of where each one goes. It says what’s missing or not yet known, such as a picture’s license. It never publishes.',
-        markdownOnly: true,
+        seen: '9af27c4e',
+        does: 'Makes a copy of a finished article to publish from, in a folder beside it: a web page to open and copy from, the same article as markdown, the pictures numbered in order, and a list of where each one goes. It says what’s missing or not yet known, such as a picture’s license, and what a Word file has that the copy can’t, such as comments and footnotes. It never publishes.',
+        filesOnly: true,
         files: { when: 'yes', what: 'the folder `<article>-export`. A second export replaces only the files the first one wrote. If you’ve changed one of them, or put a file of your own in the way, it stops and says which' },
         example: { ask: 'Make a copy of article.md I can publish from.', args: { path: article }, back: 'A folder, article-export, with article.html, article.md and image-list.txt. It isn’t ready to publish: 3 images are missing, and the review still finds 5 things.' },
       },
@@ -512,7 +512,7 @@ export function toolsPage(tools: ToolDefinition[], everywhere: string[]): string
       const t = byName.get(name)!;
       out.push(`### ${name}`, '', e.does, '');
       if (!everywhere.includes(name)) out.push('Only in apps that can show Draftsman’s own pages in the chat (MCP Apps). In other apps, the AI lists the pictures instead.', '');
-      if (e.markdownOnly) out.push('Markdown files only, so far: not a Word file or a Google Doc.', '');
+      if (e.filesOnly) out.push('Markdown and Word files only, so far: not a Google Doc.', '');
       if (e.wordOnly) out.push('Word files only, so far: not markdown or a Google Doc.', '');
       out.push(...inputs(t, e, articlePath));
       if (t.annotations?.readOnlyHint) out.push(`- **Changes:** nothing; it only reads.${e.cache ? ` In Draftsman’s cache folder, not beside your article, it keeps ${e.cache}.` : ''}`);
