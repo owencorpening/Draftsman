@@ -69,6 +69,7 @@ export function parseDefinition(file: string, text: string): SourceDefinition {
         if (replace && !new URL(def.search.url).searchParams.get(param)?.includes(replace)) problems.push(`  search.types.${name}: "${replace}" isn't in the ${param} parameter of search.url, so it can't be replaced`);
       }
     }
+    if (def.search.lookup && !def.search.lookup.url.includes('{id}')) problems.push('  search.lookup.url: needs an {id} marker');
     if (!def.search.url.includes('{query}')) problems.push('  search.url: needs a {query} marker');
   }
   const creditMarkers = [...def.credit.matchAll(/\{(\w+)\}/g)].map((m) => m[1]!);

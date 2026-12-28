@@ -148,6 +148,7 @@ Docs has no blockquote, so if you set quotes in a Doc in a paragraph style of yo
 | Wikimedia Commons | Yes | No |
 | Openverse | No | No, but without a free registration it allows only a few searches a day: see [Openverse](#openverse) |
 | The Cleveland Museum of Art | No | No. Pictures of artworks the museum has released under CC0: see [The Cleveland Museum of Art](#the-cleveland-museum-of-art) |
+| The Metropolitan Museum of Art | No | No. Pictures of artworks in the public domain: see [The Metropolitan Museum of Art](#the-metropolitan-museum-of-art) |
 | Pexels | No | Yes. Pexels has paused new keys, so this is only for people who already have one. |
 | A local folder | No | No |
 
@@ -174,9 +175,10 @@ Ask for "a wide photo for the header" or "at least 1200 pixels wide", and your A
 | Openverse | shape | smallest width and height |
 | Pexels | shape | smallest width and height |
 | The Cleveland Museum of Art | | all, from the size it gives |
+| The Metropolitan Museum of Art | | none: it gives no sizes, so with a shape or size asked for, all its pictures are left out |
 | A local folder | | all, from the size in each image file |
 
-This is from each source's documentation, read December 24, 2026 (the museum's: December 25); the source's file in [sources/](sources/) says what it is asked. Draftsman also checks every result's own width and height. It tells the AI how many results it left out and why, including any whose size isn't known. With no filter, nothing is left out.
+This is from each source's documentation, read December 24, 2026 (Cleveland's: December 25; the Met's: December 27); the source's file in [sources/](sources/) says what it is asked. Draftsman also checks every result's own width and height. It tells the AI how many results it left out and why, including any whose size isn't known. With no filter, nothing is left out.
 
 Sizes are those of the original. The copy Draftsman saves can be smaller: Pixabay's is at most 1280 pixels on its longer side, and a Wikimedia Commons one is about 1600 pixels wide. For The Cleveland Museum of Art, the size shown is that of the copy saved: a JPEG of up to 3400 pixels on its longer side.
 
@@ -191,6 +193,7 @@ Ask for "an illustration, not a photo", and your AI passes it to `search_images`
 | Openverse | yes | yes | can't tell |
 | Pexels | yes, it has only photos | not searched | not searched |
 | The Cleveland Museum of Art | yes, works that are photographs | can't tell | can't tell |
+| The Metropolitan Museum of Art | yes, works that are photographs | can't tell | can't tell |
 | A local folder | can't tell | can't tell | can't tell |
 
 A source that can't tell is still searched. The result says so, and marks each of its pictures `typeUnknown`, so your AI knows they may be of any type. A vector graphic is saved as a PNG or JPEG picture of it. With no type, Pixabay is asked for photos and Wikimedia Commons for anything but vector graphics, as before. This is from the sources' documentation and answers, read December 27, 2026.
@@ -242,6 +245,14 @@ It is off by default because it has only artworks: a search for "water meter" br
 
 - **License:** only a picture whose own record says CC0 passes the license check. Anything else, or nothing, fails. CC0 covers the museum's rights, not those of a person or brand in the picture, so your AI is told to pass that on.
 - **Credit:** the museum doesn't require one, but would like it. Draftsman writes title, artist, museum and license, and keeps the record's caution about who made it: "studio of Rembrandt van Rijn", not "Rembrandt van Rijn".
+
+### The Metropolitan Museum of Art
+
+Paintings, prints, photographs and objects from the [Met's open access collection](https://metmuseum.github.io/), with no key. Turn it on with `"metmuseum": true` under `"sources"`. Like Cleveland, it has only artworks, so it is off by default.
+
+- **License:** only a picture whose own record says it is in the public domain passes the license check. A work still under copyright comes without a picture, so it isn't offered.
+- **Credit:** title, artist, museum and "Public domain", with the record's caution about who made it, such as "In the Style of".
+- **Searching:** the museum's search gives only record numbers, so Draftsman looks up at most 40 records for each search it sends, five at a time. Many are still under copyright, so you can get fewer pictures than you asked for.
 
 ### A local folder of images
 

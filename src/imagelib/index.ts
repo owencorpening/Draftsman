@@ -18,4 +18,4 @@ export {
   type FolderSourceDefinition,
   type RegisteredSourceDefinition,
 } from './schema.js';
-export { licenseOf, errorOf, resultsOf, searchFolder, searchUrl, toCandidate, withKey, type Candidate } from './search.js';
+export { licenseOf, errorOf, lookupUrls, resultsOf, searchFolder, searchUrl, toCandidate, withKey, type Candidate } from './search.js';

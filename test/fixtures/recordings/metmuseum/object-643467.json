@@ -1,0 +1,15 @@
+{
+  "recordedAt": "2026-12-27",
+  "note": "Live response from The Metropolitan Museum of Art, recorded with scripts/record.ts.",
+  "request": {
+    "method": "GET",
+    "url": "https://collectionapi.metmuseum.org/public/collection/v1/objects/643467"
+  },
+  "response": {
+    "status": 404,
+    "contentType": "application/json",
+    "body": {
+      "message": "Not a valid object"
+    }
+  }
+}

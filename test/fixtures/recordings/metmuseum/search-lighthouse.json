@@ -1,0 +1,57 @@
+{
+  "recordedAt": "2026-12-27",
+  "note": "Live response from The Metropolitan Museum of Art, recorded with scripts/record.ts.",
+  "request": {
+    "method": "GET",
+    "url": "https://collectionapi.metmuseum.org/public/collection/v1.1/search?hasImages=true&q=lighthouse&limit=40"
+  },
+  "response": {
+    "status": 200,
+    "contentType": "application/json",
+    "body": {
+      "total": 269,
+      "objectIDs": [
+        374483,
+        382738,
+        395893,
+        484165,
+        643467,
+        481203,
+        438386,
+        290299,
+        489258,
+        366207,
+        459360,
+        651190,
+        651191,
+        489631,
+        16420,
+        679768,
+        355038,
+        688302,
+        365023,
+        629061,
+        493429,
+        358444,
+        834983,
+        782175,
+        782165,
+        782172,
+        782178,
+        782198,
+        782190,
+        782183,
+        782187,
+        782179,
+        782186,
+        782163,
+        782173,
+        782180,
+        782181,
+        782191,
+        782194,
+        782195
+      ]
+    }
+  }
+}

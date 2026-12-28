@@ -70,7 +70,7 @@ const License = z.union([
     url: z.url().describe('The license text'),
   }),
   z.strictObject({
-    field: Path.describe('Where the license name is'),
+    field: Path.describe('Where the license name is; for a true or false field, true reads as the field’s own name and false as no license'),
     versionField: Path.optional(),
     urlField: Path.optional(),
     map: z.array(LicenseRule).min(1).describe('First match wins; no match means unknown, which fails the check'),
@@ -182,6 +182,13 @@ const ApiSource = z.strictObject({
       .optional()
       .describe('For a source that reports errors in a 200 response'),
     maxCount: z.int().min(1),
+    lookup: z
+      .strictObject({
+        url: z.string().startsWith('https://').describe('Where one result’s record is: a template with {id}, filled in URL-encoded'),
+        max: z.int().min(1).max(100).describe('The most records to look up for one search'),
+      })
+      .optional()
+      .describe('For a source whose search answers with ids only: the record of each is then looked up, until there are enough results'),
     filters: Filters.optional(),
     types: Types.optional(),
   }),
