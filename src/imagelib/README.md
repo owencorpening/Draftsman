@@ -32,6 +32,7 @@ Searching:
 | `filterBySize(results, filter)` | The results with the shape and smallest size asked for, and how many were left out for each reason, an unknown size among them. Use it after a filtered search: a source may apply only part of the filter. |
 | `typeSearch(def, type)` | Whether a source can search for photos, illustrations or vector graphics: `filtered`, `none` (it has no such pictures, so don't search it) or `unknown` (its results may be of any type; say so). |
 | `filePixels(file)`, `pixelsOf(bytes)` | The width and height of a PNG, JPEG, GIF or WebP image, as it's shown. |
+| `webpTraits(bytes)` | Whether a WebP was saved without loss, whether it moves, and the turn its EXIF asks for, which browsers ignore. |
 | `rankByTitle(results, query)`, `titleScore(title, query)` | Puts results whose title has every word searched for first. |
 
 Licenses:

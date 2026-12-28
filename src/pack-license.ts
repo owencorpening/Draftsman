@@ -13,8 +13,8 @@ const SIGN = { name: 'ECDSA', hash: 'SHA-256' } as const;
 
 /**
  * The public half of the signing key. Null until Owen makes the key pair with
- * `npx tsx scripts/pack-keys.ts new <path outside the repo>` and pastes the
- * public key it prints here. Until then no key unlocks the pack.
+ * `npx tsx scripts/pack-keys.ts new <path outside the repo>`, which writes it
+ * here. Until then no key unlocks the pack.
  */
 export const PACK_PUBLIC_KEY: JsonWebKey | null = null;
 

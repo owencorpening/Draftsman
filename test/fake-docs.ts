@@ -26,6 +26,9 @@ type Char =
 
 /** Text as the Docs API counts it: an emoji is two or more units, not one. */
 const units = (s: string): string[] => s.split('');
+/** Text as Google inserts it: control characters and the Private Use Area are dropped without a word (InsertTextRequest.text in the API's reference). */
+// eslint-disable-next-line no-control-regex
+const inserted = (s: string): string => s.replace(/[\u0000-\u0008\u000c-\u001f\ue000-\uf8ff]/g, '');
 const clone = <T>(v: T): T => structuredClone(v);
 /** A size as Google stores it: a 0 is given as the unit alone, with no magnitude (seen in w2-restore-after, #50). */
 const stored = <T>(v: T): T => {
@@ -292,7 +295,7 @@ export class FakeDocs implements DocsClient {
     switch (name) {
       case 'insertText': {
         const index = (body.location as { index: number }).index;
-        const text = body.text as string;
+        const text = inserted(body.text as string);
         const p = this.paragraphAt(index);
         if (!p) this.fail(n, `index ${index} isn't inside a paragraph`);
         const para = (this.chars[p.nl] as { para: Style }).para;
@@ -305,7 +308,10 @@ export class FakeDocs implements DocsClient {
         const id = `kix.made${++this.made}`;
         this.insertAt(n, index, [{ t: 'obj', id, style: this.textStyleNear(index) }]);
         // The API takes no alt text, so a new picture has none.
-        this.objects[id] = { objectId: id, inlineObjectProperties: { embeddedObject: { imageProperties: { contentUri: body.uri, sourceUri: body.uri } } } };
+        // Google keeps its own copy of a picture from Drive, at an address of its own.
+        const contentUri = String(body.uri).startsWith('https://drive.google.com/') ? `https://lh7-rt.googleusercontent.com/docsz/${id}` : body.uri;
+        const { objectSize: size } = body as { objectSize?: unknown };
+        this.objects[id] = { objectId: id, inlineObjectProperties: { embeddedObject: { imageProperties: { contentUri, sourceUri: body.uri }, ...(size ? { size: clone(size) } : {}) } } };
         return { insertInlineImage: { objectId: id } };
       }
       case 'insertTable': {
@@ -330,12 +336,17 @@ export class FakeDocs implements DocsClient {
         const doomed = this.chars.slice(s, e);
         const depth = doomed.reduce((d, c) => (d < 0 ? d : c.t === 'ts' ? d + 1 : c.t === 'te' ? d - 1 : d), 0);
         if (depth !== 0 || (doomed.some((c) => c.t === 'rs' || c.t === 'cs') && !doomed.some((c) => c.t === 'ts'))) this.fail(n, `range ${s}-${e} cuts through a table`);
-        if (this.chars[e]?.t === 'ts' && doomed.at(-1)?.t === 'nl') this.fail(n, "the newline before a table can't be deleted");
+        if (['ts', 'sb'].includes(this.chars[e]?.t ?? '') && doomed.at(-1)?.t === 'nl') this.fail(n, "the newline before a table or section break can't be deleted");
+        const half = (i: number) => {
+          const [a, b] = [this.chars[i - 1], this.chars[i]];
+          return a?.t === 'text' && b?.t === 'text' && /[\ud800-\udbff]/.test(a.c) && /[\udc00-\udfff]/.test(b.c);
+        };
+        if (half(s) || half(e)) this.fail(n, `range ${s}-${e} cuts a character in two`);
         if (!this.paragraphAt(s) && this.chars[s]!.t !== 'ts') this.fail(n, `range ${s}-${e} starts inside a table's structure`);
         // Deleting from inside a paragraph through a newline joins what's left: the joined paragraph keeps
         // the first one's look, as Google does (checked on a real Doc, #48).
         const prev = this.chars[s - 1];
-        const midParagraph = s > 1 && !!prev && prev.t !== 'nl' && prev.t !== 'ts' && prev.t !== 'te' && prev.t !== 'rs' && prev.t !== 'cs';
+        const midParagraph = s > 1 && !!prev && prev.t !== 'nl' && prev.t !== 'sb' && prev.t !== 'ts' && prev.t !== 'te' && prev.t !== 'rs' && prev.t !== 'cs';
         const firstNl = doomed.find((c) => c.t === 'nl') as { para: Style } | undefined;
         this.chars.splice(s, e - s);
         if (midParagraph && firstNl) {

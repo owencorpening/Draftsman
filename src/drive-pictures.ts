@@ -29,7 +29,7 @@ export interface PictureDrive {
 export const viewUrl = (fileId: string): string => `https://drive.google.com/uc?export=view&id=${encodeURIComponent(fileId)}`;
 
 /** The picture types Docs takes, by their first bytes. */
-function pictureType(bytes: Uint8Array): string | undefined {
+export function pictureType(bytes: Uint8Array): string | undefined {
   const b = Buffer.from(bytes.subarray(0, 4));
   if (b.subarray(0, 4).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47]))) return 'image/png';
   if (b.subarray(0, 3).equals(Buffer.from([0xff, 0xd8, 0xff]))) return 'image/jpeg';
@@ -56,8 +56,8 @@ export interface PictureReport {
 }
 
 export interface PictureSession {
-  /** The address to insert a new picture from: uploaded and shared for a local file, as it is for a web address. */
-  imageUri(src: string): Promise<string>;
+  /** The address to insert a new picture from: uploaded and shared for a local file, as it is for a web address. `bytes` for one that is in no file. */
+  imageUri(src: string, bytes?: Buffer): Promise<string>;
   /** Takes every share this session made off again. Never throws. */
   finish(): Promise<PictureReport>;
 }
@@ -71,12 +71,12 @@ export function pictureSession(drive: PictureDrive, base: string): PictureSessio
   const uploaded: Uploaded[] = [];
   const shared: (Uploaded & { permissionId: string })[] = [];
   return {
-    async imageUri(src) {
+    async imageUri(src, given) {
       if (/^https?:\/\//i.test(src)) return src;
       const file = path.resolve(base, decodeURI(src));
       let bytes: Buffer;
       try {
-        bytes = await readFile(file);
+        bytes = given ?? (await readFile(file));
       } catch (e) {
         throw new FormatError(`The picture ${src} can't be read from ${file}: ${(e as Error).message}`);
       }

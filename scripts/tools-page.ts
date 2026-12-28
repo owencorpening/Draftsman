@@ -47,9 +47,7 @@ export interface Entry {
   /** The fingerprint of the definition this entry was written for. */
   seen: string;
   does: string;
-  /** Set when it takes markdown files only. */
-  markdownOnly?: true;
-  /** Set when it takes markdown and Word files, but no Google Doc. */
+  /** Set when it takes markdown and Word files, but not a Google Doc. */
   filesOnly?: true;
   /** Set when it takes Word files only. */
   wordOnly?: true;
@@ -107,8 +105,8 @@ export const GROUPS: { title: string; tools: Record<string, Entry> }[] = [
         example: { ask: 'Read article.md.', args: { path: article }, back: 'All 54 lines, each with its number. The title, “Who Keeps the Water Running in a Town of 800”, is on line 3. There are no pictures yet.' },
       },
       view_picture: {
-        seen: '62bae0aa',
-        does: 'Lets the AI look at a picture already in the article, to write its alt text or to see whether it fits. A large one is made smaller first. In an app that doesn’t pass pictures on, the AI is told to ask you what it shows. A picture on the web isn’t downloaded, and in a Google Doc only the pictures Draftsman put there can be shown.',
+        seen: 'b13840e1',
+        does: 'Lets the AI look at a picture already in the article, to write its alt text or to see whether it fits. A large one is made smaller first. In an app that doesn’t pass pictures on, the AI is told to ask you what it shows. A picture on the web isn’t downloaded. A picture in a Google Doc is, from Google.',
         defaults: { picture: { value: 1 } },
         example: { ask: 'What does the first picture show?', args: { path: article, line: 7 }, back: 'The AI sees the picture, 447 by 213, and that its alt text is “a small-town water tower at sunrise”.' },
       },
@@ -168,11 +166,11 @@ export const GROUPS: { title: string; tools: Record<string, Entry> }[] = [
         example: { ask: 'Show me the pictures for the water tower spot.', args: { refs: ['local:water-tower.png'], spot: 'a small-town water tower at sunrise' }, back: 'A grid with one picture: “Water tower at sunrise”, CC0.' },
       },
       place_image: {
-        seen: 'bdcdff3e',
+        seen: '6bba4786',
         does: 'Puts a picture that passed the license check into a spot, with its alt text and credit. Give it a caption and it becomes a numbered figure, like the table figures.',
         defaults: { alt: { words: 'the spot’s own description' }, caption: { words: 'no caption and no number' }, allowUnknownLicense: { value: false } },
         article: { file: 'yes', doc: 'yes', how: 'replaces the spot with the picture and adds the credit under it. With a caption, that goes between them as “Figure N.”, every figure is numbered in order again, and mentions such as “see Figure 2” are updated to match. A mention that fits no figure is left as you wrote it, and you’re told', undo: 'The picture’s files stay in the images folder.' },
-        files: { when: 'yes', what: 'the picture, and a record of where it came from and its license, in the images folder' },
+        files: { when: 'yes', what: 'the picture, and a record of where it came from and its license, in the images folder. A Word file can’t hold a WebP, so one is converted to PNG or JPEG with Chrome or Edge, and the original is kept beside the copy' },
         network: { short: 'The image’s source', what: 'the site the picture is downloaded from. A picture from your own folder uses no network', hosts: ['cdn.pixabay.com'] },
         example: {
           ask: 'Use it for the first spot.',
@@ -198,15 +196,14 @@ export const GROUPS: { title: string; tools: Record<string, Entry> }[] = [
     title: 'Tables and figures',
     tools: {
       find_tables: {
-        seen: 'c485b475',
-        does: 'Lists the tables in an article, with their columns and rows. In a markdown or Word file it also lists pictures that may be tables: those with no record of where they came from. It can’t see what a picture shows, so the AI has to look.',
+        seen: 'f178fbf8',
+        does: 'Lists the tables in an article, with their columns and rows. It also lists pictures that may be tables: those with no record of where they came from. It can’t see what a picture shows, so the AI has to look.',
         example: { ask: 'What tables are in article.md?', args: { path: article }, back: 'Two: “Town size” with 4 columns and 3 rows (line 15), and “Cost” with 2 columns and 5 rows (line 29).' },
       },
       picture_to_table: {
-        seen: 'dd2620d3',
+        seen: 'e125d1a5',
         does: 'Puts a table the AI typed from a picture in the picture’s place, once you’ve checked the numbers. A cell the AI couldn’t read is marked `[?]`, not guessed.',
-        filesOnly: true,
-        article: { file: 'yes', doc: 'no', how: 'replaces the picture with the table', undo: 'The picture’s own file is never changed.' },
+        article: { file: 'yes', doc: 'yes', how: 'replaces the picture with the table', undo: 'The picture’s own file is never changed. In a Google Doc, the picture goes in again from a copy kept with the undo history on your computer; you add its alt text and any cropping again by hand.' },
         example: {
           ask: 'Yes, those numbers match the screenshot.',
           args: { path: article, line: 43, picture: '![](pump-hours.png)', table: '| Pump | Hours |\n| --- | ---: |\n| North | 310 |\n| South | 275 |' },
@@ -360,9 +357,9 @@ export const GROUPS: { title: string; tools: Record<string, Entry> }[] = [
         example: { ask: 'Get article.docx ready for the side panel.', args: { path: 'article.docx' }, back: 'The panel’s list is ready, with 0 findings: no low contrast and no picture without alt text. Its blockiness score is 16, where higher is blockier.' },
       },
       export_article: {
-        seen: '368285f3',
-        does: 'Makes a copy of a finished article to publish from, in a folder beside it: a web page to open and copy from, the same article as markdown, the pictures numbered in order, and a list of where each one goes. It says what’s missing or not yet known, such as a picture’s license. It never publishes.',
-        markdownOnly: true,
+        seen: '9af27c4e',
+        does: 'Makes a copy of a finished article to publish from, in a folder beside it: a web page to open and copy from, the same article as markdown, the pictures numbered in order, and a list of where each one goes. It says what’s missing or not yet known, such as a picture’s license, and what a Word file has that the copy can’t, such as comments and footnotes. It never publishes.',
+        filesOnly: true,
         files: { when: 'yes', what: 'the folder `<article>-export`. A second export replaces only the files the first one wrote. If you’ve changed one of them, or put a file of your own in the way, it stops and says which' },
         example: { ask: 'Make a copy of article.md I can publish from.', args: { path: article }, back: 'A folder, article-export, with article.html, article.md and image-list.txt. It isn’t ready to publish: 3 images are missing, and the review still finds 5 things.' },
       },
@@ -515,7 +512,6 @@ export function toolsPage(tools: ToolDefinition[], everywhere: string[]): string
       const t = byName.get(name)!;
       out.push(`### ${name}`, '', e.does, '');
       if (!everywhere.includes(name)) out.push('Only in apps that can show Draftsman’s own pages in the chat (MCP Apps). In other apps, the AI lists the pictures instead.', '');
-      if (e.markdownOnly) out.push('Markdown files only, so far: not a Word file or a Google Doc.', '');
       if (e.filesOnly) out.push('Markdown and Word files only, so far: not a Google Doc.', '');
       if (e.wordOnly) out.push('Word files only, so far: not markdown or a Google Doc.', '');
       out.push(...inputs(t, e, articlePath));

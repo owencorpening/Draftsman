@@ -39,6 +39,7 @@ import {
 } from './imagelib/index.js';
 import { findBlocks, formatDoc, isBlank, parseDoc } from './markdown.js';
 import { findRegistration, limitReached, Registrations, takesRegistration } from './registration.js';
+import { convertWebp, imageType, type ConvertedPicture } from './render/index.js';
 import { findSlots } from './slots.js';
 import { howToSetFolder, type Config, type LoadedSource } from './config.js';
 import { VERSION } from './version.js';
@@ -77,6 +78,8 @@ export interface ImageServiceOptions {
   cwd: string;
   /** Opens and saves articles; the server shares one between its jobs. */
   articles?: Articles;
+  /** Makes a WebP a PNG or JPEG for a Word file, or null for one that can't be read; Chrome or Edge does it by default. */
+  convert?: (webp: Buffer) => Promise<ConvertedPicture | null>;
   /** Where warnings go; every message passes through key scrubbing first. */
   log?: (message: string) => void;
   now?: () => Date;
@@ -125,7 +128,8 @@ export interface PlaceResult {
   figure?: number;
   caption?: string;
   renumbered?: Pick<Renumbered, 'updated' | 'problems'>;
-  image: { file?: string; hotlink?: string };
+  /** With convertedFrom, the WebP the file was made from for a Word file; note says what the copy lost, if anything. */
+  image: { file?: string; hotlink?: string; convertedFrom?: string; note?: string };
   provenance: string;
 }
 
@@ -457,16 +461,31 @@ export class ImageService {
       // 1. The image: downloaded beside the article, or linked where it is.
       let link: string;
       let file: string | undefined;
-      let fileInfo: { sha256: string; bytes: number; contentType: string } | undefined;
+      let fileInfo: FileFacts | undefined;
+      let convertedFrom: ({ file: string; note?: string } & FileFacts) | undefined;
       if (def.use.mode === 'download') {
-        const { body, contentType } = await this.fetchImage(c.imageUrl);
+        const fetched = await this.fetchImage(c.imageUrl);
+        // A Word file can't hold a WebP, so it gets a copy. Judged by the bytes: a site can send one under another name.
+        const converted = opened.kind === 'docx' && imageType(fetched.body) === 'image/webp' ? await this.forWord(fetched.body, c) : undefined;
+        const body = converted?.bytes ?? fetched.body;
+        const contentType = converted?.type ?? fetched.contentType;
         const ext = MIME_EXT[contentType] ?? extFromUrl(c.imageUrl);
         if (!ext) throw new ImageError(`${def.name} sent "${contentType || 'no type'}", not a JPEG, PNG, WebP or GIF image.`);
         await mkdir(imagesDir, { recursive: true });
         file = path.join(imagesDir, `${base}.${ext}`);
-        await writeFile(file, body);
         written.push(file);
-        fileInfo = { sha256: createHash('sha256').update(body).digest('hex'), bytes: body.length, contentType: contentType || `image/${ext}` };
+        await writeFile(file, body);
+        fileInfo = factsOf(body, contentType || `image/${ext}`);
+        if (converted) {
+          const original = path.join(imagesDir, `${base}.webp`);
+          written.push(original);
+          await writeFile(original, fetched.body);
+          convertedFrom = {
+            file: path.basename(original),
+            ...factsOf(fetched.body, 'image/webp'),
+            ...(converted.still ? { note: 'The original moves; the copy is its first frame.' } : {}),
+          };
+        }
         link = path.relative(dir, file).split(path.sep).join('/');
       } else {
         link = c.imageUrl;
@@ -508,7 +527,7 @@ export class ImageService {
           def,
           candidate: c,
           verdict,
-          image: file ? { file: path.basename(file), ...fileInfo! } : { hotlink: link },
+          image: file ? { file: path.basename(file), ...fileInfo!, ...(convertedFrom ? { convertedFrom } : {}) } : { hotlink: link },
           alt,
           credit,
           query: this.queries.get(c.ref),
@@ -531,7 +550,9 @@ export class ImageService {
         markdown: image,
         credit,
         ...(renumbered ? { figure: figure!, caption: caption!, renumbered: { updated: renumbered.updated, problems: renumbered.problems } } : {}),
-        image: file ? { file } : { hotlink: link },
+        image: file
+          ? { file, ...(convertedFrom ? { convertedFrom: path.join(imagesDir, convertedFrom.file), ...(convertedFrom.note ? { note: convertedFrom.note } : {}) } : {}) }
+          : { hotlink: link },
         provenance: provenanceFile,
       };
     } catch (e) {
@@ -541,6 +562,20 @@ export class ImageService {
       const message = this.scrub((e as Error).message);
       throw new ImageError(writing ? message : `${message} Nothing was changed, so it's safe to try again.`);
     }
+  }
+
+  /** A WebP as a picture a Word file can hold, or an error that says what the user can do. */
+  private async forWord(webp: Buffer, c: Candidate): Promise<ConvertedPicture> {
+    const formats = 'This picture is a WebP, and a Word file takes only PNG, JPEG or GIF.';
+    const instead = `${c.imageUrl.startsWith('file:') ? 'save the picture as a PNG or JPEG in your folder and search again' : 'choose a picture that is a PNG or JPEG'}. Nothing was changed.`;
+    let made: ConvertedPicture | null;
+    try {
+      made = await (this.o.convert ?? convertWebp)(webp);
+    } catch (e) {
+      throw new ImageError(`${formats} Draftsman converts it with Chrome or Edge, and that failed: ${this.scrub((e as Error).message).trim()}\nOr ${instead}`, { cause: e });
+    }
+    if (!made) throw new ImageError(`${formats} It couldn't be converted, because its file is damaged. Instead, ${instead}`);
+    return made;
   }
 
   private async fetchImage(url: string): Promise<{ body: Buffer; contentType: string }> {
@@ -583,6 +618,15 @@ export function placeInArticle(text: string, line: number, column: number, place
   doc.lines.splice(after, 0, ...insert);
   return { text: formatDoc(doc), line: after + 2 };
 }
+
+/** What the record says of a file, so it can be recognized later. */
+interface FileFacts {
+  sha256: string;
+  bytes: number;
+  contentType: string;
+}
+
+const factsOf = (body: Buffer, contentType: string): FileFacts => ({ sha256: createHash('sha256').update(body).digest('hex'), bytes: body.length, contentType });
 
 function slug(text: string): string {
   return (

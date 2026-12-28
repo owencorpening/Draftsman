@@ -11,6 +11,7 @@ import { FormatError, type FormatAdapter } from './types.js';
 export { analyze, type Analysis } from './analyze.js';
 export { applySplices, lineSplices } from './diff.js';
 export { docxAdapter, imageSize, lockFiles, writeDocx } from './docx-write.js';
+export { docxCopy, type DocxCopy } from './docx-copy.js';
 export { docxParts, docxPicture, docxViewOf, readDocx } from './docx.js';
 export { docIdOf, gdocLink, gdocViewOf, looksLikeGoogleDoc, OBJECT_PREFIX, QUOTE_STYLES, quoteStyleOf, type GdocOptions, type GoogleDocument, type NamedStyleType } from './gdoc.js';
 export { insertedPictures, planGdocEdit, writeGdoc, type InsertedPicture, type DocsBatch, type DocsClient, type DocsRequest, type GdocEdit, type GdocWriteOptions } from './gdoc-write.js';

@@ -44,6 +44,13 @@ describe('line splices', () => {
     expect(lineSplices('', '')).toEqual([]);
   });
 
+  it('matches an unchanged line of text before any blank line', () => {
+    expect(lineSplices('Goes.\n\nStays.\n\nEnd.\n', 'Stays.\n\nNew.\n\nEnd.\n')).toEqual([
+      { start: 1, remove: ['Goes.', ''], insert: [] },
+      { start: 4, remove: [], insert: ['', 'New.'] },
+    ]);
+  });
+
   it('gives one splice per changed place, numbered by the old lines', () => {
     const before = ['1', '2', 'Figure 2. B', '4', '5', 'Figure 1. A', '7', ''].join('\n');
     const after = ['1', '2', 'Figure 1. B', '4', '5', 'Figure 2. A', '7', ''].join('\n');

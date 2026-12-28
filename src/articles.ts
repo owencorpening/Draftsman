@@ -11,7 +11,7 @@
 
 import path from 'node:path';
 
-import { adapterFor, isArticleFile, notAnArticle, FormatError, type ArticleView, type FormatAdapter, type FormatKind, type SavedBlock, type WriteResult } from './formats/index.js';
+import { adapterFor, isArticleFile, notAnArticle, FormatError, type ArticleView, type FormatAdapter, type FormatKind, type SavedBlock, type WriteOptions, type WriteResult } from './formats/index.js';
 
 export interface Article {
   /** Absolute path. */
@@ -74,12 +74,19 @@ export class Articles {
    * the file changed since `article` was read. `restore` puts back blocks an
    * earlier write took out, for undo.
    */
-  async write(article: Article, text: string, restore?: SavedBlock[]): Promise<WriteResult> {
-    const result = await this.adapter(article.path).write(article.view, text, restore?.length ? { restore: [...restore] } : {});
+  async write(article: Article, text: string, restore?: SavedBlock[], options: Pick<WriteOptions, 'mustKeepPictures'> = {}): Promise<WriteResult> {
+    const result = await this.adapter(article.path).write(article.view, text, { ...options, ...(restore?.length ? { restore: [...restore] } : {}) });
     if (result.view.kind === 'gdoc') this.docTexts.set(article.path, result.view.text);
     if (result.saved.length) this.saved.set(article.path, [...(this.saved.get(article.path) ?? []), ...result.saved]);
     if (result.notes?.length) this.notes.set(article.path, [...(this.notes.get(article.path) ?? []), ...result.notes]);
     return result;
+  }
+
+  /** The bytes of a picture in a Google Doc, from Google. Throws saying why when there are none. */
+  async picture(article: Article, url: string): Promise<Buffer> {
+    const adapter = this.adapter(article.path);
+    if (!adapter.picture) throw new FormatError(`This picture’s address, ${url}, isn’t one Draftsman can open.`);
+    return adapter.picture(article.view, url);
   }
 
   /** A Google Doc's markdown view as last read or written, by its link; undefined for anything else, or a Doc not read yet. */

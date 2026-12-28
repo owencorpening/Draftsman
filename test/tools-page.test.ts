@@ -87,13 +87,13 @@ const BEFORE: Record<string, (s: Sandbox) => Promise<unknown>> = {
     await s.call('apply_change', { path: s.article, startLine: caption, endLine: caption, original: lines[caption - 1], replacement: 'The table was here.' });
   },
   set_table_source: async (s) => s.call('render_table', { path: s.article, line: (await tablesIn(s))[0]!.startLine, caption: 'Operators by town size' }),
-  // The demo has no picture of a table, so one of its image spots becomes one. A Doc is refused before it is looked for.
+  // The demo has no picture of a table, so one of its image spots becomes one.
   picture_to_table: async (s) => {
-    if (s.article === DOC_LINK) return;
     if (s.article !== 'article.md') {
-      // A Word file holds its pictures, so this one has to be a real file.
+      // A Word file or a Doc holds its pictures, so this one has to be a real file. A Doc's are found from its own folder.
+      const file = `${s.article === DOC_LINK ? '../../../' : ''}pictures/pump-station.png`;
       const { line } = (await spots(s))[0]!;
-      await s.call('apply_change', { path: s.article, startLine: line, endLine: line, original: (await seen(s)).split('\n')[line - 1], replacement: '![](pictures/pump-station.png)' });
+      await s.call('apply_change', { path: s.article, startLine: line, endLine: line, original: (await seen(s)).split('\n')[line - 1], replacement: `![](${file})` });
       return;
     }
     const { line, picture } = ENTRIES['picture_to_table']!.example.args as { line: number; picture: string };
@@ -121,7 +121,7 @@ async function argsFor(tool: string, s: Sandbox): Promise<Result> {
   if ('batch' in args) args['batch'] = batches.get(s);
   if (s.article === 'article.md') return args;
   if (tool === 'view_picture') return { ...args, line: ((await s.call('read_article', { path: s.article }))['pictures'] as { line: number }[])[0]!.line };
-  if (tool === 'picture_to_table' && s.article !== DOC_LINK) {
+  if (tool === 'picture_to_table') {
     const { line, markdown } = ((await s.call('find_tables', { path: s.article }))['pictures'] as { line: number; markdown: string }[])[0]!;
     return { ...args, line, picture: markdown };
   }
@@ -381,11 +381,6 @@ describe('a tool that can change things', () => {
       // Signed in, so render_table makes its Sheet.
       const s = await start({ kind, signedIn: true, folderSet: tool !== 'set_image_folder' });
       const args = asked ? await ASKED[tool]!(s) : await ready(tool, s);
-      if (e.markdownOnly && kind !== 'markdown') {
-        const did = await changes(s, () => expect(s.call(tool, args)).rejects.toThrow(/markdown articles only/));
-        expect(did).toMatchObject({ doc: false, touched: [], hosts: [] });
-        continue;
-      }
       if (e.filesOnly && kind === 'doc') {
         const did = await changes(s, () => expect(s.call(tool, args)).rejects.toThrow(/markdown and Word files only/));
         expect(did).toMatchObject({ doc: false, touched: [], hosts: [] });
@@ -456,12 +451,12 @@ describe('the network', () => {
     expect((await changes(linked, () => linked.call('review_article', { path: 'article.md', checkLinks: false }))).hosts).toEqual([]);
   });
 
-  it.each(names.filter((n) => !ENTRIES[n]!.markdownOnly && !ENTRIES[n]!.filesOnly && !ENTRIES[n]!.wordOnly).filter((n) => 'path' in ENTRIES[n]!.example.args || 'target' in ENTRIES[n]!.example.args))('with a Google Doc, %s goes through Google and nowhere else', { timeout: 60_000 }, async (tool) => {
+  it.each(names.filter((n) => !ENTRIES[n]!.filesOnly && !ENTRIES[n]!.wordOnly).filter((n) => 'path' in ENTRIES[n]!.example.args || 'target' in ENTRIES[n]!.example.args))('with a Google Doc, %s goes through Google and nowhere else', { timeout: 60_000 }, async (tool) => {
     const s = await start({ kind: 'doc' });
     const args = await ready(tool, s);
     const { hosts } = await changes(s, () => s.call(tool, args));
     expect(hosts.length).toBeGreaterThan(0);
-    expect(hosts.filter((h) => !h.endsWith('.googleapis.com'))).toEqual([]);
+    expect(hosts.filter((h) => !/\.google(apis|usercontent)\.com$/.test(h))).toEqual([]);
   });
 });
 

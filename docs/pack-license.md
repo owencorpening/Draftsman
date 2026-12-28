@@ -10,14 +10,15 @@ The panel keeps a key that checks out in its own storage on that computer, and d
 
 ## Owen's steps
 
-1. Make the key pair, with the private key in a file outside the repo:
+1. Make the key pair once, with the private key in a file outside the repo:
    `npx tsx scripts/pack-keys.ts new ~/keys/draftsman-pack.jwk`
-   The script refuses a path inside the repo, and won't write over a file.
-2. Paste the public key it prints into `PACK_PUBLIC_KEY` in `src/pack-license.ts`. Until then, no key unlocks the pack.
-3. For each order: `npx tsx scripts/pack-keys.ts sign ~/keys/draftsman-pack.jwk <order id> [seats]`, and send the key it prints.
+   It writes the private key there (refusing a path inside the repo or a file that exists) and the public key into `PACK_PUBLIC_KEY` in `src/pack-license.ts`. Commit that file before the release: until a release carries the public key, no key unlocks the pack. Run it only once: a new pair would stop every key already sold.
+2. For each order: `npx tsx scripts/pack-keys.ts sign ~/keys/draftsman-pack.jwk <order number> [seats]`. It prints the message to send the buyer, with the key and how to unlock it. Use the order number from the receipt, never a name or an address.
+3. Each key is logged in `~/keys/draftsman-pack.jwk.orders.csv`, beside the private key. Signing the same order again prints the same key, so a buyer who lost theirs gets it back, and an order can't get two keys by mistake.
+4. A buyer says a key doesn't work: `npx tsx scripts/pack-keys.ts check <key>` says whether it checks out, and for which order and how many seats.
 
-Keep the private key off the repo and out of any chat: anyone with it can make keys.
+Keep the private key and the order log off the repo and out of any chat: anyone with the private key can make keys.
 
 ## Tests
 
-`test/pack-license.test.ts`: good, tampered, other-key, wrong-product and malformed keys; no key unlocks before the public key is set; the panel keeps only a key that checks out; the script won't write inside the repo.
+`test/pack-license.test.ts`: good, tampered, other-key, wrong-product and malformed keys; no key unlocks without a public key; the panel keeps only a key that checks out; the script won't write inside the repo, writes only the public half into `src/pack-license.ts` and only once, logs each key and gives the same one again for the same order, and refuses an order id that isn't one.

@@ -21,7 +21,7 @@ import { readBrand } from './brand-store.js';
 import type { SheetLook } from './sheet-look.js';
 import { dataSource, sourceLine, type DataSource } from './table-source.js';
 import { findTables, plainText, type Table } from './tables.js';
-import { findTablePictures, PICTURES_NOT_CHECKED, PICTURES_NOTE, type TablePicture } from './table-pictures.js';
+import { findTablePictures, PICTURES_NOTE, type TablePicture } from './table-pictures.js';
 import { VERSION } from './version.js';
 
 export type Render = (html: string, options: RenderOptions) => Promise<Buffer>;
@@ -84,8 +84,7 @@ export class TableFigures {
   async find(p: string): Promise<{ path: string; tables: Table[]; pictures: TablePicture[]; picturesNote?: string }> {
     const a = await this.articles.open(p);
     const pictures = await findTablePictures(a, this.o.imagesFolder);
-    const note = a.kind === 'gdoc' ? PICTURES_NOT_CHECKED : pictures.length ? PICTURES_NOTE : undefined;
-    return { path: a.path, tables: findTables(a.text), pictures, ...(note ? { picturesNote: note } : {}) };
+    return { path: a.path, tables: findTables(a.text), pictures, ...(pictures.length ? { picturesNote: PICTURES_NOTE } : {}) };
   }
 
   /** The sheet's look: the brand's first color and font, when there is a brand profile, and where the table comes from. */

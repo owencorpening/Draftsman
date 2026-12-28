@@ -35,7 +35,7 @@ import { BrandCorrection, CORRECTION_SCOPES, MAILBOX_FINDING_KINDS } from './mai
 import { BRAND_PATH, BrandFile, unanswered, withAnswers, type BrandChange } from './brand.js';
 import { PARAGRAPH_KINDS } from './document-checks.js';
 import { readBrand, writeBrand } from './brand-store.js';
-import { fingerprintImages, shrinkImages, type RenderOptions } from './render/index.js';
+import { convertWebp, fingerprintImages, shrinkImages, type RenderOptions } from './render/index.js';
 import { SlotError } from './slots.js';
 import { listSetup } from './setup.js';
 import { DefinitionError, IMAGE_TYPES, PRESETS_DIR, SHAPES } from './imagelib/index.js';
@@ -44,7 +44,7 @@ import { loadStyle, STYLES_DIR } from './styles.js';
 import { TableFiles, TABLE_FORMATS } from './table-files.js';
 import { TableSources } from './table-source.js';
 import { TableFigures, type Render } from './table-figures.js';
-import { filesOnly, pictureToTable } from './table-pictures.js';
+import { pictureToTable } from './table-pictures.js';
 import { GRID_MAX, IMAGE_GRID_URI, ImageGrid, showsApps, THUMBNAILS_META, UI_MIME } from './ui/image-grid.js';
 import { IMAGE_GRID_HTML } from './ui/image-grid-page.js';
 import { VERSION } from './version.js';
@@ -201,6 +201,7 @@ export function createServer(options: ServerOptions = {}): McpServer {
     http,
     keys,
     cacheDir: options.cacheDir ?? defaultCacheDir(env),
+    convert: (webp) => convertWebp(webp, options.renderOptions ?? {}),
     log,
     ...(options.now ? { now: options.now } : {}),
   });
@@ -436,7 +437,7 @@ export function createServer(options: ServerOptions = {}): McpServer {
         'Show you one picture that is already in the article, made smaller if it is large, so you can write its alt text or judge ' +
         'whether it fits. Give the line read_article lists it on. If shown is false, or you can’t see a picture in the result, follow ' +
         'message: never describe a picture you haven’t seen. It opens pictures inside a Word file, files beside the article or in the ' +
-        'working folder, and pictures Draftsman put into a Google Doc; it downloads nothing. Changes nothing.',
+        'working folder, and pictures in a Google Doc, which it asks Google for; it downloads nothing else. Changes nothing.',
       inputSchema: z.object({
         path: z.string().describe(ARTICLE_PATH),
         line: z.number().int().min(1).describe('1-based line the picture is on'),
@@ -601,7 +602,8 @@ export function createServer(options: ServerOptions = {}): McpServer {
         'credit, every figure in the article is renumbered in order, and references such as “see Figure 2” are updated to ' +
         'still point at the same figure. Tell the user each reference under renumbered.updated, and any under ' +
         'renumbered.problems, which are left as written. Give a caption when the article’s other pictures are numbered; ' +
-        'never for a cover or header image. For a Google Doc ' +
+        'never for a cover or header image. A Word file can’t hold a WebP, so one is converted to PNG or JPEG: ' +
+        'image.convertedFrom is the original, kept beside it; tell the user anything in image.note. For a Google Doc ' +
         'the images folder is in .draftsman/gdocs/<document ID>/ in the working folder. Refuses any ' +
         'image that hasn’t passed check_license. If any step fails, the article is left unchanged. The edit is one change ' +
         'undo_change can reverse. An image whose license is unknown fails check_license; set allowUnknownLicense only after ' +
@@ -699,7 +701,7 @@ export function createServer(options: ServerOptions = {}): McpServer {
       title: 'Find tables',
       description:
         'List the markdown tables in an article: their lines, header, column alignment, rows, and the paragraph before ' +
-        'each, so you can write a caption. Tables inside code are ignored. In a markdown or Word file, pictures lists apart the ' +
+        'each, so you can write a caption. Tables inside code are ignored. pictures lists apart the ' +
         'pictures with no record of where they came from: any of them may be a table pasted in as a picture. It can’t know, ' +
         'so look at each with view_picture (its line and picture) before you say it is a table; picture_to_table puts one you typed from it in its place.',
       inputSchema: z.object({ path: z.string().describe(ARTICLE_PATH) }),
@@ -712,8 +714,8 @@ export function createServer(options: ServerOptions = {}): McpServer {
             picture: z.number().describe('Which picture on that line, for view_picture'),
             markdown: z.string().describe('The picture exactly as written'),
             alt: z.string(),
-            file: z.string().describe('The image file’s full path, its web address, or its name inside the Word file (docx:…)'),
-            exists: z.boolean().describe('False when the image file is missing, or missing from the Word file'),
+            file: z.string().describe('The image file’s full path, its web address, or its name inside the Word file (docx:…) or Google Doc (gdoc:…)'),
+            exists: z.boolean().describe('False when the image file is missing, or missing from the Word file, or when Google gives no copy of it, as for a drawing in a Doc'),
             caption: z.object({ line: z.number(), text: z.string() }).optional(),
             before: z.string(),
           }),
@@ -730,11 +732,11 @@ export function createServer(options: ServerOptions = {}): McpServer {
     {
       title: 'Put a typed table in place of a picture',
       description:
-        'Replace a picture of a table with a table you typed from it as markdown, which becomes a Word table in a Word file, as one change undo_change can reverse. Look at the ' +
+        'Replace a picture of a table with a table you typed from it as markdown, which becomes a real table in a Word file or a Google Doc, as one change undo_change can reverse. Look at the ' +
         'picture yourself, type every cell as it stands there, show the user the table beside the picture, and call this only ' +
         'after they say yes. Never guess a cell: write [?] in one you can’t read; the result lists them under unread. If you ' +
         'can’t see pictures, ask the user for the numbers. A row with more or fewer cells than the header is refused. The ' +
-        'picture’s file is kept. After this, render_table makes the table a figure. Markdown and Word files only, so far: not a Google Doc.',
+        'picture’s file is kept; a Google Doc’s own picture leaves the Doc, and undo has a copy of it. After this, render_table makes the table a figure.',
       inputSchema: z.object({
         path: z.string().describe(ARTICLE_PATH),
         line: z.number().int().min(1).describe('The picture’s line, from find_tables'),
@@ -744,10 +746,7 @@ export function createServer(options: ServerOptions = {}): McpServer {
       annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: false },
     },
     (args) =>
-      run(async () => {
-        filesOnly(args.path); // before recorded, which opens the article
-        return recorded('picture_to_table', args.path, async () => ({ ...(await pictureToTable(articles, args)) }))();
-      }, scrub),
+      run(recorded('picture_to_table', args.path, async () => ({ ...(await pictureToTable(articles, args)) })), scrub),
   );
 
   server.registerTool(
@@ -1288,17 +1287,17 @@ export function createServer(options: ServerOptions = {}): McpServer {
     {
       title: 'Export a copy to publish',
       description:
-        'Write a publish-ready copy of a finished markdown article in a folder beside it, <article>-export: one HTML page to ' +
+        'Write a publish-ready copy of a finished markdown or Word article in a folder beside it, <article>-export: one HTML page to ' +
         'open in a browser and copy from, the same article as markdown, its image files numbered in order, and image-list.txt, ' +
         'which says where each image goes, with its alt text, caption, credit and link. Changes nothing in the article, ' +
-        'publishes nothing and uses no network. A second export replaces only the files the first one wrote. Markdown ' +
-        'files only, so far. If ready is false, the copy isn’t fit to publish yet: tell the user every warning, and each ' +
+        'publishes nothing and uses no network. A second export replaces only the files the first one wrote. Not for ' +
+        'a Google Doc yet. From a Word file, warnings also name what the copy can’t carry, such as comments and footnotes. If ready is false, the copy isn’t fit to publish yet: tell the user every warning, and each ' +
         'finding by its message, before anything else. They are what review_article finds without checking web links, so run ' +
         'review_article first when the links haven’t been checked. Then tell the user where the page and the image list are. ' +
         'What a site’s editor keeps when the page is pasted isn’t known, so don’t promise it: tell the user to compare the ' +
         'draft with the page and the image list.',
       inputSchema: z.object({
-        path: z.string().describe('The article: a markdown file (.md or .markdown), absolute or relative to the working folder. Not a Word file or a Google Doc'),
+        path: z.string().describe('The article: a markdown file (.md or .markdown) or a Word file (.docx), absolute or relative to the working folder. Not a Google Doc'),
       }),
       outputSchema: z.object({
         path: z.string(),

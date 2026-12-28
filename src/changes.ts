@@ -45,7 +45,7 @@ const UNDO_NOTES: Partial<Record<ChangeTool, string>> = {
   render_pullquote: 'The pull quote image and its provenance file are still in the images folder; delete them if you no longer want them.',
   render_cover: 'The cover image and its provenance file are still in the images folder; delete them if you no longer want them.',
   save_table: 'The figure’s link is as it was. The data file is still beside the article; delete it if you no longer want it.',
-  picture_to_table: 'The picture is back in the article. Its file was never changed.',
+  picture_to_table: 'The picture is back in the article.',
   render_table:
     'The table is back, but the Google Sheet made for it is still in your Drive and anyone with its link can still open it. Delete it in Drive if you no longer want it. The image file is still in the images folder.',
 };
@@ -106,6 +106,7 @@ export class Changes {
     const history = await this.history(full);
     // History first: if writing the article fails, the extra entry is harmless (undo finds nothing to reverse).
     await this.save(full, [...history, entry]);
+    this.articles.takeNotes(full);
     const written = await this.articles.write(article, formatDoc(doc));
     let endAt = startLine + replacement.length - 1;
     if (article.kind !== 'markdown') {
@@ -124,7 +125,14 @@ export class Changes {
       replaced: current.length,
       inserted: replacement.length,
       undoable: history.length + 1,
+      ...this.notes(full),
     };
+  }
+
+  /** What the write needs the user to know, such as a picture in a Google Doc that needs its alt text added by hand. */
+  private notes(full: string): { notes?: string[] } {
+    const notes = this.articles.takeNotes(full);
+    return notes.length ? { notes } : {};
   }
 
   private now(): string {
@@ -178,6 +186,7 @@ export class Changes {
     }
     const at = spots.sort((a, b) => Math.abs(a - entry.start) - Math.abs(b - entry.start))[0]!;
     lines.splice(at, n, ...entry.original);
+    this.articles.takeNotes(full);
     await this.articles.write(article, formatDoc(doc), entry.saved);
     this.articles.takeSaved(full);
     await this.save(full, history.slice(0, -1));
@@ -190,6 +199,7 @@ export class Changes {
       restored: entry.original.length,
       undoable: history.length - 1,
       ...(note ? { note } : {}),
+      ...this.notes(full),
     };
   }
 }

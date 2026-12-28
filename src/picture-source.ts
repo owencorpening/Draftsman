@@ -18,13 +18,18 @@ const CREDIT = new RegExp(
     String.raw`\bCC(?:0|[ -]BY)\b|\bpublic domain\b|\b(?:Getty Images|Reuters|AP Photo|Associated Press|Shutterstock|Unsplash|Pexels|Pixabay|Flickr|Wikimedia)\b`,
   'i',
 );
-/** A plain line that is a credit and nothing else: it opens with one and is short. */
-const CREDIT_LINE = new RegExp(String.raw`^\[?(?:(?:${PICTURE})\s*(?:credits?\s*)?(?::|by\b|courtesy\b|via\b|©)|(?:credits?|source|copyright)\s*:|courtesy of\b|©|\(c\)\s|(?:taken|drawn|painted|made|created|designed|photographed|illustrated)\s+by\b)`, 'i');
+/** A plain line that is a credit and nothing else: it opens with one, after a camera or the like, and is short. */
+const CREDIT_LINE = new RegExp(String.raw`^\[?(?:\p{Extended_Pictographic}\uFE0F?\s*)?(?:(?:${PICTURE})\s*(?:credits?\s*)?(?::|by\b|courtesy\b|via\b|©)|(?:credits?|source|copyright)\s*:|courtesy of\b|©|\(c\)\s|(?:taken|drawn|painted|made|created|designed|photographed|illustrated)\s+by\b)`, 'iu');
 const LINE_LENGTH = 200;
-/** A credit naming the writer: "Photo by the author", "Drawing: own work". */
-const BY_AUTHOR = /\bby (?:the )?(?:author|writer|me)\b|:\s*(?:the )?(?:author|writer|me)\b|\b(?:my|our) own\b|\bown (?:work|photo|picture|image|drawing)\b/i;
+/**
+ * A credit naming the writer: "Photo by the author", "Drawing: own work".
+ * "Own work" after a name is that person's, as Wikimedia Commons words its
+ * credits, and "the author of the report" is someone else.
+ */
+const BY_AUTHOR = /(?:\bby|:)\s*(?:the )?(?:author|writer|me)\b(?!\s+of\b)|\b(?:my|our) own\b|(?:^|:)[\s[*_]*own (?:work|photo|picture|image|drawing)\b/i;
 
-const PICTURES_IN_LINE = /\[?!\[(?:\\.|[^\]\\])*\]\(\s*(?:<[^>\n]*>|[^\s)]+)(?:\s+(?:"[^"]*"|'[^']*'|\([^)]*\)))?\s*\)(?:\]\([^)\n]*\))?/g;
+/** Pictures in a line, links and all. An address or a description may hold a pair of brackets, as Wikipedia's addresses do. */
+const PICTURES_IN_LINE = /\[?!\[(?:\\.|\[[^[\]\n]*\]|[^[\]\\])*\]\(\s*(?:<[^>\n]*>|(?:[^\s()]|\([^\s()]*\))+)(?:\s+(?:"[^"]*"|'[^']*'|\([^)]*\)))?\s*\)(?:\]\((?:[^()\n]|\([^()\n]*\))*\))?/g;
 
 export interface UnderPicture {
   caption: string | null;
@@ -83,7 +88,7 @@ export function underPicture(lines: string[], blocks: [number, number][], line: 
 
 /** What a provenance file says that matters here. */
 export interface SourceRecord {
-  image?: { sha256?: string };
+  image?: { sha256?: string; /** The original, when the file is a copy of it in another format. */ convertedFrom?: { sha256?: string } };
 }
 
 export type SourceProblem =
@@ -96,7 +101,9 @@ export type SourceProblem =
 export function sourceProblem(p: { record: SourceRecord | undefined; under: Pick<UnderPicture, 'credited'>; own: boolean; bytes?: Uint8Array | undefined }): SourceProblem | undefined {
   if (p.record) {
     const recorded = p.record.image?.sha256;
-    return p.bytes && recorded && recorded !== createHash('sha256').update(p.bytes).digest('hex') ? 'other-file' : undefined;
+    if (!p.bytes || !recorded) return undefined;
+    const is = createHash('sha256').update(p.bytes).digest('hex');
+    return is === recorded || is === p.record.image?.convertedFrom?.sha256 ? undefined : 'other-file';
   }
   return p.own || p.under.credited ? undefined : 'no-source';
 }
