@@ -8,8 +8,9 @@
 // of the Doc toward its start, so the indices of what comes earlier never move.
 //
 // Docs has a few rules this follows: text goes inside a paragraph (never at a
-// table's start), the last newline of the body and the newline before a table
-// can't be deleted, a new table brings a newline before it, and new list
+// table's start), the last newline of the body and the newline before a table,
+// section break or table of contents can't be deleted, private-use characters
+// are dropped from text it is sent (so they are refused here), a new table brings a newline before it, and new list
 // paragraphs get their nesting from leading tabs. Where a rule leaves an empty
 // paragraph behind, it is set back to normal text; the view skips it. Google
 // also refuses pageBreakBefore on a paragraph in a table, so a cell leaves it out.
@@ -21,7 +22,7 @@
 
 import { type Block, type Inline } from './blocks.js';
 import { lineSplices } from './diff.js';
-import { gdocViewOf, hiddenInDoc, OBJECT_PREFIX, partsOf, picturesOf, type GdocOptions, type GoogleDocument, type NamedStyleType, type Parts, type StructuralElement, type Table, type TableCell } from './gdoc.js';
+import { gdocViewOf, hiddenInDoc, OBJECT_PREFIX, partsOf, picturesOf, UNWRITABLE, type GdocOptions, type GoogleDocument, type NamedStyleType, type Parts, type StructuralElement, type Table, type TableCell } from './gdoc.js';
 import { pairUp, planRegions, refuseLoss, takeRestore, type Unit } from './regions.js';
 import { FormatError, StaleViewError, type ArticleView, type SavedBlock, type SavedDocPicture, type Splice, type WriteOptions, type WriteResult } from './types.js';
 
@@ -88,6 +89,14 @@ const LIST_PARAGRAPH_FIELDS = PARAGRAPH_FIELDS.filter((f) => !f.startsWith('inde
 /** Google refuses to set or clear pageBreakBefore on a paragraph in a table (found in the Google spike). */
 const CELL_PARAGRAPH_FIELDS = PARAGRAPH_FIELDS.filter((f) => f !== 'pageBreakBefore');
 
+/**
+ * Text as Google will insert it. It drops control characters without a word
+ * (InsertTextRequest in the API's reference), and one it dropped would put
+ * everything written after it in the wrong place. A line break is \u000b, which it keeps.
+ */
+// eslint-disable-next-line no-control-regex
+const written = (text: string) => text.replace(/[\u0000-\u0008\u000c-\u001f\ue000-\uf8ff]/g, '');
+
 const HEADINGS: NamedStyleType[] = ['HEADING_1', 'HEADING_2', 'HEADING_3', 'HEADING_4', 'HEADING_5', 'HEADING_6'];
 
 const range = (startIndex: number, endIndex: number) => ({ startIndex, endIndex });
@@ -97,6 +106,8 @@ const pick = (from: Record<string, unknown> | undefined, fields: readonly string
 interface Saved {
   element: StructuralElement;
   ordered?: boolean;
+  /** How many section breaks and tables of contents came before it, in a Doc that has any: the view shows none, so its place among the lines doesn't say which side it goes back on. */
+  breaks?: number;
 }
 
 /** A piece of a paragraph to write: text with its look, a line break or a picture. */
@@ -245,8 +256,9 @@ class Planner {
         if (r.bold) style.bold = true;
         if (r.italic) style.italic = true;
         if (r.link) style.link = { url: r.link };
+        if (UNWRITABLE.test(r.text)) throw new FormatError(`Google Docs can't be sent the symbol in “${r.text.trim().slice(0, 60)}”: it drops characters from symbol fonts. Nothing was changed. Take the symbol out, or use an ordinary character in its place.`);
         // A tab would start a list's nesting; the views never hold one.
-        out.push({ text: r.text.replace(/\t/g, ' '), style });
+        out.push({ text: written(r.text.replace(/\t/g, ' ')), style });
       }
     }
     return out;
@@ -321,7 +333,7 @@ class Planner {
     const pieces: Piece[] = [];
     for (const el of p.elements ?? []) {
       if (el.textRun?.suggestedDeletionIds?.length) continue;
-      const text = (el.textRun?.content ?? '').replace(/\n$/, '');
+      const text = written((el.textRun?.content ?? '').replace(/\n$/, ''));
       if (text) pieces.push({ text, style: pick(el.textRun?.textStyle, TEXT_FIELDS) });
       const id = el.inlineObjectElement?.inlineObjectId;
       if (id) {
@@ -530,8 +542,8 @@ class Planner {
     let at = start;
     let leftover = false;
     const next = this.byStart.get(end);
-    // Docs keeps the body's last newline and the newline before a table: keep the last paragraph's, emptied.
-    const keepLast = end === this.bodyEnd || !!next?.table;
+    // Docs keeps the body's last newline and the newline before a table, a section break or a table of contents: keep the last paragraph's, emptied.
+    const keepLast = end === this.bodyEnd || !!(next?.table || next?.sectionBreak || next?.tableOfContents);
     if (end > start) {
       const last = this.elementEndingAt(end);
       const trim = keepLast && !!last?.paragraph;
@@ -567,6 +579,28 @@ class Planner {
     return this.keptHere.has(before) || !this.inRegions.has(before);
   }
 
+  /** The section breaks and tables of contents before `index`, which the view leaves out; not the break every Doc starts with. */
+  private breaksBefore(index = Infinity): StructuralElement[] {
+    return this.parts.content.filter((el) => (el.sectionBreak || el.tableOfContents) && (el.startIndex ?? 0) > 0 && (el.startIndex ?? 0) < index);
+  }
+
+  /** How many breaks came before the first of these blocks that an earlier change took out. */
+  private homeOf(blocks: Block[]): number | undefined {
+    for (const b of blocks) {
+      const data = this.restoreLeft.find((r) => r.lines.join('\n') === b.lines.join('\n'))?.data;
+      if (data) return (JSON.parse(data) as Saved).breaks;
+    }
+    return undefined;
+  }
+
+  /** Where blocks going in at `at` go when they stood before `breaks` breaks: ahead of any break since, if nothing the view shows is between. */
+  private sideOf(at: number, breaks: number | undefined): number {
+    const spot = breaks === undefined ? undefined : this.breaksBefore(at)[breaks]?.startIndex;
+    if (spot === undefined) return at;
+    const between = this.parts.content.filter((el) => (el.startIndex ?? 0) >= spot && (el.endIndex ?? 0) <= at);
+    return between.every((el) => el.sectionBreak || el.tableOfContents || isEmpty(el)) ? spot : at;
+  }
+
   // -- one region ------------------------------------------------------------
 
   async region(units: Unit<StructuralElement>[], fresh: Block[], kept: Map<number, number>, insertAt: number): Promise<void> {
@@ -598,7 +632,7 @@ class Planner {
       const listId = u.element.paragraph?.bullet?.listId;
       const level = u.element.paragraph?.bullet?.nestingLevel ?? 0;
       const glyph = listId ? (this.parts.lists[listId]?.listProperties?.nestingLevels ?? [])[level] : undefined;
-      const saved: Saved = { element: u.element, ...(listId ? { ordered: /DECIMAL|ALPHA|ROMAN/.test(glyph?.glyphType ?? '') } : {}) };
+      const saved: Saved = { element: u.element, ...(this.breaksBefore().length ? { breaks: this.breaksBefore(u.element.startIndex ?? 0).length } : {}), ...(listId ? { ordered: /DECIMAL|ALPHA|ROMAN/.test(glyph?.glyphType ?? '') } : {}) };
       this.saved.push({ lines: u.lines, data: JSON.stringify(saved) });
     });
 
@@ -622,6 +656,7 @@ class Planner {
     for (const gap of gaps.reverse()) {
       if (!gap.removed.length && !gap.added.length) continue;
       const blocks: NewBlock[] = [];
+      const home = this.homeOf(gap.added.map((j) => fresh[j]!));
       for (const j of gap.added) blocks.push(await this.build(fresh[j]!, pairs.has(j) ? units[pairs.get(j)!]!.element : undefined));
       if (gap.removed.length) {
         const first = units[gap.removed[0]!]!.element;
@@ -632,10 +667,14 @@ class Planner {
           if (own.has(el) || isEmpty(el) || (el.startIndex ?? 0) < (first.startIndex ?? 0) || (el.endIndex ?? 0) > (last.endIndex ?? 0)) continue;
           refuseLoss(hiddenInDoc(el, 'deleted'), units[gap.removed[0]!]!.lines, 'Google Docs');
         }
-        this.replace(first.startIndex ?? 0, last.endIndex ?? 0, blocks);
+        const start = first.startIndex ?? 0;
+        const spot = this.sideOf(start, home);
+        this.replace(start, last.endIndex ?? 0, spot === start ? blocks : []);
+        if (spot !== start) this.replace(spot, spot, blocks);
       } else {
         const at = gap.next !== undefined ? (units[gap.next]!.element.startIndex ?? 0) : gap.prev !== undefined ? (units[gap.prev]!.element.endIndex ?? 0) : insertAt;
-        this.replace(at, at, blocks);
+        const spot = this.sideOf(at, home);
+        this.replace(spot, spot, blocks);
       }
     }
   }

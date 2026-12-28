@@ -287,6 +287,13 @@ const UNSEEN: Record<string, string> = {
 };
 
 /**
+ * Characters Google drops from text it is sent: the Private Use Area, where
+ * symbol fonts keep theirs (a bullet or arrow pasted from Word), as the API's
+ * reference says of InsertTextRequest.
+ */
+export const UNWRITABLE = /[\ue000-\uf8ff]/;
+
+/**
  * What an element holds that its markdown doesn't, and that writing it again
  * would drop. The Docs API can't put any of these back as they were.
  * `rebuilt` is for a paragraph rewritten in place, which keeps one overall look.
@@ -310,6 +317,7 @@ export function hiddenInDoc(el: StructuralElement, how: 'rebuilt' | 'replaced' |
         const link = v?.textStyle?.link;
         if (link && !link.url) found.push('a link to another place in the Doc');
       }
+      if (UNWRITABLE.test(part.textRun?.content ?? '')) found.push('a character from a symbol font');
       if (part.textRun?.content?.trim()) runs.push(part.textRun.textStyle ?? {});
     }
   };
