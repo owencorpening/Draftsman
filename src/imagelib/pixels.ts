@@ -91,18 +91,50 @@ function jpeg(b: Buffer): Pixels | undefined {
 }
 
 /** Whether EXIF says the picture is shown turned a quarter: orientation 5 to 8. */
-function exifSideways(tiff: Buffer): boolean {
+const exifSideways = (tiff: Buffer): boolean => exifOrientation(tiff) >= 5;
+
+/** How EXIF says the picture is turned or mirrored, 1 to 8; 1, as it is, when it doesn't say. */
+function exifOrientation(tiff: Buffer): number {
   try {
     const little = text(tiff, 0, 2) === 'II';
     const u16 = (at: number) => (little ? tiff.readUInt16LE(at) : tiff.readUInt16BE(at));
     const ifd = little ? tiff.readUInt32LE(4) : tiff.readUInt32BE(4);
     for (let n = 0; n < u16(ifd); n++) {
       const entry = ifd + 2 + n * 12;
-      if (u16(entry) === 0x0112) return u16(entry + 8) >= 5 && u16(entry + 8) <= 8;
+      if (u16(entry) !== 0x0112) continue;
+      const said = u16(entry + 8);
+      return said >= 1 && said <= 8 ? said : 1;
     }
   } catch (e) {
     // Damaged EXIF doesn't make the size unreadable.
     if (!(e instanceof RangeError)) throw e;
   }
-  return false;
+  return 1;
+}
+
+/** What a WebP says about itself that a copy in another format has to keep, or say it lost. */
+export interface WebpTraits {
+  /** Its EXIF orientation, 1 to 8. Browsers ignore it in a WebP, though they follow it in a JPEG. */
+  orientation: number;
+  /** Saved with no loss, as drawings and screenshots are. */
+  lossless: boolean;
+  /** It has more than one frame. */
+  moving: boolean;
+}
+
+export function webpTraits(b: Buffer): WebpTraits {
+  const out: WebpTraits = { orientation: 1, lossless: false, moving: false };
+  for (let i = 12; i + 8 <= b.length; ) {
+    const kind = text(b, i, i + 4);
+    const size = b.readUInt32LE(i + 4);
+    const data = b.subarray(i + 8, i + 8 + size);
+    if (kind === 'VP8L') out.lossless = true;
+    else if (kind === 'ANIM') out.moving = true;
+    // Some programs put the name JPEG gives EXIF before it here too.
+    else if (kind === 'EXIF') out.orientation = exifOrientation(text(data, 0, 6) === 'Exif\0\0' ? data.subarray(6) : data);
+    // A frame's own chunks come after its 16 bytes of place and time.
+    else if (kind === 'ANMF' && text(data, 16, 20) === 'VP8L') out.lossless = true;
+    i += 8 + size + (size % 2);
+  }
+  return out;
 }

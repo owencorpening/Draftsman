@@ -88,7 +88,7 @@ export function underPicture(lines: string[], blocks: [number, number][], line: 
 
 /** What a provenance file says that matters here. */
 export interface SourceRecord {
-  image?: { sha256?: string };
+  image?: { sha256?: string; /** The original, when the file is a copy of it in another format. */ convertedFrom?: { sha256?: string } };
 }
 
 export type SourceProblem =
@@ -101,7 +101,9 @@ export type SourceProblem =
 export function sourceProblem(p: { record: SourceRecord | undefined; under: Pick<UnderPicture, 'credited'>; own: boolean; bytes?: Uint8Array | undefined }): SourceProblem | undefined {
   if (p.record) {
     const recorded = p.record.image?.sha256;
-    return p.bytes && recorded && recorded !== createHash('sha256').update(p.bytes).digest('hex') ? 'other-file' : undefined;
+    if (!p.bytes || !recorded) return undefined;
+    const is = createHash('sha256').update(p.bytes).digest('hex');
+    return is === recorded || is === p.record.image?.convertedFrom?.sha256 ? undefined : 'other-file';
   }
   return p.own || p.under.credited ? undefined : 'no-source';
 }

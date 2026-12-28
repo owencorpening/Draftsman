@@ -10,6 +10,7 @@ import path from 'node:path';
 
 import puppeteer, { type Browser, type Page } from 'puppeteer-core';
 
+import { webpTraits } from '../imagelib/index.js';
 import { BrowserStartError, findBrowser } from './browser.js';
 
 export { BrowserNotFoundError, BrowserStartError, browserCandidates, findBrowser } from './browser.js';
@@ -272,6 +273,72 @@ export async function shrinkImages(images: Buffer[], options: RenderOptions = {}
     ),
   );
   return out.map((b) => (b === null ? null : Buffer.from(b, 'base64')));
+}
+
+export interface ConvertedPicture {
+  bytes: Buffer;
+  type: 'image/png' | 'image/jpeg';
+  /** The original moves, and this is its first frame. */
+  still: boolean;
+}
+
+/**
+ * A WebP as a PNG or JPEG of the same size in pixels, or null for bytes Chrome
+ * can't decode. One saved without loss, or with any see-through part, becomes a
+ * PNG; any other, usually a photo, a JPEG, which is far smaller. The turn in
+ * its EXIF is made here, because Chrome doesn't, and the copy carries no EXIF.
+ */
+export async function convertWebp(webp: Buffer, options: RenderOptions = {}): Promise<ConvertedPicture | null> {
+  const { orientation, lossless, moving } = webpTraits(webp);
+  const url = await withPage('<!doctype html><html><body></body></html>', { ...options, allowNetwork: false, scale: 1 }, (page) =>
+    page.evaluate(
+      async (src: string, turn: number, png: boolean) => {
+        const img = new Image();
+        img.src = src;
+        try {
+          await img.decode();
+        } catch {
+          return null;
+        }
+        const w = img.naturalWidth;
+        const h = img.naturalHeight;
+        const canvas = document.createElement('canvas');
+        canvas.width = turn >= 5 ? h : w;
+        canvas.height = turn >= 5 ? w : h;
+        const ctx = canvas.getContext('2d', { willReadFrequently: true })!;
+        // Where each EXIF orientation puts the stored picture's x and y.
+        const moves: [number, number, number, number, number, number][] = [
+          [1, 0, 0, 1, 0, 0],
+          [-1, 0, 0, 1, w, 0],
+          [-1, 0, 0, -1, w, h],
+          [1, 0, 0, -1, 0, h],
+          [0, 1, 1, 0, 0, 0],
+          [0, 1, -1, 0, h, 0],
+          [0, -1, -1, 0, h, w],
+          [0, -1, 1, 0, 0, w],
+        ];
+        ctx.setTransform(...moves[turn - 1]!);
+        ctx.drawImage(img, 0, 0);
+        let asPng = png;
+        // In strips, so a large photo isn't copied whole.
+        for (let y = 0; !asPng && y < canvas.height; y += 256) {
+          const px = ctx.getImageData(0, y, canvas.width, Math.min(256, canvas.height - y)).data;
+          for (let i = 3; i < px.length; i += 4) {
+            if (px[i]! < 255) {
+              asPng = true;
+              break;
+            }
+          }
+        }
+        return asPng ? canvas.toDataURL('image/png') : canvas.toDataURL('image/jpeg', 0.95);
+      },
+      `data:image/webp;base64,${webp.toString('base64')}`,
+      orientation,
+      lossless,
+    ),
+  );
+  const made = /^data:(image\/(?:png|jpeg));base64,(.+)$/s.exec(url ?? '');
+  return made ? { bytes: Buffer.from(made[2]!, 'base64'), type: made[1] as ConvertedPicture['type'], still: moving } : null;
 }
 
 /** The image type of some bytes when they are a PNG, JPEG, GIF or WebP. */
