@@ -5,8 +5,12 @@
   "kind": "api",
   "enabledByDefault": false,
   "terms": {
-    "read": "2026-12-27",
+    "read": "2026-12-28",
     "links": [
+      {
+        "url": "https://www.metmuseum.org/policies/terms-and-conditions",
+        "about": "Terms and conditions, last updated October 25, 2018: Open Access pictures, everything else, and use of the API"
+      },
       {
         "url": "https://metmuseum.github.io/",
         "about": "API documentation, updated September 4, 2026: access, request limit, the fields of a record"
@@ -17,7 +21,11 @@
       }
     ],
     "notes": [
-      "Not read yet: the API's terms and conditions and the museum's Open Access page (https://www.metmuseum.org/policies/terms-and-conditions, https://www.metmuseum.org/about-the-met/policies-and-documents/open-access). The site answered a script with a browser check. The API documentation says use of the API is subject to them.",
+      "Terms: \"By waiving any rights to Materials identified as Open Access, the Museum makes those Materials available for any purpose, including commercial and noncommercial use, free of charge and without requiring permission from the Museum.\" They are \"made available under a Creative Commons Zero (CC0) license\". The terms ask for no credit on them.",
+      "Terms: what isn't Open Access is for \"limited noncommercial, educational, and personal use only, or for fair use\". Draftsman offers none of it.",
+      "Terms, on the API: it \"provides access to images in the Museum's collection that it believes is in the public domain\". The museum doesn't guarantee that the API is available or its content accurate, and may limit or end access.",
+      "Terms, on the API: \"The Museum's Privacy Policy applies to The Met Collection API. The Museum will monitor, collect and store IP addresses\". The policy: https://www.metmuseum.org/policies/privacy-policy.",
+      "Not read: the museum's separate Open Access page (https://www.metmuseum.org/about-the-met/policies-and-documents/open-access). The site answers a script with a browser check. The terms above state the license.",
       "API documentation: \"we do not require API users to register or obtain an API key\". \"Please limit request rate to 80 requests per second.\" Draftsman looks up at most five records at a time and 40 for one search.",
       "API documentation: the API gives access to \"corresponding high resolution images (JPEG format) that are in the public domain\", and a record has its image \"if the image is available under Open Access\". So images are downloaded. Nothing is said there about hotlinking.",
       "API documentation: isPublicDomain, \"When 'true' indicates an artwork in the Public Domain\". Only true passes the license check; false, or none, fails. A record that isn't open access has no image address either, so it isn't offered at all.",

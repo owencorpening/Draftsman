@@ -182,7 +182,7 @@ Source definitions and presets
 - Presets: Wikimedia Commons and Pixabay are on by default. Openverse, The Cleveland Museum of Art, The Metropolitan Museum of Art, a local folder and Pexels are off until the user turns them on. The museums are off because they have only artworks, which would crowd the photos most articles need. Pexels is for people who already have a key. A config that turns a source on or off always wins over the default.
 - With no config and no keys, `search_images` returns Wikimedia Commons results.
 - Openverse is asked only for licenses that allow commercial use and changes (`license_type=commercial,modification`). `check_license` still runs on every pick.
-- Each preset's rules follow its terms as read on Nov 25, 2026 (Openverse and Wikimedia Commons: Dec 23, 2026; The Cleveland Museum of Art: Dec 25, 2026; The Metropolitan Museum of Art: Dec 27, 2026), and cite them: Pixabay images are downloaded, never hotlinked, and its searches are cached for 24 hours. No preset has an on-pick URL, because none of the sources asks for one.
+- Each preset's rules follow its terms as read on Nov 25, 2026 (Openverse and Wikimedia Commons: Dec 23, 2026; The Cleveland Museum of Art: Dec 25, 2026; The Metropolitan Museum of Art: Dec 28, 2026), and cite them: Pixabay images are downloaded, never hotlinked, and its searches are cached for 24 hours. No preset has an on-pick URL, because none of the sources asks for one.
 
 Tests: `test/sources.test.ts`
 

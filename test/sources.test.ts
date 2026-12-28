@@ -30,7 +30,7 @@ describe('presets', () => {
 
   it('cite the terms they follow, with the date they were read', async () => {
     const { sources } = loadSources((await workspace()).dir);
-    const read: Record<string, string> = { openverse: '2026-12-23', wikimedia: '2026-12-23', cleveland: '2026-12-25', metmuseum: '2026-12-27' };
+    const read: Record<string, string> = { openverse: '2026-12-23', wikimedia: '2026-12-23', cleveland: '2026-12-25', metmuseum: '2026-12-28' };
     for (const { def } of sources) {
       expect(def.terms.read, def.id).toBe(read[def.id] ?? '2026-11-25');
       expect(def.terms.links.length, def.id).toBeGreaterThan(0);
