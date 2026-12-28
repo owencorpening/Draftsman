@@ -166,11 +166,11 @@ export const GROUPS: { title: string; tools: Record<string, Entry> }[] = [
         example: { ask: 'Show me the pictures for the water tower spot.', args: { refs: ['local:water-tower.png'], spot: 'a small-town water tower at sunrise' }, back: 'A grid with one picture: “Water tower at sunrise”, CC0.' },
       },
       place_image: {
-        seen: 'bdcdff3e',
+        seen: '6bba4786',
         does: 'Puts a picture that passed the license check into a spot, with its alt text and credit. Give it a caption and it becomes a numbered figure, like the table figures.',
         defaults: { alt: { words: 'the spot’s own description' }, caption: { words: 'no caption and no number' }, allowUnknownLicense: { value: false } },
         article: { file: 'yes', doc: 'yes', how: 'replaces the spot with the picture and adds the credit under it. With a caption, that goes between them as “Figure N.”, every figure is numbered in order again, and mentions such as “see Figure 2” are updated to match. A mention that fits no figure is left as you wrote it, and you’re told', undo: 'The picture’s files stay in the images folder.' },
-        files: { when: 'yes', what: 'the picture, and a record of where it came from and its license, in the images folder' },
+        files: { when: 'yes', what: 'the picture, and a record of where it came from and its license, in the images folder. A Word file can’t hold a WebP, so one is converted to PNG or JPEG with Chrome or Edge, and the original is kept beside the copy' },
         network: { short: 'The image’s source', what: 'the site the picture is downloaded from. A picture from your own folder uses no network', hosts: ['cdn.pixabay.com'] },
         example: {
           ask: 'Use it for the first spot.',

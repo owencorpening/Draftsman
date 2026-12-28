@@ -246,7 +246,7 @@ Puts a picture that passed the license check into a spot, with its alt text and 
 
 - **Changes in the article:** replaces the spot with the picture and adds the credit under it. With a caption, that goes between them as “Figure N.”, every figure is numbered in order again, and mentions such as “see Figure 2” are updated to match. A mention that fits no figure is left as you wrote it, and you’re told.
 - **Undo:** yes, with `undo_change`. The picture’s files stay in the images folder.
-- **Writes files:** the picture, and a record of where it came from and its license, in the images folder.
+- **Writes files:** the picture, and a record of where it came from and its license, in the images folder. A Word file can’t hold a WebP, so one is converted to PNG or JPEG with Chrome or Edge, and the original is kept beside the copy.
 - **Network:** the site the picture is downloaded from. A picture from your own folder uses no network.
 
 > **You ask:** “Use it for the first spot.”

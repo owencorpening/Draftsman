@@ -112,7 +112,7 @@ export function imageSize(bytes: Buffer): { type: 'png' | 'jpeg' | 'gif'; width:
       i += 2 + bytes.readUInt16BE(i + 2);
     }
   }
-  throw new FormatError('Word files take PNG, JPEG or GIF pictures; this picture is none of those.');
+  throw new FormatError('Word files take PNG, JPEG or GIF pictures; this picture is none of those. Save it as a PNG or JPEG and use that file. (place_image converts a WebP itself.)');
 }
 
 // ---------------------------------------------------------------------------

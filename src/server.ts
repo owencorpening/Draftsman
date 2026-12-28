@@ -35,7 +35,7 @@ import { BrandCorrection, CORRECTION_SCOPES, MAILBOX_FINDING_KINDS } from './mai
 import { BRAND_PATH, BrandFile, unanswered, withAnswers, type BrandChange } from './brand.js';
 import { PARAGRAPH_KINDS } from './document-checks.js';
 import { readBrand, writeBrand } from './brand-store.js';
-import { fingerprintImages, shrinkImages, type RenderOptions } from './render/index.js';
+import { convertWebp, fingerprintImages, shrinkImages, type RenderOptions } from './render/index.js';
 import { SlotError } from './slots.js';
 import { listSetup } from './setup.js';
 import { DefinitionError, IMAGE_TYPES, PRESETS_DIR, SHAPES } from './imagelib/index.js';
@@ -201,6 +201,7 @@ export function createServer(options: ServerOptions = {}): McpServer {
     http,
     keys,
     cacheDir: options.cacheDir ?? defaultCacheDir(env),
+    convert: (webp) => convertWebp(webp, options.renderOptions ?? {}),
     log,
     ...(options.now ? { now: options.now } : {}),
   });
@@ -601,7 +602,8 @@ export function createServer(options: ServerOptions = {}): McpServer {
         'credit, every figure in the article is renumbered in order, and references such as “see Figure 2” are updated to ' +
         'still point at the same figure. Tell the user each reference under renumbered.updated, and any under ' +
         'renumbered.problems, which are left as written. Give a caption when the article’s other pictures are numbered; ' +
-        'never for a cover or header image. For a Google Doc ' +
+        'never for a cover or header image. A Word file can’t hold a WebP, so one is converted to PNG or JPEG: ' +
+        'image.convertedFrom is the original, kept beside it; tell the user anything in image.note. For a Google Doc ' +
         'the images folder is in .draftsman/gdocs/<document ID>/ in the working folder. Refuses any ' +
         'image that hasn’t passed check_license. If any step fails, the article is left unchanged. The edit is one change ' +
         'undo_change can reverse. An image whose license is unknown fails check_license; set allowUnknownLicense only after ' +

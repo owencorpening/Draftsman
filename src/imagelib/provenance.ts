@@ -5,13 +5,23 @@ import type { LicenseVerdict } from './licenses.js';
 import type { SourceDefinition } from './schema.js';
 import type { Candidate } from './search.js';
 
+export interface RecordedFile {
+  file: string;
+  sha256: string;
+  bytes: number;
+  contentType: string;
+}
+
 export interface ProvenanceInput {
   def: SourceDefinition;
   candidate: Candidate;
   /** The verdict of the check, with when it was made. */
   verdict: LicenseVerdict & { checkedAt: string };
   /** The downloaded file, or the link the image is used from where the source says to hotlink. */
-  image: { file: string; sha256: string; bytes: number; contentType: string } | { hotlink: string };
+  image: (RecordedFile & {
+    /** The file as downloaded, when `file` is a copy of it in another format. */
+    convertedFrom?: RecordedFile & { note?: string };
+  }) | { hotlink: string };
   alt: string;
   credit: string;
   /** What the source was searched for, if known. */
