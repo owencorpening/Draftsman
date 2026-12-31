@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- License changed from MIT to all rights reserved. Earlier versions stay MIT.
 - New image source that needs no key: The Metropolitan Museum of Art's open access collection. It's off until you turn it on with `"metmuseum": true`. Only pictures whose own record says public domain pass the license check. The museum gives no picture sizes, so it brings back nothing when you ask for a shape or size. In a source definition, `search.lookup` is for a source whose search answers with ids only, and a license field can be true or false.
 - A WebP picture can go in a Word file. `place_image` used to refuse it; now it makes a PNG or JPEG copy with your Chrome or Edge, at the same size, with see-through parts kept and a photo stored on its side turned upright. The original stays beside the copy and the record names both. An animated WebP becomes its first frame, and you're told.
 - Google Docs edits are safer. An edit right before a section break or a table of contents works; Google used to refuse it. Undo puts a paragraph back on its own side of the break. Words with a character from a symbol font, such as an arrow pasted from Word, are left alone with an error that says so, because Google drops that character when text is written.

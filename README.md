@@ -5,7 +5,7 @@
 
 # Draftsman
 
-[![tests](https://img.shields.io/github/actions/workflow/status/owencorpening/Draftsman/ci.yml?label=tests)](https://github.com/owencorpening/Draftsman/actions/workflows/ci.yml) [![license](https://img.shields.io/github/license/owencorpening/Draftsman)](LICENSE) [![status](https://img.shields.io/badge/status-early-lightgrey)](https://github.com/owencorpening/Draftsman)
+[![tests](https://img.shields.io/github/actions/workflow/status/owencorpening/Draftsman/ci.yml?label=tests)](https://github.com/owencorpening/Draftsman/actions/workflows/ci.yml) [![status](https://img.shields.io/badge/status-early-lightgrey)](https://github.com/owencorpening/Draftsman)
 
 Draftsman takes a markdown or Word draft to a publish-ready post. You talk to the AI you already use, and Draftsman does the layout work: images found, licensed and credited, tables turned into figures, pull quotes picked and styled, figures numbered, weak lists fixed and a carousel built from the summary.
 
@@ -403,7 +403,7 @@ See [docs/competitors.md](docs/competitors.md) for a sourced comparison.
 
 ## License
 
-MIT
+All rights reserved. See LICENSE.
 
 Brand art in `brand/` is not covered by this licence; see `brand/license.txt`.
 

@@ -538,7 +538,7 @@ Google Docs (in 1.0, Decision 9: reading, writing, the image uploader, opening a
 
 ## Not in version 1
 
-- A paid tier inside Draftsman. Draftsman stays free and MIT. The Accessibility and Brand Pack for the side panels is sold separately from 1.0 and unlocked by a signed key checked in the panel, with no server ([docs/pack-license.md](docs/pack-license.md)).
+- A paid tier inside Draftsman. Draftsman stays free. The Accessibility and Brand Pack for the side panels is sold separately from 1.0 and unlocked by a signed key checked in the panel, with no server ([docs/pack-license.md](docs/pack-license.md)).
 - Unsplash. Its terms rule out downloading and need app approval.
 - Image editing, or hosting images anywhere.
 - Image generators and the git destination. They come in version 2 (Decision 8); see [Version 2](#version-2).

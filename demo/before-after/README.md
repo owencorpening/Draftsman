@@ -44,4 +44,4 @@ When you're done, `claude mcp remove draftsman -s local` in that folder removes 
 
 `garden-plan.png` and `mulch-screenshot.png` were drawn for this demo by `scripts/make-before-after-drafts.py`, which also makes the Word drafts. So the plan has no credit, as the demo needs, and no real rights problem.
 
-The photos in `one-prompt/after/` are other people's work from Wikimedia Commons, under CC BY and CC BY-SA, not this repo's MIT license. Each one's source and license are in the `.provenance.json` beside it.
+The photos in `one-prompt/after/` are other people's work from Wikimedia Commons, under CC BY and CC BY-SA, not covered by this repo's license. Each one's source and license are in the `.provenance.json` beside it.
