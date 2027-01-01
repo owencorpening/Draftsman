@@ -46,9 +46,12 @@ This writes `panels/word/out/`: the manifest with every address under `--base`, 
 - `test/word-panel-alt-text.test.ts`: Approve and Edit set the picture's alt text and log it; Reject and Decorative change only the mailbox; a floating picture is refused; the next `sync_panel` keeps what was decided.
 - `test/word-panel-apply.test.ts`: Apply sets the color, font or spacing, marks the finding applied and logs it, and changes nothing when the place has changed or is lost.
 - `test/word-panel.test.ts`: the document read through a stand-in of Word's API gives the same model as the .docx; the strip; the manifest's addresses, icons and resources; the bundle runs with no Node.
+- `test/word-panel-trouble.test.ts`: tracked changes, comments, footnotes, text boxes, empty and protected documents, text that moves while Apply works, and Word refusing a call or never answering.
 - `test/word-panel-accessibility.test.ts`: the built page in a real browser with the stand-in of Word (`test/panel-page.ts`): every action by keyboard, where focus goes, what is said, names, contrast in light, dark and high contrast, 320 pixels wide at 200% text, and axe's rules.
 - CI's "Word panel manifest" job runs Microsoft's validator, `office-addin-manifest validate`, which asks Microsoft's validation service.
 
 ## Trying it in Word
 
 The files have to be served over https first, at the `--base` the build used. Then, in Word on the web: Insert, Add-ins, Upload My Add-in, and pick `manifest.xml`. The panel opens from **Check document** on the Home tab.
+
+`npm run measure-word-panel` makes reports of 10, 50 and 200 pages and times the check and Jump in the built panel, with the stand-in of Word. What Word itself takes to hand over the document isn't in its numbers.

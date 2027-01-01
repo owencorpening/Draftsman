@@ -27,6 +27,8 @@ declare global {
   interface Window {
     /** The stand-in behind the open page. */
     office: FakeOffice;
+    /** What the page has of Word: the stand-in's, which a test can make refuse. */
+    Word: FakeOffice['word'];
   }
 }
 
@@ -42,10 +44,25 @@ export interface OpenOptions {
   height?: number;
   /** The document has no mailbox yet. */
   noMailbox?: boolean;
+  /** Another document than the sample. */
+  document?: PanelDocument;
+  /** Runs in the page before anything else, once the stand-in of Word is there: a test makes Word refuse something. */
+  before?: string;
+  /** Served in place of office.js: empty, it is there but does nothing. */
+  officeJs?: string;
+  /** Milliseconds to wait for the first check. */
+  wait?: number;
+}
+
+/** A document for the stand-in of Word, with what sync_panel left in it. */
+export interface PanelDocument {
+  docx: string;
+  mailbox: string;
+  brand: string;
 }
 
 /** features.docx after sync_panel, with something for every part of the panel: findings with a fix and without, two pictures with a draft each, and two brand corrections. */
-async function sample(dir: string): Promise<{ docx: string; mailbox: string; brand: string }> {
+async function sample(dir: string): Promise<PanelDocument> {
   const file = path.join(dir, 'a.docx');
   await copyFile(path.join(import.meta.dirname, 'fixtures', 'docx', 'features.docx'), file);
   const zip = await JSZip.loadAsync(await readFile(file));
@@ -80,6 +97,7 @@ async function standIn(): Promise<string> {
           window.office = office;
           window.Word = { run: (batch) => office.word.run(batch) };
           window.Office.context = { officeTheme: s.theme, document: { customXmlParts: office.customXmlParts } };
+          if (s.before) new Function(s.before)();
         });
         window.Office = { onReady: (callback) => void ready.then(() => callback({ host: 'Word' })) };`,
       resolveDir: import.meta.dirname,
@@ -135,7 +153,7 @@ export class PanelPages {
     page.on('request', (req) => {
       const url = new URL(req.url());
       if (url.hostname === '127.0.0.1') void req.continue();
-      else if (url.hostname === 'appsforoffice.microsoft.com') void req.respond({ contentType: 'text/javascript', body: this.office });
+      else if (url.hostname === 'appsforoffice.microsoft.com') void req.respond({ contentType: 'text/javascript', body: o.officeJs ?? this.office });
       else void req.abort();
     });
     await page.evaluateOnNewDocument(
@@ -143,11 +161,11 @@ export class PanelPages {
         Object.assign(window, { sample: s });
         if (key) localStorage.setItem('draftsman-pack-key', key);
       },
-      { docx: this.data.docx, mailbox: o.noMailbox ? null : this.data.mailbox, brand: this.data.brand, theme: o.theme },
+      { ...(o.document ?? this.data), ...(o.noMailbox && { mailbox: null }), theme: o.theme, before: o.before },
       o.unlocked ? this.packKey : null,
     );
     await page.goto(`http://127.0.0.1:${(this.server.address() as { port: number }).port}/taskpane.html`);
-    await page.waitForFunction(() => document.getElementById('say')!.textContent !== '');
+    await page.waitForFunction(() => document.getElementById('say')!.textContent !== '', { timeout: o.wait ?? 30_000 });
     return page;
   }
 

@@ -32,6 +32,13 @@ export async function fakeOffice(bytes: Buffer, o: { mailbox?: string } = {}): P
     const run = p.content.find((c) => c.type === 'text' && c.text.trim()) as { color?: string; font?: string } | undefined;
     return { color: (run?.color ?? '#000000').toUpperCase(), font: run?.font ?? 'Calibri', before: p.spaceBefore ?? 0, after: p.spaceAfter ?? 0 };
   });
+  const partOf = (p: { ns: string; xml: string }): CustomXmlPart => ({
+    getXmlAsync: (done) => done({ status: 'succeeded', value: p.xml }),
+    deleteAsync: (done) => {
+      office.parts.splice(office.parts.indexOf(p), 1);
+      done({ status: 'succeeded', value: undefined });
+    },
+  });
   const office: FakeOffice = {
     calls: [],
     selected: null,
@@ -62,9 +69,12 @@ export async function fakeOffice(bytes: Buffer, o: { mailbox?: string } = {}): P
           load: () => undefined,
         });
         const paragraph = (i: number): WordParagraph => ({
+          // As it was at the last sync that loaded it.
           text: office.texts[i]!,
           font: font(i),
-          load: () => undefined,
+          load(props) {
+            if (props.includes('text')) pending.push(() => (this.text = office.texts[i]!));
+          },
           get spaceBefore() {
             return office.looks[i]!.before;
           },
@@ -93,21 +103,28 @@ export async function fakeOffice(bytes: Buffer, o: { mailbox?: string } = {}): P
             },
           },
           select: () => pending.push(() => (office.selected = { paragraph: i })),
-          search: (text) => {
+          search: (code) => {
+            // Word's codes: ^^ is a caret, ^t a tab and ^l a line break.
+            const text = code.replace(/\^(.)/g, (_all, c: string) => ({ t: '\t', l: '\n' })[c] ?? c);
+            // Word finds straight and curly quotes for each other.
+            const plain = (t: string) => t.replace(/[“”]/g, '"').replace(/[‘’]/g, "'");
             const found = { items: [] as WordRange[], load: () => undefined };
             pending.push(() => {
               let n = 0;
-              for (let at = office.texts[i]!.indexOf(text); at >= 0; at = office.texts[i]!.indexOf(text, at + text.length), n++) {
+              const all = plain(office.texts[i]!);
+              for (let at = all.indexOf(plain(text)); at >= 0; at = all.indexOf(plain(text), at + text.length), n++) {
                 const occurrence = n;
-                found.items.push({ font: font(i), select: () => pending.push(() => (office.selected = { paragraph: i, occurrence, text })) });
+                found.items.push({ text: office.texts[i]!.slice(at, at + text.length), load: () => undefined, font: font(i), select: () => pending.push(() => (office.selected = { paragraph: i, occurrence, text })) });
               }
             });
             return found;
           },
           getRange: () => ({
+            text: office.texts[i]!,
+            load: () => undefined,
             font: font(i),
             select: () => pending.push(() => (office.selected = { paragraph: i })),
-            expandTo: (other: WordRange) => ({ font: font(i), select: () => pending.push(() => (office.selected = { paragraph: i, through: (other as unknown as { at: number }).at })) }),
+            expandTo: (other: WordRange) => ({ text: office.texts[i]!, load: () => undefined, font: font(i), select: () => pending.push(() => (office.selected = { paragraph: i, through: (other as unknown as { at: number }).at })) }),
             at: i,
           }) as unknown as ReturnType<WordParagraph['getRange']>,
         });
@@ -130,19 +147,13 @@ export async function fakeOffice(bytes: Buffer, o: { mailbox?: string } = {}): P
     },
     customXmlParts: {
       getByNamespaceAsync: (ns, cb) => {
-        const parts: CustomXmlPart[] = office.parts.filter((p) => p.ns === ns).map((p) => ({
-          getXmlAsync: (done) => done({ status: 'succeeded', value: p.xml }),
-          deleteAsync: (done) => {
-            office.parts.splice(office.parts.indexOf(p), 1);
-            done({ status: 'succeeded', value: undefined });
-          },
-        }));
-        cb({ status: 'succeeded', value: parts });
+        cb({ status: 'succeeded', value: office.parts.filter((p) => p.ns === ns).map(partOf) });
       },
       addAsync: (xml, cb) => {
         const ns = /xmlns="([^"]+)"/.exec(xml)?.[1] ?? '';
-        office.parts.push({ ns, xml });
-        cb({ status: 'succeeded', value: { getXmlAsync: () => undefined, deleteAsync: () => undefined } });
+        const part = { ns, xml };
+        office.parts.push(part);
+        cb({ status: 'succeeded', value: partOf(part) });
       },
     },
   };

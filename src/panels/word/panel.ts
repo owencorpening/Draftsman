@@ -2,45 +2,84 @@
 // The task pane gives a WordHost; tests give a stand-in. Nothing here touches
 // Office or the page.
 
-import { checkDocument, documentParagraphs, type BrandProfile, type DocumentModel, type Metrics, type Picture } from '../../document-checks.js';
+import { checkDocument, checkSpacing, documentParagraphs, type BrandProfile, type DocumentModel, type Metrics, type Picture } from '../../document-checks.js';
 import { docxModel } from '../../formats/docx-model.js';
 import { packageFromFlatOpc } from '../../formats/flat-opc.js';
 import { BRAND_NS, brandFromXml, checksProfile, describeChange, type BrandChange } from '../../brand.js';
 import { mailboxFromXml, mailboxXml } from '../../mailbox-part.js';
-import type { Fix, Mailbox, MailboxFinding, MailboxProblem } from '../../mailbox.js';
-import { findPicture, findText, type Place } from './places.js';
+import type { Fix, Location, Mailbox, MailboxFinding, MailboxProblem } from '../../mailbox.js';
+import { findPicture, findText, sameWords, squash, timesIn, type Place } from './places.js';
 import { metricsStrip, type StripItem } from './strip.js';
 
-/** The little of Word's add-in API the panel uses. */
+type TextLocation = Extract<Location, { type: 'text' }>;
+
+/** Where a picture is in a document Word gave, and the alt text of every picture in its paragraph. */
+export type PictureFinder = (ooxml: string) => { place: Place; altTexts: string[] };
+
+/**
+ * The little of Word's add-in API the panel uses. What changes or selects a
+ * place finds it in the same batch, on the paragraphs it then works on: words
+ * that moved while the panel was looking can't send a change somewhere else.
+ */
 export interface WordHost {
   /** The document's body as a flat Word document (Word.Body.getOoxml). */
   bodyOoxml(): Promise<string>;
   /** Each paragraph's text, in order (Word.Body.paragraphs). */
   paragraphTexts(): Promise<string[]>;
-  /** Selects the `occurrence`-th match of `text` in a paragraph, or the whole paragraph(s) when the text is too long to search for. */
-  selectText(paragraph: number, text: string, occurrence: number, paragraphs: number): Promise<void>;
-  /** Selects a whole paragraph. */
-  selectParagraph(paragraph: number): Promise<void>;
+  /** Finds the words and selects them, or the whole paragraph(s) when Word's search can't take them. */
+  selectText(loc: TextLocation): Promise<Place>;
+  /** Selects the paragraph a picture is in. */
+  selectPicture(find: PictureFinder): Promise<Place>;
   /** The text of the mailbox's custom XML part, or null when the document has none. */
   readMailbox(): Promise<string | null>;
   /** The text of the brand's custom XML part, which sync_panel keeps in the file, or null. */
   readBrand(): Promise<string | null>;
-  /** Writes the mailbox's part, in place of the one there. */
+  /** Writes the mailbox's part, in place of the one there. When Word refuses, the one there stays. */
   writeMailbox(xml: string): Promise<void>;
   /**
-   * Sets the alt text of the `index`-th picture in a paragraph. `pictures` is
-   * how many the paragraph should have: when Word counts another number (a
-   * picture that floats beside the text isn't in its list), it changes nothing
-   * and says so.
+   * Sets a picture's alt text. Changes nothing, and says so, when Word counts
+   * another number of pictures in the paragraph ("floating": one that floats
+   * beside the text isn't in its list) or the alt texts there aren't those of
+   * the document it gave ("lost").
    */
-  setAltText(paragraph: number, index: number, pictures: number, text: string): Promise<boolean>;
+  setAltText(find: PictureFinder, text: string): Promise<'done' | 'lost' | 'floating'>;
   /**
-   * Makes a finding's fix at its place: the `occurrence`-th match of `text` in
-   * a paragraph, or whole paragraphs when the text is too long to search for
-   * or covers several. Checks first that the place still has the fix's `from`
-   * value, in every paragraph it covers; if not, changes nothing and says so.
+   * Finds the words again and makes the fix there. Changes nothing, and says
+   * why, when they are gone or in several places ("lost"), the place no longer
+   * has the fix's `from` value ("changed"), or it has several looks ("mixed").
    */
-  applyFix(paragraph: number, text: string, occurrence: number, paragraphs: number, fix: Fix): Promise<boolean>;
+  applyFix(loc: TextLocation, fix: Fix): Promise<'done' | 'lost' | 'changed' | 'mixed'>;
+}
+
+/** Word took too long to answer. */
+export class WordSilent extends Error {}
+
+/** A change is in the document, but Word wouldn't save it in the mailbox. `cause` is what Word said. */
+export class NotNoted extends Error {}
+
+const SILENT_MINUTES = 2;
+
+/** What went wrong and what to do next, in words for the person. */
+export function whatNext(e: unknown, doing: 'check' | 'list' | 'jump' | 'change'): string {
+  const noted = e instanceof NotNoted;
+  const cause = noted ? e.cause : e;
+  const silent = cause instanceof WordSilent;
+  const said = (cause instanceof Error ? cause.message : String(cause)).replace(/[.\s]+$/, '') || 'no reason given';
+  if (noted) return `The change is in the document, but it couldn’t be noted in this list: ${silent ? 'Word didn’t answer' : said}. Ask your AI to check the document again, which brings the list up to date.`;
+  const no = silent ? `Word hasn’t answered for ${SILENT_MINUTES} minutes` : null;
+  const close = 'Close any message Word is showing, then';
+  switch (doing) {
+    case 'check':
+      return `${no ? `The document couldn’t be checked: ${no}` : `The document couldn’t be checked: ${said}`}. ${close} choose Check again. If it happens again, save the document, close it and open it.`;
+    case 'list':
+      return `Your AI’s list couldn’t be read: ${no ?? said}. ${close} choose Check again.`;
+    case 'jump':
+      return `Word couldn’t do that: ${no ?? said}. ${close} choose Jump again.`;
+    case 'change':
+      return silent
+        ? `${no}, so the change may or may not be made. Look at the place in the document before you try again.`
+        : `Word couldn’t do that: ${said}. If the document is protected or read-only, choose Enable Editing at the top of Word, or Review, Restrict Editing, Stop Protection. Then try again.`;
+  }
 }
 
 export interface PanelState {
@@ -64,7 +103,7 @@ export async function checkOpenDocument(host: WordHost, brand?: BrandProfile): P
 
 /** The brand profile sync_panel left in the document, for the checks; undefined when there is none. */
 export async function documentBrand(host: WordHost): Promise<BrandProfile | undefined> {
-  const xml = await host.readBrand().catch(() => null);
+  const xml = await host.readBrand();
   const brand = xml === null ? null : brandFromXml(xml);
   return brand ? checksProfile(brand) : undefined;
 }
@@ -101,22 +140,26 @@ export async function readMailbox(host: WordHost): Promise<MailboxState> {
 /** The findings the panel lists: those still open, in the mailbox's order. */
 export const openFindings = (mailbox: Mailbox) => mailbox.findings.filter((f) => f.status === 'open');
 
-/** Where a finding is now, looked for as docs/mailbox.md says. */
-export async function placeOf(host: WordHost, finding: MailboxFinding): Promise<Place> {
+/** Looks for a picture by its id, in a document Word gave. */
+const finder = (picture: string): PictureFinder => (ooxml) => {
+  const pictures = documentParagraphs(docxModel(packageFromFlatOpc(ooxml))).map((p) => p.content.filter((c): c is Picture => c.type === 'picture'));
+  const place = findPicture(pictures.map((list) => list.map((c) => c.id)), { type: 'picture', paragraph: 0, picture });
+  return { place, altTexts: place.found ? pictures[place.paragraph]!.map((c) => c.altText ?? '') : [] };
+};
+
+/** Selects the finding's place in the document, looked for as docs/mailbox.md says. Lost: nothing is selected, and the panel says the text has changed since the check. */
+export async function jumpTo(host: WordHost, finding: MailboxFinding): Promise<Place> {
   const loc = finding.location;
-  if (loc.type === 'text') return findText(await host.paragraphTexts(), loc);
-  const pictures = documentParagraphs(await model(host)).map((p) => p.content.filter((c): c is Picture => c.type === 'picture').map((c) => c.id));
-  return findPicture(pictures, loc);
+  return loc.type === 'text' ? host.selectText(loc) : host.selectPicture(finder(loc.picture));
 }
 
-/** Selects the finding's place in the document. Lost: nothing is selected, and the panel says the text has changed since the check. */
-export async function jumpTo(host: WordHost, finding: MailboxFinding): Promise<Place> {
-  const place = await placeOf(host, finding);
-  if (!place.found) return place;
-  const loc = finding.location;
-  if (loc.type === 'text') await host.selectText(place.paragraph, loc.text, place.occurrence, loc.paragraphs ?? 1);
-  else await host.selectParagraph(place.paragraph);
-  return place;
+/** Notes a change the document already has. */
+async function note(host: WordHost, mailbox: Mailbox): Promise<void> {
+  try {
+    await host.writeMailbox(mailboxXml(mailbox));
+  } catch (cause) {
+    throw new NotNoted('The change is made but not noted.', { cause });
+  }
 }
 
 /**
@@ -164,10 +207,8 @@ export async function decideAltText(host: WordHost, picture: string, decision: A
 
   const writes = decision.kind === 'approve' || decision.kind === 'edit';
   if (writes) {
-    const byParagraph = documentParagraphs(await model(host)).map((p) => p.content.filter((c): c is Picture => c.type === 'picture').map((c) => c.id));
-    const place = findPicture(byParagraph, { type: 'picture', paragraph: 0, picture });
-    if (!place.found) return { done: false, why: 'lost' };
-    if (!(await host.setAltText(place.paragraph, place.occurrence, byParagraph[place.paragraph]!.length, text))) return { done: false, why: 'floating' };
+    const set = await host.setAltText(finder(picture), text);
+    if (set !== 'done') return { done: false, why: set };
   }
 
   const status = { approve: 'approved', edit: 'edited', reject: 'rejected', decorative: 'decorative' } as const;
@@ -185,12 +226,27 @@ export async function decideAltText(host: WordHost, picture: string, decision: A
       : state.mailbox.findings,
     log: [...state.mailbox.log, { who: 'panel' as const, what: said[decision.kind], at: now.toISOString() }],
   };
-  await host.writeMailbox(mailboxXml(mailbox));
+  await (writes ? note(host, mailbox) : host.writeMailbox(mailboxXml(mailbox)));
   return { done: true, mailbox };
 }
 
-/** What came of Apply: done, or why not (the place is lost, someone changed it since the check, or the finding has no certain fix). */
-export type ApplyResult = { done: true; mailbox: Mailbox } | { done: false; why: 'no-fix' | 'lost' | 'changed' };
+/** What came of Apply: done, or why not (the place is lost, someone changed it since the check, it has several looks, or the finding has no certain fix). */
+export type ApplyResult = { done: true; mailbox: Mailbox } | { done: false; why: 'no-fix' | 'lost' | 'changed' | 'mixed' };
+
+/**
+ * Whether the check still gives this spacing finding for the paragraph with
+ * its number. Asked when other paragraphs have the same words, or none: if
+ * paragraphs were added above, that number may now be another one's, a table
+ * cell or a heading with spacing of its own.
+ */
+async function stillGiven(host: WordHost, loc: TextLocation, fix: Extract<Fix, { set: 'spacing' }>): Promise<boolean> {
+  const brand = await documentBrand(host);
+  if (!brand) return false;
+  const same = (a: { before?: number; after?: number }, b: { before?: number; after?: number }) => a.before === b.before && a.after === b.after;
+  return checkSpacing(await model(host), brand).findings.some(
+    (f) => f.location.type === 'text' && f.location.paragraph === loc.paragraph && sameWords(f.location.text, loc.text) && f.fix?.set === 'spacing' && same(f.fix.from, fix.from) && same(f.fix.to, fix.to),
+  );
+}
 
 /** Makes a finding's fix, after finding its place again and checking it still has the `from` value; marks it applied and logs it. */
 export async function applyFinding(host: WordHost, id: string, now: Date = new Date()): Promise<ApplyResult> {
@@ -198,16 +254,16 @@ export async function applyFinding(host: WordHost, id: string, now: Date = new D
   if (state.kind !== 'ok') return { done: false, why: 'no-fix' };
   const finding = state.mailbox.findings.find((f) => f.id === id && f.status === 'open');
   if (!finding?.fix || finding.location.type !== 'text') return { done: false, why: 'no-fix' };
-  const place = await placeOf(host, finding);
-  if (!place.found) return { done: false, why: 'lost' };
-  const loc = finding.location;
-  if (!(await host.applyFix(place.paragraph, loc.text, place.occurrence, loc.paragraphs ?? 1, finding.fix))) return { done: false, why: 'changed' };
+  const { location: loc, fix } = finding;
+  if (fix.set === 'spacing' && (await host.paragraphTexts()).filter((t) => sameWords(t, loc.text)).length > 1 && !(await stillGiven(host, loc, fix))) return { done: false, why: 'changed' };
+  const made = await host.applyFix(loc, fix);
+  if (made !== 'done') return { done: false, why: made };
   const mailbox: Mailbox = {
     ...state.mailbox,
     findings: state.mailbox.findings.map((f) => (f.id === id ? { ...f, status: 'applied' as const } : f)),
     log: [...state.mailbox.log, { who: 'panel' as const, what: `Applied: ${finding.message}`, at: now.toISOString() }],
   };
-  await host.writeMailbox(mailboxXml(mailbox));
+  await note(host, mailbox);
   return { done: true, mailbox };
 }
 
@@ -216,6 +272,9 @@ const SAME_POINTS = 0.05;
 
 /** Word's search takes at most 255 characters. */
 export const MAX_SEARCH = 255;
+
+/** Text as Word's search takes it, where ^ starts a code: ^t is a tab and ^l a line break. */
+const searchable = (text: string) => text.replace(/\^/g, '^^').replace(/\t/g, '^t').replace(/[\n\v]/g, '^l');
 
 /** What the panel uses of Office.js's globals, typed loosely: the panel uses so little of them. */
 export interface OfficeGlobals {
@@ -230,6 +289,8 @@ export interface WordFont {
   load(props: string): void;
 }
 export interface WordRange {
+  text: string;
+  load(props: string): void;
   select(): void;
   font: WordFont;
 }
@@ -237,10 +298,8 @@ export interface WordInlinePicture {
   altTextDescription: string;
 }
 export interface WordParagraph extends WordRange {
-  text: string;
   spaceBefore: number;
   spaceAfter: number;
-  load(props: string): void;
   inlinePictures: { items: WordInlinePicture[]; load(props: string): void };
   search(text: string, options: { matchCase: boolean }): { items: WordRange[]; load(props: string): void };
   getRange(where?: string): WordRange & { expandTo(other: WordRange): WordRange };
@@ -259,11 +318,42 @@ export interface CustomXmlParts {
   addAsync(xml: string, callback: (r: AsyncResult<CustomXmlPart>) => void): void;
 }
 
-const call = <T>(start: (cb: (r: AsyncResult<T>) => void) => void) =>
-  new Promise<T>((resolve, reject) => start((r) => (r.status === 'succeeded' ? resolve(r.value) : reject(new Error(r.error?.message ?? 'Word said no.')))));
+/** Word's own API, as a WordHost. Every call gets an answer: Word's, or WordSilent after `patience` milliseconds. */
+export function officeHost(o: OfficeGlobals, patience = SILENT_MINUTES * 60_000): WordHost {
+  /** Runs `start`, which can ask whether the panel is still waiting: once it has told the person that Word is silent, nothing may change any more. */
+  const answered = <T>(start: (waiting: () => void) => Promise<T>): Promise<T> =>
+    new Promise<T>((resolve, reject) => {
+      let over = false;
+      const timer = setTimeout(() => {
+        over = true;
+        reject(new WordSilent('Word hasn’t answered.'));
+      }, patience);
+      const waiting = () => {
+        if (over) throw new WordSilent('Word answered too late.');
+      };
+      // In a then, so that what throws at once is a refusal too.
+      void Promise.resolve()
+        .then(() => start(waiting))
+        .then(resolve, reject)
+        .finally(() => clearTimeout(timer));
+    });
+  const run = <T>(batch: (context: WordContext, waiting: () => void) => Promise<T>) => answered((waiting) => o.word.run((context) => batch(context, waiting)));
+  const call = <T>(start: (cb: (r: AsyncResult<T>) => void) => void, late?: (value: T) => void) =>
+    answered<T>(
+      (waiting) =>
+        new Promise<T>((resolve, reject) =>
+          start((r) => {
+            if (r.status !== 'succeeded') return reject(new Error(r.error?.message ?? 'Word said no.'));
+            try {
+              waiting();
+            } catch {
+              late?.(r.value);
+            }
+            resolve(r.value);
+          }),
+        ),
+    );
 
-/** Word's own API, as a WordHost. */
-export function officeHost(o: OfficeGlobals): WordHost {
   const paragraphs = async (context: WordContext) => {
     const list = context.document.body.paragraphs;
     list.load('items/text');
@@ -271,92 +361,143 @@ export function officeHost(o: OfficeGlobals): WordHost {
     return list.items;
   };
   const parts = (ns = o.namespace) => call<CustomXmlPart[]>((cb) => o.customXmlParts.getByNamespaceAsync(ns, cb));
+  const remove = (part: CustomXmlPart) => call<void>((cb) => part.deleteAsync(cb));
+
+  /**
+   * The words of a location in a paragraph, as Word's search finds them. Word
+   * takes some characters for others (straight and curly quotes), so what it
+   * found is compared with the words, and must be there as often as in the
+   * paragraph's text. Null when it isn't, or the words are too long to search for.
+   */
+  const words = async (context: WordContext, p: WordParagraph, text: string, occurrence: number): Promise<WordRange | null> => {
+    const wanted = searchable(text);
+    if (wanted.length > MAX_SEARCH) return null;
+    const found = p.search(wanted, { matchCase: true });
+    found.load('items/text');
+    await context.sync();
+    const same = found.items.filter((r) => squash(r.text) === squash(text));
+    return same.length === timesIn(p.text, text) ? (same[occurrence] ?? null) : null;
+  };
+  const whole = (covered: WordParagraph[]) => covered[0]!.getRange('Whole').expandTo(covered.at(-1)!.getRange('Whole'));
+
+  /** The document and its paragraphs as they are at one moment. */
+  const pictureParagraph = async (context: WordContext, find: PictureFinder) => {
+    const ooxml = context.document.body.getOoxml();
+    const all = await paragraphs(context);
+    const { place, altTexts } = find(ooxml.value);
+    const paragraph = place.found ? all[place.paragraph] : undefined;
+    return { place: place.found && !paragraph ? ({ found: false, why: 'gone' } as const) : place, paragraph, altTexts };
+  };
+
   return {
     bodyOoxml: () =>
-      o.word.run(async (context) => {
+      run(async (context) => {
         const ooxml = context.document.body.getOoxml();
         await context.sync();
         return ooxml.value;
       }),
-    paragraphTexts: () => o.word.run(async (context) => (await paragraphs(context)).map((p) => p.text)),
-    selectText: (paragraph, text, occurrence, count) =>
-      o.word.run(async (context) => {
+    paragraphTexts: () => run(async (context) => (await paragraphs(context)).map((p) => p.text)),
+    selectText: (loc) =>
+      run(async (context, waiting) => {
         const all = await paragraphs(context);
-        const first = all[paragraph]!;
-        if (text.length > MAX_SEARCH || count > 1) {
-          const last = all[Math.min(paragraph + count - 1, all.length - 1)]!;
-          first.getRange('Whole').expandTo(last.getRange('Whole')).select();
-        } else {
-          const found = first.search(text, { matchCase: true });
-          found.load('items');
-          await context.sync();
-          (found.items[occurrence] ?? first).select();
-        }
+        const place = findText(all.map((p) => p.text), loc);
+        if (!place.found) return place;
+        const covered = all.slice(place.paragraph, place.paragraph + (loc.paragraphs ?? 1));
+        // An empty paragraph has no words to search for.
+        const range = covered.length > 1 || !loc.text ? null : await words(context, covered[0]!, loc.text, place.occurrence);
+        waiting();
+        (range ?? (covered.length > 1 || loc.text.length > MAX_SEARCH ? whole(covered) : covered[0]!)).select();
         await context.sync();
+        return place;
       }),
-    selectParagraph: (paragraph) =>
-      o.word.run(async (context) => {
-        (await paragraphs(context))[paragraph]!.select();
+    selectPicture: (find) =>
+      run(async (context, waiting) => {
+        const { place, paragraph } = await pictureParagraph(context, find);
+        if (!paragraph) return place;
+        waiting();
+        paragraph.select();
         await context.sync();
+        return place;
       }),
     readMailbox: async () => {
       const [part] = await parts();
       return part ? call<string>((cb) => part.getXmlAsync(cb)) : null;
     },
-    setAltText: (paragraph, index, count, text) =>
-      o.word.run(async (context) => {
-        const list = (await paragraphs(context))[paragraph]!.inlinePictures;
-        list.load('items');
+    setAltText: (find, text) =>
+      run(async (context, waiting) => {
+        const { paragraph, place, altTexts } = await pictureParagraph(context, find);
+        if (!paragraph || !place.found) return 'lost';
+        const list = paragraph.inlinePictures;
+        list.load('items/altTextDescription');
         await context.sync();
-        if (list.items.length !== count || !list.items[index]) return false;
-        list.items[index].altTextDescription = text;
+        if (list.items.length !== altTexts.length) return 'floating';
+        if (!list.items.every((p, i) => sameWords(p.altTextDescription ?? '', altTexts[i]!))) return 'lost';
+        waiting();
+        list.items[place.occurrence]!.altTextDescription = text;
         await context.sync();
-        return true;
+        return 'done';
       }),
     readBrand: async () => {
       const [part] = await parts(BRAND_NS);
       return part ? call<string>((cb) => part.getXmlAsync(cb)) : null;
     },
-    applyFix: (paragraph, text, occurrence, count, fix) =>
-      o.word.run(async (context) => {
+    applyFix: (loc, fix) =>
+      run(async (context, waiting) => {
         const all = await paragraphs(context);
-        const covered = all.slice(paragraph, paragraph + count);
+        const count = loc.paragraphs ?? 1;
+        const place = findText(all.map((p) => p.text), loc, fix.set === 'spacing' || count > 1);
+        if (!place.found) return 'lost';
+        const covered = all.slice(place.paragraph, place.paragraph + count);
+        if (covered.length < count) return 'lost';
+        const texts = covered.map((p) => p.text);
+        /** Whether the words are still those found, read together with the look. */
+        const unmoved = () => covered.every((p, i) => p.text === texts[i]);
+
         if (fix.set === 'spacing') {
-          covered.forEach((p) => p.load('spaceBefore,spaceAfter'));
+          covered.forEach((p) => p.load('text,spaceBefore,spaceAfter'));
           await context.sync();
           const same = (a: number, b: number) => Math.abs(a - b) < SAME_POINTS;
           const was = (p: WordParagraph) => (fix.from.before === undefined || same(p.spaceBefore, fix.from.before)) && (fix.from.after === undefined || same(p.spaceAfter, fix.from.after));
-          if (!covered.length || !covered.every(was)) return false;
+          if (!unmoved() || !covered.every(was)) return 'changed';
+          waiting();
           for (const p of covered) {
             if (fix.to.before !== undefined) p.spaceBefore = fix.to.before;
             if (fix.to.after !== undefined) p.spaceAfter = fix.to.after;
           }
           await context.sync();
-          return true;
+          return 'done';
         }
-        let range: WordRange;
-        if (text.length > MAX_SEARCH || count > 1) {
-          range = covered[0]!.getRange('Whole').expandTo(covered[covered.length - 1]!.getRange('Whole'));
-        } else {
-          const found = covered[0]!.search(text, { matchCase: true });
-          found.load('items');
-          await context.sync();
-          if (!found.items[occurrence]) return false;
-          range = found.items[occurrence];
-        }
+
+        const long = count > 1 || searchable(loc.text).length > MAX_SEARCH;
+        // Words too long to search for are the whole paragraph's, or the place is mixed and nothing is changed.
+        const range = long ? whole(covered) : await words(context, covered[0]!, loc.text, place.occurrence);
+        if (!range) return 'lost';
+        covered.forEach((p) => p.load('text'));
         range.font.load('color,name');
         await context.sync();
-        // Mixed looks read as empty, so they never match.
+        if (!unmoved()) return 'changed';
+        // Mixed looks read as empty.
         const now = fix.set === 'color' ? range.font.color : range.font.name;
-        if (!now || now.toLowerCase() !== fix.from.toLowerCase()) return false;
+        if (!now) return 'mixed';
+        if (now.toLowerCase() !== fix.from.toLowerCase()) return 'changed';
+        waiting();
         if (fix.set === 'color') range.font.color = fix.to;
         else range.font.name = fix.to;
         await context.sync();
-        return true;
+        return 'done';
       }),
     writeMailbox: async (xml) => {
-      for (const part of await parts()) await call<void>((cb) => part.deleteAsync(cb));
-      await call<CustomXmlPart>((cb) => o.customXmlParts.addAsync(xml, cb));
+      const old = await parts();
+      // The new one first: if Word refuses it, the document still has the old one. One that comes too late is taken out again.
+      const added = await call<CustomXmlPart>((cb) => o.customXmlParts.addAsync(xml, cb), (part) => part.deleteAsync(() => undefined));
+      try {
+        // The first is the one that is read, so it goes last.
+        for (const part of old.reverse()) await remove(part);
+      } catch (e) {
+        // Refused: back to the old one. Silent: Word may still do it, so the new one stays.
+        if (!(e instanceof WordSilent)) await remove(added).catch(() => undefined);
+        throw e;
+      }
     },
   };
 }

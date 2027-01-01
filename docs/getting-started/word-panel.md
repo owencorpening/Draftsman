@@ -87,7 +87,7 @@ Each thing on the list has buttons:
 - **Skip** takes it off the list. It stays off while the same thing comes back in later checks.
 - **Apply**, with the pack, makes the change. It's there only when one fix is certain: spacing that's off the brand, or a color or font when your brand has just one.
 
-"The text has changed since the check. Ask your AI to check the document again." means the panel can't be sure it has the right place, so it did nothing.
+"The text has changed since the check. Ask your AI to check the document again." means the panel can't be sure it has the right place, so it did nothing. In a protected or read-only document, Apply and Approve say which setting in Word to turn off.
 
 Your decisions are kept inside the document, so **save it** before you close it. Your AI reads them the next time it checks.
 
