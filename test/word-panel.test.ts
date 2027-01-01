@@ -12,7 +12,7 @@ import { DOMParser, type Element } from '@xmldom/xmldom';
 import JSZip from 'jszip';
 import { describe, expect, it } from 'vitest';
 
-import { buildWordPanel, checkBase, manifestVersion } from '../scripts/build-word-panel.js';
+import { buildWordPanel, checkBase, DEFAULT_BASE, manifestVersion } from '../scripts/build-word-panel.js';
 import { checkDocument } from '../src/document-checks.js';
 import { openDocx } from '../src/formats/docx.js';
 import { docxModel } from '../src/formats/docx-model.js';
@@ -140,6 +140,14 @@ describe('the build', () => {
     const page = await readFile(path.join(out, 'taskpane.html'), 'utf8');
     expect(page).toContain('src="https://appsforoffice.microsoft.com/lib/1/hosted/office.js"');
     expect(page).toContain('src="taskpane.js"');
+  });
+
+  it('has the default address the hosting plan gives, in the plan’s own build command too', async () => {
+    const plan = await readFile(path.join(import.meta.dirname, '..', 'docs', 'word-panel-hosting.md'), 'utf8');
+    expect(plan).toContain(`the build's default address, \`${DEFAULT_BASE}\``);
+    expect(plan.match(/--base (\S+)/)?.[1]).toBe(DEFAULT_BASE);
+    // The folder in the site builder's static/ is the address's path.
+    expect(plan).toContain(`tools/site/static${new URL(DEFAULT_BASE).pathname}`);
   });
 
   it('bundles a script that runs in a browser with no Node, and waits for Office', async () => {
