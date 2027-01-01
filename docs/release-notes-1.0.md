@@ -14,7 +14,7 @@ Draftsman takes a draft to a publish-ready post. You ask the AI app you already 
 - **VS Code:** run **Chat: Install Plugin from Source** and enter `https://github.com/owencorpening/Draftsman`.
 - **Other apps:** [setup for each](works-with.md).
 
-Then do the [first run](getting-started/vscode.md).
+Then do the [first run](getting-started/vscode.md). Stuck? See [Troubleshooting](troubleshooting.md).
 
 ## What works where
 
@@ -28,11 +28,11 @@ Then do the [first run](getting-started/vscode.md).
 
 ## Known limits
 
-- **Google Docs:** you add alt text by hand; Google doesn't take it from Draftsman. Bullets nested under numbers come out numbered. Turning a pasted picture of a table into a real one, and working in a Doc's second tab, haven't been tried on a real Doc.
+- **Google Docs:** you add alt text by hand; Google doesn't take it from Draftsman. Bullets nested under numbers come out numbered. Second tabs, and replacing a pasted picture of a table, are untried on a real Doc.
 - **Word:** close the file before Draftsman edits it. Edits aren't tracked changes.
 - **Apps:** only Claude Code has recorded runs with a real model, on Word and Google Docs. Nobody has recorded one in VS Code with Copilot, Claude Desktop, Cursor (Grok Build), Gemini CLI, Grok or Codex. ChatGPT can't start a local server.
 - **Table Sheets** can be viewed by anyone with the link, and undo doesn't delete them.
-- **Windows:** keys and the Google sign-in go in environment variables, not the keychain.
+- **Windows:** Google sign-in doesn't work yet, so no Google Docs and no Sheets. Image keys go in environment variables.
 - **Publishing:** Draftsman never publishes. What Substack, WordPress and Medium keep when you paste hasn't been checked.
 - **Side panel in Word:** not online yet.
 

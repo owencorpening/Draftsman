@@ -91,7 +91,7 @@ Word and Google Docs have no paragraph id in common, so a location is a place to
 
 ### When the text has moved
 
-The panel compares words with every run of spaces, tabs and line breaks as one space, and leaves out pictures and footnote marks.
+The panel compares words with every run of spaces, tabs and line breaks as one space, and leaves out pictures and the marks of footnotes and comments. A spacing fix needs a paragraph with these words and no others; when several paragraphs have the same words, or none, the panel makes it only if checking the document again still gives it for that paragraph.
 
 1. **Look in `paragraph`.** If `text` is there once, with `before` and `after` around it when they are given, that's the place.
 2. **If not, look through the whole document** for the same. If there is exactly one, that's the place. If `text` is empty, skip this step: an empty paragraph can't be told from another.

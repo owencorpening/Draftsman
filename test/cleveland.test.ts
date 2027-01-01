@@ -103,7 +103,7 @@ describe('The Cleveland Museum of Art', () => {
 
   it.each([
     ['an error with status 200', json({ detail: 'Search is unavailable' }), 'answered with an error: Search is unavailable'],
-    ['a web page with status 200', { status: 200, contentType: 'text/html', body: Buffer.from('<html>') }, 'sent a response that isn’t JSON'.replace('’', "'")],
+    ['a web page with status 200', { status: 200, contentType: 'text/html', body: Buffer.from('<html>') }, "sent a response that isn't JSON. Try again in a few minutes. On a network with a sign-in page, such as a hotel's, sign in there first."],
     ['too many requests', json({ detail: 'Too many requests' }, 429), 'answered 429: {"detail":"Too many requests"}'],
     ['a server error', { status: 500, contentType: 'text/plain', body: Buffer.from('Internal Server Error') }, 'answered 500: Internal Server Error'],
   ])('reports %s, not "nothing found"; the other sources still search and it isn’t cached', async (_, answer, message) => {

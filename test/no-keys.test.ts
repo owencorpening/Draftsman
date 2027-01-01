@@ -113,8 +113,8 @@ describe('keys never leak', () => {
     const ws = await workspace();
     const { call, logs, results } = await connect(ws, [echo]);
     const res = await call('search_images', { query: 'lighthouse', count: 5 });
-    expect((res.structuredContent as { errors: { message: string }[] }).errors[0]!.message).toBe('Pixabay answered 400: [ERROR 400] Invalid API key REDACTED');
-    expect(logs.join('\n')).toContain('Invalid API key REDACTED');
+    expect((res.structuredContent as { errors: { message: string }[] }).errors[0]!.message).toBe('Pixabay answered 400: [ERROR 400] Invalid API key REDACTED. If it refused your key, copy the key again from https://pixabay.com/api/docs/ into DRAFTSMAN_PIXABAY_KEY or the keychain, then restart your AI app.');
+    expect(logs.join('\n')).toContain('Invalid API key REDACTED. If it refused your key, copy the key again from https://pixabay.com/api/docs/ into DRAFTSMAN_PIXABAY_KEY or the keychain, then restart your AI app.');
     for (const text of [...logs, ...results]) expect(text).not.toContain(PIXABAY_KEY);
   });
 

@@ -219,7 +219,7 @@ describe('render_table', () => {
     const { tables, logs } = await setup({ google: true, extra: [expired] });
     const r = await tables.render({ path: 'post.md', line: 9, caption: 'Storage' });
     expect(r.sheet).toBeNull();
-    expect(r.warnings).toEqual(['No sheet: Google sign-in has expired or was revoked. Run `draftsman google-sign-in` again.']);
+    expect(r.warnings).toEqual(['No sheet: Google sign-in has expired or was revoked. Run `npx draftsman google-sign-in` in a terminal again.']);
     expect(logs.join('\n')).toMatch(/expired or was revoked/);
   });
 

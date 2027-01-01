@@ -458,7 +458,7 @@ export async function readDocx(target: string, cwd: string): Promise<{ view: Art
   try {
     bytes = await readFile(file);
   } catch (e) {
-    if ((e as NodeJS.ErrnoException).code === 'ENOENT') throw new FormatError(`${file} does not exist.`);
+    if ((e as NodeJS.ErrnoException).code === 'ENOENT') throw new FormatError(`${file} does not exist. Check the name, and that your AI app was opened in the folder that holds the article, or give the full path.`);
     throw e;
   }
   const pkg = await openDocx(bytes, file);
