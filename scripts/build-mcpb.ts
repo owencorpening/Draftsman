@@ -20,10 +20,9 @@ import { InMemoryTransport } from '@modelcontextprotocol/server';
 import JSZip from 'jszip';
 
 import { createServer } from '../src/server.js';
+import { LICENCE_FILE, licenceNotice, LICENCES, productionPackages } from './license-notice.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const LICENCES = 'THIRD-PARTY-LICENSES.txt';
-const LICENCE_FILE = /^(licen[cs]e|copying|notice)/i;
 /** What a dependency ships for people and compilers, not for running. */
 const NOT_AT_RUN_TIME = /\.(map|md|markdown|ts|mts|cts|tsbuildinfo)$/i;
 
@@ -35,49 +34,6 @@ function filesUnder(dir: string, skip: (relative: string) => boolean = () => fal
     .filter((f) => f.isFile())
     .map((f) => slashed(path.relative(dir, path.join(f.parentPath, f.name))))
     .filter((f) => !skip(f));
-}
-
-interface Locked {
-  version?: string;
-  license?: string;
-  dev?: boolean;
-  devOptional?: boolean;
-}
-
-/** The installed production dependencies: every package in the lockfile that isn't only for development. */
-function productionPackages(): { dir: string; name: string; version: string; license: string }[] {
-  const { packages } = readJson('package-lock.json') as { packages: Record<string, Locked> };
-  return Object.entries(packages)
-    .filter(([dir, p]) => dir && !p.dev && !p.devOptional)
-    .map(([dir, p]) => {
-      if (!existsSync(path.join(ROOT, dir))) throw new Error(`${dir} isn't installed. Run npm ci first.`);
-      return { dir, name: dir.split('node_modules/').pop()!, version: p.version ?? '', license: p.license ?? 'not stated' };
-    });
-}
-
-/** Every dependency's licence in one readable file. A package that ships no licence file gets its README's, or the standard text. */
-function licenceNotice(packages: ReturnType<typeof productionPackages>): string {
-  const own = packages.map((p) => {
-    const dir = path.join(ROOT, p.dir);
-    const texts = readdirSync(dir)
-      .filter((f) => LICENCE_FILE.test(f))
-      .map((f) => readFileSync(path.join(dir, f), 'utf8').trim());
-    return { ...p, texts };
-  });
-  // The licence itself, without what a project writes before or after it.
-  const apache = own.flatMap((p) => p.texts).map((t) => /^ *Apache License\n[\s\S]*?END OF TERMS AND CONDITIONS/m.exec(t.replaceAll('\r\n', '\n'))?.[0]).find(Boolean);
-  const parts = own.map((p) => {
-    let text = p.texts.join('\n\n');
-    if (!text) {
-      const readme = readdirSync(path.join(ROOT, p.dir)).find((f) => /^readme/i.test(f));
-      const section = readme && /^#+ *licen[cs]e[\s\S]*/im.exec(readFileSync(path.join(ROOT, p.dir, readme), 'utf8'))?.[0];
-      if (section && /permission is hereby granted/i.test(section)) text = section.trim();
-      else if (p.license === 'Apache-2.0' && apache) text = `This package ships no licence file. The Apache License 2.0:\n\n${apache}`;
-      else throw new Error(`${p.dir} (${p.license}) ships no licence text. Add one here before it goes in the package.`);
-    }
-    return `${p.name} ${p.version} (${p.license})\n\n${text}`;
-  });
-  return `Draftsman's package includes these projects, each under its own licence.\n\n${parts.join(`\n\n${'='.repeat(72)}\n\n`)}\n`;
 }
 
 /** The tools as any app sees them, for the manifest's list: name and title. */
@@ -131,7 +87,7 @@ export async function buildMcpb(outDir = path.join(ROOT, 'mcpb-out')): Promise<B
     const skip = (f: string) => f.startsWith('node_modules/') || (NOT_AT_RUN_TIME.test(f) && !LICENCE_FILE.test(path.posix.basename(f)));
     for (const f of filesUnder(full, skip)) add(path.join(full, f), `${dir}/${f}`);
   }
-  files.set(LICENCES, licenceNotice(packages));
+  files.set(LICENCES, licenceNotice(packages, "Draftsman's package"));
 
   const { name, version, license, type, engines, dependencies } = pkg;
   files.set('package.json', JSON.stringify({ name, version, license, type, engines, dependencies }, null, 2) + '\n');

@@ -1,5 +1,6 @@
-// The image library used the way any other tool would: through its index alone,
-// with no article, no Draftsman config and no server (SPEC.md Decision 4).
+// The image library used through its index alone, with no article, no Draftsman
+// config and no server. It is kept apart in the code only: it is part of
+// Draftsman, under the same license (SPEC.md Decision 11).
 
 import { readFileSync } from 'node:fs';
 import path from 'node:path';

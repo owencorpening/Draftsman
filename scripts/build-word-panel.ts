@@ -1,6 +1,6 @@
 // Builds Draftsman's Word side panel into panels/word/out (or --out): the
 // manifest with every address filled in, the task pane page, its script
-// bundled for the browser, and the icons.
+// bundled for the browser, the icons, and the licences of all that is in it.
 //
 //   npm run word-panel -- --base https://example.org/draftsman/word-panel/
 //
@@ -12,6 +12,8 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { build, type Plugin } from 'esbuild';
+
+import { licenceNotice, LICENCES, withDependencies } from './license-notice.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 export const PANEL_DIR = path.join(ROOT, 'panels', 'word');
@@ -68,7 +70,9 @@ export async function buildWordPanel(o: { base?: string; out?: string; samplePac
   for (const f of await readdir(path.join(PANEL_DIR, 'assets'))) await copyFile(path.join(PANEL_DIR, 'assets', f), path.join(out, 'assets', f));
 
   const stub = path.join(PANEL_DIR, 'node-stub.ts');
-  await build({
+  const license = await readFile(path.join(ROOT, 'LICENSE'), 'utf8');
+  await writeFile(path.join(out, 'LICENSE.txt'), license);
+  const { metafile } = await build({
     entryPoints: [path.join(ROOT, 'src', 'panels', 'word', 'taskpane.ts')],
     outfile: path.join(out, 'taskpane.js'),
     bundle: true,
@@ -77,10 +81,17 @@ export async function buildWordPanel(o: { base?: string; out?: string; samplePac
     target: 'es2022',
     minify: true,
     plugins: o.samplePackKey ? [withPublicKey(o.samplePackKey)] : [],
+    // The bundle drops each project's own notice; the two files named here carry them all.
     legalComments: 'none',
+    banner: { js: `/*! Draftsman's side panel in Word. ${license.split(/\r?\n/)[0]} See LICENSE.txt, and ${LICENCES} for the projects in it. */` },
+    metafile: true,
+    absWorkingDir: ROOT,
     logLevel: 'silent',
     alias: { 'node:crypto': stub, 'node:fs/promises': stub, 'node:path': stub },
   });
+  const bundled = Object.keys(metafile.inputs).map((f) => /^(?:.*\/)?node_modules\/(?:@[^/]+\/)?[^/]+/.exec(f)?.[0]).filter((d): d is string => !!d);
+  await writeFile(path.join(out, LICENCES), licenceNotice(withDependencies([...new Set(bundled)]), "Draftsman's side panel in Word"));
+
   // With forward slashes on every system: they are the panel's addresses too.
   const files = (await readdir(out, { recursive: true })).map((f) => String(f).split(path.sep).join('/')).filter((f) => f !== 'assets').sort();
   return { out, files };
