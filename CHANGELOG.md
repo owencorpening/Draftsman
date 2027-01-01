@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- The contrast check reads a Word paragraph's shading, a table inside a shaded cell and solid shading, so white text on a dark banner is no longer flagged and dark text on one is. Hidden text isn't measured. Alt text that is only a file name, such as `IMG_2041.jpeg`, counts as missing.
+- [What the checks cover of WCAG 2.2](docs/accessibility-coverage.md), next to Word's own checker, and what they don't see.
 - A guide to the side panel in Word ([docs/getting-started/word-panel.md](docs/getting-started/word-panel.md)): adding it to Word on the web, Windows and Mac, what each reading means, the list, the pack key, moving to another computer and what the panel can't see. The panel isn't offered yet.
 - The Word panel no longer says alt text approval needs the pack right after you enter a pack key.
 - License changed from MIT to all rights reserved. Earlier versions stay MIT.

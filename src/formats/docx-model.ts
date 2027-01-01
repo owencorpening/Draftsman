@@ -39,10 +39,21 @@ function hexColor(v: string | undefined): string | undefined {
   return v && /^[0-9a-f]{6}$/i.test(v) ? `#${v.toLowerCase()}` : undefined;
 }
 
-/** A shading's fill, when it is a color of its own. */
+/**
+ * The color a shading shows, when it has one of its own. A plain one shows its
+ * fill and a solid one its pattern's color. A pattern of two colors gives
+ * "auto", which the contrast check doesn't measure on.
+ */
 function shading(el: Element | undefined): string | undefined {
-  return hexColor(child(el, 'shd')?.getAttributeNS(W, 'fill') ?? undefined);
+  const shd = child(el, 'shd');
+  const pattern = wval(shd) ?? 'clear';
+  if (!shd || pattern === 'nil') return undefined;
+  if (pattern === 'clear') return hexColor(shd.getAttributeNS(W, 'fill') ?? undefined);
+  return (pattern === 'solid' && hexColor(shd.getAttributeNS(W, 'color') ?? undefined)) || 'auto';
 }
+
+/** Whether a switch such as <w:vanish/> is on. */
+const on = (el: Element | undefined) => !!el && !['0', 'false', 'off'].includes((wval(el) ?? '').toLowerCase());
 
 const twips = (v: string | null | undefined) => (v && /^-?\d+$/.test(v) ? Number(v) / 20 : undefined);
 
@@ -81,7 +92,7 @@ function picture(drawing: Element): Picture | undefined {
   return out;
 }
 
-function runContent(r: Element, cellShade: string | undefined, out: (Run | Picture)[]): void {
+function runContent(r: Element, behind: string | undefined, out: (Run | Picture)[]): void {
   const rPr = child(r, 'rPr');
   const look: Omit<Run, 'type' | 'text'> = {};
   const fonts = child(rPr, 'rFonts');
@@ -89,9 +100,10 @@ function runContent(r: Element, cellShade: string | undefined, out: (Run | Pictu
   if (font) look.font = font;
   const size = Number(wval(child(rPr, 'sz')));
   if (size > 0) look.size = size / 2;
-  const color = hexColor(wval(child(rPr, 'color')));
+  // Hidden text has no color to see.
+  const color = on(child(rPr, 'vanish')) ? undefined : hexColor(wval(child(rPr, 'color')));
   if (color) look.color = color;
-  const highlight = HIGHLIGHTS[(wval(child(rPr, 'highlight')) ?? '').toLowerCase()] ?? shading(rPr) ?? cellShade;
+  const highlight = HIGHLIGHTS[(wval(child(rPr, 'highlight')) ?? '').toLowerCase()] ?? shading(rPr) ?? behind;
   if (highlight) look.highlight = highlight;
 
   let text = '';
@@ -114,10 +126,11 @@ function runContent(r: Element, cellShade: string | undefined, out: (Run | Pictu
 
 /** Runs and pictures, in order, through links, tracked insertions and content controls. Deleted text is left out. */
 function paragraphContent(p: Element, cellShade: string | undefined): (Run | Picture)[] {
+  const behind = shading(child(p, 'pPr')) ?? cellShade;
   const out: (Run | Picture)[] = [];
   const walk = (el: Element) => {
     for (const c of elements(el)) {
-      if (is(c, W, 'r')) runContent(c, cellShade, out);
+      if (is(c, W, 'r')) runContent(c, behind, out);
       else if (is(c, W, 'del') || is(c, W, 'moveFrom') || is(c, W, 'pPr')) continue;
       else if (is(c, W, 'sdt')) walk(child(c, 'sdtContent') ?? c);
       else walk(c);
@@ -142,20 +155,20 @@ function blocks(pkg: DocxPackage, el: Element, cellShade?: string): Block[] {
   const out: Block[] = [];
   for (const c of elements(el)) {
     if (is(c, W, 'p')) out.push(paragraph(pkg, c, cellShade));
-    else if (is(c, W, 'tbl')) out.push(table(pkg, c));
+    else if (is(c, W, 'tbl')) out.push(table(pkg, c, cellShade));
     else if (is(c, W, 'sdt')) out.push(...blocks(pkg, child(c, 'sdtContent') ?? c, cellShade));
   }
   return out;
 }
 
-function table(pkg: DocxPackage, tbl: Element): Table {
+function table(pkg: DocxPackage, tbl: Element, cellShade: string | undefined): Table {
   const rows = kids(tbl, 'tr');
   const first = child(child(rows[0], 'trPr'), 'tblHeader');
-  const header = !!first && !['0', 'false', 'off'].includes((wval(first) ?? '').toLowerCase());
+  const header = on(first);
   return {
     type: 'table',
     header,
-    rows: rows.map((tr) => kids(tr, 'tc').map((tc) => blocks(pkg, tc, shading(child(tc, 'tcPr'))))),
+    rows: rows.map((tr) => kids(tr, 'tc').map((tc) => blocks(pkg, tc, shading(child(tc, 'tcPr')) ?? cellShade))),
   };
 }
 
