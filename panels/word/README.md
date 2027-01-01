@@ -38,7 +38,7 @@ The panel's code is in `src/panels/word/`: `panel.ts` (Word's API in, the checks
 npm run word-panel -- --base https://example.org/draftsman/word-panel/
 ```
 
-This writes `panels/word/out/`: the manifest with every address under `--base`, the page, `taskpane.js` (bundled for the browser) and the icons. `--base` is where the files will be served from: https, ending in a slash. Without it, the build uses `DRAFTSMAN_PANEL_BASE`, and then `https://owensappliedthinking.com/draftsman/word-panel/`, which doesn't serve the panel yet. [docs/word-panel-hosting.md](../../docs/word-panel-hosting.md) is the plan for that.
+This writes `panels/word/out/`: the manifest with every address under `--base`, the page, `taskpane.js` (bundled for the browser), the icons, `LICENSE.txt`, and `THIRD-PARTY-LICENSES.txt` with the licence of every project in the bundle. Serve those two with the rest. `--base` is where the files will be served from: https, ending in a slash. Without it, the build uses `DRAFTSMAN_PANEL_BASE`, and then `https://owensappliedthinking.com/draftsman/word-panel/`, which doesn't serve the panel yet. [docs/word-panel-hosting.md](../../docs/word-panel-hosting.md) is the plan for that.
 
 ## Checks
 

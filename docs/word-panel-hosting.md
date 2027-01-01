@@ -36,6 +36,7 @@ The build's output, unchanged, in oat-tools at `tools/site/static/draftsman/word
 
 ```
 manifest.xml   taskpane.html   taskpane.css   taskpane.js   commands.html
+LICENSE.txt    THIRD-PARTY-LICENSES.txt
 assets/        icon-16.png … icon-128.png, license.txt
 ```
 

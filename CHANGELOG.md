@@ -12,6 +12,7 @@
 - With no internet connection, `review_article` no longer calls every link dead, and `search_images` says the source couldn't be reached.
 - Wikimedia Commons titles that hold HTML no longer put its tags in the credit.
 - `npx draftsman` in a terminal says it's waiting for an AI app instead of showing nothing, a mistyped command is named, and `--help` and `--version` work.
+- The Claude Desktop package's `THIRD-PARTY-LICENSES.txt` also names the projects built into its dependencies, and the Word panel now carries such a file and Draftsman's license.
 - License changed from MIT to all rights reserved. Earlier versions stay MIT.
 - New image source that needs no key: The Metropolitan Museum of Art's open access collection. It's off until you turn it on with `"metmuseum": true`. Only pictures whose own record says public domain pass the license check. The museum gives no picture sizes, so it brings back nothing when you ask for a shape or size. In a source definition, `search.lookup` is for a source whose search answers with ids only, and a license field can be true or false.
 - A WebP picture can go in a Google Doc too, converted in the same way as for a Word file (next line).
