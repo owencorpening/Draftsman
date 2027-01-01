@@ -171,7 +171,7 @@ It is public today, with no stars and no forks. [PR #143](https://github.com/owe
 | The Claude Desktop package | Can't be downloaded: it hangs on a GitHub release here, and the registry entry points to that file |
 | Help and support | The README's, guides', Word panel's, site's and both stores' links to the repo and its issues give a 404. There is no other place to report a problem |
 | Image searches | They still work, but the contact address Draftsman sends to the image sources (`src/version.ts`) gives a 404 |
-| CI | Comes out of the account's included amount, $12 a month on GitHub Free. One CI run here is about 5 Linux and 6 Windows minutes, so about $0.09 at [GitHub's rates](https://docs.github.com/en/billing/reference/actions-runner-pricing). December had 230 runs: about $21. Two thirds of it is the Windows job |
+| CI | Comes out of the account's included amount, $12 a month on GitHub Free. One CI run here is about 5 Linux and 6 Windows minutes, so about $0.09 at [GitHub's rates](https://docs.github.com/en/billing/reference/actions-runner-pricing). December had 229 runs: about $20. More than half of it is the Windows job |
 | The source | Anyone with the npm package still has the compiled code, skills and styles. Copies already cloned stay out there |
 
 The choices:
