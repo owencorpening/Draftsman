@@ -4,6 +4,8 @@ A task pane for Word on Windows, Mac and the web. It reads the open document, ru
 
 Below the strip is the list your AI left in the document with `sync_panel` ([docs/side-panel-sync.md](../../docs/side-panel-sync.md)): each open finding, with **Jump**, which selects its place; **Apply**, for a finding with one certain fix (a color or font off a one-color or one-font brand, or spacing), which makes it once it has checked the place still has what the check saw; and **Skip**, which marks it skipped in the document and logs it. When the words have changed since the check, Jump selects nothing and says to check again, as [docs/mailbox.md](../../docs/mailbox.md) says. Under it are the alt text drafts your AI wrote: change the words if you like, then **Approve** (the alt text goes into the picture), **Reject** (your AI can draft again) or **Decorative** (for a picture that needs none). Word's add-in API can't mark a picture decorative, so the panel asks you to tick it in Word's Alt Text pane, and it can't reach a picture that floats beside the text; for that one it says so. Every decision is logged in the mailbox, and the next `sync_panel` keeps it.
 
+The guide for people who use the panel is [docs/getting-started/word-panel.md](../../docs/getting-started/word-panel.md). `npm run word-panel-pictures` draws its pictures again after a change to how the panel looks.
+
 ## Free and with the pack
 
 The strip, the findings list, Jump and Skip are free. Apply, alt text approval and brand corrections come with the Accessibility and Brand Pack: a key typed into the panel, checked there with no server ([docs/pack-license.md](../../docs/pack-license.md)).
@@ -36,7 +38,7 @@ The panel's code is in `src/panels/word/`: `panel.ts` (Word's API in, the checks
 npm run word-panel -- --base https://example.org/draftsman/word-panel/
 ```
 
-This writes `panels/word/out/`: the manifest with every address under `--base`, the page, `taskpane.js` (bundled for the browser) and the icons. `--base` is where the files will be served from: https, ending in a slash. Without it, the build uses `DRAFTSMAN_PANEL_BASE`, and then `https://owensappliedthinking.com/draftsman/word-panel/`, which doesn't serve the panel yet.
+This writes `panels/word/out/`: the manifest with every address under `--base`, the page, `taskpane.js` (bundled for the browser) and the icons. `--base` is where the files will be served from: https, ending in a slash. Without it, the build uses `DRAFTSMAN_PANEL_BASE`, and then `https://owensappliedthinking.com/draftsman/word-panel/`, which doesn't serve the panel yet. [docs/word-panel-hosting.md](../../docs/word-panel-hosting.md) is the plan for that.
 
 ## Checks
 

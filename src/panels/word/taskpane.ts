@@ -282,9 +282,9 @@ Office.onReady(() => {
       packStatus.textContent = r.ok ? `Unlocked for ${r.license.seats} ${r.license.seats === 1 ? 'seat' : 'seats'}.` : PACK_WHY[r.why];
       if (r.ok) {
         can = features(true);
+        document.getElementById('alt-status')!.textContent = ''; // it said the pack was needed
         input.value = '';
         input.removeAttribute('aria-invalid');
-        document.getElementById('alt-status')!.textContent = '';
         // The form goes and the heading stays, with the message under it.
         document.getElementById('pack-offer')!.hidden = true;
         document.getElementById('pack-title')!.focus();

@@ -3,6 +3,8 @@
 ## Unreleased
 
 - Draftsman's side panel in Word, not offered yet, works by keyboard alone and with a screen reader: focus goes to the next item when one leaves a list, and results and errors are announced. It follows Office's dark themes and Windows' high contrast, and your text size. Each reading says in words whether it needs a look, and what it means. Words you typed into one alt text draft are no longer lost when you approve another.
+- A guide to the side panel in Word ([docs/getting-started/word-panel.md](docs/getting-started/word-panel.md)): adding it to Word on the web, Windows and Mac, what each reading means, the list, the pack key, moving to another computer and what the panel can't see. The panel isn't offered yet.
+- The Word panel no longer says alt text approval needs the pack right after you enter a pack key.
 - License changed from MIT to all rights reserved. Earlier versions stay MIT.
 - New image source that needs no key: The Metropolitan Museum of Art's open access collection. It's off until you turn it on with `"metmuseum": true`. Only pictures whose own record says public domain pass the license check. The museum gives no picture sizes, so it brings back nothing when you ask for a shape or size. In a source definition, `search.lookup` is for a source whose search answers with ids only, and a license field can be true or false.
 - A WebP picture can go in a Word file. `place_image` used to refuse it; now it makes a PNG or JPEG copy with your Chrome or Edge, at the same size, with see-through parts kept and a photo stored on its side turned upright. The original stays beside the copy and the record names both. An animated WebP becomes its first frame, and you're told.

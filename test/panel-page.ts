@@ -8,7 +8,7 @@ import { createServer, type Server } from 'node:http';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 
-import { build, type Plugin } from 'esbuild';
+import { build } from 'esbuild';
 import JSZip from 'jszip';
 import puppeteer, { type Browser, type Page } from 'puppeteer-core';
 
@@ -112,19 +112,8 @@ export class PanelPages {
     const dir = await mkdtemp(path.join(tmpdir(), 'draftsman-panel-page-'));
     const pair = await newPackKeyPair();
     const packKey = await signPackKey({ product: PACK_PRODUCT, id: 'TEST-1', seats: 1, issued: '2027-01-12' }, await importPrivateKey(pair.privateKey));
-    const testKey: Plugin = {
-      name: 'test-pack-key',
-      setup(b) {
-        b.onLoad({ filter: /[\\/]pack-license\.ts$/ }, async ({ path: file }) => {
-          const text = await readFile(file, 'utf8');
-          const contents = text.replace(/(PACK_PUBLIC_KEY: JsonWebKey \| null = )[^;]*;/, (_m, start: string) => `${start}${JSON.stringify(pair.publicKey)};`);
-          if (contents === text) throw new Error('no PACK_PUBLIC_KEY to replace');
-          return { contents, loader: 'ts' };
-        });
-      },
-    };
     const out = path.join(dir, 'panel');
-    const [data, office] = await Promise.all([sample(dir), standIn(), buildWordPanel({ out, plugins: [testKey] })]);
+    const [data, office] = await Promise.all([sample(dir), standIn(), buildWordPanel({ out, samplePackKey: pair.publicKey })]);
     const server = createServer((req, res) => {
       const file = path.join(out, path.basename(new URL(req.url!, 'http://localhost').pathname));
       readFile(file).then(
