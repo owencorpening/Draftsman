@@ -78,7 +78,7 @@ export interface ImageServiceOptions {
   cwd: string;
   /** Opens and saves articles; the server shares one between its jobs. */
   articles?: Articles;
-  /** Makes a WebP a PNG or JPEG for a Word file, or null for one that can't be read; Chrome or Edge does it by default. */
+  /** Makes a WebP a PNG or JPEG for a Word file or a Google Doc, or null for one that can't be read; Chrome or Edge does it by default. */
   convert?: (webp: Buffer) => Promise<ConvertedPicture | null>;
   /** Where warnings go; every message passes through key scrubbing first. */
   log?: (message: string) => void;
@@ -128,7 +128,7 @@ export interface PlaceResult {
   figure?: number;
   caption?: string;
   renumbered?: Pick<Renumbered, 'updated' | 'problems'>;
-  /** With convertedFrom, the WebP the file was made from for a Word file; note says what the copy lost, if anything. */
+  /** With convertedFrom, the WebP the file was made from for a Word file or a Google Doc; note says what the copy lost, if anything. */
   image: { file?: string; hotlink?: string; convertedFrom?: string; note?: string };
   provenance: string;
 }
@@ -465,8 +465,8 @@ export class ImageService {
       let convertedFrom: ({ file: string; note?: string } & FileFacts) | undefined;
       if (def.use.mode === 'download') {
         const fetched = await this.fetchImage(c.imageUrl);
-        // A Word file can't hold a WebP, so it gets a copy. Judged by the bytes: a site can send one under another name.
-        const converted = opened.kind === 'docx' && imageType(fetched.body) === 'image/webp' ? await this.forWord(fetched.body, c) : undefined;
+        // Neither a Word file nor a Google Doc takes a WebP, so it gets a copy. Judged by the bytes: a site can send one under another name.
+        const converted = opened.kind !== 'markdown' && imageType(fetched.body) === 'image/webp' ? await this.withoutWebp(fetched.body, c, opened.kind) : undefined;
         const body = converted?.bytes ?? fetched.body;
         const contentType = converted?.type ?? fetched.contentType;
         const ext = MIME_EXT[contentType] ?? extFromUrl(c.imageUrl);
@@ -564,9 +564,9 @@ export class ImageService {
     }
   }
 
-  /** A WebP as a picture a Word file can hold, or an error that says what the user can do. */
-  private async forWord(webp: Buffer, c: Candidate): Promise<ConvertedPicture> {
-    const formats = 'This picture is a WebP, and a Word file takes only PNG, JPEG or GIF.';
+  /** A WebP as a picture a Word file or a Google Doc can hold, or an error that says what the user can do. */
+  private async withoutWebp(webp: Buffer, c: Candidate, kind: 'docx' | 'gdoc'): Promise<ConvertedPicture> {
+    const formats = `This picture is a WebP, and ${kind === 'docx' ? 'a Word file' : 'a Google Doc'} takes only PNG, JPEG or GIF.`;
     const instead = `${c.imageUrl.startsWith('file:') ? 'save the picture as a PNG or JPEG in your folder and search again' : 'choose a picture that is a PNG or JPEG'}. Nothing was changed.`;
     let made: ConvertedPicture | null;
     try {
