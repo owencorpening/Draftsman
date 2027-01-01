@@ -24,7 +24,7 @@ const plain = (s: string) => s.replace(/[’‘]/g, "'").replace(/\s+/g, ' ').tr
 const NOT_THE_PANEL = [
   'Status: in 1.0 (Jan 12).', 'Home', 'Add-ins', 'More Settings', 'Office Add-ins', 'Upload My Add-in', 'Upload',
   'Properties', 'Sharing', 'Share', 'File', 'Options', 'Trust Center', 'Trust Center Settings', 'Trusted Add-in Catalogs', 'Catalog Url', 'Add catalog', 'Show in Menu', 'OK', 'Advanced', 'SHARED FOLDER', 'Add',
-  'Cmd+Shift+G', 'View Alt Text', 'Mark as decorative', 'save it',
+  'Cmd+Shift+G', 'Tab', 'Enter', 'View Alt Text', 'Mark as decorative', 'save it',
   'Set up my brand with Draftsman.', 'Get article.docx ready for the side panel',
   'The panel:', 'The key:', 'The list and your decisions', 'Your brand',
   'Looks that come from a style.', 'Text outside the main text:', 'Pictures that float beside the text.', 'Whether alt text is any good.', 'Everything else that makes a document accessible,',
@@ -98,6 +98,6 @@ describe('the guide’s pictures (npm run word-panel-pictures)', () => {
     expect([...new Set(pack!.buttons)]).toEqual(['Check again', 'Jump', 'Skip', 'Apply', 'Save', 'Don’t save', 'Approve', 'Reject', 'Decorative']);
     // Unlocking takes away the line that says alt text needs the pack.
     expect(free!.text).toContain('come with the Accessibility and Brand Pack');
-    expect(pack!.text).not.toContain('Accessibility and Brand Pack');
+    expect(pack!.text).not.toContain('come with the Accessibility and Brand Pack');
   });
 });

@@ -4,12 +4,13 @@
 // can be tested without Word lives in panel.ts, places.ts and strip.ts.
 
 import { MAILBOX_NS } from '../../mailbox-part.js';
+import { darkTheme, type OfficeTheme } from './theme.js';
 import { enterPackKey, features, PACK_WHY, storedPack, type Features } from './pack.js';
 import { describeChange, type BrandChange } from '../../brand.js';
 import type { AltTextDraft, BrandCorrection, MailboxFinding } from '../../mailbox.js';
 import { applyFinding, checkOpenDocument, decideAltText, decideCorrection, documentBrand, pendingCorrections, jumpTo, officeHost, openFindings, pendingDrafts, readMailbox, skipFinding, type AltTextDecision, type DecisionResult, type CustomXmlParts, type OfficeGlobals, type PanelState, type WordHost } from './panel.js';
 
-declare const Office: { onReady(callback: (info: { host: unknown }) => void): void; context: { document: { customXmlParts: CustomXmlParts } } };
+declare const Office: { onReady(callback: (info: { host: unknown }) => void): void; context: { officeTheme?: OfficeTheme; document: { customXmlParts: CustomXmlParts } } };
 declare const Word: OfficeGlobals['word'];
 
 const el = <K extends keyof HTMLElementTagNameMap>(page: Document, tag: K, text?: string, className?: string): HTMLElementTagNameMap[K] => {
@@ -19,54 +20,129 @@ const el = <K extends keyof HTMLElementTagNameMap>(page: Document, tag: K, text?
   return e;
 };
 
-/** Draws the strip. Text only: nothing from the document is read as HTML. */
+/** Says something to a screen reader, without moving focus. Emptied first, so the same words twice are heard twice. */
+function say(page: Document, text: string): void {
+  const region = page.getElementById('say')!;
+  region.textContent = '';
+  setTimeout(() => (region.textContent = text), 100);
+}
+
+/** What a decision on a list item came to. `said` is announced; with a problem the item stays, and shows it. */
+type Outcome = { said: string; problem?: false } | { said: string; problem: true };
+type Lists = 'findings' | 'corrections' | 'drafts';
+
+let busy = false;
+
+/**
+ * Runs what a button on a list item does, one at a time. Done: the lists are
+ * drawn again, and focus goes to the item that took this one's place, or to
+ * the list's heading when none is left. Not done, or Word threw: the item
+ * stays, says why below itself, and keeps focus.
+ */
+async function decide(li: HTMLElement, list: Lists, action: () => Promise<Outcome>, redraw: () => Promise<void>, field?: HTMLElement): Promise<void> {
+  if (busy) return;
+  busy = true;
+  const page = li.ownerDocument;
+  try {
+    clearProblem(li, field);
+    const at = [...li.parentElement!.children].indexOf(li);
+    const r = await action().catch((e: unknown): Outcome => ({ said: `Word couldn’t do that: ${e instanceof Error ? e.message : String(e)}`, problem: true }));
+    if (r.problem) {
+      showProblem(li, r.said, field);
+      say(page, r.said);
+      return;
+    }
+    await redraw();
+    const items = [...page.getElementById(list)!.children] as HTMLElement[];
+    const section = page.getElementById(`${list}-section`);
+    const heading = section?.hidden ? 'findings-title' : `${list}-title`;
+    (items[Math.min(at, items.length - 1)] ?? page.getElementById(heading)!).focus();
+    say(page, `${r.said} ${items.length ? `${items.length} left.` : 'None left.'}`);
+  } finally {
+    busy = false;
+  }
+}
+
+function clearProblem(li: HTMLElement, field?: HTMLElement): void {
+  li.querySelector('.problem')?.remove();
+  field?.removeAttribute('aria-invalid');
+  field?.removeAttribute('aria-describedby');
+}
+
+function showProblem(li: HTMLElement, text: string, field?: HTMLElement): void {
+  const problem = el(li.ownerDocument, 'span', text, 'problem');
+  li.append(problem);
+  if (!field) return;
+  problem.id = `${field.id}-problem`;
+  field.setAttribute('aria-describedby', problem.id);
+}
+
+/** A button whose name starts with the word on it and says what it is about. */
+function button(page: Document, label: string, about: string, onClick: () => void): HTMLButtonElement {
+  const b = el(page, 'button', label);
+  b.type = 'button';
+  b.setAttribute('aria-label', `${label}: ${about}`);
+  b.addEventListener('click', onClick);
+  return b;
+}
+
+/** A list item that can be given focus when the one before it goes. */
+function item(page: Document): HTMLLIElement {
+  const li = el(page, 'li');
+  li.tabIndex = -1;
+  return li;
+}
+
+const TONE = { good: 'Good', attention: 'Needs a look', neutral: '' } as const;
+
+/** Draws the strip, and what each reading means below it. Text only: nothing from the document is read as HTML. */
 export function drawStrip(page: Document, state: PanelState): void {
   page.getElementById('strip')!.replaceChildren(
-    ...state.strip.map((item) => {
-      const li = el(page, 'li', undefined, item.tone);
-      li.title = item.note;
-      li.append(el(page, 'span', item.label, 'label'), el(page, 'span', item.value, 'value'));
+    ...state.strip.map((reading) => {
+      const li = el(page, 'li', undefined, reading.tone);
+      li.append(el(page, 'span', reading.label, 'label'), ' ', el(page, 'span', reading.value, 'value'));
+      // In words as well as in color.
+      if (TONE[reading.tone]) li.append(' ', el(page, 'span', TONE[reading.tone], 'tone'));
       return li;
     }),
   );
+  page.getElementById('notes-list')!.replaceChildren(...state.strip.flatMap((reading) => [el(page, 'dt', reading.label), el(page, 'dd', reading.note)]));
   page.getElementById('status')!.textContent = 'Checked just now.';
 }
+
+const GONE = 'The text has changed since the check. Ask your AI to check the document again.';
 
 /** Draws the open findings, each with Jump and Skip. */
 export function drawFindings(page: Document, host: WordHost, findings: MailboxFinding[], redraw: () => Promise<void>, can: Features = features(false)): void {
   page.getElementById('findings')!.replaceChildren(
     ...findings.map((f) => {
-      const li = el(page, 'li');
+      const li = item(page);
       li.append(el(page, 'span', f.message));
+      // Every picture with no alt text has the same message, so its buttons say which picture.
+      const about = f.location.type === 'picture' ? `picture ${f.location.picture}: ${f.message}` : f.message;
       const actions = el(page, 'span', undefined, 'actions');
-      const jump = el(page, 'button', 'Jump');
-      jump.type = 'button';
-      jump.setAttribute('aria-label', `Jump to: ${f.message}`);
-      jump.addEventListener('click', () => {
-        void jumpTo(host, f).then((place) => {
-          li.querySelector('.lost')?.remove();
-          if (!place.found) li.append(el(page, 'span', 'The text has changed since the check. Ask your AI to check the document again.', 'lost'));
-        });
-      });
-      const skip = el(page, 'button', 'Skip');
-      skip.type = 'button';
-      skip.setAttribute('aria-label', `Skip: ${f.message}`);
-      skip.addEventListener('click', () => void skipFinding(host, f.id).then(redraw));
-      actions.append(jump);
+      actions.append(
+        button(page, 'Jump', about, () => {
+          clearProblem(li);
+          void jumpTo(host, f)
+            .then((place) => (place.found ? null : GONE))
+            .catch((e: Error) => `Word couldn’t do that: ${e.message}`)
+            .then((problem) => {
+              if (problem) showProblem(li, problem);
+              say(page, problem ?? 'Selected in the document.');
+            });
+        }),
+      );
       if (can.apply && f.fix && f.location.type === 'text') {
-        const apply = el(page, 'button', 'Apply');
-        apply.type = 'button';
-        apply.setAttribute('aria-label', `Apply the fix: ${f.message}`);
-        apply.addEventListener('click', () => {
-          void applyFinding(host, f.id).then((r) => {
-            li.querySelector('.lost')?.remove();
-            if (r.done) void redraw();
-            else li.append(el(page, 'span', r.why === 'changed' ? 'This place has changed since the check, so it was left alone. Ask your AI to check again.' : 'The text has changed since the check. Ask your AI to check the document again.', 'lost'));
-          });
-        });
-        actions.append(apply);
+        const apply = async (): Promise<Outcome> => {
+          const r = await applyFinding(host, f.id);
+          if (r.done) return { said: 'Applied.' };
+          return { said: r.why === 'changed' ? 'This place has changed since the check, so it was left alone. Ask your AI to check again.' : GONE, problem: true };
+        };
+        actions.append(button(page, 'Apply', about, () => void decide(li, 'findings', apply, redraw)));
       }
-      actions.append(skip);
+      const skip = async (): Promise<Outcome> => ({ said: (await skipFinding(host, f.id)) ? 'Skipped.' : 'That one was no longer in the list.' });
+      actions.append(button(page, 'Skip', about, () => void decide(li, 'findings', skip, redraw)));
       li.append(actions);
       return li;
     }),
@@ -83,30 +159,43 @@ const WHY: Record<Exclude<DecisionResult, { done: true }>['why'], string> = {
 /** Draws the alt text drafts waiting for the person: the draft to edit, Approve, Reject and Decorative. */
 export function drawDrafts(page: Document, host: WordHost, drafts: AltTextDraft[], redraw: () => Promise<void>): void {
   const status = page.getElementById('alt-status')!;
-  page.getElementById('drafts')!.replaceChildren(
-    ...drafts.map((d) => {
-      const li = el(page, 'li');
+  const list = page.getElementById('drafts')!;
+  // Words typed into another draft and not approved yet stay when the list is drawn again.
+  const typed = new Map([...list.querySelectorAll('textarea')].filter((b) => b.value !== b.defaultValue).map((b) => [`${b.dataset['picture']} ${b.defaultValue}`, b.value]));
+  list.replaceChildren(
+    ...drafts.map((d, i) => {
+      const li = item(page);
       const box = el(page, 'textarea');
-      box.value = d.text;
-      box.setAttribute('aria-label', `Alt text for picture ${d.picture}`);
-      const decide = (decision: () => AltTextDecision, done: string) => () =>
-        void decideAltText(host, d.picture, decision()).then((r) => {
-          status.textContent = r.done ? done : WHY[r.why];
-          if (r.done) void redraw();
+      box.id = `draft-${i}`;
+      box.dataset['picture'] = d.picture;
+      box.defaultValue = d.text;
+      box.value = typed.get(`${d.picture} ${d.text}`) ?? d.text;
+      const about = `Alt text for picture ${d.picture}`;
+      const label = el(page, 'label', about);
+      label.htmlFor = box.id;
+      const act = (name: string, decision: () => AltTextDecision, done: string) =>
+        button(page, name, about, () => {
+          const action = async (): Promise<Outcome> => {
+            const r = await decideAltText(host, d.picture, decision());
+            if (!r.done) {
+              if (r.why === 'empty') {
+                box.setAttribute('aria-invalid', 'true');
+                box.focus();
+              }
+              return { said: WHY[r.why], problem: true };
+            }
+            status.textContent = done;
+            return { said: done };
+          };
+          void decide(li, 'drafts', action, redraw, box);
         });
-      const button = (label: string, onClick: () => void) => {
-        const b = el(page, 'button', label);
-        b.type = 'button';
-        b.addEventListener('click', onClick);
-        return b;
-      };
       const actions = el(page, 'span', undefined, 'actions');
       actions.append(
-        button('Approve', decide(() => (box.value.trim() === d.text.trim() ? { kind: 'approve' } : { kind: 'edit', text: box.value }), 'The alt text is in the picture.')),
-        button('Reject', decide(() => ({ kind: 'reject' }), 'Rejected. Your AI can draft another.')),
-        button('Decorative', decide(() => ({ kind: 'decorative' }), 'Noted. Also tick Mark as decorative in Word: right-click the picture, then View Alt Text.')),
+        act('Approve', () => (box.value.trim() === d.text.trim() ? { kind: 'approve' } : { kind: 'edit', text: box.value }), 'The alt text is in the picture.'),
+        act('Reject', () => ({ kind: 'reject' }), 'Rejected. Your AI can draft another.'),
+        act('Decorative', () => ({ kind: 'decorative' }), 'Noted. Also tick Mark as decorative in Word: right-click the picture, then View Alt Text.'),
       );
-      li.append(box, actions);
+      li.append(label, box, actions);
       return li;
     }),
   );
@@ -118,14 +207,15 @@ const SCOPE = { brand: 'for every document', document: 'for this document', 'doc
 export function drawCorrections(page: Document, host: WordHost, corrections: BrandCorrection[], redraw: () => Promise<void>): void {
   page.getElementById('corrections')!.replaceChildren(
     ...corrections.map((c) => {
-      const li = el(page, 'li');
-      li.append(el(page, 'span', `Save ${describeChange(c.change as BrandChange)} ${SCOPE[c.scope]}?`));
+      const li = item(page);
+      const what = `${describeChange(c.change as BrandChange)} ${SCOPE[c.scope]}`;
+      li.append(el(page, 'span', `Save ${what}?`));
       const actions = el(page, 'span', undefined, 'actions');
       for (const [label, yes] of [['Save', true], ['Don’t save', false]] as const) {
-        const b = el(page, 'button', label);
-        b.type = 'button';
-        b.addEventListener('click', () => void decideCorrection(host, c.id, yes).then(redraw));
-        actions.append(b);
+        const answer = async (): Promise<Outcome> => ({
+          said: !(await decideCorrection(host, c.id, yes)) ? 'That one was no longer in the list.' : yes ? 'Saved at your AI’s next check.' : 'Not saved.',
+        });
+        actions.append(button(page, label, what, () => void decide(li, 'corrections', answer, redraw)));
       }
       li.append(actions);
       return li;
@@ -136,26 +226,31 @@ export function drawCorrections(page: Document, host: WordHost, corrections: Bra
 
 let can = features(false);
 
-async function refresh(host: WordHost): Promise<void> {
+/** Draws everything again. Returns what a screen reader should hear about it. */
+async function refresh(host: WordHost): Promise<string> {
   const status = document.getElementById('status')!;
   const listStatus = document.getElementById('list-status')!;
+  let heard: string;
   status.textContent = 'Reading the document…';
   try {
-    drawStrip(document, await checkOpenDocument(host, await documentBrand(host)));
+    const checked = await checkOpenDocument(host, await documentBrand(host));
+    drawStrip(document, checked);
+    const look = checked.strip.filter((r) => r.tone === 'attention').map((r) => r.label);
+    heard = look.length ? `Checked. ${look.join(', ')}: needs a look.` : 'Checked. No reading needs a look.';
   } catch (e) {
-    status.textContent = `The document couldn’t be checked: ${(e as Error).message}`;
+    heard = status.textContent = `The document couldn’t be checked: ${(e as Error).message}`;
   }
   const state = await readMailbox(host).catch(() => ({ kind: 'none' as const }));
+  const redraw = async () => void (await refresh(host));
   const findings = state.kind === 'ok' ? openFindings(state.mailbox) : [];
-  drawFindings(document, host, findings, () => refresh(host), can);
-  drawCorrections(document, host, can.brand && state.kind === 'ok' ? pendingCorrections(state.mailbox) : [], () => refresh(host));
+  drawFindings(document, host, findings, redraw, can);
+  drawCorrections(document, host, can.brand && state.kind === 'ok' ? pendingCorrections(state.mailbox) : [], redraw);
   const drafts = can.altText && state.kind === 'ok' ? pendingDrafts(state.mailbox) : [];
-  drawDrafts(document, host, drafts, () => refresh(host));
+  drawDrafts(document, host, drafts, redraw);
   // A message from a decision just made stays; otherwise say why the list is empty.
   const altStatus = document.getElementById('alt-status')!;
   if (!can.altText) altStatus.textContent = 'Approving alt text, Apply and brand corrections come with the Accessibility and Brand Pack.';
   else if (!drafts.length && !altStatus.textContent) altStatus.textContent = 'No drafts waiting. Your AI can draft alt text with Draftsman.';
-  document.getElementById('pack-section')!.hidden = can.apply;
   listStatus.textContent =
     state.kind === 'none'
       ? 'Ask your AI to check this document with Draftsman. Its list shows here.'
@@ -164,27 +259,46 @@ async function refresh(host: WordHost): Promise<void> {
         : findings.length
           ? `${findings.length} ${findings.length === 1 ? 'thing' : 'things'} from your AI’s last check.`
           : 'Nothing open from your AI’s last check.';
+  return `${heard} ${listStatus.textContent}`;
 }
 
 Office.onReady(() => {
   const host = officeHost({ word: Word, customXmlParts: Office.context.document.customXmlParts, namespace: MAILBOX_NS });
-  document.getElementById('refresh')!.addEventListener('click', () => void refresh(host));
+  // Word has no event for a changed theme, so it is read again whenever the panel gets focus.
+  const theme = () => void (document.documentElement.dataset['theme'] = darkTheme(Office.context.officeTheme) ? 'dark' : 'light');
+  theme();
+  addEventListener('focus', theme);
+  const check = async () => say(document, await refresh(host));
+  document.getElementById('refresh')!.addEventListener('click', () => {
+    theme();
+    document.getElementById('alt-status')!.textContent = '';
+    void check();
+  });
   const packStatus = document.getElementById('pack-status')!;
+  const input = document.getElementById('pack-key') as HTMLInputElement;
   document.getElementById('pack-form')!.addEventListener('submit', (e) => {
     e.preventDefault();
-    const input = document.getElementById('pack-key') as HTMLInputElement;
-    void enterPackKey(localStorage, input.value).then((r) => {
+    void enterPackKey(localStorage, input.value).then(async (r) => {
       packStatus.textContent = r.ok ? `Unlocked for ${r.license.seats} ${r.license.seats === 1 ? 'seat' : 'seats'}.` : PACK_WHY[r.why];
       if (r.ok) {
         can = features(true);
         document.getElementById('alt-status')!.textContent = ''; // it said the pack was needed
         input.value = '';
-        void refresh(host);
+        input.removeAttribute('aria-invalid');
+        // The form goes and the heading stays, with the message under it.
+        document.getElementById('pack-offer')!.hidden = true;
+        document.getElementById('pack-title')!.focus();
+        await refresh(host);
+      } else {
+        input.setAttribute('aria-invalid', 'true');
+        input.focus();
       }
+      say(document, packStatus.textContent);
     });
   });
   void storedPack(localStorage).then((r) => {
     can = features(r.ok);
-    void refresh(host);
+    document.getElementById('pack-section')!.hidden = r.ok;
+    void check();
   });
 });

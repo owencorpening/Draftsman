@@ -14,28 +14,36 @@
     <button id="refresh" type="button">Check again</button>
   </header>
   <main>
-    <p id="status" role="status" aria-live="polite">Reading the document…</p>
-    <ul id="strip" aria-label="How the document reads"></ul>
-    <h2>To look at</h2>
-    <p id="list-status" role="status" aria-live="polite"></p>
-    <ol id="findings"></ol>
-    <section id="corrections-section" hidden>
-      <h2>Save to the brand?</h2>
+    <!-- The one place a screen reader hears results and errors from; the same words are on the page where they belong. -->
+    <p id="say" class="heard" role="status" aria-live="polite"></p>
+    <p id="status">Reading the document…</p>
+    <ul id="strip" role="list" aria-label="How the document reads"></ul>
+    <details id="notes">
+      <summary>What these readings mean</summary>
+      <dl id="notes-list"></dl>
+    </details>
+    <h2 id="findings-title" tabindex="-1">To look at</h2>
+    <p id="list-status"></p>
+    <ol id="findings" aria-labelledby="findings-title"></ol>
+    <section id="corrections-section" aria-labelledby="corrections-title" hidden>
+      <h2 id="corrections-title" tabindex="-1">Save to the brand?</h2>
       <p class="hint">Your AI noticed these. Nothing changes in the brand until you say Save.</p>
-      <ol id="corrections"></ol>
+      <ol id="corrections" aria-labelledby="corrections-title"></ol>
     </section>
-    <h2>Alt text to approve</h2>
-    <p id="alt-status" role="status" aria-live="polite"></p>
-    <ol id="drafts"></ol>
-    <section id="pack-section">
-      <h2>Accessibility and Brand Pack</h2>
-      <p>Apply, alt text approval and brand corrections come with the pack. <a id="pack-buy" href="https://owensappliedthinking.com/tools/draftsman/" target="_blank" rel="noopener">Get a key</a>.</p>
-      <form id="pack-form">
-        <label for="pack-key">Pack key</label>
-        <input id="pack-key" type="text" autocomplete="off" spellcheck="false">
-        <button type="submit">Unlock</button>
-      </form>
-      <p id="pack-status" role="status" aria-live="polite"></p>
+    <h2 id="drafts-title" tabindex="-1">Alt text to approve</h2>
+    <p id="alt-status"></p>
+    <ol id="drafts" aria-labelledby="drafts-title"></ol>
+    <section id="pack-section" aria-labelledby="pack-title">
+      <h2 id="pack-title" tabindex="-1">Accessibility and Brand Pack</h2>
+      <div id="pack-offer">
+        <p>Apply, alt text approval and brand corrections come with the pack. <a id="pack-buy" href="https://owensappliedthinking.com/tools/draftsman/" target="_blank" rel="noopener">Get a key</a>.</p>
+        <form id="pack-form">
+          <label for="pack-key">Pack key</label>
+          <input id="pack-key" type="text" autocomplete="off" spellcheck="false" aria-describedby="pack-status">
+          <button type="submit">Unlock</button>
+        </form>
+      </div>
+      <p id="pack-status"></p>
     </section>
   </main>
 </body>
