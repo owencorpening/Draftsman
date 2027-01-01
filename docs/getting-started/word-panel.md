@@ -56,7 +56,7 @@ Choose **Check document** on Word's Home tab. The panel reads the open document 
 
 ## The six readings
 
-A reading that says "Needs a look" found something. Hold the mouse over a reading for a sentence on what it found.
+A reading that says "Needs a look" found something. Open **What these readings mean** below them for a sentence on each.
 
 | Reading | What it tells you | What to do |
 | --- | --- | --- |
@@ -68,6 +68,10 @@ A reading that says "Needs a look" found something. Hold the mouse over a readin
 | **Alt text** | How many pictures have alt text or are marked decorative, out of all of them, such as "1 of 2" | Write a sentence that says what the picture shows, or mark it decorative if it only decorates |
 
 "No brand yet" means the panel has no brand to compare with. Ask your AI: **Set up my brand with Draftsman.** It asks you for your colors, fonts and spacing one at a time. The panel has them after your AI next checks the document.
+
+## By keyboard, with a screen reader, or in large text
+
+Everything in the panel works by keyboard: **Tab** moves between buttons, and **Enter** presses one. When something leaves a list, the panel moves you to the next thing and says how many are left. The panel turns dark with Office's dark themes, uses Windows' high contrast colors, and follows your text size.
 
 ## The list: To look at
 
@@ -105,7 +109,7 @@ Your decisions are kept inside the document, so **save it** before you close it.
 
 1. Scroll to **Accessibility and Brand Pack** at the bottom of the panel.
 2. Paste the whole key into **Pack key**. It starts with `DMPACK1.`
-3. Choose **Unlock**. That part of the panel goes away, and the pack's buttons appear.
+3. Choose **Unlock**. The box goes away, the panel says how many seats the key has, and the pack's buttons appear.
 
 The key is checked inside the panel, on your computer. It isn't sent anywhere.
 

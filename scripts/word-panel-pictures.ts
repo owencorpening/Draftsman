@@ -147,7 +147,7 @@ export async function drawPanelPictures(o: { out?: string; executablePath?: stri
       await take('free.png');
       await page.type('#pack-key', key);
       await page.click('#pack-form button');
-      await page.waitForFunction(() => document.querySelectorAll('#drafts li').length > 0 && document.getElementById('pack-section')!.hidden, { timeout: 15_000 });
+      await page.waitForFunction(() => document.querySelectorAll('#drafts li').length > 0 && document.getElementById('pack-offer')!.hidden, { timeout: 15_000 });
       await settled();
       await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
       await take('with-pack.png');

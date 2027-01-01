@@ -279,7 +279,7 @@ Openverse: image search through Openverse is made using the [Openverse API](http
 
 ## Install
 
-For a step-by-step walkthrough, see the [getting-started guides](docs/README.md).
+You need [Node](https://nodejs.org) 22.12 or later, and Chrome or Edge for rendering. For a step-by-step walkthrough, see the [getting-started guides](docs/README.md).
 
 Draftsman is an agent plugin: the skills in [skills/](skills/) plus the MCP server, which runs with `npx draftsman`. It isn't on npm yet, so these steps work from the first release.
 
@@ -290,7 +290,15 @@ Draftsman is an agent plugin: the skills in [skills/](skills/) plus the MCP serv
 
 [docs/works-with.md](docs/works-with.md) has the setup for Claude Desktop, Cursor and the apps below, and says how far each app is checked.
 
-You need Node 22.12 or later, and Chrome or Edge for rendering.
+### Your first run
+
+1. Make a new folder, download the demo article, [demo/article.md](demo/article.md), into it, and open the folder in your AI app. In Copilot, switch the chat to **Agent**.
+2. Ask: **Use Draftsman to get article.md ready to publish. Add photos and turn the tables into figures.** Photos and table figures go in only when you ask for them.
+3. Allow Draftsman's tools when the app asks, then pick a photo for each spot and a pull quote. No key or Google account is needed: photos come from Wikimedia Commons, and tables become figures without a Sheet link.
+4. Ask: **Build a carousel from article.md.** You get `article-carousel.pdf`.
+5. Ask: **Make a copy of article.md I can publish from.** You get `article-export`, with a web page to copy from and the images in order.
+
+The first start downloads Draftsman, so it needs an internet connection and takes longer than later ones.
 
 ### Gemini CLI
 
@@ -347,9 +355,9 @@ You don't need to run anything before you start. If images don't turn up, ask yo
 - **Tables have no Sheet link:** you aren't signed in to Google. Run `npx draftsman google-sign-in` once (see [Google Sheets for tables](#google-sheets-for-tables)).
 - **A style fails to parse:** fix the field the error names. If it's the active style, restart Draftsman afterwards.
 
-## Try it
+## Build it yourself
 
-You need Node 22.12 or later, and Chrome or Edge for rendering.
+To use Draftsman, [install it](#install). This is for working on its code, from a clone of this repo.
 
 ```sh
 npm install

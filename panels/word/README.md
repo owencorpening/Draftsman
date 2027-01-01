@@ -10,6 +10,16 @@ The guide for people who use the panel is [docs/getting-started/word-panel.md](.
 
 The strip, the findings list, Jump and Skip are free. Apply, alt text approval and brand corrections come with the Accessibility and Brand Pack: a key typed into the panel, checked there with no server ([docs/pack-license.md](../../docs/pack-license.md)).
 
+## Accessibility
+
+The panel sells accessibility, so it has to pass its own checks:
+
+- Everything works by keyboard. When an item leaves a list, focus goes to the one that took its place, or to the list's heading when none is left. When something can't be done, the item says why and keeps focus.
+- Results and errors are said through one live region, `#say`. Messages elsewhere on the page are plain text, so nothing is heard twice.
+- Each reading says "Good" or "Needs a look" in words, and **What these readings mean** has the sentence behind each.
+- It is dark when Office's theme is dark. Word has no event for a changed theme, so the panel reads it again when it gets focus. In Windows' high contrast themes the system's colors are used.
+- Sizes are in `rem`, so the reader's text size counts. Keep it that way, and keep new colors in the two lists at the top of `taskpane.css`, where the tests measure them.
+
 ## Files
 
 | File | What it is |
@@ -20,7 +30,7 @@ The strip, the findings list, Jump and Skip are free. Apply, alt text approval a
 | `assets/` | Icons from the Draftsman brand kit (see `assets/license.txt`) |
 | `node-stub.ts` | What the bundle gets in place of Node's modules |
 
-The panel's code is in `src/panels/word/`: `panel.ts` (Word's API in, the checks and the mailbox out), `places.ts` (finding a finding's place again), `strip.ts` (the strip's readings) and `taskpane.ts` (the page). It reads and writes the mailbox through Office's custom XML parts. It reads the document with `body.getOoxml()`, Word's flat XML of the document, through `src/formats/flat-opc.ts`, so it uses the same Word reader as the rest of Draftsman.
+The panel's code is in `src/panels/word/`: `panel.ts` (Word's API in, the checks and the mailbox out), `places.ts` (finding a finding's place again), `strip.ts` (the strip's readings), `theme.ts` (whether Word is dark) and `taskpane.ts` (the page). It reads and writes the mailbox through Office's custom XML parts. It reads the document with `body.getOoxml()`, Word's flat XML of the document, through `src/formats/flat-opc.ts`, so it uses the same Word reader as the rest of Draftsman.
 
 ## Build
 
@@ -36,6 +46,7 @@ This writes `panels/word/out/`: the manifest with every address under `--base`, 
 - `test/word-panel-alt-text.test.ts`: Approve and Edit set the picture's alt text and log it; Reject and Decorative change only the mailbox; a floating picture is refused; the next `sync_panel` keeps what was decided.
 - `test/word-panel-apply.test.ts`: Apply sets the color, font or spacing, marks the finding applied and logs it, and changes nothing when the place has changed or is lost.
 - `test/word-panel.test.ts`: the document read through a stand-in of Word's API gives the same model as the .docx; the strip; the manifest's addresses, icons and resources; the bundle runs with no Node.
+- `test/word-panel-accessibility.test.ts`: the built page in a real browser with the stand-in of Word (`test/panel-page.ts`): every action by keyboard, where focus goes, what is said, names, contrast in light, dark and high contrast, 320 pixels wide at 200% text, and axe's rules.
 - CI's "Word panel manifest" job runs Microsoft's validator, `office-addin-manifest validate`, which asks Microsoft's validation service.
 
 ## Trying it in Word

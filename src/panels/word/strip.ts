@@ -10,7 +10,7 @@ export interface StripItem {
   label: string;
   value: string;
   tone: Tone;
-  /** One sentence for the tooltip. */
+  /** One sentence on what the reading means. */
   note: string;
 }
 

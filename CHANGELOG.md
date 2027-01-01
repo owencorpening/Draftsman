@@ -2,10 +2,15 @@
 
 ## Unreleased
 
+- Draftsman's side panel in Word, not offered yet, works by keyboard alone and with a screen reader: focus goes to the next item when one leaves a list, and results and errors are announced. It follows Office's dark themes and Windows' high contrast, and your text size. Each reading says in words whether it needs a look, and what it means. Words you typed into one alt text draft are no longer lost when you approve another.
 - The contrast check reads a Word paragraph's shading, a table inside a shaded cell and solid shading, so white text on a dark banner is no longer flagged and dark text on one is. Hidden text isn't measured. Alt text that is only a file name, such as `IMG_2041.jpeg`, counts as missing.
 - [What the checks cover of WCAG 2.2](docs/accessibility-coverage.md), next to Word's own checker, and what they don't see.
 - A guide to the side panel in Word ([docs/getting-started/word-panel.md](docs/getting-started/word-panel.md)): adding it to Word on the web, Windows and Mac, what each reading means, the list, the pack key, moving to another computer and what the panel can't see. The panel isn't offered yet.
 - The Word panel no longer says alt text approval needs the pack right after you enter a pack key.
+- The first-run guides and the README ask for photos and table figures by name, since "ready to publish" alone no longer adds them, and the README has a first run of its own.
+- With no internet connection, `review_article` no longer calls every link dead, and `search_images` says the source couldn't be reached.
+- Wikimedia Commons titles that hold HTML no longer put its tags in the credit.
+- `npx draftsman` in a terminal says it's waiting for an AI app instead of showing nothing, a mistyped command is named, and `--help` and `--version` work.
 - License changed from MIT to all rights reserved. Earlier versions stay MIT.
 - New image source that needs no key: The Metropolitan Museum of Art's open access collection. It's off until you turn it on with `"metmuseum": true`. Only pictures whose own record says public domain pass the license check. The museum gives no picture sizes, so it brings back nothing when you ask for a shape or size. In a source definition, `search.lookup` is for a source whose search answers with ids only, and a license field can be true or false.
 - A WebP picture can go in a Word file. `place_image` used to refuse it; now it makes a PNG or JPEG copy with your Chrome or Edge, at the same size, with see-through parts kept and a photo stored on its side turned upright. The original stays beside the copy and the record names both. An animated WebP becomes its first frame, and you're told.

@@ -54,7 +54,7 @@ function withPublicKey(key: JsonWebKey): Plugin {
   };
 }
 
-/** `samplePackKey` is for scripts/word-panel-pictures.ts only, and the command line can't set it: a panel built with it takes that key's packs, not the ones sold. */
+/** `samplePackKey` is for scripts/word-panel-pictures.ts and the tests only, and the command line can't set it: a panel built with it takes that key's packs, not the ones sold. */
 export async function buildWordPanel(o: { base?: string; out?: string; samplePackKey?: JsonWebKey } = {}): Promise<{ out: string; files: string[] }> {
   const base = checkBase(o.base ?? process.env['DRAFTSMAN_PANEL_BASE'] ?? DEFAULT_BASE);
   const out = o.out ?? path.join(PANEL_DIR, 'out');

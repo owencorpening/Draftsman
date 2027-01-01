@@ -30,9 +30,9 @@ Draftsman installs the same way for Word as for markdown. Follow these sections 
 3. Open `article.docx` in Word and have a look: three image spots, written as `![description](draftsman:pending)`, two tables, a quote and a summary.
 4. **Close it in Word.** Draftsman won't edit a document that's open in Word, so your copy and its copy can't drift apart.
 5. Open the same folder in your AI app. In VS Code, choose **File > Open Folder**. For Claude Code, start it in that folder.
-6. Ask: **Use Draftsman to get article.docx ready to publish.**
+6. Ask: **Use Draftsman to get article.docx ready to publish. Add photos and turn the tables into figures.**
 
-The AI tells you what it found and works through it with you, asking before it places anything. You pick a photo for each spot, it turns the tables into numbered figures, and it suggests pull quotes for you to pick.
+The AI tells you what it found and works through it with you, asking before it places anything. Photos and table figures go in only when you ask, which is what the second sentence is for. You pick a photo for each spot, it turns the tables into numbered figures, and it suggests pull quotes for you to pick.
 
 When it's done, open `article.docx` in Word again. The pictures are in the document, each with its credit below it. The tables are now pictures with Word captions ("Figure 1", "Figure 2"), and with Google each one links to its sheet. Beside the document, an `images` folder keeps a copy of each picture and a `.provenance.json` file per image recording where it came from and under what license.
 
@@ -83,7 +83,7 @@ A 2 to 3 minute walkthrough of the first run with Word and VS Code side by side.
 | --- | --- | --- | --- | --- |
 | 1 | 0:00–0:20 | `article.docx` open in Word | Scroll through it. Pause on an image spot and on a table | "Here's a draft in Word: spots waiting for pictures, two tables and a summary. I want it ready to publish without leaving Word to do layout by hand." |
 | 2 | 0:20–0:30 | Word | Close the document | "Draftsman works on the file itself, so first I close it." |
-| 3 | 0:30–0:45 | VS Code with the same folder open, chat in **Agent** mode | Type **Use Draftsman to get article.docx ready to publish.** and press Enter | "Then I ask the AI I already use. Draftsman gives it the tools; there's no add-in." |
+| 3 | 0:30–0:45 | VS Code with the same folder open, chat in **Agent** mode | Type **Use Draftsman to get article.docx ready to publish. Add photos and turn the tables into figures.** and press Enter | "Then I ask the AI I already use. Draftsman gives it the tools; there's no add-in." |
 | 4 | 0:45–1:20 | Chat listing photo candidates with licenses | Pick one by number for each spot | "For each spot it finds photos that are free for commercial use and shows the license. I pick." |
 | 5 | 1:20–1:40 | Chat | Let it turn both tables into figures. Pick a pull quote when asked | "Tables become numbered figures, and it suggests pull quotes in the document's own words." |
 | 6 | 1:40–2:15 | `article.docx` open in Word again | Scroll to a placed picture and its credit, then to Figure 1. Ctrl+click the figure to open its Google Sheet | "Back in Word: the pictures are in, with credits. The tables are figures with real Word captions, and each links to a sheet of its data." |

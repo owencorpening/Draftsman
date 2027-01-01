@@ -150,7 +150,7 @@ ChatGPT can't start a local server; it connects to MCP servers by URL. See [Chat
 
 ### Any other app
 
-Add a local stdio server whose command is `npx` with the arguments `-y draftsman`, and give the app the skills in [skills/](../skills/) as instructions if it takes them. If the app limits how many tools it loads, Draftsman has 22.
+Add a local stdio server whose command is `npx` with the arguments `-y draftsman`, and give the app the skills in [skills/](../skills/) as instructions if it takes them. If the app limits how many tools it loads, Draftsman has 32.
 
 ## If an app misbehaves
 

@@ -32,6 +32,8 @@ export function networkError(e: unknown): NetworkError {
   const code = err.cause?.code;
   if (err.name === 'TimeoutError' || err.name === 'AbortError') return new NetworkError('timed out', 'timeout');
   if (code === 'ENOTFOUND') return new NetworkError(`the host doesn't resolve (${code})`, 'dns');
+  // What Linux says with no connection; Mac and Windows say ENOTFOUND.
+  if (code === 'EAI_AGAIN') return new NetworkError(`couldn't look up the host; there may be no internet connection (${code})`, 'other');
   if (code === 'UND_ERR_CONNECT_TIMEOUT' || code === 'ETIMEDOUT') return new NetworkError(`timed out (${code})`, 'timeout');
   return new NetworkError(code ? `${err.message ?? 'fetch failed'} (${code})` : (err.cause?.message ?? err.message ?? 'fetch failed'), 'other');
 }
