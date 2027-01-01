@@ -156,7 +156,20 @@ export const CLIENT_SECRET_KEY = { id: 'google-client-secret', env: 'DRAFTSMAN_G
 
 const MISSING_SECRET =
   'Google needs this OAuth client’s secret. Set DRAFTSMAN_GOOGLE_CLIENT_SECRET, or store it in the keychain ' +
-  '(Linux: secret-tool store --label="Draftsman Google client secret" service draftsman account google-client-secret).';
+  '(Linux: secret-tool store --label="Draftsman Google client secret" service draftsman account google-client-secret; ' +
+  'macOS: security add-generic-password -s draftsman -a google-client-secret -w).';
+
+const SIGN_IN_AGAIN = 'Nothing was saved. Start the sign-in again, and finish it in the browser within 5 minutes.';
+
+/** Said before the browser opens: a sign-in that can't be kept would be for nothing. */
+const CANNOT_KEEP =
+  'Google sign-in doesn’t work on Windows yet, because Draftsman has nowhere safe to keep it there. Tables still become images, ' +
+  'and can be saved as CSV or Excel. For a Google Doc, download it as a Word file (File, Download) and work on that. ' +
+  'If you have a refresh token from a sign-in of your own, set DRAFTSMAN_GOOGLE_REFRESH_TOKEN to it.';
+
+/** Why a sign-in on this computer couldn't be kept, or undefined when it can. */
+export const cannotKeepSignIn = (platform: NodeJS.Platform = process.platform): string | undefined =>
+  platform === 'linux' || platform === 'darwin' ? undefined : platform === 'win32' ? CANNOT_KEEP : CANNOT_KEEP.replace('on Windows', 'on this system');
 
 /** The client's secret: the built-in client's own, else DRAFTSMAN_GOOGLE_CLIENT_SECRET or the keychain. */
 export async function clientSecret(client: GoogleClient, keys: KeyLookup): Promise<string | undefined> {
@@ -211,9 +224,9 @@ async function tokenRequest(http: Http, values: Record<string, string>): Promise
       throw new GoogleError(MISSING_SECRET);
     }
     if (json['error'] === 'invalid_grant') {
-      throw new GoogleError('Google sign-in has expired or was revoked. Run `draftsman google-sign-in` again.');
+      throw new GoogleError('Google sign-in has expired or was revoked. Run `npx draftsman google-sign-in` in a terminal again.');
     }
-    throw new GoogleError(`Google sign-in failed: ${String(json['error'] ?? res.status)}${json['error_description'] ? ` (${String(json['error_description'])})` : ''}`);
+    throw new GoogleError(`Google sign-in failed: ${String(json['error'] ?? res.status)}${json['error_description'] ? ` (${String(json['error_description'])})` : ''}. ${json['error'] === 'invalid_client' ? 'The client ID and secret don’t belong together: copy both again from the same client in the Google Cloud console.' : SIGN_IN_AGAIN}`);
   }
   return json;
 }
@@ -249,14 +262,14 @@ export async function waitForCode(state: string, timeoutMs = 5 * 60_000): Promis
     res.writeHead(ok ? 200 : 400, { 'Content-Type': 'text/plain; charset=utf-8' });
     res.end(ok ? 'Draftsman is signed in to Google. You can close this tab.' : 'Sign-in did not complete. Go back to the terminal.');
     if (ok) done({ code: url.searchParams.get('code')!, picked: (url.searchParams.get('picked_file_ids') ?? '').split(',').filter(Boolean) });
-    else fail(new GoogleError(`Google sign-in was not completed: ${url.searchParams.get('error') ?? 'the reply did not match this sign-in'}`));
+    else fail(new GoogleError(`Google sign-in was not completed: ${url.searchParams.get('error') ?? 'the reply did not match this sign-in'}. ${url.searchParams.get('error') === 'access_denied' ? 'Draftsman needs a yes on Google’s page. ' : ''}${SIGN_IN_AGAIN}`));
   });
   await new Promise<void>((resolve, reject) => {
     server.once('error', reject);
     server.listen(0, '127.0.0.1', resolve);
   });
 
-  const timer = setTimeout(() => fail(new GoogleError('Timed out waiting for Google sign-in.')), timeoutMs);
+  const timer = setTimeout(() => fail(new GoogleError(`Timed out waiting for Google sign-in: nothing came back from the browser in time. ${SIGN_IN_AGAIN}`)), timeoutMs);
   const close = () => {
     clearTimeout(timer);
     server.close();
@@ -298,9 +311,9 @@ export async function signIn(deps: SignInDeps): Promise<{ picked: string[] }> {
       withSecret({ client_id: deps.clientId, code, code_verifier: verifier, grant_type: 'authorization_code', redirect_uri: wait.redirectUri }, deps.clientSecret),
     );
     const refresh = tokens['refresh_token'];
-    if (typeof refresh !== 'string' || !refresh) throw new GoogleError('Google did not return a refresh token.');
+    if (typeof refresh !== 'string' || !refresh) throw new GoogleError(`Google did not return a refresh token. ${SIGN_IN_AGAIN}`);
     const granted = String(tokens['scope'] ?? '');
-    if (granted && !granted.split(' ').includes(SCOPE)) throw new GoogleError(`Google granted "${granted}", not the Drive file permission Draftsman asked for.`);
+    if (granted && !granted.split(' ').includes(SCOPE)) throw new GoogleError(`Google granted "${granted}", not the Drive file permission Draftsman asked for. ${SIGN_IN_AGAIN} If Google’s page shows a box beside that permission, tick it.`);
     await deps.store(refresh);
     return { picked: deps.pick ? picked : [] };
   } finally {
@@ -325,8 +338,8 @@ export function keychainStore(run: (cmd: string, args: string[], input?: string)
     if (!ok) {
       throw new GoogleError(
         platform === 'linux'
-          ? 'Could not save to the keychain: install secret-tool (on Ubuntu: sudo apt install libsecret-tools) and sign in again.'
-          : 'Could not save to the keychain. Sign in on Linux or macOS, or set DRAFTSMAN_GOOGLE_REFRESH_TOKEN yourself.',
+          ? 'Could not save to the keychain: install secret-tool (on Ubuntu: sudo apt install libsecret-tools) and sign in again. If it is installed, unlock your keyring first.'
+          : (cannotKeepSignIn(platform) ?? 'Could not save to the keychain. Unlock your login keychain in Keychain Access, then sign in again.'),
       );
     }
   };
@@ -376,7 +389,7 @@ export class Google {
     if (!this.o.client) return NOT_SET_UP;
     const problem = clientIdProblem(this.o.client);
     if (problem) return problem;
-    if (!(await this.refreshToken())) return 'Not signed in to Google. Run `draftsman google-sign-in` in a terminal once.';
+    if (!(await this.refreshToken())) return 'Not signed in to Google. Run `npx draftsman google-sign-in` in a terminal once.';
     return undefined;
   }
 

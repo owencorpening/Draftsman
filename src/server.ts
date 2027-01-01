@@ -20,7 +20,7 @@ import { findSlotsInFile, markSlotInFile } from './files.js';
 import { liveHttp, type Http } from './http.js';
 import { ImageError, ImageService } from './images.js';
 import { googleDocsAdapter } from './gdoc-adapter.js';
-import { builtinClient, clientIdProblem, clientSecret, Google, GoogleError, googleClient, keychainStore, NOT_SET_UP, runWithInput, signIn, type BuiltinClient, type PickedDoc } from './google.js';
+import { builtinClient, cannotKeepSignIn, clientIdProblem, clientSecret, Google, GoogleError, googleClient, keychainStore, NOT_SET_UP, runWithInput, signIn, type BuiltinClient, type PickedDoc } from './google.js';
 import { keyLookup, scrubKeys, type KeyLookup } from './keys.js';
 import { addWhere } from './where.js';
 import { FormatError, quoteStyleOf, StaleViewError } from './formats/index.js';
@@ -352,6 +352,8 @@ export function createServer(options: ServerOptions = {}): McpServer {
     (_args, ctx) =>
       run(async () => {
         if (!picking) {
+          const noKeeping = options.googleSignIn?.store ? undefined : cannotKeepSignIn();
+          if (noKeeping) throw new GoogleError(noKeeping);
           const started = google.pickDoc({
             store: options.googleSignIn?.store ?? keychainStore(runWithInput),
             ...(options.googleSignIn?.open ? { open: options.googleSignIn.open } : {}),
@@ -1354,6 +1356,8 @@ async function googleSignInCommand(pick: boolean): Promise<void> {
     console.error(`draftsman: ${problem}`);
     process.exit(1);
   }
+  const noKeeping = cannotKeepSignIn();
+  if (noKeeping) throw new GoogleError(noKeeping);
   const store = keychainStore(runWithInput);
   if (pick) {
     const google = new Google({ http: liveHttp, keys: keyLookup(process.env), client });

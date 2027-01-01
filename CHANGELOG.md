@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- A [troubleshooting page](docs/troubleshooting.md): the messages you may see while setting up, what each means, what to do on Linux, macOS and Windows, and where the logs are. More messages now say what to do next: a refused key, a broken settings file, a missing article and an unfinished Google sign-in. On Windows, where a Google sign-in can't be kept yet, Draftsman says so before it opens the browser.
 - Draftsman's side panel in Word, not offered yet, works by keyboard alone and with a screen reader: focus goes to the next item when one leaves a list, and results and errors are announced. It follows Office's dark themes and Windows' high contrast, and your text size. Each reading says in words whether it needs a look, and what it means. Words you typed into one alt text draft are no longer lost when you approve another.
 - The contrast check reads a Word paragraph's shading, a table inside a shaded cell and solid shading, so white text on a dark banner is no longer flagged and dark text on one is. Hidden text isn't measured. Alt text that is only a file name, such as `IMG_2041.jpeg`, counts as missing.
 - [What the checks cover of WCAG 2.2](docs/accessibility-coverage.md), next to Word's own checker, and what they don't see.

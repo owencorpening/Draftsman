@@ -137,6 +137,12 @@ const MIME_EXT: Record<string, string> = { 'image/jpeg': 'jpg', 'image/png': 'pn
 
 const hasSize = (f?: SearchFilter): boolean => !!(f?.shape || f?.minWidth || f?.minHeight);
 
+/** What to do when a source that takes a key answers as it does to a wrong one. */
+const refusedKey = (def: ApiSourceDefinition, status: number): string =>
+  (def.auth.type === 'query' || def.auth.type === 'header') && [400, 401, 403].includes(status)
+    ? `. If it refused your key, copy the key again from ${def.auth.getKeyUrl} into ${def.auth.env} or the keychain, then restart your AI app.`
+    : '';
+
 export class ImageService {
   private readonly candidates = new Map<string, Candidate>();
   private readonly verdicts = new Map<string, LicenseVerdict & { checkedAt: string }>();
@@ -177,7 +183,7 @@ export class ImageService {
     const enabled = this.enabledSources().filter((s) => !only?.length || only.includes(s.def.id));
     if (only?.length) {
       const unknown = only.filter((id) => !this.enabledSources().some((s) => s.def.id === id));
-      if (unknown.length) throw new ImageError(`Not enabled or unknown source(s): ${unknown.join(', ')}. Enabled: ${this.enabledSources().map((s) => s.def.id).join(', ') || 'none'}.`);
+      if (unknown.length) throw new ImageError(`Not enabled or unknown source(s): ${unknown.join(', ')}. Enabled: ${this.enabledSources().map((s) => s.def.id).join(', ') || 'none'}. To turn one on, add "sources": { "<id>": true } to .draftsman/config.json and restart your AI app.`);
     }
     const result: SearchResult = { query: q, searched: [], results: [], errors: [], skipped: [], ...(sized ? { leftOut: [] } : {}), ...(type ? { typeNotFiltered: [] } : {}) };
     const plan = searchQueries(q);
@@ -370,12 +376,12 @@ export class ImageService {
     }
     const text = res.body.toString('utf8');
     // Scrubbed before it's cut short, so no key is cut in half and missed.
-    if (res.status !== 200) throw new StatusError(`${def.name} answered ${res.status}: ${this.scrub(text).slice(0, 200)}`, res.status);
+    if (res.status !== 200) throw new StatusError(`${def.name} answered ${res.status}: ${this.scrub(text).slice(0, 200)}${refusedKey(def, res.status)}`, res.status);
     let body: unknown;
     try {
       body = JSON.parse(text);
     } catch {
-      throw new ImageError(`${def.name} sent a response that isn't JSON`);
+      throw new ImageError(`${def.name} sent a response that isn't JSON. Try again in a few minutes. On a network with a sign-in page, such as a hotel's, sign in there first.`);
     }
     const error = errorOf(def, body);
     if (error) throw new (error.busy ? BusyError : ImageError)(`${def.name} answered with an error: ${this.scrub(error.message).slice(0, 200)}`);
@@ -593,7 +599,7 @@ export class ImageService {
       if (!(e instanceof NetworkError)) throw e;
       throw new Error(`Downloading the image from ${new URL(url).host} failed: ${e.message}.`, { cause: e });
     }
-    if (res.status !== 200) throw new ImageError(`Downloading the image failed: HTTP ${res.status}.`);
+    if (res.status !== 200) throw new ImageError(`Downloading the image failed: HTTP ${res.status}. Try again, or choose another image.`);
     return { body: res.body, contentType: res.contentType.split(';')[0]!.trim().toLowerCase() };
   }
 

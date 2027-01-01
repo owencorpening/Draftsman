@@ -121,7 +121,7 @@ describe('Google availability', () => {
   it('needs a client ID, then a sign-in', async () => {
     const http = replayHttp().http;
     expect(await new Google({ http, keys: fakeKeys({}), client: undefined }).unavailable()).toMatch(/no OAuth client ID/);
-    expect(await new Google({ http, keys: fakeKeys({}), client: CONFIGURED }).unavailable()).toMatch(/Not signed in to Google. Run `draftsman google-sign-in`/);
+    expect(await new Google({ http, keys: fakeKeys({}), client: CONFIGURED }).unavailable()).toMatch(/Not signed in to Google. Run `npx draftsman google-sign-in`/);
     expect(await new Google({ http, keys: fakeKeys({ DRAFTSMAN_GOOGLE_REFRESH_TOKEN: 'r' }), client: CONFIGURED }).unavailable()).toBeUndefined();
   });
 
