@@ -222,7 +222,9 @@ export class ImageService {
   }
 
   private failed(s: LoadedSource, e: unknown, result: SearchResult): void {
-    const message = this.scrub((e as Error).message);
+    const said = this.scrub((e as Error).message);
+    // A bare "the host doesn't resolve" means nothing to a writer whose Wi-Fi is off.
+    const message = e instanceof NetworkError ? `${s.def.name} couldn't be reached: ${said}. Check your internet connection, then search again.` : said;
     this.log(`search ${s.def.id}: ${message}`);
     result.errors.push({ source: s.def.id, message });
   }

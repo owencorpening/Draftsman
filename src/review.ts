@@ -158,20 +158,20 @@ export function findRefs(text: string): { images: ImageRef[]; links: Ref[] } {
   return { images, links };
 }
 
-/** What a link check found: alive, dead, or no clear answer. */
-export type LinkState = { state: 'ok' } | { state: 'dead'; why: string } | { state: 'unchecked'; why: string };
+/** What a link check found: alive, dead, or no clear answer. answered: whether the site itself said so. */
+export type LinkState = { state: 'ok'; answered: true } | { state: 'dead' | 'unchecked'; why: string; answered: boolean };
 
 /** HEAD, then GET when HEAD answers 405. 404, 410 and a host that doesn't resolve are dead; anything unclear is "couldn't check". */
 export async function checkLink(http: Http, url: string, timeoutMs = LINK_TIMEOUT_MS): Promise<LinkState> {
   try {
     let res = await http(url, { method: 'HEAD', headers: {}, timeoutMs });
     if (res.status === 405) res = await http(url, { method: 'GET', headers: {}, timeoutMs });
-    if (res.status >= 200 && res.status < 400) return { state: 'ok' };
-    if (res.status === 404 || res.status === 410) return { state: 'dead', why: `answers ${res.status}` };
-    return { state: 'unchecked', why: `answers ${res.status}` };
+    if (res.status >= 200 && res.status < 400) return { state: 'ok', answered: true };
+    if (res.status === 404 || res.status === 410) return { state: 'dead', why: `answers ${res.status}`, answered: true };
+    return { state: 'unchecked', why: `answers ${res.status}`, answered: true };
   } catch (e) {
-    if (e instanceof NetworkError && e.kind === 'dns') return { state: 'dead', why: e.message };
-    return { state: 'unchecked', why: e instanceof NetworkError ? e.message : (e as Error).message };
+    if (e instanceof NetworkError && e.kind === 'dns') return { state: 'dead', why: e.message, answered: false };
+    return { state: 'unchecked', why: (e as Error).message, answered: false };
   }
 }
 
@@ -456,6 +456,12 @@ export class Review {
       const unique = all.filter((u) => !creditLinks.has(u));
       creditLinksSkipped = all.length - unique.length;
       const states = await pool(unique, LINK_CONCURRENCY, (url) => checkLink(this.o.http, url));
+      // With no connection, no host resolves: that says nothing about the links, so none is called dead.
+      if (!states.some((s) => s.answered)) {
+        states.forEach((s, i) => {
+          if (s.state === 'dead') states[i] = { ...s, state: 'unchecked', why: `${s.why}, and no other link answered, so there may be no internet connection` };
+        });
+      }
       const stateOf = new Map(unique.map((u, i) => [u, states[i]!]));
       linksChecked = unique.length;
       for (const l of http) {

@@ -56,6 +56,23 @@ const withNc = (): { recording: Recording; ref: string } => {
 const wikimediaError = (body: unknown): Recording => ({ ...loadRecording('wikimedia', 'search-lighthouse'), response: { status: 200, contentType: 'application/json', body } });
 
 describe('search_images on a fresh install', () => {
+  it('a title with HTML in it, as some Commons files have, is credited by its words alone', async () => {
+    const recording = loadRecording('wikimedia', 'search-lighthouse');
+    const pages = (recording.response.body as { query: { pages: { pageid: number; imageinfo: { extmetadata: { ObjectName: { value: string } } }[] }[] } }).query.pages;
+    pages[0]!.imageinfo[0]!.extmetadata.ObjectName.value = '<div class="fn"> Lighthouse &amp; keeper\'s <i>house</i></div>';
+    const { images } = await setup({ config: {}, keys: {}, extra: [recording] });
+    const res = await images.search('lighthouse', 5);
+    expect(res.results.find((r) => r.ref === `wikimedia:${pages[0]!.pageid}`)!.title).toBe("Lighthouse & keeper's house");
+  });
+
+  it('with no internet connection, says which source could not be reached and what to check', async () => {
+    const offline: Recording = { ...loadRecording('wikimedia', 'search-lighthouse'), error: { kind: 'dns', message: "the host doesn't resolve (ENOTFOUND)" } };
+    const { images } = await setup({ config: {}, keys: {}, extra: [offline] });
+    expect((await images.search('lighthouse', 5)).errors).toEqual([
+      { source: 'wikimedia', message: "Wikimedia Commons couldn't be reached: the host doesn't resolve (ENOTFOUND). Check your internet connection, then search again." },
+    ]);
+  });
+
   it('with no config and no keys, returns Wikimedia Commons results that can be checked and placed', async () => {
     const ws = await workspace(); // no .draftsman/config.json at all
     const { sources, config } = loadSources(ws.dir);
