@@ -1,6 +1,6 @@
 # Draftsman's image library
 
-Image search, the license check and the provenance record, in one folder with its own public interface and tests ([SPEC.md](../../SPEC.md), Decision 4). Draftsman uses it like any other caller, so another tool can use it too.
+Image search, the license check and the provenance record, in one folder with its own public interface and tests ([SPEC.md](../../SPEC.md), Decision 11). Draftsman uses it like any other caller. It is part of Draftsman and under the same license, all rights reserved ([LICENSE](../../LICENSE)), not a library of its own to reuse.
 
 It knows nothing about articles, Draftsman's config or its tools. It makes no network calls of its own: the caller fetches the search URL it builds, with its own HTTP client and its own keys, and passes the answer back. It reads files only to load a source definition and to search a local folder of images.
 

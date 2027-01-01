@@ -18,7 +18,7 @@ export default tseslint.config(
     languageOptions: { sourceType: 'script', globals: { DocumentApp: 'readonly', HtmlService: 'readonly', DraftsmanPanel: 'readonly' } },
     rules: { '@typescript-eslint/no-unused-vars': 'off', 'no-unused-vars': 'off' },
   },
-  // The image library (src/imagelib, SPEC.md Decision 4): everyone else goes through its index,
+  // The image library (src/imagelib, part of Draftsman: SPEC.md Decision 11): everyone else goes through its index,
   // and it reaches nothing outside its own folder.
   {
     files: ['**/*.ts'],

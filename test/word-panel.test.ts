@@ -160,6 +160,19 @@ describe('the build', () => {
     expect(ready).toBe(1);
   });
 
+  it('carries Draftsman’s licence and that of every project in the bundle, those inside JSZip’s browser file too', async () => {
+    const out = await mkdtemp(path.join(tmpdir(), 'draftsman-word-panel-'));
+    await buildWordPanel({ base: 'https://example.test/panel/', out });
+    const read = (f: string) => readFile(path.join(out, f), 'utf8');
+    expect(await read('LICENSE.txt')).toBe(await readFile('LICENSE', 'utf8'));
+    expect((await read('taskpane.js')).split('\n')[0]).toMatch(/All rights reserved.*LICENSE\.txt.*THIRD-PARTY-LICENSES\.txt/);
+    const notice = await read('THIRD-PARTY-LICENSES.txt');
+    // JSZip's browser file names the projects in it only as its modules.
+    const inJszip = new Set([...(await readFile('node_modules/jszip/dist/jszip.js', 'utf8')).matchAll(/"([a-z][\w-]*)":(?:\d+|"[^"]*")/g)].map((m) => m[1]!));
+    expect([...inJszip]).toEqual(expect.arrayContaining(['pako', 'lie', 'immediate']));
+    for (const name of ['jszip', '@xmldom/xmldom', 'zod', ...inJszip]) expect(notice, name).toMatch(new RegExp(`^${name} \\d\\S* \\(`, 'm'));
+  });
+
   it('takes only an https base that ends in a slash, and gives Word a four-part version', () => {
     expect(() => checkBase('http://example.test/')).toThrow(/https/);
     expect(() => checkBase('https://example.test/panel')).toThrow(/slash/);

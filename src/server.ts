@@ -607,7 +607,7 @@ export function createServer(options: ServerOptions = {}): McpServer {
         'credit, every figure in the article is renumbered in order, and references such as “see Figure 2” are updated to ' +
         'still point at the same figure. Tell the user each reference under renumbered.updated, and any under ' +
         'renumbered.problems, which are left as written. Give a caption when the article’s other pictures are numbered; ' +
-        'never for a cover or header image. A Word file can’t hold a WebP, so one is converted to PNG or JPEG: ' +
+        'never for a cover or header image. Word files and Google Docs can’t hold a WebP, so one is converted to PNG or JPEG: ' +
         'image.convertedFrom is the original, kept beside it; tell the user anything in image.note. For a Google Doc ' +
         'the images folder is in .draftsman/gdocs/<document ID>/ in the working folder. Refuses any ' +
         'image that hasn’t passed check_license. If any step fails, the article is left unchanged. The edit is one change ' +
