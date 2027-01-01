@@ -16,7 +16,7 @@ npm run mcpb
 
 It installs the dependencies, compiles, and writes two files to `mcpb-out/`, printing the package's path, size (about 5.6 MB, 20 MB installed) and SHA-256:
 
-- `draftsman-<version>.mcpb`: the compiled server, `sources/`, `styles/`, `criteria/`, the production dependencies, and every dependency's licence in `THIRD-PARTY-LICENSES.txt`.
+- `draftsman-<version>.mcpb`: the compiled server, `sources/`, `styles/`, `criteria/`, the production dependencies, and the licence of every dependency, and of each project built into one, in `THIRD-PARTY-LICENSES.txt`. When the build finds a built-in project it has no text for, it stops and names the file to add to `mcpb/bundled-licenses/`.
 - `server.json`: the registry entry for exactly that file, with its hash.
 
 What they say is in [mcpb/](../mcpb/). The version comes from `package.json` and the tool list from the server, so there is nothing to keep in step by hand.

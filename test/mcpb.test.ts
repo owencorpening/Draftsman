@@ -13,6 +13,7 @@ import JSZip from 'jszip';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import { buildMcpb, type BuiltMcpb } from '../scripts/build-mcpb.js';
+import { builtIn } from '../scripts/license-notice.js';
 import { dropUnfilledSettings, FolderError, workingFolder } from '../src/config.js';
 import { tsx } from './commands.js';
 import { workspace } from './helpers.js';
@@ -112,6 +113,23 @@ describe('the package', () => {
     const production = Object.entries(packages).filter(([dir, p]) => dir && !p.dev);
     expect(production.length).toBeGreaterThan(20);
     for (const [dir, p] of production) expect(notice).toContain(`${dir.split('node_modules/').pop()} ${p.version} (${p.license})\n\n`);
+    // Some dependencies have other projects built into their files, which npm doesn't list.
+    expect(builtIn('node_modules/@modelcontextprotocol/server')).toContain('ajv');
+    const named = new Set([...notice.matchAll(/^(\S+) (?:\d\S* )?\(/gm)].map((m) => m[1]!));
+    for (const [dir] of production) for (const name of builtIn(dir)) expect(named, `${name}, built into ${dir}`).toContain(name);
+    // puppeteer-core carries four more, each file with its own licence at its top; none has a source map that says so.
+    const third = path.join(unpacked, 'node_modules/puppeteer-core/lib/third_party');
+    for (const name of readdirSync(third)) {
+      const code = readFileSync(path.join(third, name, `${name}.js`), 'utf8');
+      expect(code, name).toMatch(/permission is hereby granted|Apache License/i);
+    }
+  });
+
+  it('carries Draftsman’s own licence and the fonts’, and its manifests name no open-source licence', () => {
+    expect(readFileSync(path.join(unpacked, 'LICENSE'), 'utf8')).toBe(readFileSync('LICENSE', 'utf8'));
+    expect(names.some((n) => n.endsWith('.ttf'))).toBe(true);
+    expect(readFileSync(path.join(unpacked, 'styles/fonts/DejaVu-LICENSE.txt'), 'utf8')).toContain('Bitstream');
+    for (const f of ['manifest.json', 'package.json']) expect(readJson(path.join(unpacked, f)), f).toMatchObject({ license: 'UNLICENSED' });
   });
 
   it('holds nothing from the environment of whoever built it', () => {

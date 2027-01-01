@@ -26,6 +26,9 @@ describe('npm package', () => {
     }
     expect(files.filter((f) => /^(test|src|scripts|\.cache|\.github)\/|fixtures|recordings|\.map$/.test(f))).toEqual([]);
     expect(pkg.bin).toEqual({ draftsman: 'dist/server.js' });
+    // The fonts are the only files here by someone else; npm fetches each dependency, with its licence, from its own project.
+    expect(files).toEqual(expect.arrayContaining(['LICENSE', 'styles/fonts/DejaVu-LICENSE.txt']));
+    expect(files.filter((f) => f.includes('node_modules/'))).toEqual([]);
   });
 
   // The release workflow writes google-client.json before packing and sets
@@ -53,6 +56,26 @@ describe('npm package', () => {
     await client.close();
     expect(server).toMatchObject({ name: 'draftsman', version: pkg.version });
     expect(tools.map((t) => t.name)).toEqual(expect.arrayContaining(['find_slots', 'render_table', 'render_pullquote', 'get_criteria']));
+  });
+});
+
+describe('the license in what people get', () => {
+  it('is all rights reserved in every manifest', () => {
+    for (const f of ['package.json', 'extension/package.json', 'plugin.json', '.claude-plugin/plugin.json', 'mcpb/manifest.json']) expect(json(f)['license'], f).toBe('UNLICENSED');
+  });
+
+  // With no LICENSE beside it, vsce packages the extension without one; with no
+  // license field, ovsx offers to publish it under MIT.
+  it('goes into the VS Code extension, which holds nobody else’s code', () => {
+    const workflow = readFileSync('.github/workflows/release.yml', 'utf8');
+    expect(workflow).toMatch(/cp \.\.\/LICENSE LICENSE\n\s+npx vsce package /);
+    expect(json('extension/package.json')['dependencies']).toBeUndefined();
+  });
+
+  it('is never called open source or MIT on the pages people read', () => {
+    for (const f of ['README.md', 'extension/README.md', 'docs/README.md', 'mcpb/manifest.json', 'mcpb/server.json', 'plugin.json', '.claude-plugin/plugin.json', '.claude-plugin/marketplace.json', 'src/imagelib/README.md']) {
+      expect(readFileSync(f, 'utf8'), f).not.toMatch(/open[- ]source|\bMIT\b|free to (copy|use|modify|share)/i);
+    }
   });
 });
 
