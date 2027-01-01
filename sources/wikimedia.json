@@ -17,7 +17,7 @@
     "notes": [
       "Reusing page: hotlinking \"is also possible, but is not recommended.\" So images are downloaded.",
       "Each file has its own license; the author, not the uploader, must be credited; \"If the license requires you to link to or provide a copy of the license, do this.\" So the credit names title, author and license with links.",
-      "CommonsMetadata: LicenseShortName is the \"short human-readable license name\" and more reliable than License; Artist \"might contain complex HTML\", so tags are stripped.",
+      "CommonsMetadata: LicenseShortName is the \"short human-readable license name\" and more reliable than License; Artist \"might contain complex HTML\", so tags are stripped. ObjectName can hold HTML too (seen 2027-01-01), so it is stripped as well.",
       "CommonsMetadata: Restrictions lists \"reuse restrictions such as trademarks or personality rights\", and NonFree true means \"not under a free license\". Either one fails the license check.",
       "User-Agent policy: requests need a descriptive User-Agent with contact information, or they fail with 403. Draftsman sends its name, version and repository URL.",
       "Rate limits: \"Unauthenticated bot requests with a compliant User-Agent header\" may make 200 requests a minute. So it needs no key and is on by default.",
@@ -56,7 +56,7 @@
   },
   "fields": {
     "id": "pageid",
-    "title": "imageinfo.0.extmetadata.ObjectName.value",
+    "title": { "path": "imageinfo.0.extmetadata.ObjectName.value", "html": true },
     "pageUrl": "imageinfo.0.descriptionurl",
     "imageUrl": "imageinfo.0.thumburl",
     "thumbnailUrl": "imageinfo.0.thumburl",

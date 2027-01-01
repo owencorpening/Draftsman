@@ -23,6 +23,13 @@ describe('liveHttp', () => {
     expect(err).toMatchObject({ kind: 'other', message: 'the connection closed before the whole answer arrived (terminated)' });
   });
 
+  it('says there may be no connection when Linux can’t look a host up', async () => {
+    vi.stubGlobal('fetch', async () => {
+      throw Object.assign(new TypeError('fetch failed'), { cause: { code: 'EAI_AGAIN' } });
+    });
+    await expect(liveHttp('https://example.test/', { method: 'HEAD', headers: {} })).rejects.toMatchObject({ kind: 'other', message: expect.stringMatching(/no internet connection \(EAI_AGAIN\)/) as string });
+  });
+
   it('keeps a timeout while reading the answer a timeout', async () => {
     vi.stubGlobal('fetch', async () => cutResponse(Object.assign(new Error('The operation was aborted due to timeout'), { name: 'TimeoutError' })));
     await expect(liveHttp('https://example.test/a.jpg', { method: 'GET', headers: {} })).rejects.toMatchObject({ kind: 'timeout', message: 'timed out' });

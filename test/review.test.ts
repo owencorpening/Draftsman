@@ -366,6 +366,16 @@ describe('review_article', () => {
       ]);
     });
 
+    it('with no connection, where no host resolves, no link is called dead', async () => {
+      const nowhere = ['a', 'b'].map((h) => `https://${h}.example.test/`);
+      const r = await review(`# T\n\n<${nowhere[0]}>\n<${nowhere[1]}>\n`, { recordings: nowhere.map((u) => failure(u, 'dns', "the host doesn't resolve (ENOTFOUND)")) });
+      expect(r.findings.map((f) => [f.kind, f.fix])).toEqual([
+        ['link-unchecked', null],
+        ['link-unchecked', null],
+      ]);
+      expect(r.findings[0]!.message).toMatch(/Couldn't check .*doesn't resolve.*may be no internet connection/);
+    });
+
     it('a timeout, a 5xx and a refused connection are "couldn’t check", not dead, with no fix', async () => {
       const r = await review(`# T\n\n${line('slow')}\n${line('down')}\n${line('refused')}\n`, { recordings });
       expect(r.findings.map((f) => [f.kind, f.fix])).toEqual([

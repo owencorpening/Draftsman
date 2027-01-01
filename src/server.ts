@@ -10,6 +10,7 @@ import { serveStdio } from '@modelcontextprotocol/server/stdio';
 import * as z from 'zod';
 
 import { Articles } from './articles.js';
+import { commandLine } from './command-line.js';
 import { Batch } from './batch.js';
 import { defaultCacheDir } from './cache.js';
 import { Carousel } from './carousel.js';
@@ -1391,6 +1392,10 @@ if (entry && realpathSync(entry) === realpathSync(fileURLToPath(import.meta.url)
       process.exit(1);
     });
   } else {
+    const { out, note, exit } = commandLine(process.argv.slice(2), !!process.stdin.isTTY, VERSION);
+    if (out !== undefined) console.log(out);
+    if (note !== undefined) console.error(note);
+    if (exit !== undefined) process.exit(exit);
     // Check every source definition and style before serving: a bad one stops
     // here with a readable error instead of failing on first use.
     try {
