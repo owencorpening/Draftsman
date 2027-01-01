@@ -15,6 +15,8 @@
 #   SQUARE_CROP      for the square cut only, the part of each recording to
 #                    keep, as ffmpeg's crop w:h:x:y (for example the terminal's
 #                    left half of a 3840x2160 screen: 1920:2160:0:0)
+#   THREADS          how many threads ffmpeg uses for each clip and card; fewer
+#                    use less memory (default 0: ffmpeg decides)
 #
 # Writes out-dir/agents-demo.mp4 (1920x1080) and out-dir/agents-demo-square.mp4
 # (1080x1080, for LinkedIn), both H.264 at 30 frames a second, no sound.
@@ -53,7 +55,7 @@ card() {
   ffmpeg -v error -y -f lavfi -i "color=c=$BG:s=${w}x${h}:r=$FPS:d=$secs" \
     -vf "drawtext=fontfile=$font:textfile=$big:fontcolor=$FG:fontsize=h/12:x=(w-text_w)/2:y=h/2-text_h-20,\
 drawtext=fontfile=$font:textfile=$small:fontcolor=$ACCENT:fontsize=h/24:x=(w-text_w)/2:y=h/2+30" \
-    -c:v libx264 -pix_fmt yuv420p -r "$FPS" "$out"
+    -c:v libx264 -pix_fmt yuv420p -threads "${THREADS:-0}" -r "$FPS" "$out"
 }
 
 # clip <out> <in-file> <name> <in> <out-time> <w> <h>
@@ -65,10 +67,10 @@ clip() {
   local crop=''
   if [[ "$w" == "$h" && -n "${SQUARE_CROP:-}" ]]; then crop="crop=$SQUARE_CROP,"; fi
   # Crop (square only), scale to fit, pad to the frame, speed up, then the name in the top left.
-  ffmpeg -v error -y -ss "$t_in" -to "$t_out" -i "$src" -an \
+  ffmpeg -v error -y -threads "${THREADS:-0}" -ss "$t_in" -to "$t_out" -i "$src" -an \
     -vf "${crop}scale=${w}:${h}:force_original_aspect_ratio=decrease,pad=${w}:${h}:(ow-iw)/2:(oh-ih)/2:color=$BG,setpts=PTS/$speed,fps=$FPS,\
 drawtext=fontfile=$font:textfile=$label:fontcolor=$FG:fontsize=h/30:box=1:boxcolor=$BG@0.85:boxborderw=14:x=24:y=24" \
-    -c:v libx264 -pix_fmt yuv420p -r "$FPS" "$out"
+    -c:v libx264 -pix_fmt yuv420p -threads "${THREADS:-0}" -r "$FPS" "$out"
 }
 
 # render <A> <B> <out-file> <w> <h>
@@ -88,11 +90,12 @@ render() {
 self_test() {
   local dir a b secs
   dir="$(mktemp -d)"
-  # Two made-up recordings unlike each other: 4K at 60 fps with sound, and
-  # 1440p at 30 fps.
-  ffmpeg -v error -y -f lavfi -i "testsrc2=s=3840x2160:r=60:d=12" -f lavfi -i "sine=d=12" -c:v libvpx-vp9 -deadline realtime -cpu-used 8 -b:v 1M -c:a libopus "$dir/a.webm"
-  ffmpeg -v error -y -f lavfi -i "testsrc=s=2560x1440:r=30:d=6" -c:v libvpx-vp9 -deadline realtime -cpu-used 8 -b:v 1M "$dir/b.webm"
-  CLIP_SECONDS=4 A_IN=2 A_OUT=10 "$0" "$dir/a.webm" "$dir/b.webm" "$dir/out" >/dev/null
+  # Two made-up recordings unlike each other: 1080p at 60 fps with sound,
+  # and 720p at 30 fps. Small, with few threads, because this runs beside the
+  # other tests: at 4K with a thread per core it took over 1 GB of memory.
+  ffmpeg -v error -y -f lavfi -i "testsrc2=s=1920x1080:r=60:d=12" -f lavfi -i "sine=d=12" -c:v libvpx-vp9 -deadline realtime -cpu-used 8 -b:v 1M -c:a libopus "$dir/a.webm"
+  ffmpeg -v error -y -f lavfi -i "testsrc=s=1280x720:r=30:d=6" -c:v libvpx-vp9 -deadline realtime -cpu-used 8 -b:v 1M "$dir/b.webm"
+  THREADS=2 CLIP_SECONDS=4 A_IN=2 A_OUT=10 "$0" "$dir/a.webm" "$dir/b.webm" "$dir/out" >/dev/null
   for f in agents-demo.mp4:1920x1080 agents-demo-square.mp4:1080x1080; do
     local file="$dir/out/${f%%:*}" size="${f##*:}" got
     got="$(ffprobe -v error -select_streams v:0 -show_entries stream=codec_name,width,height,r_frame_rate -of csv=p=0 "$file")"
@@ -108,7 +111,7 @@ self_test() {
 
 if [[ "${1:-}" == "--self-test" ]]; then self_test; exit 0; fi
 if [[ $# -lt 2 ]]; then
-  sed -n '2,21p' "$0" | sed 's/^# \{0,1\}//'
+  sed -n '2,23p' "$0" | sed 's/^# \{0,1\}//'
   exit 2
 fi
 a="$(realpath "$1")"
