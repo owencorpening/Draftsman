@@ -2,8 +2,11 @@
 //
 // Sets the new version in every manifest, lockfile and MCP config, turns the
 // changelog's "Unreleased" heading into the version, and takes out the README
-// and docs wording that says Draftsman isn't released yet. It changes files
-// only; committing, merging and tagging stay with Owen.
+// and docs wording that says Draftsman isn't released yet. That wording goes
+// once, with the first release; a later version (1.0.1) needs a new
+// "## Unreleased" heading in the changelog and nothing else. It changes files
+// only; committing, merging and tagging stay with Owen. docs/release-day.md
+// has all the steps.
 //
 // test/prepare-release.test.ts runs it on a copy of the repo on every change,
 // so a line edited out from under it fails CI the day it happens, not on
@@ -46,7 +49,10 @@ function npxPin(j: Record<string, unknown>, v: string): void {
   args[i] = `draftsman@${v}`;
 }
 
-/** Pre-release wording and what replaces it. Each `old` must be found exactly `count` times (default 1). */
+/** The version in package.json until the first release. */
+export const UNRELEASED_VERSION = '0.0.0';
+
+/** Pre-release wording, taken out by the first release, and what replaces it. Each `old` must be found exactly `count` times (default 1). */
 export const WORDING: { file: string; old: string; new: string; count?: number }[] = [
   { file: 'README.md', old: ' [![status](https://img.shields.io/badge/status-early-lightgrey)](https://github.com/owencorpening/Draftsman)', new: '' },
   { file: 'README.md', old: '**Status: early work, not ready to use.** [SPEC.md](SPEC.md) describes what version 1 will do. Built so far:', new: 'What it does, tool by tool ([SPEC.md](SPEC.md) has the full spec):' },
@@ -67,9 +73,9 @@ export const WORDING: { file: string; old: string; new: string; count?: number }
   { file: 'docs/competitors.md', old: '| Draftsman (not released) [1] |', new: '| Draftsman [1] |' },
 ];
 
-/** Wording that must not be left in README.md or docs/ after the prep. The Claude Desktop package has a release of its own. */
+/** Wording that must not be left in README.md or docs/ after the prep. The Claude Desktop package has a release of its own, and the release steps have to name these things. */
 export const LEFTOVERS = [/Jan(uary)? 12/, /isn't released yet/, /isn't on npm/, /not ready to use/, /status-early/, /\(not released\)/, /first release/];
-const LEFTOVER_SKIP = new Set(['docs/claude-desktop-package.md']);
+const LEFTOVER_SKIP = new Set(['docs/claude-desktop-package.md', 'docs/release-day.md']);
 
 async function markdownFiles(root: string, dir: string): Promise<string[]> {
   const out: string[] = [];
@@ -90,6 +96,7 @@ export async function prepareRelease(root: string, version: string): Promise<str
     return files.get(f)!;
   };
   const problems: string[] = [];
+  const firstRelease = (JSON.parse(await read('package.json')) as { version: string }).version === UNRELEASED_VERSION;
 
   for (const { file, set } of VERSION_FILES) {
     const text = await read(file);
@@ -103,10 +110,10 @@ export async function prepareRelease(root: string, version: string): Promise<str
   }
 
   const changelog = await read('CHANGELOG.md');
-  if (!changelog.includes('\n## Unreleased\n')) problems.push('CHANGELOG.md: no "## Unreleased" heading.');
+  if (!changelog.includes('\n## Unreleased\n')) problems.push('CHANGELOG.md: no "## Unreleased" heading. Add one at the top, with what changed.');
   else files.set('CHANGELOG.md', changelog.replace('\n## Unreleased\n', `\n## ${version}\n`));
 
-  for (const w of WORDING) {
+  for (const w of firstRelease ? WORDING : []) {
     const text = await read(w.file);
     const found = text.split(w.old).length - 1;
     const want = w.count ?? 1;

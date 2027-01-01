@@ -46,7 +46,8 @@ describe('the Word panel guide', () => {
       const labels = [`>${b}<`, `'${b}'`, `"${b}"`];
       expect(labels.some((l) => panel.includes(l)), `"${b}" is bold in the guide, but the panel has no such label`).toBe(true);
     }
-    for (const n of NOT_THE_PANEL) expect(bold, `"${n}" is no longer bold in the guide; take it off this test's list`).toContain(n);
+    // The release prep takes the status line out, and this test runs after it too.
+    for (const n of NOT_THE_PANEL.filter((x) => !x.startsWith('Status:'))) expect(bold, `"${n}" is no longer bold in the guide; take it off this test's list`).toContain(n);
   });
 
   it('quotes the panel word for word', () => {
