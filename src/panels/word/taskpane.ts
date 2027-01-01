@@ -8,7 +8,7 @@ import { darkTheme, type OfficeTheme } from './theme.js';
 import { enterPackKey, features, PACK_WHY, storedPack, type Features } from './pack.js';
 import { describeChange, type BrandChange } from '../../brand.js';
 import type { AltTextDraft, BrandCorrection, MailboxFinding } from '../../mailbox.js';
-import { applyFinding, checkOpenDocument, decideAltText, decideCorrection, documentBrand, pendingCorrections, jumpTo, officeHost, openFindings, pendingDrafts, readMailbox, skipFinding, type AltTextDecision, type DecisionResult, type CustomXmlParts, type OfficeGlobals, type PanelState, type WordHost } from './panel.js';
+import { applyFinding, checkOpenDocument, decideAltText, decideCorrection, documentBrand, pendingCorrections, jumpTo, officeHost, openFindings, pendingDrafts, readMailbox, skipFinding, whatNext, type AltTextDecision, type ApplyResult, type DecisionResult, type CustomXmlParts, type MailboxState, type OfficeGlobals, type PanelState, type WordHost } from './panel.js';
 
 declare const Office: { onReady(callback: (info: { host: unknown }) => void): void; context: { officeTheme?: OfficeTheme; document: { customXmlParts: CustomXmlParts } } };
 declare const Word: OfficeGlobals['word'];
@@ -29,9 +29,35 @@ function say(page: Document, text: string): void {
 
 /** What a decision on a list item came to. `said` is announced; with a problem the item stays, and shows it. */
 type Outcome = { said: string; problem?: false } | { said: string; problem: true };
+/** Draws the lists again; `changed`: the document changed too, so it is checked again. */
+type Redraw = (changed: boolean) => Promise<void>;
 type Lists = 'findings' | 'corrections' | 'drafts';
 
-let busy = false;
+const STILL = 'Still working on the last thing. Try again in a moment.';
+
+/** What the panel is doing with Word now. One thing at a time: a long document takes a while, and two at once would take longer and could cross. */
+let running: Promise<void> | null = null;
+
+async function oneAtATime(page: Document, task: () => Promise<void>): Promise<void> {
+  const status = page.getElementById('status')!;
+  if (running) {
+    if (status.textContent !== STILL) status.dataset['was'] = status.textContent ?? '';
+    status.textContent = STILL;
+    say(page, STILL);
+    return;
+  }
+  const again = page.getElementById('refresh')!;
+  // Not `disabled`, which would take the focus away.
+  again.setAttribute('aria-disabled', 'true');
+  running = task();
+  try {
+    await running;
+  } finally {
+    running = null;
+    again.removeAttribute('aria-disabled');
+    if (status.textContent === STILL) status.textContent = status.dataset['was'] ?? '';
+  }
+}
 
 /**
  * Runs what a button on a list item does, one at a time. Done: the lists are
@@ -40,13 +66,11 @@ let busy = false;
  * stays, says why below itself, and keeps focus.
  */
 async function decide(li: HTMLElement, list: Lists, action: () => Promise<Outcome>, redraw: () => Promise<void>, field?: HTMLElement): Promise<void> {
-  if (busy) return;
-  busy = true;
   const page = li.ownerDocument;
-  try {
+  await oneAtATime(page, async () => {
     clearProblem(li, field);
     const at = [...li.parentElement!.children].indexOf(li);
-    const r = await action().catch((e: unknown): Outcome => ({ said: `Word couldn’t do that: ${e instanceof Error ? e.message : String(e)}`, problem: true }));
+    const r = await action().catch((e: unknown): Outcome => ({ said: whatNext(e, 'change'), problem: true }));
     if (r.problem) {
       showProblem(li, r.said, field);
       say(page, r.said);
@@ -58,9 +82,7 @@ async function decide(li: HTMLElement, list: Lists, action: () => Promise<Outcom
     const heading = section?.hidden ? 'findings-title' : `${list}-title`;
     (items[Math.min(at, items.length - 1)] ?? page.getElementById(heading)!).focus();
     say(page, `${r.said} ${items.length ? `${items.length} left.` : 'None left.'}`);
-  } finally {
-    busy = false;
-  }
+  });
 }
 
 function clearProblem(li: HTMLElement, field?: HTMLElement): void {
@@ -111,9 +133,16 @@ export function drawStrip(page: Document, state: PanelState): void {
 }
 
 const GONE = 'The text has changed since the check. Ask your AI to check the document again.';
+const NO_PICTURE = 'The picture can’t be found, or there are two with the same id. Ask your AI to check the document again.';
+const NOT_APPLIED: Record<Exclude<ApplyResult, { done: true }>['why'], string> = {
+  'no-fix': 'This is no longer open in the list. Choose Check again.',
+  lost: GONE,
+  changed: 'This place has changed since the check, so it was left alone. Ask your AI to check again.',
+  mixed: 'This place has more than one color or font, so it was left alone. Choose Jump, and change it in Word.',
+};
 
 /** Draws the open findings, each with Jump and Skip. */
-export function drawFindings(page: Document, host: WordHost, findings: MailboxFinding[], redraw: () => Promise<void>, can: Features = features(false)): void {
+export function drawFindings(page: Document, host: WordHost, findings: MailboxFinding[], redraw: Redraw, can: Features = features(false)): void {
   page.getElementById('findings')!.replaceChildren(
     ...findings.map((f) => {
       const li = item(page);
@@ -123,26 +152,27 @@ export function drawFindings(page: Document, host: WordHost, findings: MailboxFi
       const actions = el(page, 'span', undefined, 'actions');
       actions.append(
         button(page, 'Jump', about, () => {
-          clearProblem(li);
-          void jumpTo(host, f)
-            .then((place) => (place.found ? null : GONE))
-            .catch((e: Error) => `Word couldn’t do that: ${e.message}`)
-            .then((problem) => {
-              if (problem) showProblem(li, problem);
-              say(page, problem ?? 'Selected in the document.');
-            });
+          void oneAtATime(page, async () => {
+            clearProblem(li);
+            const problem = await jumpTo(host, f).then(
+              (place) => (place.found ? null : f.location.type === 'picture' ? NO_PICTURE : GONE),
+              (e: unknown) => whatNext(e, 'jump'),
+            );
+            if (problem) showProblem(li, problem);
+            say(page, problem ?? 'Selected in the document.');
+          });
         }),
       );
       if (can.apply && f.fix && f.location.type === 'text') {
         const apply = async (): Promise<Outcome> => {
           const r = await applyFinding(host, f.id);
           if (r.done) return { said: 'Applied.' };
-          return { said: r.why === 'changed' ? 'This place has changed since the check, so it was left alone. Ask your AI to check again.' : GONE, problem: true };
+          return { said: NOT_APPLIED[r.why], problem: true };
         };
-        actions.append(button(page, 'Apply', about, () => void decide(li, 'findings', apply, redraw)));
+        actions.append(button(page, 'Apply', about, () => void decide(li, 'findings', apply, () => redraw(true))));
       }
       const skip = async (): Promise<Outcome> => ({ said: (await skipFinding(host, f.id)) ? 'Skipped.' : 'That one was no longer in the list.' });
-      actions.append(button(page, 'Skip', about, () => void decide(li, 'findings', skip, redraw)));
+      actions.append(button(page, 'Skip', about, () => void decide(li, 'findings', skip, () => redraw(false))));
       li.append(actions);
       return li;
     }),
@@ -157,7 +187,7 @@ const WHY: Record<Exclude<DecisionResult, { done: true }>['why'], string> = {
 };
 
 /** Draws the alt text drafts waiting for the person: the draft to edit, Approve, Reject and Decorative. */
-export function drawDrafts(page: Document, host: WordHost, drafts: AltTextDraft[], redraw: () => Promise<void>): void {
+export function drawDrafts(page: Document, host: WordHost, drafts: AltTextDraft[], redraw: Redraw): void {
   const status = page.getElementById('alt-status')!;
   const list = page.getElementById('drafts')!;
   // Words typed into another draft and not approved yet stay when the list is drawn again.
@@ -187,7 +217,7 @@ export function drawDrafts(page: Document, host: WordHost, drafts: AltTextDraft[
             status.textContent = done;
             return { said: done };
           };
-          void decide(li, 'drafts', action, redraw, box);
+          void decide(li, 'drafts', action, () => redraw(name === 'Approve'), box);
         });
       const actions = el(page, 'span', undefined, 'actions');
       actions.append(
@@ -204,7 +234,7 @@ export function drawDrafts(page: Document, host: WordHost, drafts: AltTextDraft[
 const SCOPE = { brand: 'for every document', document: 'for this document', 'document-kind': 'for documents like this one' } as const;
 
 /** Draws the brand corrections waiting for a yes or no: "Save this to the brand?" */
-export function drawCorrections(page: Document, host: WordHost, corrections: BrandCorrection[], redraw: () => Promise<void>): void {
+export function drawCorrections(page: Document, host: WordHost, corrections: BrandCorrection[], redraw: Redraw): void {
   page.getElementById('corrections')!.replaceChildren(
     ...corrections.map((c) => {
       const li = item(page);
@@ -215,7 +245,7 @@ export function drawCorrections(page: Document, host: WordHost, corrections: Bra
         const answer = async (): Promise<Outcome> => ({
           said: !(await decideCorrection(host, c.id, yes)) ? 'That one was no longer in the list.' : yes ? 'Saved at your AI’s next check.' : 'Not saved.',
         });
-        actions.append(button(page, label, what, () => void decide(li, 'corrections', answer, redraw)));
+        actions.append(button(page, label, what, () => void decide(li, 'corrections', answer, () => redraw(false))));
       }
       li.append(actions);
       return li;
@@ -226,22 +256,36 @@ export function drawCorrections(page: Document, host: WordHost, corrections: Bra
 
 let can = features(false);
 
-/** Draws everything again. Returns what a screen reader should hear about it. */
+/** Checks the document and draws everything again. Returns what a screen reader should hear about it. */
 async function refresh(host: WordHost): Promise<string> {
   const status = document.getElementById('status')!;
-  const listStatus = document.getElementById('list-status')!;
   let heard: string;
   status.textContent = 'Reading the document…';
   try {
-    const checked = await checkOpenDocument(host, await documentBrand(host));
+    let brandProblem = '';
+    const brand = await documentBrand(host).catch(() => void (brandProblem = ' The brand couldn’t be read from the document, so colors, fonts and spacing weren’t compared. Choose Check again.'));
+    const checked = await checkOpenDocument(host, brand ?? undefined);
     drawStrip(document, checked);
+    status.textContent += brandProblem;
     const look = checked.strip.filter((r) => r.tone === 'attention').map((r) => r.label);
-    heard = look.length ? `Checked. ${look.join(', ')}: needs a look.` : 'Checked. No reading needs a look.';
+    heard = (look.length ? `Checked. ${look.join(', ')}: needs a look.` : 'Checked. No reading needs a look.') + brandProblem;
   } catch (e) {
-    heard = status.textContent = `The document couldn’t be checked: ${(e as Error).message}`;
+    heard = status.textContent = whatNext(e, 'check');
   }
-  const state = await readMailbox(host).catch(() => ({ kind: 'none' as const }));
-  const redraw = async () => void (await refresh(host));
+  return `${heard} ${await refreshLists(host)}`;
+}
+
+/** Reads the mailbox and draws the lists. Returns the line above the findings. */
+async function refreshLists(host: WordHost): Promise<string> {
+  const listStatus = document.getElementById('list-status')!;
+  let state: MailboxState;
+  try {
+    state = await readMailbox(host);
+  } catch (e) {
+    // The lists stay as they were.
+    return (listStatus.textContent = whatNext(e, 'list'));
+  }
+  const redraw: Redraw = async (changed) => void (await (changed ? refresh(host) : refreshLists(host)));
   const findings = state.kind === 'ok' ? openFindings(state.mailbox) : [];
   drawFindings(document, host, findings, redraw, can);
   drawCorrections(document, host, can.brand && state.kind === 'ok' ? pendingCorrections(state.mailbox) : [], redraw);
@@ -259,26 +303,30 @@ async function refresh(host: WordHost): Promise<string> {
         : findings.length
           ? `${findings.length} ${findings.length === 1 ? 'thing' : 'things'} from your AI’s last check.`
           : 'Nothing open from your AI’s last check.';
-  return `${heard} ${listStatus.textContent}`;
+  return listStatus.textContent;
 }
 
-Office.onReady(() => {
+function start(): void {
   const host = officeHost({ word: Word, customXmlParts: Office.context.document.customXmlParts, namespace: MAILBOX_NS });
   // Word has no event for a changed theme, so it is read again whenever the panel gets focus.
   const theme = () => void (document.documentElement.dataset['theme'] = darkTheme(Office.context.officeTheme) ? 'dark' : 'light');
   theme();
   addEventListener('focus', theme);
-  const check = async () => say(document, await refresh(host));
+  const check = () => oneAtATime(document, async () => say(document, await refresh(host)));
   document.getElementById('refresh')!.addEventListener('click', () => {
     theme();
-    document.getElementById('alt-status')!.textContent = '';
+    if (!running) document.getElementById('alt-status')!.textContent = '';
     void check();
   });
   const packStatus = document.getElementById('pack-status')!;
   const input = document.getElementById('pack-key') as HTMLInputElement;
   document.getElementById('pack-form')!.addEventListener('submit', (e) => {
     e.preventDefault();
-    void enterPackKey(localStorage, input.value).then(async (r) => {
+    void enterKey(input.value).then(async (r) => {
+      if (!r) {
+        say(document, (packStatus.textContent = 'The key couldn’t be kept: this copy of Word doesn’t let the panel store anything. Allow cookies and site data for the panel, then unlock again.'));
+        return;
+      }
       packStatus.textContent = r.ok ? `Unlocked for ${r.license.seats} ${r.license.seats === 1 ? 'seat' : 'seats'}.` : PACK_WHY[r.why];
       if (r.ok) {
         can = features(true);
@@ -288,7 +336,8 @@ Office.onReady(() => {
         // The form goes and the heading stays, with the message under it.
         document.getElementById('pack-offer')!.hidden = true;
         document.getElementById('pack-title')!.focus();
-        await refresh(host);
+        while (running) await running.catch(() => undefined);
+        await oneAtATime(document, async () => void (await refresh(host)));
       } else {
         input.setAttribute('aria-invalid', 'true');
         input.focus();
@@ -296,9 +345,38 @@ Office.onReady(() => {
       say(document, packStatus.textContent);
     });
   });
-  void storedPack(localStorage).then((r) => {
-    can = features(r.ok);
-    document.getElementById('pack-section')!.hidden = r.ok;
+  void unlocked().then((ok) => {
+    can = features(ok);
+    document.getElementById('pack-section')!.hidden = ok;
     void check();
   });
-});
+}
+
+/** In functions of their own: where storage is blocked, naming localStorage throws. */
+const unlocked = async () => {
+  try {
+    return (await storedPack(localStorage)).ok;
+  } catch {
+    return false;
+  }
+};
+const enterKey = async (key: string) => {
+  try {
+    return await enterPackKey(localStorage, key);
+  } catch {
+    return null;
+  }
+};
+
+/** When the panel can't start at all. */
+function cannot(why: string): void {
+  document.getElementById('status')!.textContent = why;
+  say(document, why);
+}
+
+if (typeof Office === 'undefined') cannot('Word’s add-in library didn’t load, so the document can’t be read. Check your internet connection, then close this panel and open it again.');
+else
+  Office.onReady(() => {
+    if (typeof Word === 'undefined') cannot('This panel works inside Word. Open a document in Word, then choose Check document on the Home tab.');
+    else start();
+  });
