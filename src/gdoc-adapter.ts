@@ -20,10 +20,12 @@ import { pictureIndex, recordPictureIds } from './gdoc-pictures.js';
 import { altTextNote, leftoverShareNote, pictureSession, pictureType, type PictureDrive, type PictureReport } from './drive-pictures.js';
 import {
   docIdOf,
+  FIRST_TAB,
   gdocLink,
   gdocViewOf,
   looksLikeGoogleDoc,
   OBJECT_PREFIX,
+  tabIdOf,
   writeGdoc,
   type ArticleView,
   FormatError,
@@ -83,18 +85,24 @@ async function fileSize(dir: string, src: string): Promise<{ width: number; heig
   return (bytes && printSize(bytes)) || undefined;
 }
 
+/** Said after a write to a Doc with several tabs, so nobody looks for the change in another one. */
+const tabNote = (tab: ArticleView['tab']): string[] => (tab && tab.count > 1 ? [`This Doc has ${tab.count} tabs. The change is in the tab "${tab.title}" only.`] : []);
+
 export function gdocAdapter(o: GdocAdapterOptions): FormatAdapter {
-  const { docs, drive, folder, ...options } = o;
+  const { docs, drive, folder: docFolder, ...options } = o;
+  // Another tab is an article of its own: its pictures and carousel don't mix with the first tab's.
+  const folder = ({ target, tab }: ArticleView) => (tab && tab.count > 1 && tab.id !== FIRST_TAB ? path.join(docFolder(target), tab.id) : docFolder(target));
   return {
     kind: 'gdoc',
     handles: looksLikeGoogleDoc,
-    key: (target) => gdocLink(docIdOf(target)),
-    folder: (view) => folder(view.target),
+    key: (target) => gdocLink(docIdOf(target), tabIdOf(target)),
+    folder,
     async read(target: string): Promise<ArticleView> {
-      return gdocViewOf(await docs.get(docIdOf(target)), options);
+      const tabId = tabIdOf(target);
+      return gdocViewOf(await docs.get(docIdOf(target)), { ...options, ...(tabId ? { tabId } : {}) });
     },
     async write(view: ArticleView, newText: string, writeOptions: WriteOptions = {}): Promise<WriteResult> {
-      const dir = folder(view.target);
+      const dir = folder(view);
       const session = drive ? pictureSession(drive, dir) : undefined;
       // A picture an undo puts back goes in again from its file, found by the ID it had.
       const traced = await pictureIndex(dir);
@@ -104,6 +112,7 @@ export function gdocAdapter(o: GdocAdapterOptions): FormatAdapter {
       try {
         result = await writeGdoc(view, newText, docs, {
           ...options,
+          ...(view.tab ? { tabId: view.tab.id } : {}),
           ...writeOptions,
           pictureSource: (id) => traced.get(id)?.src ?? (kept.has(KEPT + id) ? KEPT + id : undefined),
           ...(docs.picture ? { keepPicture: (uri) => insertable(docs, uri) } : {}),
@@ -126,7 +135,7 @@ export function gdocAdapter(o: GdocAdapterOptions): FormatAdapter {
       }
       const report = session ? await session.finish() : { uploaded: [], leftoverShares: [] };
       const back = (result.pictures ?? []).flatMap((p) => kept.get(p.src) ?? []);
-      const notes = [...(result.notes ?? []), ...pictureNotes(result.splices, report), ...back.flatMap(broughtBackNote)];
+      const notes = [...(result.splices.length ? tabNote(view.tab) : []), ...(result.notes ?? []), ...pictureNotes(result.splices, report), ...back.flatMap(broughtBackNote)];
       try {
         await recordPictureIds(dir, result.pictures ?? []);
       } catch (e) {

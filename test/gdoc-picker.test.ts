@@ -19,6 +19,7 @@ import { adapterFor, FormatError, type GoogleDocument } from '../src/formats/ind
 import { notPicked, pickedDocs } from '../src/gdoc-adapter.js';
 import { authorizationUrl, DOC_TYPE, DOCS_URL, Google, GoogleError, REFRESH_TOKEN_KEY, SCOPE, TOKEN_URL, type BuiltinClient } from '../src/google.js';
 import { createServer } from '../src/server.js';
+import { inTabs, tabOf } from './fake-docs.js';
 import { replayHttp, type Recording } from './recordings.js';
 import { tsx } from './commands.js';
 
@@ -46,11 +47,11 @@ const tokenAnswer = (): Recording => ({
 });
 
 /** documents.get for a Doc: the recorded Doc for the picked one, or Google's error. */
-const docsAnswer = (id: string, status = 200, message = ''): Recording => ({
+const docsAnswer = (id: string, status = 200, message = '', doc: GoogleDocument = inTabs(DOC)): Recording => ({
   recordedAt: '2026-11-30',
-  note: status === 200 ? 'documents.get for the picked Doc, from test/fixtures/gdoc/recorded/b-get.json' : `documents.get refused (${status}), in Google's error shape`,
-  request: { method: 'GET', url: `${DOCS_URL}/${id}` },
-  response: { status, contentType: 'application/json', body: status === 200 ? DOC : { error: { code: status, message, status: status === 404 ? 'NOT_FOUND' : 'PERMISSION_DENIED' } } },
+  note: status === 200 ? 'documents.get for the picked Doc: test/fixtures/gdoc/recorded/b-get.json, put in a tab as includeTabsContent gives it' : `documents.get refused (${status}), in Google's error shape`,
+  request: { method: 'GET', url: `${DOCS_URL}/${id}?includeTabsContent=true` },
+  response: { status, contentType: 'application/json', body: status === 200 ? doc : { error: { code: status, message, status: status === 404 ? 'NOT_FOUND' : 'PERMISSION_DENIED' } } },
 });
 
 /**
@@ -106,6 +107,18 @@ describe('the Picker sign-in', () => {
     // The code went to the token endpoint, and the Doc was read with the new sign-in's access token.
     expect(Object.fromEntries(new URLSearchParams(replay.requests[0]!.request.body))).toMatchObject({ code: CODE, grant_type: 'authorization_code' });
     expect(replay.requests.at(-1)!.request.headers?.['Authorization']).toBe(`Bearer ${ACCESS}`);
+  });
+
+  it('gives each tab’s own link for a Doc with more than one', async () => {
+    const pick = async (...ids: string[]) => {
+      const k = keychain();
+      const doc = inTabs(DOC, [tabOf(ids[0]!, 'Notes', DOC, [tabOf(ids[1]!, 'Draft', DOC)])]);
+      const google = new Google({ http: replayHttp([], [tokenAnswer(), docsAnswer(PICKED_ID, 200, '', doc)]).http, keys: k.keys, client: { id: CLIENT.clientId, from: 'builtin', secret: CLIENT.clientSecret } });
+      return google.pickDoc({ store: k.store, open: browser().open });
+    };
+    expect(await pick('t.0', 't.abc')).toMatchObject({ link: LINK, tabs: [{ title: 'Notes', link: LINK }, { title: 'Draft', link: `${LINK}?tab=t.abc` }] });
+    // The tab it was made with is gone, so the plain link would name none.
+    expect(await pick('t.x', 't.abc')).toMatchObject({ link: `${LINK}?tab=t.x`, tabs: [{ link: `${LINK}?tab=t.x` }, { link: `${LINK}?tab=t.abc` }] });
   });
 
   it('says to pick again when the user picked nothing', async () => {
