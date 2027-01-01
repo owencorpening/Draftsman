@@ -154,4 +154,6 @@ Add a local stdio server whose command is `npx` with the arguments `-y draftsman
 
 ## If an app misbehaves
 
+[Troubleshooting](troubleshooting.md) has the messages you may see and what to do about each. For people working on Draftsman:
+
 Run `npm run build && npm run check-clients` in your Draftsman clone. It tells you, for each app it finds installed, whether that app can start Draftsman at all, without touching your own settings. If it connects but the model doesn't use Draftsman well, write down what happened in [manual-client-checks.md](manual-client-checks.md)'s results table and open an issue.

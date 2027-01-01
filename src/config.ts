@@ -85,6 +85,8 @@ export function autoAcceptSettings(config: Pick<Config, 'autoAccept'>): AutoAcce
   };
 }
 
+const FIX_SETTINGS = 'Correct the file, or move it away to go back to the defaults, then restart your AI app.';
+
 /** The user's settings: .draftsman/config.json in the working folder, if there is one. */
 export function loadConfig(cwd: string): { config: Config; file?: string } {
   const file = path.join(cwd, '.draftsman', 'config.json');
@@ -93,11 +95,11 @@ export function loadConfig(cwd: string): { config: Config; file?: string } {
   try {
     json = JSON.parse(readFileSync(file, 'utf8'));
   } catch (e) {
-    throw new DefinitionError(`${file} is not valid JSON: ${(e as Error).message}`);
+    throw new DefinitionError(`${file} is not valid JSON: ${(e as Error).message}\n${FIX_SETTINGS}`);
   }
   const parsed = Config.safeParse(json);
   if (!parsed.success) {
-    throw new DefinitionError(`${file} is not a valid Draftsman config:\n${parsed.error.issues.map((i) => `  ${i.path.join('.') || '(top level)'}: ${i.message}`).join('\n')}`);
+    throw new DefinitionError(`${file} is not a valid Draftsman config:\n${parsed.error.issues.map((i) => `  ${i.path.join('.') || '(top level)'}: ${i.message}`).join('\n')}\n${FIX_SETTINGS}`);
   }
   return { config: parsed.data, file };
 }
@@ -215,7 +217,7 @@ export function loadSources(cwd: string, presetsDir = PRESETS_DIR): { sources: L
   const sources: LoadedSource[] = [];
   for (const file of files) {
     try {
-      if (!existsSync(file)) throw new DefinitionError(`${file}: listed in extraSources but not found`);
+      if (!existsSync(file)) throw new DefinitionError(`${file}: listed in extraSources but not found. Correct its path in .draftsman/config.json, which starts from the folder that holds .draftsman.`);
       const def = parseDefinition(file, readFileSync(file, 'utf8'));
       if (sources.some((s) => s.def.id === def.id)) throw new DefinitionError(`${file}: another source already has the id "${def.id}"`);
       const setting = config.sources[def.id];
@@ -228,7 +230,7 @@ export function loadSources(cwd: string, presetsDir = PRESETS_DIR): { sources: L
     }
   }
   const unknownIds = Object.keys(config.sources).filter((id) => !sources.some((s) => s.def.id === id));
-  if (unknownIds.length) errors.push(`${configFile}: sources lists unknown source id(s): ${unknownIds.join(', ')}`);
+  if (unknownIds.length) errors.push(`${configFile}: sources lists unknown source id(s): ${unknownIds.join(', ')}. Correct it to one of ${sources.map((s) => s.def.id).join(', ')}.`);
   if (errors.length) throw new DefinitionError(errors.join('\n\n'));
   return { sources, config };
 }

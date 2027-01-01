@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- A [troubleshooting page](docs/troubleshooting.md): the messages you may see while setting up, what each means, what to do on Linux, macOS and Windows, and where the logs are. More messages now say what to do next: a refused key, a broken settings file, a missing article and an unfinished Google sign-in. On Windows, where a Google sign-in can't be kept yet, Draftsman says so before it opens the browser.
 - The side panel in Word, not offered yet, checks a long document in half the time, and a second check can't be started during one. Apply finds its place and changes it in one step, so text that moves meanwhile is left alone. When Word refuses something or doesn't answer for two minutes, the panel says what to do next.
 - Google Docs with tabs: give your AI the link of a tab and Draftsman works in that tab. Before, it read and changed the Doc's first tab whatever tab the link named, without saying so. In a Doc with more than one tab, each change says which tab it went in, `pick_google_doc` lists every tab with its link, and a link to a tab that is gone is refused.
 - Draftsman's side panel in Word, not offered yet, works by keyboard alone and with a screen reader: focus goes to the next item when one leaves a list, and results and errors are announced. It follows Office's dark themes and Windows' high contrast, and your text size. Each reading says in words whether it needs a look, and what it means. Words you typed into one alt text draft are no longer lost when you approve another.

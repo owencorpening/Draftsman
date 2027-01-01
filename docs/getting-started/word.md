@@ -72,7 +72,8 @@ Styles, your own rules for pull quotes and lists, and image sources work the sam
 
 ## Help
 
-- Something not working, or a question? Open an issue at [github.com/owencorpening/Draftsman/issues](https://github.com/owencorpening/Draftsman/issues).
+- Something not working? [Troubleshooting](../troubleshooting.md) has the messages you may see and what to do.
+- Still stuck, or a question? Open an issue at [github.com/owencorpening/Draftsman/issues](https://github.com/owencorpening/Draftsman/issues).
 - Never post your Pixabay key or anything from your keychain in an issue or a chat.
 
 ## Video script

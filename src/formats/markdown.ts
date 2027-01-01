@@ -30,7 +30,7 @@ async function readText(file: string): Promise<string> {
   try {
     return await readFile(file, 'utf8');
   } catch (e) {
-    if ((e as NodeJS.ErrnoException).code === 'ENOENT') throw new FormatError(`${file} does not exist.`);
+    if ((e as NodeJS.ErrnoException).code === 'ENOENT') throw new FormatError(`${file} does not exist. Check the name, and that your AI app was opened in the folder that holds the article, or give the full path.`);
     throw e;
   }
 }

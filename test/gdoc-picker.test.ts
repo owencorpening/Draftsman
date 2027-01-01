@@ -165,7 +165,7 @@ describe('opening a Doc', () => {
   it('not signed in gets the existing sign-in message, before any call to Google', async () => {
     const replay = replayHttp();
     const google = new Google({ http: replay.http, keys: keychain().keys, client: { id: CLIENT.clientId, from: 'builtin', secret: CLIENT.clientSecret } });
-    await expect(pickedDocs(google).get(PICKED_ID)).rejects.toThrow(/Not signed in to Google\. Run `draftsman google-sign-in`/);
+    await expect(pickedDocs(google).get(PICKED_ID)).rejects.toThrow(/Not signed in to Google\. Run `npx draftsman google-sign-in`/);
     expect(replay.requests).toEqual([]);
   });
 
