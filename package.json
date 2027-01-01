@@ -37,6 +37,7 @@
     "schema": "tsx scripts/write-schema.ts",
     "tools-page": "tsx scripts/write-tools-page.ts",
     "word-panel": "tsx scripts/build-word-panel.ts",
+    "word-panel-pictures": "tsx scripts/word-panel-pictures.ts",
     "gdocs-panel": "tsx scripts/build-gdocs-panel.ts",
     "check-names": "bash scripts/check-private-names.sh",
     "check-clients": "bash scripts/check-clients.sh",

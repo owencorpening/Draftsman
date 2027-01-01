@@ -11,7 +11,7 @@ import { copyFile, mkdir, readFile, readdir, rm, writeFile } from 'node:fs/promi
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { build } from 'esbuild';
+import { build, type Plugin } from 'esbuild';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 export const PANEL_DIR = path.join(ROOT, 'panels', 'word');
@@ -39,7 +39,23 @@ export function checkBase(base: string): string {
   return base;
 }
 
-export async function buildWordPanel(o: { base?: string; out?: string } = {}): Promise<{ out: string; files: string[] }> {
+/** The panel with another public key in place of PACK_PUBLIC_KEY. */
+function withPublicKey(key: JsonWebKey): Plugin {
+  return {
+    name: 'sample-pack-key',
+    setup(b) {
+      b.onLoad({ filter: /[\\/]src[\\/]pack-license\.ts$/ }, async ({ path: file }) => {
+        const source = await readFile(file, 'utf8');
+        const line = /export const PACK_PUBLIC_KEY: JsonWebKey \| null = [^;]+;/;
+        if (!line.test(source)) throw new Error('PACK_PUBLIC_KEY isn’t where scripts/build-word-panel.ts looks for it.');
+        return { contents: source.replace(line, () => `export const PACK_PUBLIC_KEY: JsonWebKey | null = ${JSON.stringify(key)};`), loader: 'ts' };
+      });
+    },
+  };
+}
+
+/** `samplePackKey` is for scripts/word-panel-pictures.ts only, and the command line can't set it: a panel built with it takes that key's packs, not the ones sold. */
+export async function buildWordPanel(o: { base?: string; out?: string; samplePackKey?: JsonWebKey } = {}): Promise<{ out: string; files: string[] }> {
   const base = checkBase(o.base ?? process.env['DRAFTSMAN_PANEL_BASE'] ?? DEFAULT_BASE);
   const out = o.out ?? path.join(PANEL_DIR, 'out');
   await rm(out, { recursive: true, force: true });
@@ -60,6 +76,7 @@ export async function buildWordPanel(o: { base?: string; out?: string } = {}): P
     platform: 'browser',
     target: 'es2022',
     minify: true,
+    plugins: o.samplePackKey ? [withPublicKey(o.samplePackKey)] : [],
     legalComments: 'none',
     logLevel: 'silent',
     alias: { 'node:crypto': stub, 'node:fs/promises': stub, 'node:path': stub },

@@ -2,7 +2,7 @@
 
 Draftsman takes a draft to a publish-ready post: licensed, credited images, tables turned into figures, styled pull quotes, figures kept in order, weak lists fixed, a carousel and a check before you publish. With Word, you keep writing in Word, and your AI app has Draftsman do that work on the `.docx` file itself.
 
-There's no Word add-in. Draftsman runs on your computer, and the AI app you already use drives it: VS Code with GitHub Copilot in agent mode, or Claude Code. Draftsman has no AI of its own.
+You don't need a Word add-in. Draftsman runs on your computer, and the AI app you already use drives it: VS Code with GitHub Copilot in agent mode, or Claude Code. Draftsman has no AI of its own.
 
 > **Status: in 1.0 (Jan 12).** Word support is built and in version 1.0. Draftsman isn't released yet, so the install steps below work from the Jan 12 release.
 
@@ -44,6 +44,10 @@ Ask for a carousel too: **Build a carousel from article.docx.** You get `article
 - **Tables** are ordinary Word tables.
 - **Quotes** are paragraphs in Word's **Quote** or **Intense Quote** style. Draftsman can set those as styled pull-quote images.
 - **The summary** for a carousel is the section under a heading named "Summary", "Executive Summary" or "Key takeaways". Its bullets become slides.
+
+## The side panel
+
+Draftsman also has an optional side panel in Word. It shows how the open document reads and lists what your AI found, for you to go through there. See [Draftsman's side panel in Word](word-panel.md).
 
 ## What each job does
 

@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- A guide to the side panel in Word ([docs/getting-started/word-panel.md](docs/getting-started/word-panel.md)): adding it to Word on the web, Windows and Mac, what each reading means, the list, the pack key, moving to another computer and what the panel can't see. The panel isn't offered yet.
+- The Word panel no longer says alt text approval needs the pack right after you enter a pack key.
 - License changed from MIT to all rights reserved. Earlier versions stay MIT.
 - New image source that needs no key: The Metropolitan Museum of Art's open access collection. It's off until you turn it on with `"metmuseum": true`. Only pictures whose own record says public domain pass the license check. The museum gives no picture sizes, so it brings back nothing when you ask for a shape or size. In a source definition, `search.lookup` is for a source whose search answers with ids only, and a license field can be true or false.
 - A WebP picture can go in a Word file. `place_image` used to refuse it; now it makes a PNG or JPEG copy with your Chrome or Edge, at the same size, with see-through parts kept and a photo stored on its side turned upright. The original stays beside the copy and the record names both. An animated WebP becomes its first frame, and you're told.
