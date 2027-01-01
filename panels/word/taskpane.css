@@ -1,33 +1,41 @@
-:root { --ink: #1f2933; --muted: #52606d; --line: #d9e2ec; --good: #1f6f43; --attention: #8a4b00; --paper: #ffffff; }
-body { margin: 0; font: 14px/1.45 "Segoe UI", system-ui, sans-serif; color: var(--ink); background: var(--paper); }
-header { display: flex; align-items: center; justify-content: space-between; padding: 12px 14px; border-bottom: 1px solid var(--line); }
-h1 { font-size: 16px; margin: 0; }
-button { font: inherit; padding: 4px 10px; border: 1px solid var(--ink); border-radius: 4px; background: var(--paper); color: var(--ink); cursor: pointer; }
-button:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
-main { padding: 12px 14px; }
-#status { margin: 0 0 10px; color: var(--muted); }
-#strip { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-#strip li { border: 1px solid var(--line); border-radius: 6px; padding: 8px; }
-#strip .label { display: block; font-size: 12px; color: var(--muted); }
-#strip .value { display: block; font-size: 16px; font-weight: 600; }
-#strip .attention .value { color: var(--attention); }
-#strip .good .value { color: var(--good); }
-#strip .attention::before { content: "Needs a look"; display: block; font-size: 11px; color: var(--attention); }
-h2 { font-size: 14px; margin: 18px 0 6px; }
-#list-status { margin: 0 0 8px; color: var(--muted); }
-#findings { margin: 0; padding: 0 0 0 20px; }
-#findings li { margin: 0 0 10px; }
-#findings .actions { display: flex; gap: 6px; margin-top: 4px; }
-#findings .lost { display: block; margin-top: 4px; font-size: 12px; color: var(--attention); }
-#drafts { margin: 0; padding: 0 0 0 20px; }
-#drafts li { margin: 0 0 12px; }
-#drafts textarea { width: 100%; box-sizing: border-box; font: inherit; min-height: 3.5em; }
-#drafts .actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
-#alt-status { margin: 0 0 8px; color: var(--muted); }
-#corrections { margin: 0; padding: 0 0 0 20px; }
-#corrections li { margin: 0 0 10px; }
-#corrections .actions { display: flex; gap: 6px; margin-top: 4px; }
-.hint { margin: 0 0 8px; color: var(--muted); font-size: 12px; }
-#pack-form { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
-#pack-form input { flex: 1 1 160px; font: inherit; padding: 3px 6px; }
+/* Sizes are in rem, so the reader's own text size counts. Every pair of colors
+   here meets WCAG 2.2 AA (test/word-panel-accessibility.test.ts measures them):
+   4.5 to 1 for text, 3 to 1 for the edges of controls and the focus ring. */
+:root { color-scheme: light; --ink: #1f2933; --muted: #52606d; --line: #d9e2ec; --edge: #52606d; --good: #1f6f43; --attention: #8a4b00; --paper: #ffffff; --link: #0b5394; }
+/* Word's Black and Dark Gray themes; taskpane.ts sets this from Office's theme. */
+:root[data-theme="dark"] { color-scheme: dark; --ink: #f0f4f8; --muted: #bcccdc; --line: #486581; --edge: #9fb3c8; --good: #8eedc7; --attention: #ffd27a; --paper: #1f1f1f; --link: #9cc9ff; }
+body { margin: 0; font: 0.875rem/1.45 "Segoe UI", system-ui, sans-serif; color: var(--ink); background: var(--paper); overflow-wrap: anywhere; }
+header { display: flex; flex-wrap: wrap; gap: 0.25rem 0.75rem; align-items: center; justify-content: space-between; padding: 0.75rem 0.875rem; border-bottom: 1px solid var(--line); }
+h1 { font-size: 1rem; margin: 0; }
+button { font: inherit; min-height: 1.75rem; padding: 0.25rem 0.625rem; border: 1px solid var(--ink); border-radius: 4px; background: var(--paper); color: var(--ink); cursor: pointer; }
+a { color: var(--link); }
+:focus-visible, li:focus, h2:focus { outline: 2px solid var(--ink); outline-offset: 2px; }
+/* Heard by a screen reader, not seen. */
+.heard { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+main { padding: 0.75rem 0.875rem; }
+#status { margin: 0 0 0.625rem; color: var(--muted); }
+#strip { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr)); gap: 0.5rem; }
+#strip li { border: 1px solid var(--line); border-radius: 6px; padding: 0.5rem; }
+#strip .label { display: block; font-size: 0.75rem; color: var(--muted); }
+#strip .value { display: block; font-size: 1rem; font-weight: 600; }
+#strip .tone { display: block; font-size: 0.75rem; }
+#strip .attention .value, #strip .attention .tone { color: var(--attention); }
+#strip .good .value, #strip .good .tone { color: var(--good); }
+#notes { margin: 0.5rem 0 0; }
+#notes summary { min-height: 1.5rem; cursor: pointer; }
+#notes dl { margin: 0.25rem 0 0; }
+#notes dt { font-weight: 600; }
+#notes dd { margin: 0 0 0.375rem; color: var(--muted); }
+h2 { font-size: 0.875rem; margin: 1.125rem 0 0.375rem; }
+#list-status, #alt-status { margin: 0 0 0.5rem; color: var(--muted); }
+#findings, #corrections, #drafts { margin: 0; padding: 0 0 0 1.25rem; }
+#findings li, #corrections li, #drafts li { margin: 0 0 0.75rem; }
+.actions { display: flex; flex-wrap: wrap; gap: 0.375rem; margin-top: 0.25rem; }
+.problem { display: block; margin-top: 0.25rem; font-size: 0.75rem; color: var(--attention); }
+#drafts label { display: block; }
+#drafts textarea { display: block; width: 100%; box-sizing: border-box; font: inherit; min-height: 3.5em; field-sizing: content; resize: vertical; }
+textarea, input { color: var(--ink); background: var(--paper); border: 1px solid var(--edge); border-radius: 4px; }
+.hint { margin: 0 0 0.5rem; color: var(--muted); font-size: 0.75rem; }
+#pack-form { display: flex; flex-wrap: wrap; gap: 0.375rem; align-items: center; }
+#pack-form input { flex: 1 1 10rem; min-width: 0; box-sizing: border-box; font: inherit; padding: 0.1875rem 0.375rem; }
 #pack-status { color: var(--muted); }

@@ -11,7 +11,7 @@ import { copyFile, mkdir, readFile, readdir, rm, writeFile } from 'node:fs/promi
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { build } from 'esbuild';
+import { build, type Plugin } from 'esbuild';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 export const PANEL_DIR = path.join(ROOT, 'panels', 'word');
@@ -39,7 +39,8 @@ export function checkBase(base: string): string {
   return base;
 }
 
-export async function buildWordPanel(o: { base?: string; out?: string } = {}): Promise<{ out: string; files: string[] }> {
+/** `plugins` is for the tests, which build the same panel with a pack key of their own. */
+export async function buildWordPanel(o: { base?: string; out?: string; plugins?: Plugin[] } = {}): Promise<{ out: string; files: string[] }> {
   const base = checkBase(o.base ?? process.env['DRAFTSMAN_PANEL_BASE'] ?? DEFAULT_BASE);
   const out = o.out ?? path.join(PANEL_DIR, 'out');
   await rm(out, { recursive: true, force: true });
@@ -62,6 +63,7 @@ export async function buildWordPanel(o: { base?: string; out?: string } = {}): P
     minify: true,
     legalComments: 'none',
     logLevel: 'silent',
+    plugins: o.plugins ?? [],
     alias: { 'node:crypto': stub, 'node:fs/promises': stub, 'node:path': stub },
   });
   // With forward slashes on every system: they are the panel's addresses too.
