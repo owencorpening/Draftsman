@@ -116,7 +116,10 @@ jobs:
           PRIVATE_NAMES_SINCE="$(git merge-base HEAD origin/main)"
           export PRIVATE_NAMES_SINCE
           scripts/check-private-names.sh
-      - run: npm publish --provenance --access public
+      # npm records provenance only for a public source repository (GitHub
+      # changelog, 2023-07-25: publishing with provenance from a private
+      # repository is no longer supported). A private repo publishes without it.
+      - run: npm publish ${{ !github.event.repository.private && '--provenance' || '' }} --access public
         env:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
 
