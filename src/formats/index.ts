@@ -13,7 +13,7 @@ export { applySplices, lineSplices } from './diff.js';
 export { docxAdapter, imageSize, lockFiles, writeDocx } from './docx-write.js';
 export { docxCopy, type DocxCopy } from './docx-copy.js';
 export { docxParts, docxPicture, docxViewOf, readDocx } from './docx.js';
-export { docIdOf, gdocLink, gdocViewOf, looksLikeGoogleDoc, OBJECT_PREFIX, QUOTE_STYLES, quoteStyleOf, type GdocOptions, type GoogleDocument, type NamedStyleType } from './gdoc.js';
+export { docIdOf, FIRST_TAB, gdocLink, gdocViewOf, looksLikeGoogleDoc, OBJECT_PREFIX, QUOTE_STYLES, quoteStyleOf, tabIdOf, tabLinks, type GdocOptions, type GoogleDocument, type NamedStyleType } from './gdoc.js';
 export { insertedPictures, planGdocEdit, writeGdoc, type InsertedPicture, type DocsBatch, type DocsClient, type DocsRequest, type GdocEdit, type GdocWriteOptions } from './gdoc-write.js';
 export { parseBlocks, parseInline, type Block, type Inline } from './blocks.js';
 export { escapeViewLine, escapeViewText } from './escape.js';
