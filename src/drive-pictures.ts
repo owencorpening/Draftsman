@@ -81,7 +81,7 @@ export function pictureSession(drive: PictureDrive, base: string): PictureSessio
         throw new FormatError(`The picture ${src} can't be read from ${file}: ${(e as Error).message}`);
       }
       const type = pictureType(bytes);
-      if (!type) throw new FormatError(`The picture ${src} isn't a PNG, JPEG or GIF, the kinds Google Docs takes.`);
+      if (!type) throw new FormatError(`The picture ${src} isn't a PNG, JPEG or GIF, the kinds Google Docs takes. Save it as a PNG or JPEG and use that file. (place_image converts a WebP itself.)`);
 
       let fileId: string;
       try {
