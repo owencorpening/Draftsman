@@ -24,7 +24,7 @@ export interface Run {
   size?: number;
   /** Like #1f2933 or #abc. */
   color?: string;
-  /** The color right behind the text: its highlight or, in a shaded table cell, the shading. Left out, it's the white page. */
+  /** The color right behind the text: its highlight or, in a shaded paragraph or table cell, the shading. Left out, it's the white page. */
   highlight?: string;
 }
 
@@ -296,11 +296,15 @@ export function checkContrast(doc: DocumentModel): Checked<'contrast'> {
 
 // --- alt text ---
 
+/** A file's name, which says nothing of what the picture shows (WCAG failure F30). Four words at most: longer, it may be a sentence. */
+const FILE_NAME = /^(\S+ ){0,3}\S+\.(png|jpe?g|gif|bmp|tiff?|webp|svg|heic|emf|wmf)$/i;
+const fileName = (p: Picture): string | null => (FILE_NAME.test(p.altText?.trim() ?? '') ? p.altText!.trim() : null);
+
 export function checkAltText(doc: DocumentModel): Checked<'altText'> {
   const pictures = places(doc.blocks).flatMap(({ paragraph, index }) =>
     paragraph.content.flatMap((item) => (item.type === 'picture' ? [{ picture: item, index }] : [])),
   );
-  const without = pictures.filter(({ picture }) => !picture.altText?.trim());
+  const without = pictures.filter(({ picture }) => !picture.altText?.trim() || fileName(picture));
   const missing = without.filter(({ picture }) => !picture.decorative);
   return {
     metric: {
@@ -313,7 +317,7 @@ export function checkAltText(doc: DocumentModel): Checked<'altText'> {
       missing.map(({ picture, index }) => ({
         kind: 'alt-missing',
         location: { type: 'picture', paragraph: index, picture: picture.id },
-        message: 'This picture has no alt text.',
+        message: fileName(picture) ? `This picture’s alt text is only a file name: ${fileName(picture)}.` : 'This picture has no alt text.',
       })),
     ),
   };
