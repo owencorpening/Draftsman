@@ -210,7 +210,7 @@ describe('Google’s Drive and Docs calls', () => {
 
   it('reads and edits a Doc through the Docs API, and an error carries Google’s message, not the token', async () => {
     const { google, requests } = fakeGoogle((url, r) => {
-      if (r.method === 'GET' && url === `${DOCS_URL}/doc1`) return { status: 200, body: { documentId: 'doc1', revisionId: 'REV-1' } };
+      if (r.method === 'GET' && url === `${DOCS_URL}/doc1?includeTabsContent=true`) return { status: 200, body: { documentId: 'doc1', revisionId: 'REV-1' } };
       if (r.method === 'POST' && url === `${DOCS_URL}/doc1:batchUpdate`) return { status: 400, body: { error: { message: "The required revision ID 'REV-0' does not match the latest revision." } } };
       return undefined;
     });

@@ -60,6 +60,15 @@ export interface ArticleView {
   hidden?(line: number): string[];
   /** A Google Doc's pictures by the ID Google gave each. Absent for other formats. */
   readonly pictures?: ReadonlyMap<string, DocPicture>;
+  /** The tab of a Google Doc this is a view of. Absent for other formats. */
+  readonly tab?: DocTab;
+}
+
+/** One tab of a Google Doc, and how many the Doc has. */
+export interface DocTab {
+  id: string;
+  title: string;
+  count: number;
 }
 
 /** One change to a view: lines removed at `start`, lines inserted in their place. */

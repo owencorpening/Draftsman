@@ -39,6 +39,8 @@ npx draftsman google-sign-in --pick
 
 It opens the same picker, and when you've picked the Doc it prints the Doc's link. Paste that link into the chat.
 
+**A Doc with tabs:** the picker picks a whole Doc, and the link it gives is the Doc's first tab. If your article is in another tab, open that tab in Docs, copy the address from your browser and give it to your AI, or tell it the tab's name. Draftsman works in one tab at a time and says which one it changed. Each tab has its own undo history, and its own folder inside the Doc's.
+
 Pick a Doc again whenever you want Draftsman to open a different one. Once picked, a Doc stays open to Draftsman until you remove Draftsman's access in your Google account settings.
 
 ## Your first run

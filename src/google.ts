@@ -32,7 +32,7 @@ import { readFileSync } from 'node:fs';
 import { createServer, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 
-import { gdocLink, type DocsBatch, type DocsClient, type GoogleDocument } from './formats/index.js';
+import { gdocLink, tabLinks, type DocsBatch, type DocsClient, type GoogleDocument } from './formats/index.js';
 import { NetworkError, type Http, type HttpRequest, type HttpResponse } from './http.js';
 import type { KeyLookup } from './keys.js';
 import { sheetParts, type SheetLook } from './sheet-look.js';
@@ -361,6 +361,8 @@ export interface PickedDoc {
   /** The Doc's link, to pass to the tools as an article's path. */
   link: string;
   title: string;
+  /** Each tab with its own link, in a Doc that has more than one. */
+  tabs?: { title: string; link: string }[];
 }
 
 /** A Doc's link, from its document ID. */
@@ -473,13 +475,17 @@ export class Google {
     // The next call fetches a fresh access token from the refresh token just stored.
     delete this.access;
     const doc = await this.docs().get(id);
-    return { documentId: id, link: docLink(id), title: String(doc.title ?? '') };
+    const tabs = tabLinks({ ...doc, documentId: id });
+    // The link names a tab only when the Doc's original first tab is gone, and a link without one would be refused.
+    const link = tabs.length < 2 || tabs.some((t) => t.link === docLink(id)) ? docLink(id) : tabs[0]!.link;
+    return { documentId: id, link, title: String(doc.title ?? ''), ...(tabs.length > 1 ? { tabs } : {}) };
   }
 
   /** Reads and edits Google Docs with this sign-in. */
   docs(): DocsClient {
     return {
-      get: async (documentId: string) => (await this.call('GET', `${DOCS_URL}/${encodeURIComponent(documentId)}`)) as GoogleDocument,
+      // With its tabs: without them Google gives only the first tab's text, and doesn't say that there are others.
+      get: async (documentId: string) => (await this.call('GET', `${DOCS_URL}/${encodeURIComponent(documentId)}?includeTabsContent=true`)) as GoogleDocument,
       batchUpdate: (documentId: string, batch: DocsBatch) => this.call('POST', `${DOCS_URL}/${encodeURIComponent(documentId)}:batchUpdate`, batch),
       picture: (uri: string) => this.picture(uri),
     };

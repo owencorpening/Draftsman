@@ -337,7 +337,8 @@ export function createServer(options: ServerOptions = {}): McpServer {
         'names it and it can’t be changed, but it only lets Draftsman open that Doc; nothing is inserted anywhere. ' +
         'Each call waits under a minute. If it answers with status "waiting", the user hasn’t picked yet: call ' +
         'pick_google_doc again, which keeps waiting on the same browser window instead of opening another (up to 5 ' +
-        'minutes in all). Pass the returned link as the path to the other tools. If no browser can open here, ask the ' +
+        'minutes in all). Pass the returned link as the path to the other tools. That link is the Doc’s first tab: when tabs is there, ' +
+        'ask the user which tab the article is in, and pass that tab’s link. If no browser can open here, ask the ' +
         'user to run `npx draftsman google-sign-in --pick` in a terminal and paste the link it prints.',
       inputSchema: z.object({}),
       outputSchema: z.object({
@@ -345,6 +346,7 @@ export function createServer(options: ServerOptions = {}): McpServer {
         documentId: z.string().optional(),
         link: z.string().optional(),
         title: z.string().optional(),
+        tabs: z.array(z.object({ title: z.string(), link: z.string() })).optional().describe('Only for a Doc with more than one tab: each tab’s own link'),
         message: z.string().optional(),
       }),
       annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: true },
@@ -419,6 +421,8 @@ export function createServer(options: ServerOptions = {}): McpServer {
         path: z.string(),
         kind: z.enum(['markdown', 'docx', 'gdoc']),
         title: z.string().optional(),
+        tab: z.string().optional().describe('The tab this is, in a Google Doc with more than one'),
+        tabs: z.number().optional().describe('How many tabs that Doc has'),
         lines: z.number().describe('How many lines the whole article has'),
         startLine: z.number(),
         endLine: z.number(),
@@ -1365,6 +1369,7 @@ async function googleSignInCommand(pick: boolean): Promise<void> {
     console.error(`Signed in to Google and picked "${doc.title}". Give your AI this link:`);
     // The link alone on stdout, so it can be copied or piped.
     console.log(doc.link);
+    if (doc.tabs) console.error(`That is its first tab. The Doc has ${doc.tabs.length}, each with its own link:\n${doc.tabs.map((x) => `  ${x.title}: ${x.link}`).join('\n')}`);
     return;
   }
   const secret = await clientSecret(client, keyLookup(process.env));
