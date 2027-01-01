@@ -29,11 +29,12 @@ No tool found does Draftsman's whole pass: licensed images with credits, tables 
 
 ### Other tools
 
-Each covers one piece.
+Each covers one piece, except Cora, which overlaps with Draftsman on taking a whole project and keeping it in a house style, but in Canva designs and not in the writer's own file.
 
 | Tool | Where | What overlaps | What's missing |
 | --- | --- | --- | --- |
 | [Canva connector](https://claude.com/marketplace/connectors/canva) [8] | Claude | Searches, generates and exports Canva designs, after a sign-in | Its listing names no license check, credit or work on an article file |
+| [Cora](https://canva.com/newsroom/news/cora-ai-creative-partner/) [19][20][21] | Canva, on Free, Pro and Business | One AI agent that takes on whole projects, such as presentations, documents, websites, social posts and campaigns; builds a Brand Kit from a website, PDF (Portable Document Format) file or design; draws context from Slack, Gmail and Zoom; everything stays editable; Standard, Premium and Ultra model tiers, with Ultra on paid plans only | Works on Canva designs: it can read a Word file or Google Drive for context [22], but isn't described as editing the writer's own Word, Google Docs or markdown file. The coverage read names no image license check or credit, tables turned into figures, or accessibility work |
 | [Unsplash connector](https://claude.com/marketplace/connectors/unsplash) [9] | Claude | Photo, illustration and by-image search, after a sign-in | Images only; its listing names no credit or license record |
 | [stock-images-mcp](https://github.com/jeanpfs/stock-images-mcp) [10] | Any MCP app | Searches Pexels, Unsplash and Pixabay with your own keys, and downloads the pick | Images only; it returns the author, and leaves the license terms and the credit to you |
 | [mcp-openverse](https://github.com/neno-is-ooo/mcp-openverse) [11] | Any MCP app | Searches Openverse, with license, shape and size filters and attribution text | Images only; doesn't place them in an article |
@@ -67,3 +68,7 @@ Checked dates are `YYYY-MM-DD`. Refresh at each minor release or every six month
 16. GitHub Image Uploader: <https://community.obsidian.md/plugins/github-image-uploader>, checked 2026-12-26
 17. PicList: <https://github.com/Kuingsmile/PicList>, checked 2026-12-26
 18. Datawrapper in Substack: <https://nsokolsky.substack.com/p/how-to-insert-a-table-in-substack> (one writer's guide), checked 2026-12-26
+19. Cora, Canva's announcement (December 8, 2026): <https://canva.com/newsroom/news/cora-ai-creative-partner/>. The page refused automated reading on 2027-01-01; the facts come from source 21, which reports on it
+20. Cora, TechCrunch's launch report: <https://techcrunch.com/2026/12/08/canva-launches-cora-a-new-ai-assistant-after-layoffs-and-slowing-growth/>. Refused automated reading on 2027-01-01; only a search summary was seen
+21. Cora, coverage that could be read: <https://powerdrill.ai/blog/canva-cora> (plans, tiers, Brand Kit, connected apps; its maker sells a rival tool), <https://www.croma.com/unboxed/canva-launches-cora-ai-assistant> (projects, editable designs, tiers) and <https://www.compsmag.com/news/canva-launches-cora-ai-agent-to-build-editable-creative-projects/> (one agent, documents), checked 2027-01-01
+22. Cora, files as context: <https://www.canva.com/help/connect-apps-cora/> and <https://www.canva.com/help/using-magic-presentations/>, seen only as a search summary on 2027-01-01
