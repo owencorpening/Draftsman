@@ -201,7 +201,7 @@ describe.concurrent('by keyboard alone', () => {
     const list = await messages(page);
     await page.evaluate(() => (window.office.customXmlParts.getByNamespaceAsync = () => { throw new Error('the document is read-only'); }));
     await tabTo(page, 'Skip');
-    expect(await hear(page, 'Enter')).toBe('Word couldn’t do that: the document is read-only');
+    expect(await hear(page, 'Enter')).toMatch(/^Word couldn’t do that: the document is read-only\. .*Then try again\.$/);
     expect(await messages(page)).toEqual(list);
     expect(await focused(page)).toBe(`Skip: ${list[0]}`);
   });
