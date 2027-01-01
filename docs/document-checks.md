@@ -1,6 +1,6 @@
 # The document checks: what each metric counts
 
-**Status:** the checks only. No panel or tool runs them yet.
+**Status:** `sync_panel` and the Word panel run them; neither is released yet. What they cover of WCAG, and what they get wrong, is in [accessibility-coverage.md](accessibility-coverage.md).
 
 [`src/document-checks.ts`](../src/document-checks.ts) has six checks for the Word and Google Docs side panels. `checkDocument(document, profile)` runs all six and returns `metrics` and `findings`; each check can also be called alone. The findings are in the [mailbox](mailbox.md) format. Nothing here changes the document, and the same document always gives the same findings, with the same ids.
 
@@ -48,8 +48,8 @@ So a low count can mean that the document says little about its look. Whoever bu
 ## Details
 
 - **Colors:** `#ABC`, `#aabbcc` and `#AABBCC` are one color. **Fonts:** capitals and extra spaces make no difference. **Spacing:** less than 0.05 points apart is the same.
-- **Contrast** compares the exact ratio, and rounds only to show it. Large text is held to 4.5:1 too. In a shaded table cell, give the shading as the text's highlight, or white text on a dark header is measured on white.
-- **Alt text** that is only spaces is missing. A picture marked decorative is never missing it.
+- **Contrast** compares the exact ratio, and rounds only to show it. Large text is held to 4.5:1 too. In a shaded paragraph or table cell, give the shading as the text's highlight, or white text on a dark header is measured on white. The Word reader does this, and gives hidden text no color and a two-color pattern `auto`, so neither is measured.
+- **Alt text** that is only spaces, or only a file's name such as `IMG_2041.jpeg`, is missing. A picture marked decorative is never missing it.
 
 ### Blockiness
 
