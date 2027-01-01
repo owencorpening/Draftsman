@@ -87,8 +87,8 @@ export const GROUPS: { title: string; tools: Record<string, Entry> }[] = [
         example: { ask: 'My pictures are in the pictures folder.', args: { folder: 'pictures' }, back: 'The image folder is on, and set to “pictures”.' },
       },
       pick_google_doc: {
-        seen: '719dfec0',
-        does: 'Opens Google’s file picker in your browser, so you can choose the Google Doc to work on. Draftsman can open only a Doc you picked this way.',
+        seen: '41505c3c',
+        does: 'Opens Google’s file picker in your browser, so you can choose the Google Doc to work on. Draftsman can open only a Doc you picked this way. For a Doc with more than one tab, it gives each tab’s own link, and Draftsman works in the tab whose link it gets.',
         elsewhere: 'saves your Google sign-in in your computer’s keychain. The Doc itself isn’t changed',
         network: { short: 'Google', what: 'Google: the sign-in, the picker, and the Doc’s title', hosts: ['oauth2.googleapis.com', 'docs.googleapis.com'] },
         example: { ask: 'Open my Google Doc.', args: {}, back: 'Your browser opens and you pick the Doc. The AI gets its link and its title, “Who Keeps the Water Running”.' },

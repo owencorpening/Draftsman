@@ -730,7 +730,7 @@ function unitListRuns(units: Unit<StructuralElement>[]): number[][] {
 export async function planGdocEdit(view: ArticleView, doc: GoogleDocument, newText: string, options: GdocWriteOptions = {}): Promise<GdocEdit> {
   if (view.kind !== 'gdoc') throw new FormatError(`A ${view.kind} view can't be written to a Google Doc.`);
   const now = gdocViewOf(doc, options);
-  if (now.target !== view.target || now.version !== view.version || now.text !== view.text) {
+  if (now.target !== view.target || now.tab?.id !== view.tab?.id || now.version !== view.version || now.text !== view.text) {
     throw new StaleViewError(`The Google Doc ${view.target} changed since it was read. Read it again and redo the change.`);
   }
   const writeControl = { requiredRevisionId: doc.revisionId! };
@@ -754,7 +754,26 @@ export async function planGdocEdit(view: ArticleView, doc: GoogleDocument, newTe
     }
     await planner.region(region.units, region.fresh, new Map(region.kept), insertAt);
   }
-  return { requests: planner.requests, writeControl, splices, saved: planner.saved, pictures: planner.pictures };
+  return { requests: inTab(planner.requests, parts.tab?.id), writeControl, splices, saved: planner.saved, pictures: planner.pictures };
+}
+
+/**
+ * The requests with their tab named in every location and range. Google
+ * applies one that names no tab to the Doc's first tab, whichever tab it was
+ * planned from: "When omitted, the request applies to the first tab"
+ * (https://developers.google.com/workspace/docs/api/reference/rest/v1/documents/request, read 2027-01-01).
+ */
+function inTab(requests: DocsRequest[], tabId: string | undefined): DocsRequest[] {
+  if (!tabId) return requests;
+  type Place = { tableCellLocation?: Record<string, unknown> } & Record<string, unknown>;
+  return requests.map((r) => {
+    const [name, body] = Object.entries(r)[0] as [string, Record<string, Place | undefined>];
+    const named = { ...body };
+    for (const key of ['location', 'range', 'tableStartLocation']) if (body[key]) named[key] = { ...body[key], tabId };
+    const cell = body.tableRange?.tableCellLocation;
+    if (cell) named.tableRange = { ...body.tableRange, tableCellLocation: { ...cell, tableStartLocation: { ...(cell.tableStartLocation as object), tabId } } };
+    return { [name]: named };
+  });
 }
 
 /** Writes a job's edit into the Doc: reads it fresh, checks the view isn't stale, sends one batch, reads it back. */

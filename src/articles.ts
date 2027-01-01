@@ -23,7 +23,8 @@ export interface Article {
   text: string;
   /**
    * The folder its own files (pictures, provenance, carousel) go in and are
-   * found relative to: beside a file, or .draftsman/gdocs/<document ID> for a Google Doc.
+   * found relative to: beside a file, or .draftsman/gdocs/<document ID> for a Google Doc
+   * (and a folder in that for each tab but its first).
    */
   dir: string;
 }
@@ -78,7 +79,7 @@ export class Articles {
     const result = await this.adapter(article.path).write(article.view, text, { ...options, ...(restore?.length ? { restore: [...restore] } : {}) });
     if (result.view.kind === 'gdoc') this.docTexts.set(article.path, result.view.text);
     if (result.saved.length) this.saved.set(article.path, [...(this.saved.get(article.path) ?? []), ...result.saved]);
-    if (result.notes?.length) this.notes.set(article.path, [...(this.notes.get(article.path) ?? []), ...result.notes]);
+    if (result.notes?.length) this.notes.set(article.path, [...new Set([...(this.notes.get(article.path) ?? []), ...result.notes])]);
     return result;
   }
 

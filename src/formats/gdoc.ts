@@ -11,7 +11,7 @@
 // Read only, and nothing calls the API yet: this takes the JSON. adapterFor
 // still refuses Google Docs until a picked Doc can be opened (Docs ship in 1.0, Decision 9).
 
-import { FormatError, type ArticleView, type DocPicture, type GdocSource } from './types.js';
+import { FormatError, type ArticleView, type DocTab, type DocPicture, type GdocSource } from './types.js';
 import { cellText, imageMarkdown, inlineMarkdown, tableMarkdown, ViewBuilder, type Segment, type TableLines } from './view.js';
 
 /** Where a picture in the view points: the Doc's inline object. */
@@ -130,7 +130,7 @@ export interface GdocOptions {
    * example a heading level they've restyled as their quote).
    */
   quoteStyles?: NamedStyleType[];
-  /** Which tab to read, for a Doc fetched with its tabs. The first tab when left out. */
+  /** Which tab to read, for a Doc fetched with its tabs. When left out: the Doc's only tab, or the one it was made with (t.0). */
   tabId?: string;
 }
 
@@ -140,10 +140,19 @@ export interface GdocOptions {
 const LINK = /^https:\/\/docs\.google\.com\/document\/(?:u\/\d+\/)?d\/([A-Za-z0-9_-]{20,})/;
 const BARE_ID = /^[A-Za-z0-9_-]{40,}$/;
 
-/** A Google Doc link (docs.google.com/document/d/<id>) or a bare document ID. */
-/** A Doc's one link: the form Draftsman keys it by, whatever link or ID it was given as. */
-export const gdocLink = (documentId: string) => `https://docs.google.com/document/d/${documentId}/edit`;
+/** The tab every Doc is made with. Google puts it in most links it copies, so a link naming it and one naming no tab are the same link here. */
+export const FIRST_TAB = 't.0';
 
+/** A Doc's one link, or one of its other tabs' own: the form Draftsman keys it by, whatever link or ID it was given as. */
+export const gdocLink = (documentId: string, tabId?: string) => `https://docs.google.com/document/d/${documentId}/edit${tabId && tabId !== FIRST_TAB ? `?tab=${tabId}` : ''}`;
+
+/** The tab a Doc link names, or undefined for none or for the tab every Doc is made with. */
+export function tabIdOf(target: string): string | undefined {
+  const id = LINK.test(target) ? /\?(?:[^#]*&)?tab=([^&#]+)/.exec(target)?.[1] : undefined;
+  return id === FIRST_TAB ? undefined : id;
+}
+
+/** A Google Doc link (docs.google.com/document/d/<id>) or a bare document ID. */
 export function looksLikeGoogleDoc(target: string): boolean {
   return LINK.test(target) || BARE_ID.test(target);
 }
@@ -164,6 +173,8 @@ export interface Parts {
   objects: NonNullable<DocumentTabParts['inlineObjects']>;
   /** The width between the margins, in points, when the Doc gives its page size and margins. */
   textWidth?: number;
+  /** The tab this is, in a Doc fetched with its tabs. */
+  tab?: DocTab;
 }
 
 const points = (d: Dimension | undefined) => (d?.unit === 'PT' ? (d.magnitude ?? 0) : undefined);
@@ -179,23 +190,44 @@ function textWidthOf(style: DocumentTabParts['documentStyle']): number | undefin
   return width > 0 ? width : undefined;
 }
 
+/** Every tab of a Doc fetched with its tabs, in the order Docs shows them: child tabs after their parent. */
+function allTabs(doc: GoogleDocument): Tab[] {
+  const all: Tab[] = [];
+  const walk = (tabs: Tab[]) => tabs.forEach((t) => (all.push(t), walk(t.childTabs ?? [])));
+  walk(doc.tabs ?? []);
+  return all;
+}
+
+/** A Doc's tabs with the link to each, for one fetched with its tabs. */
+export const tabLinks = (doc: GoogleDocument): { title: string; link: string }[] =>
+  allTabs(doc).map((t) => ({ title: t.tabProperties?.title ?? '', link: gdocLink(doc.documentId ?? '', t.tabProperties?.tabId) }));
+
+/** The tab to work on. One that isn't there is refused, never swapped for another. */
+function tabOf(doc: GoogleDocument, tabId: string | undefined): Tab {
+  const all = allTabs(doc);
+  const found = all.find((t) => t.tabProperties?.tabId === (tabId ?? FIRST_TAB)) ?? (!tabId && all.length === 1 ? all[0] : undefined);
+  if (found) return found;
+  const links = tabLinks(doc).map((t) => `"${t.title}" ${t.link}`).join(', ');
+  // The tab it was made with is gone: a link that names no tab, or names that one, could mean any of those left.
+  throw new FormatError(`${tabId ? `The Doc has no tab ${tabId}` : "The Doc's original first tab is gone, and the link doesn't say which other tab to use"}. Use the link of one of its tabs: ${links}.`);
+}
+
 /** The body, lists and pictures of the tab being read. */
 export function partsOf(doc: GoogleDocument, tabId: string | undefined): Parts {
   let tab: DocumentTabParts | undefined;
+  let about: DocTab | undefined;
   if (doc.tabs?.length) {
-    const all: Tab[] = [];
-    const walk = (tabs: Tab[]) => tabs.forEach((t) => (all.push(t), walk(t.childTabs ?? [])));
-    walk(doc.tabs);
-    const found = tabId ? all.find((t) => t.tabProperties?.tabId === tabId) : all[0];
-    if (!found) throw new FormatError(`The Doc has no tab ${tabId}.`);
+    const found = tabOf(doc, tabId);
     tab = found.documentTab;
+    const { tabId: id, title } = found.tabProperties ?? {};
+    if (id) about = { id, title: title ?? '', count: allTabs(doc).length };
   } else {
     if (tabId) throw new FormatError(`The Doc was read without its tabs, so tab ${tabId} isn't in it.`);
     tab = doc;
   }
   if (!tab?.body) throw new FormatError("The Docs API's answer has no document body.");
   const textWidth = textWidthOf(tab.documentStyle ?? doc.documentStyle);
-  return { content: tab.body.content ?? [], lists: tab.lists ?? {}, objects: tab.inlineObjects ?? {}, ...(textWidth ? { textWidth } : {}) };
+  return { content: tab.body.content ?? [], lists: tab.lists ?? {}, objects: tab.inlineObjects ?? {}, ...(textWidth ? { textWidth } : {}), ...(about ? { tab: about } : {}) };
 }
 
 const suggestedDeletion = (s: Suggested | undefined) => !!s?.suggestedDeletionIds?.length;
@@ -380,5 +412,5 @@ export function gdocViewOf(doc: GoogleDocument, options: GdocOptions = {}): Arti
     const el = from && parts.content.find((e) => (e.startIndex ?? 0) === from.startIndex);
     return el ? hiddenInDoc(el, 'replaced') : [];
   };
-  return { kind: 'gdoc', target: doc.documentId, text, version: doc.revisionId, source, hidden, pictures: picturesOf(parts), ...(doc.title ? { title: doc.title } : {}) };
+  return { kind: 'gdoc', target: doc.documentId, text, version: doc.revisionId, source, hidden, pictures: picturesOf(parts), ...(doc.title ? { title: doc.title } : {}), ...(parts.tab ? { tab: parts.tab } : {}) };
 }

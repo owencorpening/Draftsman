@@ -74,6 +74,7 @@ export async function readArticlePart(articles: Articles, p: string, startLine =
     path: article.path,
     kind: article.kind,
     ...(article.view.title ? { title: article.view.title } : {}),
+    ...(article.view.tab && article.view.tab.count > 1 ? { tab: article.view.tab.title, tabs: article.view.tab.count } : {}),
     lines: lines.length,
     startLine,
     endLine: at,

@@ -7,6 +7,10 @@
 // the body's last newline, the newline before a table, half a table), and
 // gives the Doc back as documents.get JSON, with the defaults Google fills
 // in (paragraph direction, heading IDs, table cell padding, list indents).
+// A Doc given with its tabs keeps each tab apart. A request goes to the tab its
+// location or range names, or to the first when it names none, and one naming a
+// tab the Doc doesn't have is refused
+// (https://developers.google.com/workspace/docs/api/reference/rest/v1/documents/request, read 2027-01-01).
 // test/gdoc-recorded.test.ts replays every batch the Google spike sent and
 // checks the result against what Google gave back.
 
@@ -50,18 +54,57 @@ const CELL_STYLE = {
 };
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
 
+/** What the Docs API gives of one tab, or of a Doc fetched without its tabs. */
+type TabContent = Pick<GoogleDocument, 'body' | 'lists' | 'inlineObjects'>;
+type Tab = NonNullable<GoogleDocument['tabs']>[number];
+/** A tab as the stand-in holds it. `id` is missing for a Doc given without its tabs. */
+interface TabState {
+  id?: string;
+  base: TabContent;
+  chars: Char[];
+  lists: Record<string, unknown>;
+  objects: Record<string, unknown>;
+}
+
 export class FakeDocs implements DocsClient {
-  private chars: Char[] = [];
-  private lists: Record<string, unknown>;
-  private objects: Record<string, unknown>;
+  private tabs: TabState[] = [];
+  /** The tab being read or changed. */
+  private tab!: TabState;
   private revision = 0;
   private made = 0;
   readonly batches: DocsBatch[] = [];
 
   constructor(private readonly base: GoogleDocument) {
-    this.lists = clone(base.lists ?? {});
-    this.objects = clone(base.inlineObjects ?? {});
-    for (const el of base.body?.content ?? []) this.load(el as Record<string, unknown>);
+    const add = (content: TabContent, id?: string) => {
+      this.tab = { ...(id ? { id } : {}), base: content, chars: [], lists: clone(content.lists ?? {}), objects: clone(content.inlineObjects ?? {}) };
+      this.tabs.push(this.tab);
+      for (const el of content.body?.content ?? []) this.load(el as Record<string, unknown>);
+    };
+    const walk = (t: Tab) => {
+      add(t.documentTab ?? {}, t.tabProperties?.tabId);
+      (t.childTabs ?? []).forEach(walk);
+    };
+    if (base.tabs?.length) base.tabs.forEach(walk);
+    else add(base);
+  }
+
+  private get chars() {
+    return this.tab.chars;
+  }
+  private get lists() {
+    return this.tab.lists;
+  }
+  private get objects() {
+    return this.tab.objects;
+  }
+
+  /** Turns to the tab a request names, or to the first. */
+  private turnTo(n: number, body: Record<string, unknown>): void {
+    type Place = { tabId?: string; tableCellLocation?: { tableStartLocation?: Place } } | undefined;
+    const place = [body.location, body.range, body.tableStartLocation, (body.tableRange as Place)?.tableCellLocation?.tableStartLocation].find(Boolean) as Place;
+    const found = place?.tabId === undefined ? this.tabs[0] : this.tabs.find((t) => t.id === place.tabId);
+    if (!found) this.fail(n, `The tab ${place?.tabId} was not found.`);
+    this.tab = found;
   }
 
   private load(el: Record<string, unknown>): void {
@@ -103,6 +146,20 @@ export class FakeDocs implements DocsClient {
   // -- the Doc as JSON --------------------------------------------------------
 
   document(): GoogleDocument {
+    const { lists: _l, inlineObjects: _o, ...rest } = clone(this.base);
+    const revisionId = this.revision ? `${this.base.revisionId}-${this.revision}` : this.base.revisionId;
+    if (!this.base.tabs?.length) return { ...rest, ...this.content(this.tabs[0]!), revisionId } as GoogleDocument;
+    const fill = (t: Tab): Tab => {
+      const state = this.tabs.find((s) => s.id === t.tabProperties?.tabId)!;
+      const { lists: _tl, inlineObjects: _to, ...other } = t.documentTab ?? {};
+      return { ...t, documentTab: { ...other, ...this.content(state) }, ...(t.childTabs ? { childTabs: t.childTabs.map(fill) } : {}) };
+    };
+    return { ...rest, tabs: rest.tabs!.map(fill), revisionId } as GoogleDocument;
+  }
+
+  /** A tab's body, lists and pictures. */
+  private content(tab: TabState): TabContent {
+    this.tab = tab;
     let i = 0;
     const body: Record<string, unknown>[] = [];
     while (i < this.chars.length) {
@@ -110,19 +167,16 @@ export class FakeDocs implements DocsClient {
       body.push(el);
       i = next;
     }
-    const { lists: _l, inlineObjects: _o, ...rest } = clone(this.base);
     // Only the pictures still in the body, as Google does: seen in the recorded demo run
     // (demo/runs/claude-code-gdocs.md, "Checks outside the session").
     const inBody = new Set(this.chars.flatMap((c) => (c.t === 'obj' ? [c.id] : [])));
     const objects = Object.fromEntries(Object.entries(this.objects).filter(([id]) => inBody.has(id)));
     // Google leaves out lists and inlineObjects when there are none.
     return {
-      ...rest,
       body: { content: body as never },
-      revisionId: this.revision ? `${this.base.revisionId}-${this.revision}` : this.base.revisionId,
       ...(Object.keys(this.lists).length ? { lists: clone(this.lists) as never } : {}),
       ...(Object.keys(objects).length ? { inlineObjects: clone(objects) as never } : {}),
-    } as GoogleDocument;
+    };
   }
 
   /** The structural element starting at char i, and where the next one starts. */
@@ -206,7 +260,7 @@ export class FakeDocs implements DocsClient {
     // Google's words for a stale revision (a 400 INVALID_ARGUMENT).
     if (batch.writeControl.requiredRevisionId !== current) throw new Error(`The required revision ID '${batch.writeControl.requiredRevisionId}' does not match the latest revision.`);
     // Google applies a batch whole or not at all.
-    const before = clone({ chars: this.chars, lists: this.lists, objects: this.objects, made: this.made });
+    const before = clone({ tabs: this.tabs, made: this.made });
     let replies: Record<string, unknown>[];
     try {
       replies = batch.requests.map((r, n) => this.apply(r, n) ?? {});
@@ -291,6 +345,7 @@ export class FakeDocs implements DocsClient {
   private apply(r: DocsRequest, n: number): Record<string, unknown> | void {
     const [name, body] = Object.entries(r)[0] as [string, Record<string, unknown>];
     this.current = name;
+    this.turnTo(n, body);
     const rng = body.range as { startIndex: number; endIndex: number } | undefined;
     switch (name) {
       case 'insertText': {
@@ -501,3 +556,21 @@ export class FakeDocs implements DocsClient {
     }
   }
 }
+
+/** Every tab of a Doc, in the order Docs shows them. */
+const flat = (tabs: Tab[]): Tab[] => tabs.flatMap((t) => [t, ...flat(t.childTabs ?? [])]);
+
+/** One tab of a Doc, as documents.get gives it with includeTabsContent. */
+export const tabOf = (tabId: string, title: string, content: GoogleDocument, childTabs: Tab[] = []): Tab => {
+  const { body, lists, inlineObjects, documentStyle } = clone(content);
+  return { tabProperties: { tabId, title }, documentTab: { ...(body ? { body } : {}), ...(lists ? { lists } : {}), ...(inlineObjects ? { inlineObjects } : {}), ...(documentStyle ? { documentStyle } : {}) }, ...(childTabs.length ? { childTabs } : {}) };
+};
+
+/** A Doc as documents.get gives it with includeTabsContent: its text is in its tabs, and nowhere else. */
+export const inTabs = (doc: GoogleDocument, tabs: Tab[] = [tabOf('t.0', 'Tab 1', doc)]): GoogleDocument => {
+  const { body: _b, lists: _l, inlineObjects: _o, documentStyle: _s, ...rest } = clone(doc);
+  return { ...rest, tabs };
+};
+
+/** What one tab holds now. */
+export const contentOf = (doc: GoogleDocument, tabId: string) => flat(doc.tabs ?? []).find((t) => t.tabProperties?.tabId === tabId)!.documentTab!;

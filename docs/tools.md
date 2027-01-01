@@ -96,7 +96,7 @@ Remembers where you keep your own images, so image search looks there too.
 
 ### pick_google_doc
 
-Opens Google’s file picker in your browser, so you can choose the Google Doc to work on. Draftsman can open only a Doc you picked this way.
+Opens Google’s file picker in your browser, so you can choose the Google Doc to work on. Draftsman can open only a Doc you picked this way. For a Doc with more than one tab, it gives each tab’s own link, and Draftsman works in the tab whose link it gets.
 
 **Needs:** nothing.
 
