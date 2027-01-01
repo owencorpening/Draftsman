@@ -177,6 +177,7 @@ Office.onReady(() => {
       packStatus.textContent = r.ok ? `Unlocked for ${r.license.seats} ${r.license.seats === 1 ? 'seat' : 'seats'}.` : PACK_WHY[r.why];
       if (r.ok) {
         can = features(true);
+        document.getElementById('alt-status')!.textContent = ''; // it said the pack was needed
         input.value = '';
         void refresh(host);
       }
