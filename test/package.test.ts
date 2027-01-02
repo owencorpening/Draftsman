@@ -7,6 +7,8 @@ import path from 'node:path';
 import { Client } from '@modelcontextprotocol/client';
 import { StdioClientTransport } from '@modelcontextprotocol/client/stdio';
 import { describe, expect, it } from 'vitest';
+
+import { nodeProblem, OLDEST_NODE } from '../src/node-version.js';
 import { npm } from './commands.js';
 
 const json = (f: string) => JSON.parse(readFileSync(path.resolve(f), 'utf8')) as Record<string, unknown>;
@@ -21,11 +23,11 @@ function packedFiles(): string[] {
 describe('npm package', () => {
   it('holds the server, sources, styles, criteria and skills, and nothing from tests or source maps', { timeout: 120_000 }, () => {
     const files = packedFiles();
-    for (const f of ['dist/server.js', 'sources/pixabay.json', 'styles/default.json', 'styles/fonts/DejaVuSans.ttf', 'criteria/pullquotes.md', 'criteria/lists.md', 'skills/lists/SKILL.md', 'skills/carousel/SKILL.md', 'skills/images/SKILL.md', 'skills/pull-quotes/SKILL.md', 'skills/tables/SKILL.md', 'skills/handoff/SKILL.md', 'skills/handoff/by-hand.md', 'package.json', 'README.md']) {
+    for (const f of ['dist/start.js', 'dist/node-version.js', 'dist/server.js', 'sources/pixabay.json', 'styles/default.json', 'styles/fonts/DejaVuSans.ttf', 'criteria/pullquotes.md', 'criteria/lists.md', 'skills/lists/SKILL.md', 'skills/carousel/SKILL.md', 'skills/images/SKILL.md', 'skills/pull-quotes/SKILL.md', 'skills/tables/SKILL.md', 'skills/handoff/SKILL.md', 'skills/handoff/by-hand.md', 'package.json', 'README.md']) {
       expect(files).toContain(f);
     }
     expect(files.filter((f) => /^(test|src|scripts|\.cache|\.github)\/|fixtures|recordings|\.map$/.test(f))).toEqual([]);
-    expect(pkg.bin).toEqual({ draftsman: 'dist/server.js' });
+    expect(pkg.bin).toEqual({ draftsman: 'dist/start.js' });
     // The fonts are the only files here by someone else; npm fetches each dependency, with its licence, from its own project.
     expect(files).toEqual(expect.arrayContaining(['LICENSE', 'styles/fonts/DejaVu-LICENSE.txt']));
     expect(files.filter((f) => f.includes('node_modules/'))).toEqual([]);
@@ -78,6 +80,28 @@ describe('the license in what people get', () => {
     for (const f of ['README.md', 'extension/README.md', 'docs/README.md', 'mcpb/manifest.json', 'mcpb/server.json', 'plugin.json', '.claude-plugin/plugin.json', '.claude-plugin/marketplace.json', 'src/imagelib/README.md']) {
       expect(readFileSync(f, 'utf8'), f).not.toMatch(/open[- ]source|\bMIT\b|free to (copy|use|modify|share)/i);
     }
+  });
+});
+
+describe('the Node it needs', () => {
+  it('is the same number everywhere it is stated', () => {
+    expect((json('package.json')['engines'] as { node: string }).node).toBe(`>=${OLDEST_NODE}`);
+    expect((json('mcpb/manifest.json') as { compatibility: { runtimes: { node: string } } }).compatibility.runtimes.node).toBe(`>=${OLDEST_NODE}.0`);
+    expect(readFileSync('.github/workflows/ci.yml', 'utf8')).toContain(`node: ['${OLDEST_NODE}.0', '22', 'latest']`);
+    for (const f of ['README.md', 'docs/works-with.md', 'docs/troubleshooting.md', 'docs/release-notes-1.0.md', ...['vscode', 'word', 'google-docs'].map((g) => `docs/getting-started/${g}.md`)]) {
+      const said = [...readFileSync(f, 'utf8').matchAll(/(\d+\.\d+) or later/g)].map((m) => m[1]);
+      expect(new Set(said), f).toEqual(new Set([OLDEST_NODE]));
+    }
+  });
+
+  it('is asked for in one line on an older one, and not on that one or a newer one', () => {
+    for (const v of ['18.20.8', '20.19.0', '22.11.0']) expect(nodeProblem(v)).toBe(`draftsman: needs Node ${OLDEST_NODE} or later, and this is Node ${v}. Install a newer one from https://nodejs.org`);
+    for (const v of ['22.12.0', '22.24.0', '23.0.0', '24.14.0', '26.15.1', '27.0.0-alpha.0']) expect(nodeProblem(v)).toBeUndefined();
+  });
+
+  it('is checked before anything else loads', () => {
+    const imports = (f: string) => [...readFileSync(f, 'utf8').matchAll(/^import .* from '(.+)';$/gm)].map((m) => m[1]);
+    expect([imports('src/start.ts'), imports('src/node-version.ts')]).toEqual([['./node-version.js'], []]);
   });
 });
 

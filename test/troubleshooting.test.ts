@@ -20,6 +20,7 @@ import { writeDocx } from '../src/formats/docx-write.js';
 import { cannotKeepSignIn, Google, keychainStore, NOT_SET_UP, signIn, waitForCode } from '../src/google.js';
 import { howToAddKey } from '../src/keys.js';
 import { windowsKeys } from '../src/windows-keys.js';
+import { nodeProblem } from '../src/node-version.js';
 import { notPicked } from '../src/gdoc-adapter.js';
 import { NetworkError, type Http } from '../src/http.js';
 import { ImageService } from '../src/images.js';
@@ -115,18 +116,14 @@ beforeAll(async () => {
   seen['no key on Windows'] = howToAddKey({ id: 'pixabay', name: 'Pixabay', env: 'DRAFTSMAN_PIXABAY_KEY', getKeyUrl: 'https://pixabay.com/api/docs/' }, 'win32');
   seen['no key'] = howToAddKey({ id: 'pixabay', name: 'Pixabay', env: 'DRAFTSMAN_PIXABAY_KEY', getKeyUrl: 'https://pixabay.com/api/docs/' }, 'linux');
   seen['a Doc not picked'] = notPicked('the Doc');
+  seen['an old Node'] = nodeProblem('18.20.8')!;
 }, 60_000);
-
-/** From a run on Node 18.20.8, which the tests can't run on. */
-const OLD_NODE = "SyntaxError: The requested module 'node:zlib' does not provide an export named 'crc32'";
 
 describe('the troubleshooting page', () => {
   it('quotes only messages that appear, word for word', () => {
     expect(quotes.length).toBeGreaterThan(20);
     const all = Object.values(seen);
-    expect(quotes.filter((q) => q !== OLD_NODE && !all.some((m) => m.includes(q)))).toEqual([]);
-    expect(quotes).toContain(OLD_NODE);
-    expect(readFileSync('src/figure-size.ts', 'utf8')).toContain("import { crc32 } from 'node:zlib'");
+    expect(quotes.filter((q) => !all.some((m) => m.includes(q)))).toEqual([]);
   });
 
   it('has each of the messages made to appear here', () => {

@@ -1405,9 +1405,8 @@ function keyNames(): string[] {
   return [...names, CLIENT_SECRET_KEY.id];
 }
 
-// Start serving when run as a program, not when imported by tests.
-const entry = process.argv[1];
-if (entry && realpathSync(entry) === realpathSync(fileURLToPath(import.meta.url))) {
+/** Runs the command line: serves, unless the arguments ask for something else. start.ts calls it. */
+export function main(): void {
   try {
     dropUnfilledSettings(process.env);
     const folder = workingFolder(process.env);
@@ -1456,3 +1455,8 @@ if (entry && realpathSync(entry) === realpathSync(fileURLToPath(import.meta.url)
     serveStdio(() => createServer(), { onerror: (e) => console.error(`draftsman: ${e.message}`) });
   }
 }
+
+// `node dist/server.js` still works, as a checkout's setup uses it. Nothing
+// starts when tests import this file.
+const entry = process.argv[1];
+if (entry && realpathSync(entry) === realpathSync(fileURLToPath(import.meta.url))) main();
