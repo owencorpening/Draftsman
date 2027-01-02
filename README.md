@@ -11,7 +11,7 @@ Draftsman takes a markdown or Word draft to a publish-ready post. You talk to th
 
 It is a local [MCP](https://modelcontextprotocol.io) server, and it calls no model of its own. It works in the Claude desktop app and in coding tools like Claude Code, Codex, Copilot and Grok Build (formerly Cursor). ChatGPT's app can't run it yet. So far only Claude Code has a recorded run; for the others, tests check that each tool meets the app's published rules ([docs/clients.md](docs/clients.md)).
 
-**New here?** The [getting-started guides](docs/README.md) walk you through VS Code, Word and Google Docs. [Draftsman’s tools](docs/tools.md) lists every tool, with what it can change and an example. Something not working? See [Troubleshooting](docs/troubleshooting.md).
+**New here?** The [getting-started guides](docs/README.md) walk you through VS Code, Word and Google Docs. [Draftsman’s tools](docs/tools.md) lists every tool, with what it can change and an example. Something not working? See [Troubleshooting](docs/troubleshooting.md). Want it gone? See [Taking Draftsman out again](docs/removing-draftsman.md).
 
 **Status: early work, not ready to use.** [SPEC.md](SPEC.md) describes what version 1 will do. Built so far:
 

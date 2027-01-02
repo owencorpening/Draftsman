@@ -50,6 +50,7 @@ Short notes for 1.0, with the known limits: [docs/release-notes-1.0.md](docs/rel
 - Works in any app that starts a local MCP server. [docs/works-with.md](docs/works-with.md) has the setup for each and how far it's checked.
 - On Windows, `npx draftsman save-key pixabay` keeps an image key, encrypted by Windows for your account; the Google sign-in is kept the same way. `remove-key` forgets either.
 - A [troubleshooting page](docs/troubleshooting.md): the messages you may see while setting up, what to do on Linux, macOS and Windows, and where the logs are.
+- [How to take Draftsman out again](docs/removing-draftsman.md): what it leaves on your computer and in Google, and which files to keep.
 - `list_setup` shows which image sources, styles and sign-ins are ready. `npx draftsman --help` and `--version` work in a terminal.
 - `set_brand` saves your colors, fonts, spacing and caption style in `.draftsman/brand.json` ([docs/brand-profile.md](docs/brand-profile.md)).
 - `DRAFTSMAN_FOLDER` sets the working folder, for apps that can't start Draftsman where you write.
