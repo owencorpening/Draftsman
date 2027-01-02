@@ -23,6 +23,7 @@ import { googleDocsAdapter } from './gdoc-adapter.js';
 import { builtinClient, cannotKeepSignIn, CLIENT_SECRET_KEY, clientIdProblem, clientSecret, Google, GoogleError, googleClient, keychainStore, NOT_SET_UP, runWithInput, signIn, type BuiltinClient, type PickedDoc } from './google.js';
 import { keyCommand, readSecret } from './key-command.js';
 import { keyLookup, scrubKeys, type KeyLookup } from './keys.js';
+import { plainFileError } from './safe-write.js';
 import { addWhere } from './where.js';
 import { FormatError, quoteStyleOf, StaleViewError } from './formats/index.js';
 import { findLists } from './lists.js';
@@ -78,6 +79,8 @@ async function runTool(body: () => Promise<Record<string, unknown>>, scrub: (s: 
     const out = JSON.parse(scrub(JSON.stringify(await body()))) as Record<string, unknown>;
     return { content: [{ type: 'text', text: JSON.stringify(out, null, 2) }], structuredContent: out };
   } catch (e) {
+    const plain = plainFileError(e);
+    if (plain) return { content: [{ type: 'text', text: scrub(plain) }], isError: true };
     if (e instanceof SlotError || e instanceof ImageError || e instanceof CriteriaError || e instanceof FormatError || e instanceof StaleViewError || e instanceof GoogleError) return { content: [{ type: 'text', text: scrub(e.message) }], isError: true };
     throw e;
   }
@@ -307,6 +310,14 @@ export function createServer(options: ServerOptions = {}): McpServer {
       }
       // The article's markdown view before and after; for a markdown file that is the file's own text.
       const viewText = async () => (await articles.open(p).catch(() => undefined))?.text;
+      // A file's change is written down before the file is replaced, so it can be undone even if Draftsman is stopped in between.
+      if (!/^https?:/i.test(full)) {
+        articles.takeNotes(full);
+        const { done, undoable } = await changes.during(tool, body);
+        articles.takeSaved(full);
+        const notes = articles.takeNotes(full);
+        return { ...done, ...(notes.length ? { notes } : {}), ...(undoable === undefined ? {} : { undoable }) };
+      }
       const before = await viewText();
       articles.takeSaved(full);
       articles.takeNotes(full);
@@ -1061,6 +1072,7 @@ export function createServer(options: ServerOptions = {}): McpServer {
         'and listed apart. Also returns the user’s auto-accept settings per job and any warnings, such as a folder not ' +
         'under git or a Google Doc (git has no copy of one, so undo_change is the only way back), and pullQuotes: what the pull-quotes ' +
         'job can do here and how to turn on what isn’t on. Always tell the user about pull quotes, even when no blockquotes were found. ' +
+        'If a batch on these articles was stopped, earlier says what it changed and what it didn’t: tell the user, and don’t do that again. ' +
         'Changes nothing. Show the whole plan to the user and wait for them to say go before changing anything.',
       inputSchema: z.object({ target: z.string().min(1).describe('A folder, an article file (.md, .markdown or .docx) or a glob, absolute or relative to the working folder; or Google Doc links from pick_google_doc, separated by spaces or commas') }),
       annotations: { readOnlyHint: true, openWorldHint: false },

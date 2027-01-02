@@ -608,7 +608,7 @@ Makes a slide deck and a PDF, in the size LinkedIn carousels use, from the artic
 
 ### plan_batch
 
-Looks through a folder of articles, or several Google Docs, and lists the work each one needs before anything is changed.
+Looks through a folder of articles, or several Google Docs, and lists the work each one needs before anything is changed. If an earlier batch was stopped, it says what that one changed and what it didn’t, and goes on from there.
 
 | It takes | Kind | If left out | What it is |
 | --- | --- | --- | --- |

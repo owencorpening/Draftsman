@@ -139,6 +139,11 @@ export interface WriteOptions {
   restore?: SavedBlock[];
   /** For a Google Doc: refuse, changing nothing, when no copy can be kept of a picture the write takes out. Otherwise a note says so. */
   mustKeepPictures?: boolean;
+  /**
+   * For a file: runs when the new version is ready and checked, just before it takes the old one's place, and can
+   * still stop it by throwing. What it writes down is there whatever happens next. A Google Doc's write never calls it.
+   */
+  ready?: (result: Pick<WriteResult, 'view' | 'saved'>) => Promise<void>;
   /** Folders a new picture may come from, beside the article's own: the working folder. */
   roots?: string[];
 }

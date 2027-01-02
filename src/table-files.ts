@@ -6,9 +6,8 @@
 // uses: one sheet of text and numbers needs six small XML parts, not a
 // spreadsheet library.
 
-import { randomBytes } from 'node:crypto';
 import { existsSync } from 'node:fs';
-import { lstat, mkdir, readFile, realpath, rename, rm, writeFile } from 'node:fs/promises';
+import { lstat, mkdir, readFile, realpath, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 
 import JSZip from 'jszip';
@@ -17,6 +16,7 @@ import { Articles, type Article } from './articles.js';
 import { ImageError } from './images.js';
 import { formatDoc, parseDoc } from './markdown.js';
 import type { ImageRef } from './review.js';
+import { replaceFile } from './safe-write.js';
 import { slug } from './table-figures.js';
 import { figureImages, provenanceFiles } from './table-source.js';
 import { findTables, plainText } from './tables.js';
@@ -311,17 +311,18 @@ export class TableFiles {
 async function put(file: string, bytes: Buffer, overwrite: boolean): Promise<void> {
   const name = path.basename(file);
   try {
-    if (!overwrite) return await writeFile(file, bytes, { flag: 'wx' });
-    const temp = path.join(path.dirname(file), `.${name}.${randomBytes(4).toString('hex')}.tmp`);
-    try {
-      await writeFile(temp, bytes, { flag: 'wx' });
-      await rename(temp, file);
-    } catch (e) {
-      await rm(temp, { force: true });
-      throw e;
+    if (!overwrite) {
+      try {
+        return await writeFile(file, bytes, { flag: 'wx' });
+      } catch (e) {
+        // Half of it may be there, unless it is somebody else's file.
+        if ((e as NodeJS.ErrnoException).code !== 'EEXIST') await rm(file, { force: true }).catch(() => undefined);
+        throw e;
+      }
     }
+    await replaceFile(file, bytes);
   } catch (e) {
-    const code = (e as NodeJS.ErrnoException).code;
+    const code = ((e as Error).cause as NodeJS.ErrnoException | undefined)?.code ?? (e as NodeJS.ErrnoException).code;
     if (code === 'EEXIST') throw new ImageError(`${name} already exists, so nothing was written.`);
     if (overwrite && (code === 'EBUSY' || code === 'EPERM' || code === 'EACCES')) throw new ImageError(`${name} couldn't be replaced. If it's open in Excel, close it there and try again.`);
     throw e;

@@ -6,7 +6,7 @@
 // writes fresh findings, plus any alt text drafts the AI wrote, for the panel
 // to show. The document's text is never changed: only the mailbox's own part.
 
-import { access, rename, writeFile } from 'node:fs/promises';
+import { access } from 'node:fs/promises';
 import path from 'node:path';
 
 import { checkDocument, type DocumentModel, type Metrics, type Paragraph, type Picture } from './document-checks.js';
@@ -18,6 +18,7 @@ import { docxModel } from './formats/docx-model.js';
 import { lockFiles } from './formats/docx-write.js';
 import { FormatError } from './formats/index.js';
 import { CORRECTION_SCOPES, MAILBOX_VERSION, type AltTextDraft, type BrandCorrection, type LogEntry, type Mailbox, type MailboxFinding } from './mailbox.js';
+import { replaceFile, withLock } from './safe-write.js';
 
 /** Where a brand profile is kept, in the working folder. */
 export const BRAND_FILE = BRAND_PATH;
@@ -150,6 +151,10 @@ export class PanelMailbox {
     if (path.extname(full).toLowerCase() !== '.docx') {
       throw new FormatError('sync_panel works on Word files (.docx) so far. The Google Docs panel comes later; markdown has no panel.');
     }
+    return withLock(full, () => this.syncFile(full, file, drafts, corrections));
+  }
+
+  private async syncFile(full: string, file: string, drafts: { picture: string; text: string }[], corrections: NewCorrection[]): Promise<SyncResult> {
     await this.refuseIfOpen(full);
     const bytes = await docxBytes(full).catch((e: NodeJS.ErrnoException) => {
       throw e.code === 'ENOENT' ? new FormatError(`${file} does not exist.`) : e;
@@ -194,9 +199,7 @@ export class PanelMailbox {
     const out = await pkg.zip.generateAsync({ type: 'nodebuffer', compression: 'DEFLATE', compressionOptions: { level: 6 } });
 
     await this.refuseIfOpen(full);
-    const temp = path.join(path.dirname(full), `.${path.basename(full)}.draftsman-${process.pid}.tmp`);
-    await writeFile(temp, out);
-    await rename(temp, full);
+    await replaceFile(full, out);
 
     const byKind: Record<string, number> = {};
     for (const f of merged.mailbox.findings) byKind[f.kind] = (byKind[f.kind] ?? 0) + 1;

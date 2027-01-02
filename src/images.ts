@@ -6,7 +6,7 @@
 // candidate that hasn't passed check_license here.
 
 import { createHash } from 'node:crypto';
-import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
+import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -40,6 +40,7 @@ import {
 import { findBlocks, formatDoc, isBlank, parseDoc } from './markdown.js';
 import { findRegistration, limitReached, Registrations, takesRegistration } from './registration.js';
 import { convertWebp, imageType, type ConvertedPicture } from './render/index.js';
+import { isPlain, SavedFiles } from './safe-write.js';
 import { findSlots } from './slots.js';
 import { howToSetFolder, type Config, type LoadedSource } from './config.js';
 import { VERSION } from './version.js';
@@ -461,7 +462,7 @@ export class ImageService {
     const dir = opened.dir;
     const imagesDir = path.join(dir, this.o.config.imagesFolder);
     const base = `${slug(alt)}-${def.id}-${slug(c.id).slice(0, 40)}`;
-    const written: string[] = [];
+    const written = new SavedFiles();
     // Once the article is being written, a failure may have changed it (a Doc's edit can go in unanswered).
     let writing = false;
 
@@ -479,15 +480,12 @@ export class ImageService {
         const contentType = converted?.type ?? fetched.contentType;
         const ext = MIME_EXT[contentType] ?? extFromUrl(c.imageUrl);
         if (!ext) throw new ImageError(`${def.name} sent "${contentType || 'no type'}", not a JPEG, PNG, WebP or GIF image.`);
-        await mkdir(imagesDir, { recursive: true });
         file = path.join(imagesDir, `${base}.${ext}`);
-        written.push(file);
-        await writeFile(file, body);
+        await written.write(file, body);
         fileInfo = factsOf(body, contentType || `image/${ext}`);
         if (converted) {
           const original = path.join(imagesDir, `${base}.webp`);
-          written.push(original);
-          await writeFile(original, fetched.body);
+          await written.write(original, fetched.body);
           convertedFrom = {
             file: path.basename(original),
             ...factsOf(fetched.body, 'image/webp'),
@@ -544,9 +542,7 @@ export class ImageService {
         }),
         ...(caption ? { figure: { number: figure, caption } } : {}),
       };
-      await mkdir(imagesDir, { recursive: true });
-      await writeFile(provenanceFile, this.scrub(JSON.stringify(provenance, null, 2)) + '\n');
-      written.push(provenanceFile);
+      await written.write(provenanceFile, this.scrub(JSON.stringify(provenance, null, 2)) + '\n');
 
       // 6. The article, last.
       writing = true;
@@ -565,8 +561,8 @@ export class ImageService {
       };
     } catch (e) {
       // Leave nothing half done: the article hasn't been touched, so remove what was written.
-      await Promise.all(written.map((f) => rm(f, { force: true })));
-      if (e instanceof ImageError) throw e;
+      await written.putBack();
+      if (e instanceof ImageError || isPlain(e)) throw e;
       const message = this.scrub((e as Error).message);
       throw new ImageError(writing ? message : `${message} Nothing was changed, so it's safe to try again.`);
     }

@@ -3,7 +3,7 @@
 // figure; set_table_source adds it to a figure that is already there, or
 // records that the user wants none.
 
-import { readFile, writeFile } from 'node:fs/promises';
+import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 
 import { Articles, type Article } from './articles.js';
@@ -14,6 +14,7 @@ import { escapeMarkdown, markdownUrl } from './imagelib/index.js';
 import { ImageError } from './images.js';
 import { findBlocks, formatDoc, isBlank, parseDoc } from './markdown.js';
 import { findRefs, localPath, type ImageRef } from './review.js';
+import { replaceFile } from './safe-write.js';
 import { isWordMedia, sourcesOf, wordMediaFiles } from './word-media.js';
 
 export interface DataSource {
@@ -134,7 +135,7 @@ export class TableSources {
       throw new ImageError(`This figure already names a source, on line ${old + 1}: ${lines[old]!}. If the user wants it gone, take the line out with apply_change first.`);
     }
     found.record['dataSource'] = source ?? { none: true };
-    await writeFile(found.file, JSON.stringify(found.record, null, 2) + '\n');
+    await replaceFile(found.file, JSON.stringify(found.record, null, 2) + '\n');
     return result;
   }
 

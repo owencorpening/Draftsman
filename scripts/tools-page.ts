@@ -371,8 +371,8 @@ export const GROUPS: { title: string; tools: Record<string, Entry> }[] = [
         example: { ask: 'Make a carousel from article.md.', args: { path: article }, back: 'article-carousel.md and article-carousel.pdf, with 5 slides.' },
       },
       plan_batch: {
-        seen: '6a2b4583',
-        does: 'Looks through a folder of articles, or several Google Docs, and lists the work each one needs before anything is changed.',
+        seen: '52e877bd',
+        does: 'Looks through a folder of articles, or several Google Docs, and lists the work each one needs before anything is changed. If an earlier batch was stopped, it says what that one changed and what it didn’t, and goes on from there.',
         cache: 'the plan, so that the summary can compare with it later',
         example: { ask: 'What needs doing in article.md?', args: { target: article }, back: '3 image spots, 2 tables, 1 list and 1 quote set apart, and it has a summary. Nothing is changed until you say go.' },
       },

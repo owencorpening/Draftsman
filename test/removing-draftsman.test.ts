@@ -20,27 +20,29 @@ const IMAGES = '`images/`, or the folder you set';
 
 /** Every file in src/ that writes to disk: how many calls it has that do, and the words on the page for where they go. */
 const WRITES: Record<string, { calls: number; on: string[] }> = {
-  'src/batch.ts': { calls: 3, on: ['the plans of batches (`batches`)'] },
-  'src/brand-store.ts': { calls: 3, on: ['`brand.json`'] },
+  'src/batch.ts': { calls: 2, on: ['the plans of batches (`batches`)'] },
+  'src/brand-store.ts': { calls: 2, on: ['`brand.json`'] },
   'src/cache.ts': { calls: 2, on: ['saved search results (`search`)'] },
-  'src/carousel.ts': { calls: 3, on: ['`<article>-carousel.md` and `.pdf`'] },
-  'src/changes.ts': { calls: 3, on: ['the undo history (`changes`)'] },
+  'src/carousel.ts': { calls: 2, on: ['`<article>-carousel.md` and `.pdf`'] },
+  'src/changes.ts': { calls: 2, on: ['the undo history (`changes`)'] },
   'src/config.ts': { calls: 2, on: ['`config.json`'] },
-  'src/cover.ts': { calls: 3, on: [IMAGES] },
+  'src/cover.ts': { calls: 2, on: [IMAGES] },
   'src/export.ts': { calls: 4, on: ['`<article>-export/`'] },
   // The article itself.
-  'src/formats/docx-write.ts': { calls: 2, on: ['Your articles stay as they are', '`.draftsman-`'] },
+  'src/formats/docx-write.ts': { calls: 1, on: ['Your articles stay as they are', '`.draftsman-`'] },
   'src/formats/markdown.ts': { calls: 1, on: ['Your articles stay as they are'] },
-  'src/gdoc-pictures.ts': { calls: 2, on: ['**their `.provenance.json` files**'] },
+  'src/gdoc-pictures.ts': { calls: 1, on: ['**their `.provenance.json` files**'] },
   // Switched off: nothing the server loads uses these two. Name their places on the page when one opens.
   'src/git-destination.ts': { calls: 2, on: [] },
   'src/image-generator.ts': { calls: 2, on: [] },
-  'src/images.ts': { calls: 5, on: [IMAGES] },
+  'src/images.ts': { calls: 3, on: [IMAGES] },
   'src/originals.ts': { calls: 1, on: ['`<picture>.json`'] },
-  'src/panel-mailbox.ts': { calls: 2, on: ['**Inside Word files.**', '`.draftsman-`'] },
-  'src/pullquotes.ts': { calls: 3, on: [IMAGES] },
-  'src/table-figures.ts': { calls: 3, on: [IMAGES] },
-  'src/table-files.ts': { calls: 4, on: ['`.csv` and `.xlsx` files'] },
+  'src/panel-mailbox.ts': { calls: 1, on: ['**Inside Word files.**', '`.draftsman-`'] },
+  'src/pullquotes.ts': { calls: 2, on: [IMAGES] },
+  // Beside the file it writes, or the article it locks.
+  'src/safe-write.ts': { calls: 4, on: ['`.draftsman-`', '`.draftsman.lock`'] },
+  'src/table-figures.ts': { calls: 2, on: [IMAGES] },
+  'src/table-files.ts': { calls: 3, on: ['`.csv` and `.xlsx` files'] },
   'src/table-source.ts': { calls: 1, on: [IMAGES] },
   'src/windows-keys.ts': { calls: 3, on: ['`%LOCALAPPDATA%\\draftsman-keys`'] },
 };
@@ -51,6 +53,7 @@ const sources = readdirSync('src', { recursive: true })
   .filter((f) => f.endsWith('.ts'))
   .map((file) => ({ file, code: readFileSync(file, 'utf8').replace(/^\s*(?:\/\/|\*|\/\*).*$/gm, '') }));
 const filesWith = (re: RegExp) => sources.filter((s) => re.test(s.code)).map((s) => s.file).sort();
+const SAFE = ['replaceFile', 'makeFolder'];
 const count = (code: string, re: RegExp) => [...code.matchAll(re)].length;
 
 describe('docs/removing-draftsman.md', () => {
@@ -59,15 +62,17 @@ describe('docs/removing-draftsman.md', () => {
     const found: Record<string, number> = {};
     for (const { file, code } of sources) {
       const names = [...code.matchAll(/import \{([^}]*)\} from 'node:fs(?:\/promises)?'/g)].flatMap((m) => m[1]!.split(',').map((n) => n.trim())).filter((n) => WRITERS.test(n));
-      const calls = names.reduce((n, name) => n + count(code, new RegExp(String.raw`(?<![\w.])${name}\(`, 'g')), 0);
+      // And by src/safe-write.ts, which writes only where these say.
+      if (/from '[^']*\/safe-write\.js'/.test(code)) names.push(...SAFE);
+      const calls = names.reduce((n, name) => n + count(code, new RegExp(String.raw`(?<![\w.])${name}\(`, 'g')), count(code, /\bwritten\.write\(/g));
       if (calls) found[file] = calls;
     }
     expect(found).toEqual(Object.fromEntries(Object.entries(WRITES).map(([f, w]) => [f, w.calls])));
     for (const [file, { on }] of Object.entries(WRITES)) for (const words of on) expect(page, file).toContain(words);
     // The calls above are found by name, so the file functions have to come in by name.
     expect(filesWith(/import\s+(?:\*\s+as\s+)?\w+\s+from\s+'node:fs(?:\/promises)?'|\b(?:writeFile|rename|mkdir|appendFile|copyFile)\s+as\s/)).toEqual([]);
-    // open() can write too; the one use reads a picture's first bytes.
-    expect(filesWith(/import \{[^}]*\bopen\b[^}]*\} from 'node:fs\/promises'/)).toEqual(['src/imagelib/pixels.ts']);
+    // open() can write too: in safe-write.ts it does; the other use reads a picture's first bytes.
+    expect(filesWith(/import \{[^}]*\bopen\b[^}]*\} from 'node:fs\/promises'/)).toEqual(['src/imagelib/pixels.ts', 'src/safe-write.ts']);
   });
 
   it('may leave out the two that are switched off only while they are', () => {
