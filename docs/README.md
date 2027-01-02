@@ -18,6 +18,7 @@ Each guide to where you write covers what you need, installing, a first run on t
 - [From the export to a draft by hand](../skills/handoff/by-hand.md): the steps for Substack, WordPress and Medium, from their help pages.
 - The [README](../README.md) is the full reference: styles, criteria, image sources, keys, Google Sheets and batches.
 - [Works with](works-with.md): setup for Claude Code, Claude Desktop, Copilot, Cursor, Gemini CLI, Grok and Codex, and how far each is checked. [Checking an app with a real model](manual-client-checks.md) and [the agents demo video](agents-demo-video.md) go with it.
+- [Release notes for 1.0](release-notes-1.0.md): what works where and the known limits, with the short forms for npm, VS Code and GitHub.
 - [Release day](release-day.md): the steps for 1.0.0 in order, and what to do if it stops halfway. For the maintainer.
 - [The Claude Desktop package](claude-desktop-package.md): building it and the steps to release it. Not released yet.
 - [Apps other than Claude](clients.md): what Gemini CLI, Grok, Codex, ChatGPT, Copilot and Cursor reject in a tool's schema, and how the tests check Draftsman against it.
