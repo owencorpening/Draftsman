@@ -10,9 +10,11 @@ afterEach(() => {
 
 /** A response whose body fails partway with `error`, as undici's does when the socket closes. */
 function cutResponse(error: Error): Response {
-  const res = new Response('partial', { status: 200, headers: { 'content-type': 'image/jpeg' } });
-  Object.defineProperty(res, 'arrayBuffer', { value: () => Promise.reject(error) });
-  return res;
+  const body = new ReadableStream<Uint8Array>({
+    start: (c) => c.enqueue(new TextEncoder().encode('partial')),
+    pull: (c) => c.error(error),
+  });
+  return new Response(body, { status: 200, headers: { 'content-type': 'image/jpeg' } });
 }
 
 describe('liveHttp', () => {

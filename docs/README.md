@@ -16,6 +16,7 @@ Each guide to where you write covers what you need, installing, a first run on t
 - [Draftsman’s tools](tools.md): every tool, with what it does, what it needs, what it can change and an example.
 - [What Substack, WordPress and Medium keep when you paste](paste-check.md): a check still to be done by hand, for the page `export_article` makes.
 - [From the export to a draft by hand](../skills/handoff/by-hand.md): the steps for Substack, WordPress and Medium, from their help pages.
+- [Files other people sent you](untrusted-files.md): what Draftsman refuses, the limits and why, and what it can't prevent.
 - The [README](../README.md) is the full reference: styles, criteria, image sources, keys, Google Sheets and batches.
 - [Works with](works-with.md): setup for Claude Code, Claude Desktop, Copilot, Cursor, Gemini CLI, Grok and Codex, and how far each is checked. [Checking an app with a real model](manual-client-checks.md) and [the agents demo video](agents-demo-video.md) go with it.
 - [Release notes for 1.0](release-notes-1.0.md): what works where and the known limits, with the short forms for npm, VS Code and GitHub.
