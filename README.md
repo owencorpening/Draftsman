@@ -285,7 +285,7 @@ Draftsman is an agent plugin: the skills in [skills/](skills/) plus the MCP serv
 
 - **VS Code** (Copilot agent mode): run **Chat: Install Plugin from Source** from the Command Palette and enter `https://github.com/owencorpening/Draftsman`.
 - **Claude Code:** run `/plugin marketplace add owencorpening/Draftsman`, then `/plugin install draftsman@draftsman`.
-- **The mark-a-spot keystroke** is a small VS Code extension in [extension/](extension/): Ctrl+Alt+Shift+I in a markdown file drops a placeholder without opening a chat.
+- **The mark-a-spot keystroke** is a small VS Code extension in [extension/](extension/): Ctrl+Alt+Shift+I in a markdown file drops a placeholder without opening a chat. In `extension/`, `npm test` builds it and runs its tests inside VS Code 1.140, downloaded to `.vscode-test/` the first time (about 330 MB); on Linux without a display, use `xvfb-run -a npm test`. `npm run package` and `npm run check-package` build the file for the stores and check what's in it.
 - **Any other MCP app:** add a local stdio server that runs `npx -y draftsman`. The skills are plain markdown you can give the app as instructions.
 
 [docs/works-with.md](docs/works-with.md) has the setup for Claude Desktop, Cursor and the apps below, and says how far each app is checked.
