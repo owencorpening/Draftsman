@@ -4,15 +4,17 @@ A shared vegetable garden ran out of patience with its hose last spring. The tap
 
 ![Plan of the garden: four rain barrels beside the tool shed, the tap in the opposite corner, and eight beds below, four with straw and four bare](garden-plan.png)
 
+*Plan by the author*
+
 ## Catching the rain
 
 The shed roof is small, about 20 square meters, but a roof doesn't need to be big to be useful. One millimeter of rain on one square meter is one liter, so a wet afternoon that drops 10 millimeters sends roughly 200 liters down the pipe, less what splashes away or soaks into the moss. Each barrel holds 200 liters. In April that sounded like plenty, and the first storm filled two barrels before anyone had finished their coffee. By June the members had learned that rain comes in lumps: three storms in one week, then nothing for nineteen days. The barrels overflowed in the first case and ran dry in the second, and the garden needed water most when the barrels had the least.
 
-![Two blue plastic barrels standing under the downpipes of brightly painted buildings](images/drums-collecting-rainwater-wikimedia-34082411.jpg)
-
-*[Marennes 17 Bidons eaux pluviales La Cayenne 2014](https://commons.wikimedia.org/wiki/File:Marennes_17_Bidons_eaux_pluviales_La_Cayenne_2014.jpg) by JLPC, [CC BY-SA](https://creativecommons.org/licenses/by-sa/3.0), via Wikimedia Commons*
-
 What they would do differently is raise the barrels first. A barrel standing on the ground gives a trickle, because the only thing pushing the water out is the height of the water itself. On a stand of concrete blocks, about 40 centimeters high, the same barrel fills a watering can in under a minute. They found this out in May, with full barrels, which are not things you lift. A full barrel weighs more than 200 kilograms.
+
+![Green rain barrel under a black downpipe against a flint church wall, raised on a low stand, with two watering cans beside it](images/water-butt-beside-a-church-wall-wikimedia-119881608.jpg)
+
+*[-2022-06-27 Water Butt, Parish church of Saint Margaret, Thorpe Market](https://commons.wikimedia.org/wiki/File:-2022-06-27_Water_Butt,_Parish_church_of_Saint_Margaret,_Thorpe_Market.JPG) by Kolforn, [CC BY-SA](https://creativecommons.org/licenses/by-sa/4.0), via Wikimedia Commons*
 
 - Clean the gutter before the first storm, not after it.
 - Put a mesh screen over the barrel's opening, to keep out leaves and mosquitoes.
@@ -23,7 +25,7 @@ What they would do differently is raise the barrels first. A barrel standing on 
 
 Catching water was half of the work. The other half was not losing it again, and here the cheapest change did the most. In May the members spread straw over half of the tomato beds, about as deep as a hand is wide, and left the other half bare. By July nobody needed a meter to see the difference: the bare soil was pale and cracked by noon, while the soil under the straw was still dark and cool to the touch at four in the afternoon. The covered beds went three days between waterings and the bare ones needed a can every evening. There were also fewer weeds, which nobody had planned but everybody mentioned.
 
-![Straw mulch around tomato plants in a home garden](images/straw-mulch-around-tomato-plants-in-a-home-garden-wikimedia-113948366.jpg)
+![Tomato plants with ripening fruit tied to blue stakes, the ground around them covered in dry, straw-like mulch](images/mulch-in-a-home-garden-wikimedia-113948366.jpg)
 
 *[Mulcsolás háztáji kertben](https://commons.wikimedia.org/wiki/File:Mulcsol%C3%A1s_h%C3%A1zt%C3%A1ji_kertben.jpg) by Oprienko, [CC BY-SA](https://creativecommons.org/licenses/by-sa/4.0), via Wikimedia Commons*
 

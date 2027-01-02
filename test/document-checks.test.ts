@@ -139,7 +139,7 @@ describe('blockiness', () => {
     ['demo/article.md', 16, 55, 2],
     ['demo/before-after/one-prompt/before.md', 63, 203, 2],
     ['demo/before-after/tables/before.md', 22, 78, 1],
-    ['demo/before-after/one-prompt/after/markdown/article.md', 37, 125, 1],
+    ['demo/before-after/one-prompt/after/markdown/article.md', 57, 203, 2],
   ])('%s has the score the oat-tools report gives', (file, score, longest, paragraphs) => {
     expect(checkBlockiness(markdownModel(readFileSync(file, 'utf8'))).metric).toMatchObject({ score, longestRun: { words: longest, paragraphs } });
   });

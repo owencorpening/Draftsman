@@ -1,0 +1,12 @@
+{
+  "about": "Written by Draftsman’s export_article. It says which files here a new export may replace.",
+  "article": "article.docx",
+  "files": {
+    "images/01-image1.png": "51e86fc05f53e6f636d7de981d2e63181a9d4aa2e91931df4fe36f5b61edc803",
+    "images/02-a-red-rain-barrel-wikimedia-116582161.jpg": "f12c16344a6566a87baaefbf46e31422e3c377c7a7c08de8e82edebecbbb68de",
+    "images/03-mulch-on-a-bed-in-a-home-garden-wikimedia-113948366.jpg": "c5815f3887f82f12805e01c8a521ce2bac5e0a4bfa60cf68deb6aa44a88f09f8",
+    "article.html": "b77067ceeebe70ed495a025485e9153740029d048ae2aa1969b2af5eb0231ab4",
+    "article.md": "d5aecd6cc3aad0018f421d61586d6391604841f34a6d6ffc74cb2a5c43946277",
+    "image-list.txt": "7aa4cd1afb579f12c37b54460ff16e0d3154a05bc73ac82eabc484780376e133"
+  }
+}
