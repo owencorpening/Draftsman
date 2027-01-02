@@ -71,7 +71,7 @@ describe.concurrent('by keyboard alone', () => {
     const page = await open(onTestFinished, { unlocked: true });
     await tabTo(page, 'Check again');
     const before = await page.evaluate(() => window.office.calls.filter((c) => c === 'getOoxml').length);
-    expect(await hear(page, 'Enter')).toBe('Checked. Color, Fonts, Contrast, Alt text: needs a look. 5 things from your AI’s last check.');
+    expect(await hear(page, 'Enter')).toBe('Checked. Color, Fonts, Contrast, Alt text: needs a look. 7 things from your AI’s last check.');
     expect(await page.evaluate(() => window.office.calls.filter((c) => c === 'getOoxml').length)).toBe(before + 1);
     expect(await focused(page)).toBe('Check again');
   });
@@ -93,14 +93,14 @@ describe.concurrent('by keyboard alone', () => {
     const page = await open(onTestFinished);
     const list = await messages(page);
     await tabTo(page, `Skip: ${list[1]}`);
-    expect(await hear(page, 'Enter')).toBe('Skipped. 4 left.');
+    expect(await hear(page, 'Enter')).toBe('Skipped. 6 left.');
     expect((await mailbox(page)).findings.filter((f) => f.status === 'skipped').map((f) => f.message)).toEqual([list[1]]);
     expect(await focused(page)).toContain(list[2]);
     // One Tab from there is the next finding's first button.
     await page.keyboard.press('Tab');
     expect(await focused(page)).toBe(`Jump: ${list[2]}`);
 
-    for (let left = 3; left >= 0; left--) {
+    for (let left = 5; left >= 0; left--) {
       await page.evaluate(() => ([...document.querySelectorAll('#findings li')].at(-1)!.querySelector('button') as HTMLElement).focus());
       await tabTo(page, 'Skip');
       expect(await hear(page, 'Enter')).toBe(left ? `Skipped. ${left} left.` : 'Skipped. None left.');
@@ -112,7 +112,7 @@ describe.concurrent('by keyboard alone', () => {
     const page = await open(onTestFinished, { unlocked: true });
     const list = await messages(page);
     await tabTo(page, 'Apply: The text color');
-    expect(await hear(page, 'Enter')).toBe('Applied. 4 left.');
+    expect(await hear(page, 'Enter')).toBe('Applied. 6 left.');
     expect(await page.evaluate(() => window.office.looks.map((l) => l.color.toLowerCase()))).toContain('#1f2933');
     expect(await focused(page)).toContain(list[1]);
 

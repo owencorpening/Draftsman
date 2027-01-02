@@ -270,9 +270,11 @@ const SAID: Record<string, (r: Result, s: Sandbox) => string | Promise<string>> 
     return `Nothing is set yet. ${questions.length} questions are open, starting with: ${questions[0]!.question}`;
   },
   sync_panel: (r) => {
-    const { findings, metrics, part } = r as { findings: { total: number }; metrics: { blockiness: { score: number } }; part: string };
+    const { findings, metrics, part } = r as { findings: { total: number; byKind: Record<string, number> }; metrics: { blockiness: { score: number } }; part: string };
     expect(part).toMatch(/^customXml\/item\d+\.xml$/);
-    return `The panel’s list is ready, with ${count(findings.total, 'finding')}: no low contrast and no picture without alt text. Its blockiness score is ${metrics.blockiness.score}, where higher is blockier.`;
+    // The demo's Heading 2 style is #4f81bd at 13 pt: 4.03:1 on white.
+    expect(findings.byKind).toEqual({ contrast: 4 });
+    return `The panel’s list is ready, with ${count(findings.total, 'finding')}: four headings in a blue that is too pale on white, and no picture without alt text. Its blockiness score is ${metrics.blockiness.score}, where higher is blockier.`;
   },
   export_article: async (r, s) => {
     const made = Object.keys(await s.files()).filter((f) => f.startsWith('article-export/')).map((f) => f.slice('article-export/'.length));

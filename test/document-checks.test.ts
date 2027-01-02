@@ -71,7 +71,7 @@ describe('all six checks', () => {
       colorDrift: { places: 1, colors: ['#cc0000'] },
       fontDrift: { places: 2, fonts: ['Arial', 'Courier New'] },
       spacing: { paragraphs: 4 },
-      contrast: { places: 1, lowest: 1 },
+      contrast: { places: 1, lowest: 1, unknown: { places: 0, first: null } },
       altText: { pictures: 4, withAltText: 1, decorative: 1, missing: 2 },
     });
   });
@@ -195,7 +195,7 @@ describe('color drift', () => {
   it('never guesses a color the document doesn’t give', () => {
     const d = colored(undefined, 'auto', 'inherit', '');
     expect(checkColors(d, BRAND).metric.places).toBe(0);
-    expect(checkContrast(d).metric).toEqual({ places: 0, lowest: null });
+    expect(checkContrast(d).metric).toEqual({ places: 0, lowest: null, unknown: { places: 0, first: null } });
   });
 
   it('has a fix only when the brand has one color', () => {
@@ -258,7 +258,16 @@ describe('contrast', () => {
   it('is measured on the highlight', () => {
     expect(check('#ffffff', '#1f4e79').metric.places).toBe(0);
     expect(check('#000', '#1f2933').findings[0]!.message).toContain('#000000 on the #1f2933 behind it');
-    expect(check('#777777', 'none').metric).toEqual({ places: 0, lowest: null });
+  });
+
+  it('counts the places it can’t measure, and never as a finding', () => {
+    const unknown = { places: 1, first: 'Text' };
+    expect(check('#777777', 'none')).toEqual({ metric: { places: 0, lowest: null, unknown }, findings: [] });
+    const shown = (look: Partial<Run>) => checkContrast(doc(p([run('Text', look)]))).metric;
+    expect(shown({ shownColor: 'unknown' })).toEqual({ places: 0, lowest: null, unknown });
+    // The color it shows in wins from its own, and brand colors are compared with its own only.
+    expect(shown({ color: '#000000', shownColor: '#ffffff' }).places).toBe(1);
+    expect(checkColors(doc(p([run('Text', { shownColor: '#cc0000' })])), BRAND).metric.places).toBe(0);
   });
 
   it('compares the ratio before rounding, and never shows a low one as 4.50', () => {

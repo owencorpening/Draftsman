@@ -62,14 +62,14 @@ describe('the panel with a stand-in Word', () => {
     const office = await fakeOffice(await looks());
     const state = await checkOpenDocument(officeHost(office));
     expect(office.calls).toEqual(['getOoxml', 'sync']);
-    expect(state.findings.map((f) => f.kind).sort()).toEqual(['alt-missing', 'contrast']);
+    expect(state.findings.map((f) => f.kind).sort()).toEqual(['alt-missing', 'contrast', 'contrast', 'contrast']);
     expect(state.metrics).toEqual(checkDocument(docxModel(await openDocx(await looks())), { palette: [], fonts: [], spacing: {} }).metrics);
     expect(state.strip.map((i) => [i.key, i.value, i.tone])).toEqual([
       ['blockiness', '8', 'good'],
       ['color', 'No brand yet', 'neutral'],
       ['font', 'No brand yet', 'neutral'],
       ['spacing', 'No brand yet', 'neutral'],
-      ['contrast', '1 place', 'attention'],
+      ['contrast', '3 places', 'attention'],
       ['altText', '1 of 2', 'attention'],
     ]);
   });
@@ -87,7 +87,14 @@ describe('the metrics strip', () => {
   it('says when there is nothing to measure', () => {
     const strip = metricsStrip(base, true);
     expect(strip.map((i) => i.value)).toEqual(['0', 'On brand', 'On brand', 'Even', 'OK', 'No pictures']);
-    expect(strip.find((i) => i.key === 'contrast')!.note).toBe('No text with its own color to measure.');
+    expect(strip.find((i) => i.key === 'contrast')!.note).toBe('No text with a color to measure.');
+  });
+
+  it('never says OK when it can’t tell', () => {
+    const contrast = (c: Partial<typeof base.contrast>) => metricsStrip({ ...base, contrast: { ...base.contrast, ...c } }, true).find((i) => i.key === 'contrast')!;
+    expect(contrast({ unknown: { places: 1, first: 'Head' } })).toMatchObject({ value: '1 unknown', tone: 'neutral', note: 'In 1 place the panel can’t tell the color of the text or what is behind it, so look yourself: it starts “Head”.' });
+    expect(contrast({ lowest: 7, unknown: { places: 2, first: 'Head' } }).note).toBe('All measured text is at least 4.5 to 1; the lowest is 7.00 to 1. In 2 places the panel can’t tell the color of the text or what is behind it, so look yourself; the first starts “Head”.');
+    expect(contrast({ places: 1, lowest: 2, unknown: { places: 1, first: 'Head' } })).toMatchObject({ value: '1 place', tone: 'attention' });
   });
 
   it('flags a run of text over 300 words', () => {

@@ -19,6 +19,7 @@ const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? o
 /** The strip's items, in order. `brand` says whether a brand profile was compared with: without one, the three brand readings say so instead of a count. */
 export function metricsStrip(m: Metrics, brand: boolean): StripItem[] {
   const noBrand = (key: StripItem['key'], label: string): StripItem => ({ key, label, value: 'No brand yet', tone: 'neutral', note: 'Set up a brand profile to compare with.' });
+  const { unknown } = m.contrast;
   const long = m.blockiness.longestRun.words > MAX_RUN_WORDS;
   return [
     {
@@ -40,13 +41,20 @@ export function metricsStrip(m: Metrics, brand: boolean): StripItem[] {
     {
       key: 'contrast',
       label: 'Contrast',
-      value: m.contrast.places ? plural(m.contrast.places, 'place') : 'OK',
-      tone: m.contrast.places ? 'attention' : 'good',
-      note: m.contrast.places
-        ? `Text under 4.5 to 1, the least accessibility rules allow; the lowest is ${m.contrast.lowest!.toFixed(2)} to 1.`
-        : m.contrast.lowest === null
-          ? 'No text with its own color to measure.'
-          : `All measured text is at least 4.5 to 1; the lowest is ${m.contrast.lowest.toFixed(2)} to 1.`,
+      value: m.contrast.places ? plural(m.contrast.places, 'place') : unknown.places ? `${unknown.places} unknown` : 'OK',
+      tone: m.contrast.places ? 'attention' : unknown.places ? 'neutral' : 'good',
+      note: [
+        m.contrast.places
+          ? `Text under 4.5 to 1, the least accessibility rules allow; the lowest is ${m.contrast.lowest!.toFixed(2)} to 1.`
+          : m.contrast.lowest !== null
+            ? `All measured text is at least 4.5 to 1; the lowest is ${m.contrast.lowest.toFixed(2)} to 1.`
+            : unknown.places
+              ? ''
+              : 'No text with a color to measure.',
+        unknown.places ? `In ${plural(unknown.places, 'place')} the panel can’t tell the color of the text or what is behind it, so look yourself${unknown.places > 1 ? '; the first' : ': it'} starts “${unknown.first}”.` : '',
+      ]
+        .filter(Boolean)
+        .join(' '),
     },
     {
       key: 'altText',

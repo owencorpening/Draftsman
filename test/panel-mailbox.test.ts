@@ -33,7 +33,7 @@ async function copy(name: string, edit?: (xml: string) => string): Promise<{ dir
   return { dir, file };
 }
 
-/** features.docx with the first picture's alt text taken out and "Plain, " in a light gray. */
+/** features.docx with the first picture's alt text taken out and "Plain, " in a light gray. Its caption and its quote are in a style's pale blue, 4.03:1. */
 const looks = (xml: string) =>
   xml
     .replace('descr="a pixel with alt text"', '')
@@ -90,7 +90,7 @@ describe('sync_panel', () => {
     const text = (await readDocx(file, dir)).view.text;
     const r = await new PanelMailbox({ cwd: dir, now: () => NOW }).sync('features.docx');
 
-    expect(r.findings.byKind).toEqual({ contrast: 1, 'alt-missing': 1 });
+    expect(r.findings.byKind).toEqual({ contrast: 3, 'alt-missing': 1 });
     expect(r.brandProfile).toBeNull();
     expect(r.decided.findings).toEqual({ applied: [], skipped: [] });
     // The fixture already has a custom XML part (Word's bibliography), so the mailbox is the second.
@@ -107,7 +107,7 @@ describe('sync_panel', () => {
     expect(await zip.file('customXml/item2.xml')!.async('string')).toContain(`<mailbox xmlns="${MAILBOX_NS}">`);
     const m = await stored(file);
     expect(checkMailbox(JSON.stringify(m)).ok).toBe(true);
-    expect(m.log).toEqual([{ who: 'agent', what: 'Checked the document: 2 findings, 2 open.', at: NOW.toISOString() }]);
+    expect(m.log).toEqual([{ who: 'agent', what: 'Checked the document: 4 findings, 4 open.', at: NOW.toISOString() }]);
     // The text is untouched.
     expect((await readDocx(file, dir)).view.text).toBe(text);
   });

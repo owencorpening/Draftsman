@@ -102,6 +102,11 @@ export interface DocxPackage {
   document: Document;
   body: Element;
   styles: Map<string, StyleInfo>;
+  /** word/styles.xml's root element, for the looks of the styles (docx-colors.ts). */
+  stylesRoot: Element | undefined;
+  /** The theme and the settings as stored, if the document has them. */
+  themeXml: string | undefined;
+  settingsXml: string | undefined;
   /** numId -> ilvl -> numFmt. */
   numbering: Map<string, Map<number, string>>;
   rels: Map<string, { type: string; target: string; external: boolean }>;
@@ -115,10 +120,9 @@ async function part(zip: JSZip, name: string): Promise<string | undefined> {
   }
 }
 
-function readStyles(xml: string | undefined): Map<string, StyleInfo> {
+function readStyles(root: Element | undefined): Map<string, StyleInfo> {
   const styles = new Map<string, StyleInfo>();
-  if (!xml) return styles;
-  for (const s of kids(parseXml(xml, 'styles').documentElement as Element, 'style')) {
+  for (const s of kids(root, 'style')) {
     if ((s.getAttributeNS(W, 'type') ?? '') !== 'paragraph') continue;
     const id = (s.getAttributeNS(W, 'styleId') ?? '');
     if (!id) continue;
@@ -180,12 +184,17 @@ export async function openDocx(bytes: Buffer, file = 'the file'): Promise<DocxPa
   }
   const documentXml = await part(zip, 'word/document.xml');
   if (documentXml === undefined) throw new FormatError(`${file} has no word/document.xml, so it isn't a Word document.`);
+  const relsXml = await part(zip, 'word/_rels/document.xml.rels');
+  // Only the contrast check uses these two: a damaged one is no reason to refuse the file.
+  const extra = (name: string) => part(zip, name).catch(() => undefined);
   return packageFromParts(
     {
       documentXml,
       stylesXml: await part(zip, 'word/styles.xml'),
       numberingXml: await part(zip, 'word/numbering.xml'),
-      relsXml: await part(zip, 'word/_rels/document.xml.rels'),
+      relsXml,
+      themeXml: await extra(themePart(relsXml)),
+      settingsXml: await extra('word/settings.xml'),
     },
     zip,
     file,
@@ -198,6 +207,14 @@ export interface DocxParts {
   stylesXml?: string | undefined;
   numberingXml?: string | undefined;
   relsXml?: string | undefined;
+  themeXml?: string | undefined;
+  settingsXml?: string | undefined;
+}
+
+/** Where the document's theme is, by its relationships. */
+export function themePart(relsXml: string | undefined): string {
+  const target = [...readRels(relsXml).values()].find((r) => r.type.endsWith('/theme'))?.target ?? 'theme/theme1.xml';
+  return target.startsWith('/') ? target.slice(1) : `word/${target}`;
 }
 
 /** A package from its parts' text. `zip` is the file's, or an empty one when there is no file, as in the side panel. */
@@ -205,12 +222,16 @@ export function packageFromParts(parts: DocxParts, zip: JSZip = new JSZip(), fil
   const document = parseXml(parts.documentXml, 'document.xml');
   const body = child(document.documentElement as Element, 'body');
   if (!body) throw new FormatError(`${file} has no document body.`);
+  const stylesRoot = parts.stylesXml ? (parseXml(parts.stylesXml, 'styles').documentElement as Element) : undefined;
   return {
     zip,
     documentXml: parts.documentXml,
     document,
     body,
-    styles: readStyles(parts.stylesXml),
+    styles: readStyles(stylesRoot),
+    stylesRoot,
+    themeXml: parts.themeXml,
+    settingsXml: parts.settingsXml,
     numbering: readNumbering(parts.numberingXml),
     rels: readRels(parts.relsXml),
   };
