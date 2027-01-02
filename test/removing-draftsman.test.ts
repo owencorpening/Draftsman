@@ -40,7 +40,7 @@ const WRITES: Record<string, { calls: number; on: string[] }> = {
   'src/panel-mailbox.ts': { calls: 1, on: ['**Inside Word files.**', '`.draftsman-`'] },
   'src/pullquotes.ts': { calls: 2, on: [IMAGES] },
   // Beside the file it writes, or the article it locks.
-  'src/safe-write.ts': { calls: 4, on: ['`.draftsman-`', '`.draftsman.lock`'] },
+  'src/safe-write.ts': { calls: 2, on: ['`.draftsman-`', '`.draftsman.lock`'] },
   'src/table-figures.ts': { calls: 2, on: [IMAGES] },
   'src/table-files.ts': { calls: 3, on: ['`.csv` and `.xlsx` files'] },
   'src/table-source.ts': { calls: 1, on: [IMAGES] },
