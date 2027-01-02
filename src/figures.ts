@@ -40,14 +40,21 @@ export function captionsOf(lines: string[], pictureLines: number[]): Map<number,
   const blocks = findBlocks(lines);
   const pictures = new Set(pictureLines);
   const blockAt = (line: number) => blocks.findIndex(([s, e]) => s <= line - 1 && line - 1 <= e);
-  const hasPicture = (b: [number, number]) => pictureLines.some((l) => b[0] <= l - 1 && l - 1 <= b[1]);
+  // Worked out once: a long report has hundreds of pictures and thousands of blocks.
+  const picturesIn = new Map<number, number[]>();
+  for (const l of [...pictures].sort((a, b) => a - b)) {
+    const at = blockAt(l);
+    picturesIn.set(at, [...(picturesIn.get(at) ?? []), l]);
+  }
+  const withPicture = new Set([...picturesIn.keys()].filter((at) => at >= 0).map((at) => blocks[at]!));
+  const hasPicture = (b: [number, number]) => withPicture.has(b);
   const captionIn = ([s, e]: [number, number]) => {
     for (let i = s; i <= e; i++) if (!pictures.has(i + 1) && CAPTION.test(lines[i]!)) return i + 1;
     return undefined;
   };
   const out = new Map<number, number>();
   const claimed = new Set<number>();
-  for (const at of [...new Set([...pictures].sort((a, b) => a - b).map(blockAt))]) {
+  for (const [at, here] of picturesIn) {
     if (at < 0) continue;
     let caption = captionIn(blocks[at]!);
     const above = blocks[at - 1];
@@ -61,7 +68,7 @@ export function captionsOf(lines: string[], pictureLines: number[]): Map<number,
     }
     if (caption === undefined) continue;
     claimed.add(caption);
-    for (const l of pictures) if (blockAt(l) === at) out.set(l, caption);
+    for (const l of here) out.set(l, caption);
   }
   return out;
 }

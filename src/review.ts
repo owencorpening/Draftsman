@@ -79,11 +79,20 @@ export interface ReviewResult {
    * addresses came from the source itself, so checking them adds nothing.
    */
   creditLinksSkipped: number;
+  /** Links not checked because time ran out; absent when there are none. Reviewing the article again checks them. */
+  linksLeft?: number;
 }
 
-/** Link checks: at most this many at once, each given this long. */
-export const LINK_CONCURRENCY = 4;
+/** Link checks: at most this many at once, this many of them at one site, each given this long. */
+export const LINK_CONCURRENCY = 16;
+export const LINKS_PER_SITE = 3;
 export const LINK_TIMEOUT_MS = 5_000;
+/** No new check starts after this long, so the answer comes before an AI app stops waiting (a minute, for many). The next call checks the rest. */
+export const LINK_TIME_MS = 30_000;
+/** A site that fails to answer this many times, and never answers, isn't asked again. */
+const SITE_TRIES = 3;
+/** How long what the links answered is kept, for the call that goes on from a review that didn't give everything. */
+const KEEP_LINKS_MS = 10 * 60_000;
 
 export interface ReviewOptions {
   cwd: string;
@@ -91,6 +100,8 @@ export interface ReviewOptions {
   articles?: Articles;
   imagesFolder: string;
   http: Http;
+  /** When link checks stop; LINK_TIME_MS by default. */
+  linkTimeMs?: number;
 }
 
 interface Provenance {
@@ -176,18 +187,73 @@ export async function checkLink(http: Http, url: string, timeoutMs = LINK_TIMEOU
   }
 }
 
-/** Runs `work` over every item, at most `limit` at a time. */
-async function pool<T, R>(items: T[], limit: number, work: (item: T) => Promise<R>): Promise<R[]> {
-  const out: R[] = new Array(items.length);
-  let next = 0;
-  const worker = async () => {
-    while (next < items.length) {
-      const i = next++;
-      out[i] = await work(items[i]!);
-    }
+const siteOf = (url: string): string => {
+  try {
+    return new URL(url).host;
+  } catch {
+    return url;
+  }
+};
+
+/**
+ * Checks each address, many sites at once but only a few links at any one. A
+ * site that doesn't answer, or asks for fewer requests, isn't asked about the
+ * rest of its links. Stops after `timeMs`: an address with no state wasn't checked.
+ */
+export async function askLinks(http: Http, urls: string[], timeMs = LINK_TIME_MS): Promise<Map<string, LinkState>> {
+  interface Site {
+    waiting: string[];
+    asking: number;
+    answered: boolean;
+    failed: number;
+    /** What to say of the rest of its links, once it isn't asked any more. */
+    rest?: LinkState;
+  }
+  const sites = new Map<string, Site>();
+  for (const url of urls) {
+    const site = sites.get(siteOf(url)) ?? { waiting: [], asking: 0, answered: false, failed: 0 };
+    site.waiting.push(url);
+    sites.set(siteOf(url), site);
+  }
+  const states = new Map<string, LinkState>();
+  const end = performance.now() + timeMs;
+
+  const ask = async (site: Site, url: string) => {
+    const s = await checkLink(http, url);
+    states.set(url, s);
+    if (s.answered) site.answered = true;
+    else site.failed++;
+    if (s.state === 'unchecked' && s.answered && s.why === 'answers 429') site.rest = { state: 'unchecked', why: 'its site asked for fewer requests (429)', answered: true };
+    else if (!site.answered && site.failed >= SITE_TRIES) site.rest = s.state === 'dead' ? s : { state: 'unchecked', why: 'its site didn’t answer for other links', answered: false };
   };
-  await Promise.all(Array.from({ length: Math.min(limit, items.length) }, worker));
-  return out;
+
+  await new Promise<void>((done) => {
+    let asking = 0;
+    const next = () => {
+      // One link of each site in turn, so a site with hundreds doesn't hold up the others.
+      for (let found = true; found; ) {
+        found = false;
+        for (const site of sites.values()) {
+          if (site.rest) {
+            for (const url of site.waiting.splice(0)) states.set(url, site.rest);
+            continue;
+          }
+          if (!site.waiting.length || site.asking >= LINKS_PER_SITE || asking >= LINK_CONCURRENCY || performance.now() >= end) continue;
+          found = true;
+          asking++;
+          site.asking++;
+          void ask(site, site.waiting.shift()!).then(() => {
+            asking--;
+            site.asking--;
+            next();
+          });
+        }
+      }
+      if (!asking) done();
+    };
+    next();
+  });
+  return states;
 }
 
 /** A line under a figure that says whose data it is, in the writer's own words too. */
@@ -232,9 +298,17 @@ function isText(line: string): boolean {
 }
 
 export class Review {
+  /** What each article's links answered last, by its path. */
+  private readonly linkStates = new Map<string, { at: number; left: number; states: Map<string, LinkState> }>();
+
   constructor(private readonly o: ReviewOptions) {}
 
-  async review(args: { path: string; checkLinks?: boolean }): Promise<ReviewResult> {
+  /**
+   * `goOn`: this asks for a later part of a review already given, so links
+   * checked for it aren't checked again. Nor are they after a review whose
+   * time ran out, which checks the rest instead.
+   */
+  async review(args: { path: string; checkLinks?: boolean; goOn?: boolean }): Promise<ReviewResult> {
     const article = await (this.o.articles ?? new Articles(this.o.cwd)).open(args.path);
     const full = article.path;
     const { text } = article;
@@ -455,23 +529,31 @@ export class Review {
     }
     let linksChecked = 0;
     let creditLinksSkipped = 0;
+    let linksLeft = 0;
     if (checkLinks && http.length) {
       // Each address once per run, a few at a time. Credit links Draftsman wrote are skipped (see creditLinksSkipped).
       const all = [...new Set(http.map((l) => l.url))];
       const unique = all.filter((u) => !creditLinks.has(u));
       creditLinksSkipped = all.length - unique.length;
-      const states = await pool(unique, LINK_CONCURRENCY, (url) => checkLink(this.o.http, url));
+      const last = this.linkStates.get(full);
+      const kept = last && (args.goOn || last.left) && performance.now() - last.at < KEEP_LINKS_MS ? last.states : new Map<string, LinkState>();
+      const fresh = await askLinks(this.o.http, unique.filter((u) => !kept.has(u)), this.o.linkTimeMs);
+      const stateOf = new Map(unique.flatMap((u) => {
+        const s = kept.get(u) ?? fresh.get(u);
+        return s ? [[u, s] as const] : [];
+      }));
+      linksChecked = stateOf.size;
+      linksLeft = unique.length - stateOf.size;
+      this.linkStates.set(full, { at: performance.now(), left: linksLeft, states: new Map(stateOf) });
       // With no connection, no host resolves: that says nothing about the links, so none is called dead.
-      if (!states.some((s) => s.answered)) {
-        states.forEach((s, i) => {
-          if (s.state === 'dead') states[i] = { ...s, state: 'unchecked', why: `${s.why}, and no other link answered, so there may be no internet connection` };
-        });
+      if (![...stateOf.values()].some((s) => s.answered)) {
+        for (const [u, s] of stateOf) {
+          if (s.state === 'dead') stateOf.set(u, { ...s, state: 'unchecked', why: `${s.why}, and no other link answered, so there may be no internet connection` });
+        }
       }
-      const stateOf = new Map(unique.map((u, i) => [u, states[i]!]));
-      linksChecked = unique.length;
       for (const l of http) {
         const s = stateOf.get(l.url);
-        if (!s) continue; // a credit link
+        if (!s) continue; // a credit link, or one there was no time for
         if (s.state === 'dead') add(l.line, 'link-dead', `The link ${short(l.url, 70)} is dead: ${s.why}.`, 'apply_change');
         else if (s.state === 'unchecked') add(l.line, 'link-unchecked', `Couldn't check ${short(l.url, 70)}: ${s.why}. Check it by hand.`, null);
       }
@@ -480,7 +562,7 @@ export class Review {
     findings.sort((a, b) => a.line - b.line || FINDING_KINDS.indexOf(a.kind) - FINDING_KINDS.indexOf(b.kind));
     const counts: ReviewResult['counts'] = {};
     for (const f of findings) counts[f.kind] = (counts[f.kind] ?? 0) + 1;
-    return { path: full, checkLinks, findings, suggestions, counts, linksChecked, creditLinksSkipped };
+    return { path: full, checkLinks, findings, suggestions, counts, linksChecked, creditLinksSkipped, ...(linksLeft ? { linksLeft } : {}) };
   }
 }
 

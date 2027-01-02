@@ -9,7 +9,7 @@ The last check before publishing. Draftsman finds what it can check for itself; 
 
 ## Steps
 
-1. Call `review_article` on the article. Links are checked over the network by default; pass `checkLinks: false` if the user is offline or asks for a quick check.
+1. Call `review_article` on the article. Links are checked over the network by default; pass `checkLinks: false` if the user is offline or asks for a quick check. In a long article, get every part (`nextLine`) and the links not checked yet (`linksLeft`) before you show the list.
 2. If it finds nothing, say the article is clean, mention any `suggestions`, then go on to step 5.
 3. Group the findings by kind and show each group with its lines and messages, in this order: image spots and images (missing files, provenance, alt text, credits), tables, figure numbers, pull quotes, links. Put "couldn't check" links last, as links for the user to check by hand, not as problems. After those, mention the `suggestions`, such as a table figure that doesn't say where its numbers come from: they are offers, and an article with only suggestions is ready.
 4. For each group, offer the tool that fixes it, named in the finding's `fix`, and wait for the user to agree before running anything:
