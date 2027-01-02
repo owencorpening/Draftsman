@@ -19,6 +19,9 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 export const PANEL_DIR = path.join(ROOT, 'panels', 'word');
 export const DEFAULT_BASE = 'https://owensappliedthinking.com/draftsman/word-panel/';
 
+/** Every file of a build, in order. A test fails when the build makes others. */
+export const PANEL_FILES = ['LICENSE.txt', LICENCES, ...['128', '16', '32', '64', '80'].map((size) => `assets/icon-${size}.png`), 'assets/license.txt', 'commands.html', 'manifest.xml', 'taskpane.css', 'taskpane.html', 'taskpane.js'];
+
 /**
  * Word wants four numbers: 1.2.3 becomes 1.2.3.0. Microsoft's validator
  * refuses anything under 1.0, so before Draftsman's 1.0 the panel is 1.0.0.0.

@@ -12,7 +12,7 @@ import { DOMParser, type Element } from '@xmldom/xmldom';
 import JSZip from 'jszip';
 import { describe, expect, it } from 'vitest';
 
-import { buildWordPanel, checkBase, DEFAULT_BASE, manifestVersion } from '../scripts/build-word-panel.js';
+import { buildWordPanel, checkBase, DEFAULT_BASE, manifestVersion, PANEL_FILES } from '../scripts/build-word-panel.js';
 import { checkDocument } from '../src/document-checks.js';
 import { openDocx } from '../src/formats/docx.js';
 import { docxModel } from '../src/formats/docx-model.js';
@@ -108,7 +108,7 @@ describe('the build', () => {
   it('fills every address with the base, and every file the manifest names is there at its size', async () => {
     const out = await mkdtemp(path.join(tmpdir(), 'draftsman-word-panel-'));
     const { files } = await buildWordPanel({ base: 'https://example.test/panel/', out });
-    expect(files).toEqual(expect.arrayContaining(['manifest.xml', 'taskpane.html', 'taskpane.js', 'taskpane.css', 'commands.html', 'assets/icon-16.png', 'assets/icon-32.png', 'assets/icon-64.png', 'assets/icon-80.png']));
+    expect(files).toEqual(PANEL_FILES);
 
     const text = await readFile(path.join(out, 'manifest.xml'), 'utf8');
     expect(text).not.toMatch(/\{BASE\}|\{VERSION\}/);
@@ -149,10 +149,10 @@ describe('the build', () => {
     expect(page).toContain('src="taskpane.js"');
   });
 
-  it('has the default address the hosting plan gives, in the plan’s own build command too', async () => {
+  it('has the default address the hosting plan gives, in the plan’s own check command too', async () => {
     const plan = await readFile(path.join(import.meta.dirname, '..', 'docs', 'word-panel-hosting.md'), 'utf8');
     expect(plan).toContain(`the build's default address, \`${DEFAULT_BASE}\``);
-    expect(plan.match(/--base (\S+)/)?.[1]).toBe(DEFAULT_BASE);
+    expect(plan.match(/word-panel:check -- (\S+)/)?.[1]).toBe(`${DEFAULT_BASE}manifest.xml`);
     // The folder in the site builder's static/ is the address's path.
     expect(plan).toContain(`tools/site/static${new URL(DEFAULT_BASE).pathname}`);
   });
