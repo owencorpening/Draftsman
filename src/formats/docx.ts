@@ -84,8 +84,15 @@ export function parseXml(text: string, part: string, pieces?: number): Document 
   return doc!;
 }
 
-/** The part a relationship points at, from the folder of the part that has it. */
-export const partOf = (folder: string, target: string): string => (target.startsWith('/') ? path.posix.normalize(target.slice(1)) : path.posix.join(folder, target));
+/** The part a relationship points at, from the folder of the part that has it. Without node:path, which the side panel doesn't have. */
+export function partOf(folder: string, target: string): string {
+  const names: string[] = [];
+  for (const name of `${target.startsWith('/') ? '' : `${folder}/`}${target}`.split('/')) {
+    if (name === '..') names.pop();
+    else if (name && name !== '.') names.push(name);
+  }
+  return names.join('/');
+}
 
 // ---------------------------------------------------------------------------
 // The package: styles, numbering and relationships
