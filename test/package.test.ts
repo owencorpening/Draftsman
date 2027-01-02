@@ -70,7 +70,9 @@ describe('the license in what people get', () => {
   // license field, ovsx offers to publish it under MIT.
   it('goes into the VS Code extension, which holds nobody else’s code', () => {
     const workflow = readFileSync('.github/workflows/release.yml', 'utf8');
-    expect(workflow).toMatch(/cp \.\.\/LICENSE LICENSE\n\s+npx vsce package /);
+    expect(workflow).toMatch(/cp \.\.\/LICENSE LICENSE\n\s+npm run package\n/);
+    // Without the option, vsce turns the README's draftsman:pending into a GitHub address.
+    expect((json('extension/package.json')['scripts'] as Record<string, string>)['package']).toMatch(/^vsce package --no-rewrite-relative-links /);
     expect(json('extension/package.json')['dependencies']).toBeUndefined();
   });
 

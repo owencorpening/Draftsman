@@ -84,8 +84,8 @@ async function markdownFiles(root: string, dir: string): Promise<string[]> {
   return out;
 }
 
-/** Applies the prep to the repo at `root`. Throws, writing nothing, if any step can't be applied. */
-export async function prepareRelease(root: string, version: string): Promise<string[]> {
+/** What the prep would write: each file's new text. Writes nothing; throws if any step can't be applied. */
+export async function planRelease(root: string, version: string): Promise<Map<string, string>> {
   if (!/^\d+\.\d+\.\d+$/.test(version)) throw new Error(`"${version}" isn't a version like 1.0.0.`);
   const files = new Map<string, string>();
   const read = async (f: string) => {
@@ -130,6 +130,12 @@ export async function prepareRelease(root: string, version: string): Promise<str
   }
 
   if (problems.length) throw new Error(`Release prep stopped, nothing written:\n- ${problems.join('\n- ')}`);
+  return files;
+}
+
+/** Applies the prep to the repo at `root`. Throws, writing nothing, if any step can't be applied. */
+export async function prepareRelease(root: string, version: string): Promise<string[]> {
+  const files = await planRelease(root, version);
   const changed: string[] = [];
   for (const [f, text] of files) {
     if (text !== (await readFile(path.join(root, f), 'utf8'))) {

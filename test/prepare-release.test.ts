@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 
 import { afterEach, describe, expect, it } from 'vitest';
 
-import { prepareRelease, UNRELEASED_VERSION, VERSION_FILES } from '../scripts/prepare-release.js';
+import { planRelease, prepareRelease, UNRELEASED_VERSION, VERSION_FILES } from '../scripts/prepare-release.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const dirs: string[] = [];
@@ -58,6 +58,13 @@ describe('release prep (scripts/prepare-release.ts)', () => {
     expect(changelog).toMatch(/^# Changelog\n\n## 9\.8\.7\n/);
     expect(changelog).not.toContain('## Unreleased');
     expect(await readFile(path.join(dir, 'README.md'), 'utf8')).not.toMatch(/Jan 12|not ready to use|status-early/);
+  });
+
+  it('can be asked without writing anything', async () => {
+    const dir = await copyOfRepo();
+    const before = await readFile(path.join(dir, 'CHANGELOG.md'), 'utf8');
+    expect((await planRelease(dir, '9.8.7')).get('CHANGELOG.md')).toContain('## 9.8.7');
+    expect(await readFile(path.join(dir, 'CHANGELOG.md'), 'utf8')).toBe(before);
   });
 
   it('prepares the next version from a released one', async () => {

@@ -207,6 +207,12 @@ jobs:
           path: extension/.vscode-test
           key: vscode-test-${{ runner.os }}-${{ hashFiles('extension/src/test/run.ts') }}
       - run: xvfb-run -a npm test
+      # As release.yml packs it. Nothing is published from here.
+      - name: Package and check the listing
+        run: |
+          cp ../LICENSE LICENSE
+          npm run package
+          npm run check-package
 
   real-clients:
     name: Real MCP apps connect

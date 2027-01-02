@@ -11,7 +11,7 @@ Draftsman takes a markdown or Word draft to a publish-ready post. You talk to th
 
 It is a local [MCP](https://modelcontextprotocol.io) server, and it calls no model of its own. It works in the Claude desktop app and in coding tools like Claude Code, Codex, Copilot and Grok Build (formerly Cursor). ChatGPT's app can't run it yet. So far only Claude Code has a recorded run; for the others, tests check that each tool meets the app's published rules ([docs/clients.md](docs/clients.md)).
 
-**New here?** The [getting-started guides](docs/README.md) walk you through VS Code, Word and Google Docs. [Draftsman’s tools](docs/tools.md) lists every tool, with what it can change and an example. Something not working? See [Troubleshooting](docs/troubleshooting.md).
+**New here?** The [getting-started guides](docs/README.md) walk you through VS Code, Word and Google Docs. [Draftsman’s tools](docs/tools.md) lists every tool, with what it can change and an example. Something not working? See [Troubleshooting](docs/troubleshooting.md). Want it gone? See [Taking Draftsman out again](docs/removing-draftsman.md).
 
 **Status: early work, not ready to use.** [SPEC.md](SPEC.md) describes what version 1 will do. Built so far:
 
@@ -285,7 +285,7 @@ Draftsman is an agent plugin: the skills in [skills/](skills/) plus the MCP serv
 
 - **VS Code** (Copilot agent mode): run **Chat: Install Plugin from Source** from the Command Palette and enter `https://github.com/owencorpening/Draftsman`.
 - **Claude Code:** run `/plugin marketplace add owencorpening/Draftsman`, then `/plugin install draftsman@draftsman`.
-- **The mark-a-spot keystroke** is a small VS Code extension in [extension/](extension/): Ctrl+Alt+Shift+I in a markdown file drops a placeholder without opening a chat.
+- **The mark-a-spot keystroke** is a small VS Code extension in [extension/](extension/): Ctrl+Alt+Shift+I in a markdown file drops a placeholder without opening a chat. In `extension/`, `npm test` builds it and runs its tests inside VS Code 1.140, downloaded to `.vscode-test/` the first time (about 330 MB); on Linux without a display, use `xvfb-run -a npm test`. `npm run package` and `npm run check-package` build the file for the stores and check what's in it.
 - **Any other MCP app:** add a local stdio server that runs `npx -y draftsman`. The skills are plain markdown you can give the app as instructions.
 
 [docs/works-with.md](docs/works-with.md) has the setup for Claude Desktop, Cursor and the apps below, and says how far each app is checked.
@@ -396,6 +396,7 @@ A local build has no `google-client.json` (the release workflow writes it from r
 - `scripts/pre-commit.sh` is a pre-commit hook that runs the no-keys repo scan with your real keys: from `DRAFTSMAN_*` variables, the OS keychain and a generated built-in client. CI has no keychain, so only this catches a real key whose shape the scan doesn't know. Install it once per clone with `ln -s ../../scripts/pre-commit.sh .git/hooks/pre-commit`. If you set `core.hooksPath` globally, have your global pre-commit run the repo's `.git/hooks/pre-commit`.
 - `npm run mcpb` builds the Claude Desktop package and its MCP registry entry; see [docs/claude-desktop-package.md](docs/claude-desktop-package.md). Neither is released yet.
 - `npm run network-page` writes [docs/network.md](docs/network.md), every address Draftsman contacts, from the one list in `scripts/network-page.ts`. A test fails if a tool contacts an address that isn't there.
+- `npm run release:check` says whether the next release is ready, item by item. It only reads. See [docs/release-day.md](docs/release-day.md).
 - `npm run schema` regenerates the JSON schemas, such as `sources/source.schema.json`, after a change to a definition format.
 - `npm run tools-page` writes [docs/tools.md](docs/tools.md) from the tool definitions in `src/server.ts` and the entries in `scripts/tools-page.ts`. After a change to a tool it stops and names the entry to read again, and the tests fail until the page is written.
 - `npm run check-clients` (after `npm run build`) starts Draftsman from each MCP app it finds installed (Claude Code, Gemini CLI, Codex) and reports whether it connected, using a throwaway home folder, so your own settings aren't read or changed. No model runs. CI runs it with Claude Code.
