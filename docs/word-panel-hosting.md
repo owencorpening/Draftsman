@@ -142,7 +142,7 @@ Microsoft calls the first three ways testing, "not for production add-ins" [15].
 
    The check only reads. It asks for every file the manifest names and every file in the layout, prints each one's status and type, compares it with the one you committed, and ends with PASS or FAIL. A FAIL in the first ten minutes can be GitHub still deploying, or its cache: run it again.
 7. **Once it says PASS, open it in Word.** Only you can do this one: download the manifest from that address, add it in Word on the web as above, and click **Check document** on the Home tab. The strip should fill in. Try Jump and Skip, then a pack key and Apply. Then do the same in desktop Word.
-8. **Only then** tell people about it: the pack page (job 1580) and the guide (job 1590) can link to the manifest.
+8. **Only then** tell people about it: the pack page (job 1580) and the guide (job 1590) can link to the manifest. Three pages say the panel isn't online yet, so change them then: [docs/README.md](README.md), "The side panel" in [the Word guide](getting-started/word.md) and "Known limits" in the [release notes](release-notes-1.0.md).
 
 ## Sources
 

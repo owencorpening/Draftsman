@@ -294,8 +294,8 @@ Draftsman is an agent plugin: the skills in [skills/](skills/) plus the MCP serv
 
 1. Make a new folder, download the demo article, [demo/article.md](demo/article.md), into it, and open the folder in your AI app. In Copilot, switch the chat to **Agent**.
 2. Ask: **Use Draftsman to get article.md ready to publish. Add photos and turn the tables into figures.** Photos and table figures go in only when you ask for them.
-3. Allow Draftsman's tools when the app asks, then pick a photo for each spot and a pull quote. No key or Google account is needed: photos come from Wikimedia Commons, and tables become figures without a Sheet link.
-4. Ask: **Build a carousel from article.md.** You get `article-carousel.pdf`.
+3. Allow Draftsman's tools when the app asks, then pick a photo for each spot. For a pull quote, ask: **Suggest pull quotes.** No key or Google account is needed: photos come from Wikimedia Commons, and tables become figures without a Sheet link.
+4. Ask: **Build a carousel from article.md.** Say yes to the slides it shows, and you get `article-carousel.pdf`.
 5. Ask: **Make a copy of article.md I can publish from.** You get `article-export`, with a web page to copy from and the images in order.
 
 The first start downloads Draftsman, so it needs an internet connection and takes longer than later ones.
