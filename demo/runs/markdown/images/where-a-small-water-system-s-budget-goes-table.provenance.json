@@ -1,0 +1,66 @@
+{
+  "draftsman": "0.0.0",
+  "kind": "table",
+  "renderedAt": "2027-01-02T04:58:15.605Z",
+  "article": {
+    "file": "../post.md",
+    "lines": [
+      29,
+      35
+    ]
+  },
+  "image": {
+    "file": "where-a-small-water-system-s-budget-goes-table.png",
+    "sha256": "9bb35480a9ca71e2411a69fbc149e8ac024d5e9f20042e9b28f83c81c5b54fa8",
+    "bytes": 32664,
+    "alt": "Table of a small water system's budget by cost: staff 41%, power for pumps 22%, chemicals and testing 14%, repairs 15%, saving for replacement 8%."
+  },
+  "figure": {
+    "number": 1,
+    "caption": "Where a small water system's budget goes"
+  },
+  "style": {
+    "id": "default",
+    "name": "Neutral"
+  },
+  "table": {
+    "markdown": "| Cost | Share of a small system's budget |\n| :--- | ---: |\n| Staff | 41% |\n| Power for pumps | 22% |\n| Chemicals and testing | 14% |\n| Repairs | 15% |\n| Saving for replacement | 8% |",
+    "header": [
+      "Cost",
+      "Share of a small system's budget"
+    ],
+    "align": [
+      "left",
+      "right"
+    ],
+    "rows": [
+      [
+        "Staff",
+        "41%"
+      ],
+      [
+        "Power for pumps",
+        "22%"
+      ],
+      [
+        "Chemicals and testing",
+        "14%"
+      ],
+      [
+        "Repairs",
+        "15%"
+      ],
+      [
+        "Saving for replacement",
+        "8%"
+      ]
+    ]
+  },
+  "sheet": null,
+  "dataSource": {
+    "none": true
+  },
+  "warnings": [
+    "No sheet: The Google client ID in DRAFTSMAN_GOOGLE_CLIENT_ID isn't shaped like one (<digits>-<letters and digits>.apps.googleusercontent.com), so Google would refuse it with \"OAuth client was not found\". Copy the Client ID of a Desktop app client from the Google Cloud console (APIs & Services, Credentials). A Web application client gets \"redirect_uri_mismatch\"."
+  ]
+}

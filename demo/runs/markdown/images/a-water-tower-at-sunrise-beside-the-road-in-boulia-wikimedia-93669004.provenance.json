@@ -1,0 +1,61 @@
+{
+  "draftsman": "0.0.0",
+  "placedAt": "2027-01-02T04:58:23.826Z",
+  "article": {
+    "file": "../post.md",
+    "line": 7
+  },
+  "image": {
+    "file": "a-water-tower-at-sunrise-beside-the-road-in-boulia-wikimedia-93669004.jpg",
+    "sha256": "7683e6d84dd014a7f534279f55827b6a245845ef78733e8e5883bc7f882c14e6",
+    "bytes": 742558,
+    "contentType": "image/jpeg",
+    "alt": "A water tower at sunrise beside the road in Boulia, Queensland"
+  },
+  "source": {
+    "id": "wikimedia",
+    "name": "Wikimedia Commons",
+    "termsRead": "2026-12-23",
+    "terms": [
+      "https://commons.wikimedia.org/wiki/Commons:Reusing_content_outside_Wikimedia",
+      "https://commons.wikimedia.org/wiki/Commons:Credit_line",
+      "https://foundation.wikimedia.org/wiki/Policy:Wikimedia_Foundation_User-Agent_Policy",
+      "https://www.mediawiki.org/wiki/API:Etiquette",
+      "https://www.mediawiki.org/wiki/Wikimedia_APIs/Rate_limits",
+      "https://www.mediawiki.org/wiki/Extension:CommonsMetadata"
+    ],
+    "use": "download"
+  },
+  "original": {
+    "id": "93669004",
+    "title": "Water Tower at sunrise Diamantina Developmental Road Boulia Central Western Queensland P1080319",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:Water_Tower_at_sunrise_Diamantina_Developmental_Road_Boulia_Central_Western_Queensland_P1080319.jpg",
+    "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/4c/Water_Tower_at_sunrise_Diamantina_Developmental_Road_Boulia_Central_Western_Queensland_P1080319.jpg/1920px-Water_Tower_at_sunrise_Diamantina_Developmental_Road_Boulia_Central_Western_Queensland_P1080319.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+    "creator": "John Robert McPherson",
+    "creatorUrl": null,
+    "width": 4000,
+    "height": 3000
+  },
+  "license": {
+    "pass": true,
+    "id": "cc-by-sa",
+    "name": "CC BY-SA",
+    "version": null,
+    "url": "https://creativecommons.org/licenses/by-sa/4.0",
+    "asStated": "CC BY-SA 4.0",
+    "checkedAt": "2027-01-02T04:56:57.508Z",
+    "obligations": [
+      "Credit is required by the license; keep the credit line with the image.",
+      "Share-alike: a changed version of the image must be shared under the same license."
+    ]
+  },
+  "credit": "[Water Tower at sunrise Diamantina Developmental Road Boulia Central Western Queensland P1080319](https://commons.wikimedia.org/wiki/File:Water_Tower_at_sunrise_Diamantina_Developmental_Road_Boulia_Central_Western_Queensland_P1080319.jpg) by John Robert McPherson, [CC BY-SA](https://creativecommons.org/licenses/by-sa/4.0), via Wikimedia Commons",
+  "search": {
+    "query": "water tower sunrise"
+  },
+  "onPick": null,
+  "figure": {
+    "number": 1,
+    "caption": "The water tower at sunrise in Boulia, a small town in Queensland, Australia"
+  }
+}

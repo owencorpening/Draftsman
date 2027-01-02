@@ -1,0 +1,58 @@
+{
+  "draftsman": "0.0.0",
+  "placedAt": "2027-01-02T04:58:10.033Z",
+  "article": {
+    "file": "../post.md",
+    "line": 43
+  },
+  "image": {
+    "file": "an-old-plan-of-the-city-of-burlington-showing-its-wikimedia-69158728.jpg",
+    "sha256": "6d54f740e2f75acee038798f0ebd613160b35c62a91a6a687d7fcee4cddd1962",
+    "bytes": 560648,
+    "contentType": "image/jpeg",
+    "alt": "An old plan of the city of Burlington showing its water and sewer service"
+  },
+  "source": {
+    "id": "wikimedia",
+    "name": "Wikimedia Commons",
+    "termsRead": "2026-12-23",
+    "terms": [
+      "https://commons.wikimedia.org/wiki/Commons:Reusing_content_outside_Wikimedia",
+      "https://commons.wikimedia.org/wiki/Commons:Credit_line",
+      "https://foundation.wikimedia.org/wiki/Policy:Wikimedia_Foundation_User-Agent_Policy",
+      "https://www.mediawiki.org/wiki/API:Etiquette",
+      "https://www.mediawiki.org/wiki/Wikimedia_APIs/Rate_limits",
+      "https://www.mediawiki.org/wiki/Extension:CommonsMetadata"
+    ],
+    "use": "download"
+  },
+  "original": {
+    "id": "69158728",
+    "title": "Plan of the city of Burlington shewing (i.e. showing) water & sewer service. LOC 2011589282",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:Plan_of_the_city_of_Burlington_shewing_(i.e._showing)_water_%26_sewer_service._LOC_2011589282.jpg",
+    "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a1/Plan_of_the_city_of_Burlington_shewing_%28i.e._showing%29_water_%26_sewer_service._LOC_2011589282.jpg/1920px-Plan_of_the_city_of_Burlington_shewing_%28i.e._showing%29_water_%26_sewer_service._LOC_2011589282.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+    "creator": "Unknown author Unknown author",
+    "creatorUrl": null,
+    "width": 18756,
+    "height": 12877
+  },
+  "license": {
+    "pass": true,
+    "id": "public-domain",
+    "name": "Public domain",
+    "version": null,
+    "url": null,
+    "asStated": "Public domain",
+    "checkedAt": "2027-01-02T04:58:07.052Z",
+    "obligations": []
+  },
+  "credit": "[Plan of the city of Burlington shewing (i.e. showing) water & sewer service. LOC 2011589282](https://commons.wikimedia.org/wiki/File:Plan_of_the_city_of_Burlington_shewing_%28i.e._showing%29_water_%26_sewer_service._LOC_2011589282.jpg) by Unknown author Unknown author, Public domain, via Wikimedia Commons",
+  "search": {
+    "query": "town water pipes plan"
+  },
+  "onPick": null,
+  "figure": {
+    "number": 1,
+    "caption": "An old plan of Burlington showing the city's water and sewer service"
+  }
+}

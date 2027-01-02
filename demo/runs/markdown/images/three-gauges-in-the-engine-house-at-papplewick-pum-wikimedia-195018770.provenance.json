@@ -1,0 +1,61 @@
+{
+  "draftsman": "0.0.0",
+  "placedAt": "2027-01-02T04:58:17.658Z",
+  "article": {
+    "file": "../post.md",
+    "line": 23
+  },
+  "image": {
+    "file": "three-gauges-in-the-engine-house-at-papplewick-pum-wikimedia-195018770.jpg",
+    "sha256": "cabc49e64f7ee8a9d62db34efb72f680be800280d861bea9be395fc54f1c22ba",
+    "bytes": 557048,
+    "contentType": "image/jpeg",
+    "alt": "Three gauges in the engine house at Papplewick Pumping Station"
+  },
+  "source": {
+    "id": "wikimedia",
+    "name": "Wikimedia Commons",
+    "termsRead": "2026-12-23",
+    "terms": [
+      "https://commons.wikimedia.org/wiki/Commons:Reusing_content_outside_Wikimedia",
+      "https://commons.wikimedia.org/wiki/Commons:Credit_line",
+      "https://foundation.wikimedia.org/wiki/Policy:Wikimedia_Foundation_User-Agent_Policy",
+      "https://www.mediawiki.org/wiki/API:Etiquette",
+      "https://www.mediawiki.org/wiki/Wikimedia_APIs/Rate_limits",
+      "https://www.mediawiki.org/wiki/Extension:CommonsMetadata"
+    ],
+    "use": "download"
+  },
+  "original": {
+    "id": "195018770",
+    "title": "Papplewick Pumping Station, The Engine House, three gauges - geograph.org.uk - 8331781",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:Papplewick_Pumping_Station,_The_Engine_House,_three_gauges_-_geograph.org.uk_-_8331781.jpg",
+    "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/10/Papplewick_Pumping_Station%2C_The_Engine_House%2C_three_gauges_-_geograph.org.uk_-_8331781.jpg/1920px-Papplewick_Pumping_Station%2C_The_Engine_House%2C_three_gauges_-_geograph.org.uk_-_8331781.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+    "creator": "Michael Garlick",
+    "creatorUrl": null,
+    "width": 8031,
+    "height": 5354
+  },
+  "license": {
+    "pass": true,
+    "id": "cc-by-sa",
+    "name": "CC BY-SA",
+    "version": null,
+    "url": "https://creativecommons.org/licenses/by-sa/2.0",
+    "asStated": "CC BY-SA 2.0",
+    "checkedAt": "2027-01-02T04:56:57.846Z",
+    "obligations": [
+      "Credit is required by the license; keep the credit line with the image.",
+      "Share-alike: a changed version of the image must be shared under the same license."
+    ]
+  },
+  "credit": "[Papplewick Pumping Station, The Engine House, three gauges - geograph.org.uk - 8331781](https://commons.wikimedia.org/wiki/File:Papplewick_Pumping_Station,_The_Engine_House,_three_gauges_-_geograph.org.uk_-_8331781.jpg) by Michael Garlick, [CC BY-SA](https://creativecommons.org/licenses/by-sa/2.0), via Wikimedia Commons",
+  "search": {
+    "query": "pumping station gauges"
+  },
+  "onPick": null,
+  "figure": {
+    "number": 1,
+    "caption": "Gauges in the engine house at Papplewick Pumping Station, England"
+  }
+}

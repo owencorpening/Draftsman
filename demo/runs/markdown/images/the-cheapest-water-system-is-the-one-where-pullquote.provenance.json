@@ -1,0 +1,24 @@
+{
+  "draftsman": "0.0.0",
+  "kind": "blockquote",
+  "renderedAt": "2027-01-02T04:58:12.621Z",
+  "article": {
+    "file": "../post.md",
+    "lines": [
+      39,
+      41
+    ]
+  },
+  "image": {
+    "file": "the-cheapest-water-system-is-the-one-where-pullquote.png",
+    "sha256": "b8300ce83543862618edf852813aecf0e909eb1fc97ff5eff5b63178c9a59217",
+    "bytes": 31488,
+    "alt": "The cheapest water system is the one where someone wrote down how it works. — A retired operator, after 31 years"
+  },
+  "quote": "The cheapest water system is the one where someone wrote down how it works.",
+  "attribution": "A retired operator, after 31 years",
+  "style": {
+    "id": "default",
+    "name": "Neutral"
+  }
+}
