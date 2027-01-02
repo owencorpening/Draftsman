@@ -18,6 +18,8 @@ import { markdownAdapter } from '../src/formats/index.js';
 import { readDocx } from '../src/formats/docx.js';
 import { writeDocx } from '../src/formats/docx-write.js';
 import { cannotKeepSignIn, Google, keychainStore, NOT_SET_UP, signIn, waitForCode } from '../src/google.js';
+import { howToAddKey } from '../src/keys.js';
+import { windowsKeys } from '../src/windows-keys.js';
 import { notPicked } from '../src/gdoc-adapter.js';
 import { NetworkError, type Http } from '../src/http.js';
 import { ImageService } from '../src/images.js';
@@ -88,7 +90,7 @@ beforeAll(async () => {
     throw new NetworkError("the host doesn't resolve (ENOTFOUND)", 'dns');
   };
   const none = await images(offline, {}).search('lighthouse', 5);
-  seen['no key'] = none.skipped.find((s) => s.source === 'pixabay')!.reason;
+  expect(none.skipped.find((s) => s.source === 'pixabay')!.reason).toMatch(/^Pixabay needs an API key/);
   seen['offline'] = none.errors.find((s) => s.source === 'wikimedia')!.message;
   const refused: Http = async () => ({ status: 400, contentType: 'text/plain', body: Buffer.from('[ERROR 400] Invalid or missing API key') });
   seen['a wrong key'] = (await images(refused, { DRAFTSMAN_PIXABAY_KEY: 'wrong-key-0000' }).search('lighthouse', 5, ['pixabay'])).errors[0]!.message;
@@ -108,7 +110,10 @@ beforeAll(async () => {
   await add('a sign-in left alone', async () => (await waitForCode('state', 10)).code);
   await add('Linux with no secret-tool', () => keychainStore(async () => false, 'linux')('t'));
   await add('a locked Mac keychain', () => keychainStore(async () => false, 'darwin')('t'));
-  await add('Windows', () => keychainStore(async () => false, 'win32')('t'));
+  const blocked = windowsKeys({ LOCALAPPDATA: dir }, async () => undefined);
+  await add('Windows with no PowerShell', () => keychainStore(async () => false, 'win32', blocked)('t'));
+  seen['no key on Windows'] = howToAddKey({ id: 'pixabay', name: 'Pixabay', env: 'DRAFTSMAN_PIXABAY_KEY', getKeyUrl: 'https://pixabay.com/api/docs/' }, 'win32');
+  seen['no key'] = howToAddKey({ id: 'pixabay', name: 'Pixabay', env: 'DRAFTSMAN_PIXABAY_KEY', getKeyUrl: 'https://pixabay.com/api/docs/' }, 'linux');
   seen['a Doc not picked'] = notPicked('the Doc');
 }, 60_000);
 
@@ -135,9 +140,12 @@ describe('the troubleshooting page', () => {
     expect(Object.entries(seen).filter(([name, m]) => name !== 'no npx' && !next.test(m))).toEqual([]);
   });
 
-  it('on Windows a sign-in is turned down before the browser opens, and on Linux and macOS it isn’t', () => {
-    expect(cannotKeepSignIn('win32')).toMatch(/doesn’t work on Windows yet/);
-    expect([cannotKeepSignIn('linux'), cannotKeepSignIn('darwin')]).toEqual([undefined, undefined]);
+  it('where a sign-in can’t be kept it is turned down before the browser opens', async () => {
+    const windows = (works: boolean) => ({ ...windowsKeys({}), works: async () => works });
+    expect(await cannotKeepSignIn('win32', windows(false))).toMatch(/PowerShell.* is missing or blocked/);
+    expect(await cannotKeepSignIn('win32', windows(true))).toBeUndefined();
+    expect(await cannotKeepSignIn('freebsd')).toMatch(/on this system yet/);
+    for (const p of ['linux', 'darwin'] as const) expect(await cannotKeepSignIn(p, windows(false))).toBeUndefined();
     const server = readFileSync('src/server.ts', 'utf8');
     // Both ways in ask first: the tool and the terminal command.
     expect(server.match(/cannotKeepSignIn\(\)/g)).toHaveLength(2);

@@ -143,13 +143,19 @@ Close the document and ask again. If it isn't open anywhere, Word or LibreOffice
 Pixabay needs an API key (get one at https://pixabay.com/api/docs/). Set the DRAFTSMAN_PIXABAY_KEY environment variable, or store it in the keychain under service "draftsman", account "pixabay".
 ```
 
+On Windows it says another way to keep the key:
+
+```text
+Set the DRAFTSMAN_PIXABAY_KEY environment variable, or save it with `npx draftsman save-key pixabay` in a terminal.
+```
+
 Wikimedia Commons needs no key and is searched anyway. To add Pixabay, get its free key, then store it:
 
 | System | How |
 | --- | --- |
 | Linux | `secret-tool store --label="Draftsman pixabay" service draftsman account pixabay`, then paste the key. On Ubuntu, `sudo apt install libsecret-tools` first. |
 | macOS | `security add-generic-password -s draftsman -a pixabay -w`, then paste the key |
-| Windows | [Set](#setting-a-variable) `DRAFTSMAN_PIXABAY_KEY` |
+| Windows | `npx draftsman save-key pixabay`, then paste the key and press Enter; it doesn't show. It is kept encrypted for your Windows account. `npx draftsman remove-key pixabay` forgets it |
 
 Don't paste the key into the chat or into `.draftsman/config.json`.
 
@@ -195,15 +201,19 @@ You need Google only to link a table to a Google Sheet, or to work on a Google D
 Not signed in to Google. Run `npx draftsman google-sign-in` in a terminal once.
 ```
 
-The command is the same on Linux and macOS. Your browser opens Google's page; choose your account and say yes. Draftsman asks only for the files it makes and the ones you pick.
+The command is the same on every system. Your browser opens Google's page; choose your account and say yes. Draftsman asks only for the files it makes and the ones you pick.
 
 ### On Windows
 
+Signing in works in Draftsman's tests on Windows, but nobody has signed in to Google there yet ([#162](https://github.com/owencorpening/Draftsman/issues/162)). If it fails for you, please say so there.
+
+The sign-in is kept in a file in `%LOCALAPPDATA%\draftsman-keys`, encrypted by Windows so that only your account on this computer can open it. `npx draftsman remove-key google` forgets it. After a new computer, or a Windows password that someone else reset, sign in again.
+
 ```text
-Google sign-in doesn’t work on Windows yet, because Draftsman has nowhere safe to keep it there.
+Google sign-in doesn’t work on this computer, because Draftsman has nowhere safe to keep it. Windows PowerShell, which Draftsman uses to protect keys with Windows’ own encryption, is missing or blocked on this computer.
 ```
 
-Everything else works. Tables still become images and can be saved as CSV or Excel. For a Google Doc, choose **File**, **Download**, **Microsoft Word (.docx)**, and work on that.
+Some companies block PowerShell. Ask whoever manages the computer to allow it. Until then, everything else works. Tables still become images and can be saved as CSV or Excel. For a Google Doc, choose **File**, **Download**, **Microsoft Word (.docx)**, and work on that.
 
 ### Google isn't set up
 

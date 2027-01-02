@@ -20,7 +20,8 @@ import { findSlotsInFile, markSlotInFile } from './files.js';
 import { liveHttp, type Http } from './http.js';
 import { ImageError, ImageService } from './images.js';
 import { googleDocsAdapter } from './gdoc-adapter.js';
-import { builtinClient, cannotKeepSignIn, clientIdProblem, clientSecret, Google, GoogleError, googleClient, keychainStore, NOT_SET_UP, runWithInput, signIn, type BuiltinClient, type PickedDoc } from './google.js';
+import { builtinClient, cannotKeepSignIn, CLIENT_SECRET_KEY, clientIdProblem, clientSecret, Google, GoogleError, googleClient, keychainStore, NOT_SET_UP, runWithInput, signIn, type BuiltinClient, type PickedDoc } from './google.js';
+import { keyCommand, readSecret } from './key-command.js';
 import { keyLookup, scrubKeys, type KeyLookup } from './keys.js';
 import { addWhere } from './where.js';
 import { FormatError, quoteStyleOf, StaleViewError } from './formats/index.js';
@@ -48,7 +49,9 @@ import { TableFigures, type Render } from './table-figures.js';
 import { pictureToTable } from './table-pictures.js';
 import { GRID_MAX, IMAGE_GRID_URI, ImageGrid, showsApps, THUMBNAILS_META, UI_MIME } from './ui/image-grid.js';
 import { IMAGE_GRID_HTML } from './ui/image-grid-page.js';
+import { registrationKeys, takesRegistration } from './registration.js';
 import { VERSION } from './version.js';
+import { windowsKeys } from './windows-keys.js';
 
 export { VERSION } from './version.js';
 
@@ -354,13 +357,17 @@ export function createServer(options: ServerOptions = {}): McpServer {
     (_args, ctx) =>
       run(async () => {
         if (!picking) {
-          const noKeeping = options.googleSignIn?.store ? undefined : cannotKeepSignIn();
-          if (noKeeping) throw new GoogleError(noKeeping);
-          const started = google.pickDoc({
-            store: options.googleSignIn?.store ?? keychainStore(runWithInput),
-            ...(options.googleSignIn?.open ? { open: options.googleSignIn.open } : {}),
-            say: (m) => log(scrubKeys(m, google.secrets)),
-          });
+          const store = options.googleSignIn?.store;
+          // Set at once, before the check is done: a second call then waits for this sign-in too.
+          const started = (async () => {
+            const noKeeping = store ? undefined : await cannotKeepSignIn();
+            if (noKeeping) throw new GoogleError(noKeeping);
+            return google.pickDoc({
+              store: store ?? keychainStore(runWithInput),
+              ...(options.googleSignIn?.open ? { open: options.googleSignIn.open } : {}),
+              say: (m) => log(scrubKeys(m, google.secrets)),
+            });
+          })();
           picking = started;
           // Settled with no call waiting on it: the next call reports it.
           started.catch(() => undefined);
@@ -1360,7 +1367,7 @@ async function googleSignInCommand(pick: boolean): Promise<void> {
     console.error(`draftsman: ${problem}`);
     process.exit(1);
   }
-  const noKeeping = cannotKeepSignIn();
+  const noKeeping = await cannotKeepSignIn();
   if (noKeeping) throw new GoogleError(noKeeping);
   const store = keychainStore(runWithInput);
   if (pick) {
@@ -1375,6 +1382,15 @@ async function googleSignInCommand(pick: boolean): Promise<void> {
   const secret = await clientSecret(client, keyLookup(process.env));
   await signIn({ http: liveHttp, clientId: client.id, clientSecret: secret, store, say: (m) => console.error(m) });
   console.error('Signed in to Google. Tables will now link to new sheets in your Drive. To open a Google Doc, run this again with --pick.');
+}
+
+/** The names of the keys Draftsman looks for, with this folder's sources. */
+function keyNames(): string[] {
+  const names = loadSources(process.cwd()).sources.flatMap(({ def }) => {
+    if (def.kind !== 'api' || def.auth.type === 'none') return [];
+    return takesRegistration(def) ? Object.values(registrationKeys(def)).map((k) => k.id) : 'env' in def.auth ? [def.id] : [];
+  });
+  return [...names, CLIENT_SECRET_KEY.id];
 }
 
 // Start serving when run as a program, not when imported by tests.
@@ -1400,6 +1416,15 @@ if (entry && realpathSync(entry) === realpathSync(fileURLToPath(import.meta.url)
       console.error(`draftsman: ${e.message}`);
       process.exit(1);
     });
+  } else if (process.argv[2] === 'save-key' || process.argv[2] === 'remove-key') {
+    const command = process.argv[2];
+    (async () => keyCommand(command, process.argv.slice(3), { platform: process.platform, keys: windowsKeys(), known: keyNames(), read: readSecret, say: (m) => console.error(m) }))().then(
+      (code) => (process.exitCode = code),
+      (e: Error) => {
+        console.error(`draftsman: ${e.message}`);
+        process.exitCode = 1;
+      },
+    );
   } else {
     const { out, note, exit } = commandLine(process.argv.slice(2), !!process.stdin.isTTY, VERSION);
     if (out !== undefined) console.log(out);

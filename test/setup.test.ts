@@ -8,7 +8,7 @@ import { Client } from '@modelcontextprotocol/client';
 import { InMemoryTransport } from '@modelcontextprotocol/server';
 import { afterEach, describe, expect, it } from 'vitest';
 
-import { howToAddKey, keyLookup, type KeyLookup } from '../src/keys.js';
+import { howToAddKey, keepThem, keyLookup, type KeyLookup } from '../src/keys.js';
 import { createServer } from '../src/server.js';
 import { PRESETS_DIR } from '../src/imagelib/index.js';
 import type { Setup, SourceSetup } from '../src/setup.js';
@@ -107,7 +107,7 @@ describe('list_setup', () => {
     expect(fix).toContain('Without a registration, Openverse allows a few searches a day.');
     expect(fix).toContain('https://api.openverse.org/v1/#tag/auth');
     expect(fix).toContain('DRAFTSMAN_OPENVERSE_CLIENT_ID and DRAFTSMAN_OPENVERSE_CLIENT_SECRET');
-    expect(fix).toContain('accounts "openverse-client-id" and "openverse-client-secret"');
+    expect(fix).toContain(keepThem(['openverse-client-id', 'openverse-client-secret']));
     expect(none.text).toContain(`- Openverse (openverse): on, limited. ${fix}`);
     expect(none.text).not.toContain('No source is ready'); // limited still searches
 

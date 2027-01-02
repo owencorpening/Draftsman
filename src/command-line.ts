@@ -6,6 +6,8 @@ const COMMANDS = `Usage:
   npx draftsman                         start the server (your AI app does this for you)
   npx draftsman google-sign-in          sign in to Google once, for table sheets
   npx draftsman google-sign-in --pick   also pick a Google Doc to work on, and print its link
+  npx draftsman save-key <name>         on Windows, keep a key such as pixabay, encrypted
+  npx draftsman remove-key <name>       on Windows, forget it
   npx draftsman --version`;
 
 const SETUP = 'To set up your AI app, see https://github.com/owencorpening/Draftsman#install';
@@ -19,7 +21,7 @@ export interface CommandLine {
   exit?: 0 | 1;
 }
 
-/** Reads the words after `draftsman`; `terminal` is whether a person is at the other end of stdin. google-sign-in is handled elsewhere. */
+/** Reads the words after `draftsman`; `terminal` is whether a person is at the other end of stdin. google-sign-in, save-key and remove-key are handled elsewhere. */
 export function commandLine(args: string[], terminal: boolean, version: string): CommandLine {
   const [first] = args;
   if (first === undefined) {

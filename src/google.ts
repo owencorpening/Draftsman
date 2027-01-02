@@ -11,9 +11,9 @@
 // files this app creates, nothing else.
 //
 // The refresh token is kept in the OS keychain (service "draftsman", account
-// "google") or DRAFTSMAN_GOOGLE_REFRESH_TOKEN; the client secret in the
+// "google"; on Windows, encrypted for the user: windows-keys.ts) or DRAFTSMAN_GOOGLE_REFRESH_TOKEN; the client secret in the
 // keychain (account "google-client-secret") or DRAFTSMAN_GOOGLE_CLIENT_SECRET.
-// Neither is ever written to a file, logged, or returned in a tool result.
+// Neither is ever written to a file in plain text, logged, or returned in a tool result.
 //
 // Opening a Google Doc uses the same sign-in with Google's Picker for desktop
 // apps switched on (trigger_onepick=true): the consent page lets the user pick
@@ -35,7 +35,9 @@ import type { AddressInfo } from 'node:net';
 import { gdocLink, tabLinks, type DocsBatch, type DocsClient, type GoogleDocument } from './formats/index.js';
 import { NetworkError, type Http, type HttpRequest, type HttpResponse } from './http.js';
 import type { KeyLookup } from './keys.js';
+import { POWERSHELL_BLOCKED } from './key-command.js';
 import { sheetParts, type SheetLook } from './sheet-look.js';
+import { windowsKeys, type WindowsKeys } from './windows-keys.js';
 
 export const SCOPE = 'https://www.googleapis.com/auth/drive.file';
 export const AUTH_URL = 'https://accounts.google.com/o/oauth2/v2/auth';
@@ -157,19 +159,26 @@ export const CLIENT_SECRET_KEY = { id: 'google-client-secret', env: 'DRAFTSMAN_G
 const MISSING_SECRET =
   'Google needs this OAuth client’s secret. Set DRAFTSMAN_GOOGLE_CLIENT_SECRET, or store it in the keychain ' +
   '(Linux: secret-tool store --label="Draftsman Google client secret" service draftsman account google-client-secret; ' +
-  'macOS: security add-generic-password -s draftsman -a google-client-secret -w).';
+  'macOS: security add-generic-password -s draftsman -a google-client-secret -w; Windows: npx draftsman save-key google-client-secret).';
 
 const SIGN_IN_AGAIN = 'Nothing was saved. Start the sign-in again, and finish it in the browser within 5 minutes.';
 
-/** Said before the browser opens: a sign-in that can't be kept would be for nothing. */
-const CANNOT_KEEP =
-  'Google sign-in doesn’t work on Windows yet, because Draftsman has nowhere safe to keep it there. Tables still become images, ' +
-  'and can be saved as CSV or Excel. For a Google Doc, download it as a Word file (File, Download) and work on that. ' +
+const WITHOUT_GOOGLE =
+  'Tables still become images, and can be saved as CSV or Excel. For a Google Doc, download it as a Word file (File, Download) and work on that. ' +
   'If you have a refresh token from a sign-in of your own, set DRAFTSMAN_GOOGLE_REFRESH_TOKEN to it.';
 
-/** Why a sign-in on this computer couldn't be kept, or undefined when it can. */
-export const cannotKeepSignIn = (platform: NodeJS.Platform = process.platform): string | undefined =>
-  platform === 'linux' || platform === 'darwin' ? undefined : platform === 'win32' ? CANNOT_KEEP : CANNOT_KEEP.replace('on Windows', 'on this system');
+/** Said before the browser opens: a sign-in that can't be kept would be for nothing. */
+const CANNOT_KEEP = {
+  windows: `Google sign-in doesn’t work on this computer, because Draftsman has nowhere safe to keep it. ${POWERSHELL_BLOCKED} ${WITHOUT_GOOGLE}`,
+  other: `Google sign-in doesn’t work on this system yet, because Draftsman has nowhere safe to keep it there. ${WITHOUT_GOOGLE}`,
+};
+
+/** Why a sign-in on this computer couldn't be kept, or undefined when it can. On Windows this tries the protection, which takes a second or two. */
+export async function cannotKeepSignIn(platform: NodeJS.Platform = process.platform, windows: WindowsKeys = windowsKeys()): Promise<string | undefined> {
+  if (platform === 'linux' || platform === 'darwin') return undefined;
+  if (platform === 'win32') return (await windows.works()) ? undefined : CANNOT_KEEP.windows;
+  return CANNOT_KEEP.other;
+}
 
 /** The client's secret: the built-in client's own, else DRAFTSMAN_GOOGLE_CLIENT_SECRET or the keychain. */
 export async function clientSecret(client: GoogleClient, keys: KeyLookup): Promise<string | undefined> {
@@ -328,8 +337,15 @@ function openBrowser(url: string): void {
 }
 
 /** Stores the refresh token in the OS keychain. Throws, saying what to install or set, when there's no keychain tool. */
-export function keychainStore(run: (cmd: string, args: string[], input?: string) => Promise<boolean>, platform = process.platform) {
+export function keychainStore(run: (cmd: string, args: string[], input?: string) => Promise<boolean>, platform = process.platform, windows: WindowsKeys = windowsKeys()) {
   return async (token: string) => {
+    if (platform === 'win32') {
+      const saved = await windows.set(REFRESH_TOKEN_KEY.id, token).catch((e: NodeJS.ErrnoException) => {
+        throw new GoogleError(`Could not save the Google sign-in: ${e.code ?? 'the file'} ${e.path ? `at ${e.path}` : 'could not be written'}. Check that your disk isn’t full and that you can write there, then sign in again.`);
+      });
+      if (saved === 'blocked') throw new GoogleError(CANNOT_KEEP.windows);
+      return;
+    }
     let ok = false;
     if (platform === 'linux') ok = await run('secret-tool', ['store', '--label=Draftsman Google', 'service', 'draftsman', 'account', 'google'], token);
     // macOS's security tool takes the secret only as an argument, so it is
@@ -339,7 +355,9 @@ export function keychainStore(run: (cmd: string, args: string[], input?: string)
       throw new GoogleError(
         platform === 'linux'
           ? 'Could not save to the keychain: install secret-tool (on Ubuntu: sudo apt install libsecret-tools) and sign in again. If it is installed, unlock your keyring first.'
-          : (cannotKeepSignIn(platform) ?? 'Could not save to the keychain. Unlock your login keychain in Keychain Access, then sign in again.'),
+          : platform === 'darwin'
+            ? 'Could not save to the keychain. Unlock your login keychain in Keychain Access, then sign in again.'
+            : CANNOT_KEEP.other,
       );
     }
   };

@@ -9,7 +9,7 @@ There's no Docs add-on. Draftsman runs on your computer, and the AI app you alre
 ## What you need
 
 - **A Google account** with the Doc you want to work on.
-- **Linux or macOS.** Signing in to Google doesn't work on Windows yet ([#162](https://github.com/owencorpening/Draftsman/issues/162)). There, download the Doc as a Word file and follow the [Word guide](word.md).
+- **Linux or macOS.** On Windows, signing in works in Draftsman's tests, but nobody has signed in to Google there yet ([#162](https://github.com/owencorpening/Draftsman/issues/162)). If it doesn't work for you, download the Doc as a Word file and follow the [Word guide](word.md).
 - **An AI app that runs local tools:** VS Code with GitHub Copilot (agent mode), or Claude Code. Other apps that run local MCP tools, such as Claude Desktop or Cursor, should work too but haven't been checked yet.
 - **Node.js 22.12 or later**, from [nodejs.org](https://nodejs.org).
 - **Chrome or Edge**, installed as usual, for drawing figures and pull quotes.

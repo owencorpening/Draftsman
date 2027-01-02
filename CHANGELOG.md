@@ -8,7 +8,7 @@ Short notes for 1.0, with the known limits: [docs/release-notes-1.0.md](docs/rel
 
 - Every job works on a markdown file, a Word file (`.docx`) and a Google Doc, except `export_article`, which doesn't take a Doc. `read_article` gives the AI the text, and `view_picture` a picture in it, so alt text can say what it shows.
 - Word files: only the paragraphs that change are written. Footnotes, comments and bookmarks stay at their words, and a change that would lose something markdown can't show, such as a tracked change or an equation, is refused with the reason. A picture you undo or replace leaves the file, so nobody can unzip it and find a photo you turned down.
-- Google Docs: `pick_google_doc` opens Google's file picker in your browser, and Draftsman can open only a Doc you picked. `npx draftsman google-sign-in --pick` does the same from a terminal. One Google permission, `drive.file`. Signing in to Google doesn't work on Windows yet ([#162](https://github.com/owencorpening/Draftsman/issues/162)). Each edit is refused if the Doc changed since it was read. Pictures go through a "Draftsman images" folder in your Drive, shared by link only while Google copies them; if unsharing fails, you're told which file. Docs takes no alt text from Draftsman, so you're told what to add by hand.
+- Google Docs: `pick_google_doc` opens Google's file picker in your browser, and Draftsman can open only a Doc you picked. `npx draftsman google-sign-in --pick` does the same from a terminal. One Google permission, `drive.file`. On Windows, signing in works in tests, but nobody has signed in to Google there yet ([#162](https://github.com/owencorpening/Draftsman/issues/162)). Each edit is refused if the Doc changed since it was read. Pictures go through a "Draftsman images" folder in your Drive, shared by link only while Google copies them; if unsharing fails, you're told which file. Docs takes no alt text from Draftsman, so you're told what to add by hand.
 - Google Docs with tabs: give your AI a tab's link and Draftsman works in that tab. Each change says which tab it went in.
 - Google Docs has no quote style, so name the one you use, such as `"google": { "quoteStyle": "Heading 6" }` in `.draftsman/config.json`.
 - `apply_change` makes one accepted change and `undo_change` takes changes back, one at a time.
@@ -47,6 +47,7 @@ Short notes for 1.0, with the known limits: [docs/release-notes-1.0.md](docs/rel
 **Setup**
 
 - Works in any app that starts a local MCP server. [docs/works-with.md](docs/works-with.md) has the setup for each and how far it's checked.
+- On Windows, `npx draftsman save-key pixabay` keeps an image key, encrypted by Windows for your account; the Google sign-in is kept the same way. `remove-key` forgets either.
 - A [troubleshooting page](docs/troubleshooting.md): the messages you may see while setting up, what to do on Linux, macOS and Windows, and where the logs are.
 - `list_setup` shows which image sources, styles and sign-ins are ready. `npx draftsman --help` and `--version` work in a terminal.
 - `set_brand` saves your colors, fonts, spacing and caption style in `.draftsman/brand.json` ([docs/brand-profile.md](docs/brand-profile.md)).
