@@ -10,6 +10,7 @@
 
 import { A, child, elements, is, kids, W, WP, wval, type DocxPackage } from './docx.js';
 import { paragraphKind } from './docx.js';
+import { DOCX_LIMITS } from './safe-docx.js';
 import { DocxColors, hexColor, on, type CellLook } from './docx-colors.js';
 import type { Block, DocumentModel, Paragraph, ParagraphKind, Picture, Run, Table } from '../document-checks.js';
 import type { Element } from '@xmldom/xmldom';
@@ -21,7 +22,7 @@ const twips = (v: string | null | undefined) => (v && /^-?\d+$/.test(v) ? Number
 
 function captionStyle(pkg: DocxPackage, p: Element): boolean {
   const seen = new Set<string>();
-  for (let id = wval(child(child(p, 'pPr'), 'pStyle')); id && !seen.has(id); id = pkg.styles.get(id)?.basedOn) {
+  for (let id = wval(child(child(p, 'pPr'), 'pStyle')); id && !seen.has(id) && seen.size < DOCX_LIMITS.styleDepth; id = pkg.styles.get(id)?.basedOn) {
     seen.add(id);
     if (pkg.styles.get(id)?.name === 'caption') return true;
   }

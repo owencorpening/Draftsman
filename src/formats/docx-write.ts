@@ -8,11 +8,12 @@
 // setting and paragraph is left exactly as it was.
 
 import { createHash } from 'node:crypto';
-import { access, readFile, rename, writeFile } from 'node:fs/promises';
+import { access, rename, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 
 import { DOMParser, XMLSerializer, type Document, type Element } from '@xmldom/xmldom';
 
+import { PROBLEM, readArticleFile } from '../article-files.js';
 import { printSize } from '../figure-size.js';
 import { CAPTION } from '../figures.js';
 import { type Align } from '../tables.js';
@@ -26,6 +27,7 @@ import {
   docxViewOf,
   readDocx,
   elements,
+  docxBytes,
   hiddenInWord,
   IMAGE_REL,
   is,
@@ -41,6 +43,7 @@ import {
   WP,
   type DocxPackage,
 } from './docx.js';
+import { readBytes, readText } from './safe-docx.js';
 import { FormatError, StaleViewError, type ArticleView, type FormatAdapter, type SavedBlock, type SavedPicture, type Splice, type WriteOptions, type WriteResult } from './types.js';
 
 const PIC = 'http://schemas.openxmlformats.org/drawingml/2006/picture';
@@ -137,6 +140,8 @@ class Editor {
   constructor(
     private readonly pkg: DocxPackage,
     private readonly dir: string,
+    /** Folders beside `dir` that a new picture may come from. */
+    private readonly roots: readonly string[],
     private readonly relsXml: string | undefined,
     typesXml: string,
     stylesXml: string | undefined,
@@ -220,7 +225,7 @@ class Editor {
     const ext = path.posix.extname(p.part);
     let part = p.part;
     for (let n = 2; this.pkg.zip.file(part); n++) {
-      if ((await this.pkg.zip.file(part)!.async('nodebuffer')).equals(bytes)) return part;
+      if ((await readBytes(this.pkg.zip, part))?.equals(bytes)) return part;
       part = `${p.part.slice(0, p.part.length - ext.length)}-${n}${ext}`;
     }
     this.pkg.zip.file(part, bytes);
@@ -256,7 +261,7 @@ class Editor {
       if (!rel || rel.type !== IMAGE_REL || rel.external || inUse.has(id)) continue;
       const part = partOf('word', rel.target);
       const hex = OUR_PICTURE.exec(part)?.[1];
-      const bytes = await this.pkg.zip.file(part)?.async('nodebuffer');
+      const bytes = await readBytes(this.pkg.zip, part);
       if (!bytes) continue;
 
       for (const t of taken) if (t.ids.has(id)) (t.block.pictures ??= []).push({ id, part, bytes: bytes.toString('base64') });
@@ -282,7 +287,7 @@ class Editor {
     for (const name of Object.keys(this.pkg.zip.files)) {
       const m = /^(.*?)\/?_rels\/[^/]*\.rels$/.exec(name);
       if (!m || name === DOCUMENT_RELS) continue;
-      const rels = parseXml(await this.pkg.zip.file(name)!.async('string'), name);
+      const rels = parseXml((await readText(this.pkg.zip, name))!, name);
       for (const r of elements(rels.documentElement)) if (r.getAttribute('TargetMode') !== 'External') used.add(partOf(m[1]!, r.getAttribute('Target') ?? ''));
     }
     return used;
@@ -385,19 +390,19 @@ class Editor {
       part = src.slice(MEDIA_PREFIX.length);
       const was = this.savedPictures.get(part);
       if (was) part = await this.putBack(was);
-      const entry = this.pkg.zip.file(part);
-      if (!entry) {
+      const kept = await readBytes(this.pkg.zip, part);
+      if (!kept) {
         throw new FormatError(
           `The picture ${src} isn't in the Word file.${OUR_PICTURE.test(part) ? ' A picture Draftsman put in leaves the file with the last place that shows it. To put it in again, use its file in the images folder.' : ''}`,
         );
       }
-      bytes = await entry.async('nodebuffer');
+      bytes = kept;
     } else {
       if (/^[a-z][a-z0-9+.-]*:/i.test(src) && !/^file:/i.test(src)) throw new FormatError(`Pictures in a Word file have to be files on this computer; ${src} isn't one.`);
       const file = path.resolve(this.dir, decodeURI(src.replace(/^file:\/\//i, '')));
-      bytes = await readFile(file).catch(() => {
-        throw new FormatError(`The picture ${file} does not exist.`);
-      });
+      const got = await readArticleFile(file, [this.dir, ...this.roots]);
+      if (typeof got === 'string') throw new FormatError(got === 'missing' ? `The picture ${file} does not exist.` : `The picture ${file} ${PROBLEM[got]}. Nothing was changed.`);
+      bytes = got;
       const { type } = imageSize(bytes);
       const ext = type === 'jpeg' ? 'jpeg' : type;
       part = `word/media/draftsman-${createHash('sha256').update(bytes).digest('hex').slice(0, 12)}.${ext}`;
@@ -834,7 +839,7 @@ export async function writeDocx(view: ArticleView, newText: string, options: Wri
   if (view.kind !== 'docx') throw new FormatError(`A ${view.kind} view can't be written as a Word file.`);
   const file = view.target;
   await refuseIfOpen(file);
-  const bytes = await readFile(file).catch((e: NodeJS.ErrnoException) => {
+  const bytes = await docxBytes(file).catch((e: NodeJS.ErrnoException) => {
     throw e.code === 'ENOENT' ? new FormatError(`${file} does not exist.`) : e;
   });
   const pkg = await openDocx(bytes, file);
@@ -845,10 +850,10 @@ export async function writeDocx(view: ArticleView, newText: string, options: Wri
   const splices = lineSplices(view.text, newText);
   if (!splices.length) return { view: now, splices, saved: [] };
 
-  const part = async (name: string) => pkg.zip.file(name)?.async('string');
+  const part = async (name: string) => readText(pkg.zip, name);
   const types = await part('[Content_Types].xml');
   if (!types) throw new FormatError(`${file} has no [Content_Types].xml, so it isn't a Word file Draftsman can change.`);
-  const editor = new Editor(pkg, path.dirname(file), await part(DOCUMENT_RELS), types, await part('word/styles.xml'), await part('word/numbering.xml'));
+  const editor = new Editor(pkg, path.dirname(file), options.roots ?? [], await part(DOCUMENT_RELS), types, await part('word/styles.xml'), await part('word/numbering.xml'));
   const saved = await editor.apply(now, splices, options.restore ?? []);
   const out = await editor.save(pkg.documentXml);
 
