@@ -59,9 +59,18 @@ export interface Table {
 
 export type Block = Paragraph | Table;
 
-/** The main text, in order, with every paragraph, empty ones too, so that they count as the mailbox counts them. */
-export interface DocumentModel {
+/** Text outside the main text, such as a header, a footnote or a text box. */
+export interface DocumentPart {
+  /** In words the writer knows, to go after "in": "the header of section 2". */
+  where: string;
   blocks: Block[];
+}
+
+export interface DocumentModel {
+  /** The main text, in order, with every paragraph, empty ones too, so that they count as the mailbox counts them. */
+  blocks: Block[];
+  /** The rest of it. Only contrast and alt text are checked there, so that a header doesn't count as the article's text. */
+  parts?: DocumentPart[];
 }
 
 // --- the brand profile ---
@@ -124,6 +133,8 @@ interface Place {
   /** Counted as the mailbox does. */
   index: number;
   inTable: boolean;
+  /** Where it is, when not in the main text. */
+  part?: string;
 }
 
 /** Every paragraph with its number, tables' too. */
@@ -136,7 +147,13 @@ function places(blocks: Block[], inTable = false, from = 0): Place[] {
   return out;
 }
 
-/** Every paragraph of the document, tables' too, in the order the mailbox counts them. */
+/** The main text's places, then those of each other part, where each counts from 0 again. */
+const everywhere = (doc: DocumentModel): Place[] => [...places(doc.blocks), ...(doc.parts ?? []).flatMap((part) => places(part.blocks).map((p) => ({ ...p, part: part.where })))];
+
+/** " in the header", or nothing for the main text. */
+const inPart = (part: string | undefined) => (part ? ` in ${part}` : '');
+
+/** Every paragraph of the main text, tables' too, in the order the mailbox counts them. */
 export function documentParagraphs(doc: DocumentModel): Paragraph[] {
   return places(doc.blocks).map((p) => p.paragraph);
 }
@@ -158,8 +175,8 @@ interface Stretch<V> {
  * `read` gives null for a run that has no value; text that is only space has no
  * look of its own and is left out.
  */
-function stretches<V>(doc: DocumentModel, read: (run: Run) => V | null, key: (value: V) => string): Stretch<V>[] {
-  return places(doc.blocks).flatMap(({ paragraph, index }) => {
+function stretches<V>(where: Place[], read: (run: Run) => V | null, key: (value: V) => string): Stretch<V>[] {
+  return where.flatMap(({ paragraph, index, part }) => {
     const found: { value: V; start: number; end: number }[] = [];
     let at = 0;
     for (const run of paragraph.content) {
@@ -179,7 +196,7 @@ function stretches<V>(doc: DocumentModel, read: (run: Run) => V | null, key: (va
         // By character, so that an emoji isn't cut in two.
         const before = [...whole.slice(0, start)].slice(-CONTEXT).join('');
         const after = [...whole.slice(end)].slice(0, CONTEXT).join('');
-        return { value, location: { type: 'text', paragraph: index, text: whole.slice(start, end), ...(before && { before }), ...(after && { after }) } };
+        return { value, location: { type: 'text', paragraph: index, text: whole.slice(start, end), ...(before && { before }), ...(after && { after }), ...(part && { part }) } };
       });
   });
 }
@@ -207,7 +224,7 @@ export function checkColors(doc: DocumentModel, profile: BrandProfile): Checked<
       }),
     ),
   ];
-  const off = palette.length ? stretches(doc, (run) => hex(run.color), String).filter((s) => !palette.includes(s.value)) : [];
+  const off = palette.length ? stretches(places(doc.blocks), (run) => hex(run.color), String).filter((s) => !palette.includes(s.value)) : [];
   const only = palette.length === 1 ? palette[0]! : null;
   return {
     metric: { places: off.length, colors: [...new Set(off.map((s) => s.value))] },
@@ -225,7 +242,7 @@ export function checkColors(doc: DocumentModel, profile: BrandProfile): Checked<
 export function checkFonts(doc: DocumentModel, profile: BrandProfile): Checked<'fontDrift'> {
   const fonts = [...new Map(profile.fonts.map((f) => [fontKey(f), f.trim()])).entries()];
   const known = new Set(fonts.map(([key]) => key));
-  const off = fonts.length ? stretches(doc, (run) => run.font?.trim() || null, fontKey).filter((s) => !known.has(fontKey(s.value))) : [];
+  const off = fonts.length ? stretches(places(doc.blocks), (run) => run.font?.trim() || null, fontKey).filter((s) => !known.has(fontKey(s.value))) : [];
   const only = fonts.length === 1 ? fonts[0]![1] : null;
   return {
     metric: { places: off.length, fonts: off.map((s) => s.value).filter((f, i, all) => all.findIndex((g) => fontKey(g) === fontKey(f)) === i) },
@@ -281,9 +298,10 @@ export function checkContrast(doc: DocumentModel): Checked<'contrast'> {
   const colors = (run: Run) => ({ color: hex(run.shownColor ?? run.color), behind: run.highlight === undefined ? '#ffffff' : hex(run.highlight) });
   // Text with no color, or "auto", isn't in doubt: the editor picks one that can be read.
   const inDoubt = (run: Run) => run.shownColor !== undefined || hex(run.color) !== null;
-  const unknown = stretches(doc, (run) => (inDoubt(run) && Object.values(colors(run)).includes(null) ? true : null), String);
+  const all = everywhere(doc);
+  const unknown = stretches(all, (run) => (inDoubt(run) && Object.values(colors(run)).includes(null) ? true : null), String);
   const measured = stretches(
-    doc,
+    all,
     (run) => {
       const { color, behind } = colors(run);
       return color && behind ? { color, behind, highlighted: run.highlight !== undefined } : null;
@@ -301,7 +319,7 @@ export function checkContrast(doc: DocumentModel): Checked<'contrast'> {
       low.map(({ value, location, ratio }) => ({
         kind: 'contrast',
         location,
-        message: `This text is hard to read: ${value.color} on ${value.highlighted ? `the ${value.behind} behind it` : 'white'} has a contrast of ${shownRatio(ratio)}:1, and it needs at least ${MIN_CONTRAST}:1.`,
+        message: `This text${inPart(location.part)} is hard to read: ${value.color} on ${value.highlighted ? `the ${value.behind} behind it` : 'white'} has a contrast of ${shownRatio(ratio)}:1, and it needs at least ${MIN_CONTRAST}:1.`,
       })),
     ),
   };
@@ -314,8 +332,8 @@ const FILE_NAME = /^(\S+ ){0,3}\S+\.(png|jpe?g|gif|bmp|tiff?|webp|svg|heic|emf|w
 const fileName = (p: Picture): string | null => (FILE_NAME.test(p.altText?.trim() ?? '') ? p.altText!.trim() : null);
 
 export function checkAltText(doc: DocumentModel): Checked<'altText'> {
-  const pictures = places(doc.blocks).flatMap(({ paragraph, index }) =>
-    paragraph.content.flatMap((item) => (item.type === 'picture' ? [{ picture: item, index }] : [])),
+  const pictures = everywhere(doc).flatMap(({ paragraph, index, part }) =>
+    paragraph.content.flatMap((item) => (item.type === 'picture' ? [{ picture: item, index, part }] : [])),
   );
   const without = pictures.filter(({ picture }) => !picture.altText?.trim() || fileName(picture));
   const missing = without.filter(({ picture }) => !picture.decorative);
@@ -327,10 +345,10 @@ export function checkAltText(doc: DocumentModel): Checked<'altText'> {
       missing: missing.length,
     },
     findings: numbered(
-      missing.map(({ picture, index }) => ({
+      missing.map(({ picture, index, part }) => ({
         kind: 'alt-missing',
-        location: { type: 'picture', paragraph: index, picture: picture.id },
-        message: fileName(picture) ? `This picture’s alt text is only a file name: ${fileName(picture)}.` : 'This picture has no alt text.',
+        location: { type: 'picture', paragraph: index, picture: picture.id, ...(part && { part }) },
+        message: fileName(picture) ? `The alt text of this picture${inPart(part)} is only a file name: ${fileName(picture)}.` : `This picture${inPart(part)} has no alt text.`,
       })),
     ),
   };

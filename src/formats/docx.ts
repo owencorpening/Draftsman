@@ -17,6 +17,7 @@ import { DOMParser, type Document, type Element, type Node } from '@xmldom/xmldo
 import JSZip from 'jszip';
 
 import { checkFileSize, checkXml, DOCX_LIMITS, openZip, readBytes, readText } from './safe-docx.js';
+import { otherPartNames } from './docx-parts.js';
 import { FormatError, type ArticleView, type DocxSource } from './types.js';
 import { cellText, imageMarkdown, inlineMarkdown, tableMarkdown, ViewBuilder, type Segment, type TableLines } from './view.js';
 
@@ -110,6 +111,8 @@ export interface DocxPackage {
   /** The theme and the settings as stored, if the document has them. */
   themeXml: string | undefined;
   settingsXml: string | undefined;
+  /** Headers, footers, notes and comments as stored, by name, when the package was opened with them (docx-parts.ts). */
+  otherXml?: Map<string, string> | undefined;
   /** numId -> ilvl -> numFmt. */
   numbering: Map<string, Map<number, string>>;
   rels: Map<string, { type: string; target: string; external: boolean }>;
@@ -158,7 +161,7 @@ function readNumbering(xml: string | undefined): Map<string, Map<number, string>
   return out;
 }
 
-function readRels(xml: string | undefined): DocxPackage['rels'] {
+export function readRels(xml: string | undefined): DocxPackage['rels'] {
   const rels: DocxPackage['rels'] = new Map();
   if (!xml) return rels;
   for (const r of kids(parseXml(xml, 'relationships').documentElement as Element, 'Relationship', PR)) {
@@ -171,15 +174,26 @@ function readRels(xml: string | undefined): DocxPackage['rels'] {
   return rels;
 }
 
-export async function openDocx(bytes: Buffer, file = 'the file'): Promise<DocxPackage> {
+/** `others`: with the headers, footers, notes and comments, which only the document checks read. */
+export async function openDocx(bytes: Buffer, file = 'the file', { others = false } = {}): Promise<DocxPackage> {
   const zip = await openZip(bytes, file);
   const documentXml = await readText(zip, 'word/document.xml');
   if (documentXml === undefined) throw new FormatError(`${file} has no word/document.xml, so it isn't a Word document.`);
   const relsXml = await readText(zip, 'word/_rels/document.xml.rels');
   // Only the contrast check uses these two: a damaged one is no reason to refuse the file.
   const extra = (name: string) => readText(zip, name).catch(() => undefined);
+  const otherXml = new Map<string, string>();
+  let size = 0;
+  for (const name of others ? otherPartNames(readRels(relsXml)) : []) {
+    const xml = await readText(zip, name);
+    if (xml === undefined) continue;
+    size += xml.length;
+    if (size > DOCX_LIMITS.otherBytes) throw new FormatError(`The headers, footers, notes and comments in ${file} are too long to read safely. Nothing was changed. If someone sent you the file, ask them for a new copy.`);
+    otherXml.set(name, xml);
+  }
   return packageFromParts(
     {
+      otherXml,
       documentXml,
       stylesXml: await readText(zip, 'word/styles.xml'),
       numberingXml: await readText(zip, 'word/numbering.xml'),
@@ -200,6 +214,7 @@ export interface DocxParts {
   relsXml?: string | undefined;
   themeXml?: string | undefined;
   settingsXml?: string | undefined;
+  otherXml?: Map<string, string> | undefined;
 }
 
 /** Where the document's theme is, by its relationships. */
@@ -225,6 +240,7 @@ export function packageFromParts(parts: DocxParts, zip: JSZip = new JSZip(), fil
     stylesRoot,
     themeXml: parts.themeXml,
     settingsXml: parts.settingsXml,
+    otherXml: parts.otherXml,
     numbering: readNumbering(parts.numberingXml),
     rels,
   };

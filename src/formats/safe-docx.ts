@@ -21,6 +21,8 @@ export const DOCX_LIMITS = {
   totalBytes: 1024 * MB,
   /** One XML part, unpacked. */
   xmlBytes: 64 * MB,
+  /** Headers, footers, notes and comments together, unpacked. */
+  otherBytes: 64 * MB,
   /** One picture, unpacked. */
   pictureBytes: 100 * MB,
   /** Elements and attributes in the document's text. */
@@ -154,8 +156,9 @@ export async function readBytes(zip: JSZip, name: string): Promise<Buffer | unde
  * Refuses XML that would cost far more to read than its size says: entities,
  * elements nested very deep, or too many of them. Looks at the text only, so
  * it is done before the XML reader has built anything. `part` is for messages.
+ * Gives how many elements and attributes there are.
  */
-export function checkXml(text: string, part: string, pieces: number = DOCX_LIMITS.partPieces): void {
+export function checkXml(text: string, part: string, pieces: number = DOCX_LIMITS.partPieces): number {
   let depth = 0;
   let count = 0;
   for (let at = text.indexOf('<'); at >= 0; at = text.indexOf('<', at)) {
@@ -164,7 +167,7 @@ export function checkXml(text: string, part: string, pieces: number = DOCX_LIMIT
       const close = text.startsWith('<!--', at) ? '-->' : text.startsWith('<![CDATA[', at) ? ']]>' : next === 0x3f ? '?>' : undefined;
       if (!close) throw refuse(`The Word file's ${part} declares its own document type or entities, which Word never writes and which can be used to read other files or fill the memory.`);
       const end = text.indexOf(close, at + 2);
-      if (end < 0) return; // broken: the XML reader says so
+      if (end < 0) return count; // broken: the XML reader says so
       at = end + close.length;
       continue;
     }
@@ -175,7 +178,7 @@ export function checkXml(text: string, part: string, pieces: number = DOCX_LIMIT
       if (c === 0x3e /* > */) break;
       if (c === 0x22 /* " */ || c === 0x27 /* ' */) {
         end = text.indexOf(c === 0x22 ? '"' : "'", end + 1);
-        if (end < 0) return;
+        if (end < 0) return count;
         count++;
       }
     }
@@ -189,4 +192,5 @@ export function checkXml(text: string, part: string, pieces: number = DOCX_LIMIT
     if (count > pieces) throw refuse(`The Word file's ${part} has more than ${pieces.toLocaleString('en-US')} elements and attributes, more than Draftsman can read safely. If it is a very long document, split it into parts.`);
     at = end;
   }
+  return count;
 }

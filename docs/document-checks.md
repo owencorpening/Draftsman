@@ -6,7 +6,7 @@
 
 ## What goes in
 
-**The document**, as a list of paragraphs and tables in order. A paragraph has a kind (`text`, `heading`, `list-item`, `quote`, `pullquote`, `code`, `caption` or `rule`), the space before and after it, and its text and pictures. Text comes in runs, each with a font, size, color and highlight. A table has a header flag and its cells. Include empty paragraphs, so that the paragraph numbers agree with the mailbox's.
+**The document**, as a list of paragraphs and tables in order. A paragraph has a kind (`text`, `heading`, `list-item`, `quote`, `pullquote`, `code`, `caption` or `rule`), the space before and after it, and its text and pictures. Text comes in runs, each with a font, size, color and highlight. A table has a header flag and its cells. Include empty paragraphs, so that the paragraph numbers agree with the mailbox's. Text outside the main text goes in `parts`, each with `where` it is, such as `the header of section 2`. Only contrast and alt text read those.
 
 **The brand profile:**
 
@@ -51,6 +51,7 @@ So a low count can mean that the document says little about its look. For contra
 - **Colors:** `#ABC`, `#aabbcc` and `#AABBCC` are one color. **Fonts:** capitals and extra spaces make no difference. **Spacing:** less than 0.05 points apart is the same.
 - **Contrast** compares the exact ratio, and rounds only to show it. Large text is held to 4.5:1 too. In a shaded paragraph or table cell, give the shading as the text's highlight, or white text on a dark header is measured on white. The Word reader does this, and gives hidden text no color.
 - **Colors from styles, in Word files** ([`src/formats/docx-colors.ts`](../src/formats/docx-colors.ts)). The text's own color wins, then its character style, its paragraph style, the table's style and the document's defaults. Each style is followed through the ones it is based on. Shading goes the same way, with the table cell and the page's background color behind it. Theme colors are looked up in the document's theme, with its tint or shade. Only contrast uses these: color drift still compares the text's own color, because that is what its fix changes. Where Word's order or the file leaves a doubt, the answer is `unknown`; [the list](accessibility-coverage.md#what-the-two-checks-get-wrong) says where.
+- **Outside the main text, in Word files** ([`src/formats/docx-parts.ts`](../src/formats/docx-parts.ts)). Headers, footers, footnotes, endnotes, comments and text boxes are read once each, where Word shows them. A note has the number Word gives it, unless the file leaves that open, such as numbers that start again on each page. A text box is named by the words before it, and its text is measured on its fill. The other four checks leave these places out, so a header doesn't count as the article's text.
 - **Alt text** that is only spaces, or only a file's name such as `IMG_2041.jpeg`, is missing. A picture marked decorative is never missing it.
 
 ### Blockiness

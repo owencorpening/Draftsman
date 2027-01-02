@@ -134,6 +134,8 @@ export function drawStrip(page: Document, state: PanelState): void {
 
 const GONE = 'The text has changed since the check. Ask your AI to check the document again.';
 const NO_PICTURE = 'The picture can’t be found, or there are two with the same id. Ask your AI to check the document again.';
+/** Where to look when the panel can't go there. */
+const look = (loc: MailboxFinding['location'], part: string) => `The panel can’t jump there. Look in ${part}${loc.type === 'text' ? ` for “${[...loc.text.trim()].slice(0, 40).join('')}”` : ''}.`;
 const NOT_APPLIED: Record<Exclude<ApplyResult, { done: true }>['why'], string> = {
   'no-fix': 'This is no longer open in the list. Choose Check again.',
   lost: GONE,
@@ -154,7 +156,7 @@ export function drawFindings(page: Document, host: WordHost, findings: MailboxFi
         f.location.type === 'picture'
           ? `picture ${f.location.picture}: ${f.message}`
           : twice
-            ? `${f.message} In “${[...f.location.text.trim()].slice(0, 40).join('')}”, paragraph ${f.location.paragraph + 1}`
+            ? `${f.message} In “${[...f.location.text.trim()].slice(0, 40).join('')}”${f.location.part ? '' : `, paragraph ${f.location.paragraph + 1}`}`
             : f.message;
       const actions = el(page, 'span', undefined, 'actions');
       actions.append(
@@ -162,7 +164,7 @@ export function drawFindings(page: Document, host: WordHost, findings: MailboxFi
           void oneAtATime(page, async () => {
             clearProblem(li);
             const problem = await jumpTo(host, f).then(
-              (place) => (place.found ? null : f.location.type === 'picture' ? NO_PICTURE : GONE),
+              (place) => (place.found ? null : place.why === 'elsewhere' ? look(f.location, place.part) : f.location.type === 'picture' ? NO_PICTURE : GONE),
               (e: unknown) => whatNext(e, 'jump'),
             );
             if (problem) showProblem(li, problem);
@@ -186,7 +188,7 @@ export function drawFindings(page: Document, host: WordHost, findings: MailboxFi
   );
 }
 
-const WHY: Record<Exclude<DecisionResult, { done: true }>['why'], string> = {
+const WHY: Record<Exclude<Exclude<DecisionResult, { done: true }>['why'], 'elsewhere'>, string> = {
   'no-draft': 'This draft is no longer in the document. Check again.',
   lost: 'The picture can’t be found, or there are two with the same id. Set its alt text in Word: right-click it, then View Alt Text.',
   floating: 'This picture floats beside the text, and Word’s add-in API can’t reach it. Set its alt text in Word: right-click it, then View Alt Text.',
@@ -219,7 +221,7 @@ export function drawDrafts(page: Document, host: WordHost, drafts: AltTextDraft[
                 box.setAttribute('aria-invalid', 'true');
                 box.focus();
               }
-              return { said: WHY[r.why], problem: true };
+              return { said: r.why === 'elsewhere' ? `The panel can’t reach this picture, which is in ${r.part}. Set its alt text in Word: right-click it, then View Alt Text.` : WHY[r.why], problem: true };
             }
             status.textContent = done;
             return { said: done };

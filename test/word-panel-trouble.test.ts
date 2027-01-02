@@ -35,7 +35,7 @@ const p = (inner: string, after = '') => `<w:p><w:pPr>${after && `<w:spacing w:a
 const finding = (paragraph: number, text: string, fix: Fix, more: object = {}): MailboxFinding => ({ id: 'f-1', kind: fix.set === 'spacing' ? 'spacing' : 'color-drift', location: { type: 'text', paragraph, text, ...more }, message: 'A finding.', fix, status: 'open' });
 const recolor: Fix = { set: 'color', from: '#999999', to: '#1f2933' };
 const respace: Fix = { set: 'spacing', from: { after: 20 }, to: { after: 8 } };
-const mailbox = (f: MailboxFinding[], altText: Mailbox['altText'] = []): Mailbox => ({ version: 1, findings: f, altText, corrections: [], log: [] }) as Mailbox;
+const mailbox = (f: MailboxFinding[], altText: Mailbox['altText'] = []): Mailbox => ({ version: 2, findings: f, altText, corrections: [], log: [] }) as Mailbox;
 
 async function open(body: string, f: MailboxFinding[] = [], altText: Mailbox['altText'] = []): Promise<FakeOffice> {
   return fakeOffice(await docx(body), { mailbox: mailboxXml(mailbox(f, altText)) });

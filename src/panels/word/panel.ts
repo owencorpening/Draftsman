@@ -147,9 +147,17 @@ const finder = (picture: string): PictureFinder => (ooxml) => {
   return { place, altTexts: place.found ? pictures[place.paragraph]!.map((c) => c.altText ?? '') : [] };
 };
 
+/** Not in the main text, which is all the panel can select in or change: where the person has to look. */
+export interface Elsewhere {
+  found: false;
+  why: 'elsewhere';
+  part: string;
+}
+
 /** Selects the finding's place in the document, looked for as docs/mailbox.md says. Lost: nothing is selected, and the panel says the text has changed since the check. */
-export async function jumpTo(host: WordHost, finding: MailboxFinding): Promise<Place> {
+export async function jumpTo(host: WordHost, finding: MailboxFinding): Promise<Place | Elsewhere> {
   const loc = finding.location;
+  if (loc.part) return { found: false, why: 'elsewhere', part: loc.part };
   return loc.type === 'text' ? host.selectText(loc) : host.selectPicture(finder(loc.picture));
 }
 
@@ -187,7 +195,7 @@ export const pendingDrafts = (mailbox: Mailbox) => mailbox.altText.filter((d) =>
 export type AltTextDecision = { kind: 'approve' } | { kind: 'edit'; text: string } | { kind: 'reject' } | { kind: 'decorative' };
 
 /** What came of a decision: done, or why not; and the mailbox as written, when it was. */
-export type DecisionResult = { done: true; mailbox: Mailbox } | { done: false; why: 'no-draft' | 'lost' | 'floating' | 'empty' };
+export type DecisionResult = { done: true; mailbox: Mailbox } | { done: false; why: 'no-draft' | 'lost' | 'floating' | 'empty' } | { done: false; why: 'elsewhere'; part: string };
 
 /**
  * The person's decision on an alt text draft. Approve and Edit write the alt
@@ -207,6 +215,8 @@ export async function decideAltText(host: WordHost, picture: string, decision: A
 
   const writes = decision.kind === 'approve' || decision.kind === 'edit';
   if (writes) {
+    const part = state.mailbox.findings.find((f) => f.location.type === 'picture' && f.location.picture === picture)?.location.part;
+    if (part) return { done: false, why: 'elsewhere', part };
     const set = await host.setAltText(finder(picture), text);
     if (set !== 'done') return { done: false, why: set };
   }
@@ -253,7 +263,7 @@ export async function applyFinding(host: WordHost, id: string, now: Date = new D
   const state = await readMailbox(host);
   if (state.kind !== 'ok') return { done: false, why: 'no-fix' };
   const finding = state.mailbox.findings.find((f) => f.id === id && f.status === 'open');
-  if (!finding?.fix || finding.location.type !== 'text') return { done: false, why: 'no-fix' };
+  if (!finding?.fix || finding.location.type !== 'text' || finding.location.part) return { done: false, why: 'no-fix' };
   const { location: loc, fix } = finding;
   if (fix.set === 'spacing' && (await host.paragraphTexts()).filter((t) => sameWords(t, loc.text)).length > 1 && !(await stillGiven(host, loc, fix))) return { done: false, why: 'changed' };
   const made = await host.applyFix(loc, fix);

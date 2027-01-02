@@ -17,19 +17,25 @@ Draftsman doesn't look at any of these:
 - **Whether alt text is right.** The checks see only that there is some and that it isn't a file's name.
 - **Pictures of text.** Draftsman makes them itself: a table turned into a figure, or a pull quote, is a picture. WCAG 1.4.5 prefers real text where it can do the job. Where accessibility matters most, keep the table a table.
 
+## Where they look
+
+In a Word file, both checks read the main text, headers, footers, footnotes, endnotes, comments and text boxes. A finding says where it is, such as "in the header of section 2". A header that many pages or sections share is one finding, named by the first section that shows it. Headers that Word keeps in the file but doesn't show, such as a first-page header that is turned off, are left out.
+
+In a Google Doc, they read only the main text.
+
 ## Criterion by criterion
 
 Every level A and AA criterion that can apply to a Word document, going by W3C's note on [documents that aren't web pages](https://www.w3.org/TR/wcag2ict-22/). "Fix" means the panel can put the change in the document once you say yes. The Word column is what Microsoft's [list of rules](https://support.microsoft.com/en-us/accessibility/office-accessibility/rules-for-the-accessibility-checker) says it checks in Word; we haven't tested it. All three pages were read on January 1, 2027.
 
 | WCAG 2.2 | Level | Draftsman | Word's checker |
 | --- | --- | --- | --- |
-| 1.1.1 Non-text Content | A | **Checks part, fixes part.** Pictures in the main text with no alt text, or only a file name. You approve alt text your AI drafted | Yes, for all objects |
+| 1.1.1 Non-text Content | A | **Checks part, fixes part.** Pictures with no alt text, or only a file name. You approve alt text your AI drafted, for pictures in the main text | Yes, for all objects |
 | 1.2.1 to 1.2.5 Audio and video | A, AA | No | No. Its captions rule is for PowerPoint and OneNote |
 | 1.3.1 Info and Relationships | A | No | Part: heading styles used, table header rows, simple tables |
 | 1.3.2 Meaningful Sequence | A | No | No. Its reading order rule is for PowerPoint |
 | 1.3.3 Sensory Characteristics ("the box on the right") | A | No | No |
 | 1.4.1 Use of Color | A | No | No. Microsoft names it as a limit |
-| 1.4.3 Contrast (Minimum) | AA | **Checks part.** Text in the main text with a color of its own, or one from a style, a table's style, the document's defaults or the theme. No fix: you choose the color | Yes |
+| 1.4.3 Contrast (Minimum) | AA | **Checks part.** Text with a color of its own, or one from a style, a table's style, the document's defaults or the theme. No fix: you choose the color | Yes |
 | 1.4.5 Images of Text | AA | No | No |
 | 1.4.11 Non-text Contrast (charts, icons) | AA | No | No |
 | 2.2.2 and 2.3.1 Moving and flashing pictures | A | No | No |
@@ -51,12 +57,10 @@ Draftsman's other four readings (blockiness, color, fonts and spacing) are about
 
 ## What the two checks get wrong
 
-[`test/accessibility-coverage.test.ts`](../test/accessibility-coverage.test.ts) runs the checks on 42 small Word documents with 29 known problems between them. They were picked to be hard, so the counts don't say how often the checks are wrong in an ordinary document. The checks miss 4 of them and flag 2 places that are fine.
+[`test/accessibility-coverage.test.ts`](../test/accessibility-coverage.test.ts) runs the checks on 48 small Word documents with 38 known problems between them. They were picked to be hard, so the counts don't say how often the checks are wrong in an ordinary document. The checks miss 2 of them and flag 2 places that are fine.
 
 **Missed:**
 
-- Pale text in a header. Footers, footnotes, comments and text boxes aren't read either.
-- A picture in a header.
 - Pictures grouped together. Shapes and ink, which Word saves the same way, aren't seen either.
 - A picture saved by an old version of Word.
 
@@ -70,6 +74,7 @@ Draftsman's other four readings (blockiness, color, fonts and spacing) are about
 - A theme color the document's theme doesn't have.
 - A table style's first row and first column, or its bands, when they give one cell different colors. Also bands when the file doesn't say where they start.
 - A table style's text color, when the document's default style (Normal) sets another one, or for a table inside a table.
+- Text in a text box with no fill, a see-through one, a gradient or a picture: what is behind the box isn't worked out.
 - A page with a background color when the file doesn't say that Word shows it. When it does, text is measured on that color. Printed pages are usually white all the same.
 
-What Word gives the panel may leave out the page's background color; we haven't tried that in Word. Gradients and other text effects aren't read: the text's plain color is measured.
+What Word gives the panel may leave out the page's background color, headers, footers, notes or comments; we haven't tried that in Word. `sync_panel` reads the file itself, so its list has them. Gradients and other text effects aren't read: the text's plain color is measured.
