@@ -167,7 +167,8 @@ describe('the server in the package', () => {
     const how = command({ writing_folder: ws.dir });
     const dir = await realpath(ws.dir);
     // Node itself refuses every other read, the checkout's files included.
-    const limit = [process.allowedNodeEnvironmentFlags.has('--permission') ? '--permission' : '--experimental-permission', `--allow-fs-read=${root}`, `--allow-fs-read=${dir}`, `--allow-fs-read=${ws.dir}`];
+    // Node 22.12 has this under its older name, and crashes on a folder given twice.
+    const limit = [process.allowedNodeEnvironmentFlags.has('--permission') ? '--permission' : '--experimental-permission', ...[...new Set([root, dir, ws.dir])].map((d) => `--allow-fs-read=${d}`)];
     const count = await start({ ...how, args: [...limit, ...how.args] }, async (c) => (await c.listTools()).tools.length);
     expect(count).toBe(manifest.tools.length);
   });

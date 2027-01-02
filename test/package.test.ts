@@ -93,7 +93,7 @@ describe('the Node it needs', () => {
   });
 
   it('is asked for in one line on an older one, and not on that one or a newer one', () => {
-    for (const v of ['18.20.8', '20.19.0', '22.11.0']) expect(nodeProblem(v)).toBe(`draftsman: needs Node ${OLDEST_NODE} or later, and this is Node ${v}. Get a newer one from https://nodejs.org`);
+    for (const v of ['18.20.8', '20.19.0', '22.11.0']) expect(nodeProblem(v)).toBe(`draftsman: needs Node ${OLDEST_NODE} or later, and this is Node ${v}. Install a newer one from https://nodejs.org`);
     for (const v of ['22.12.0', '22.24.0', '23.0.0', '24.14.0', '26.15.1', '27.0.0-alpha.0']) expect(nodeProblem(v)).toBeUndefined();
   });
 
