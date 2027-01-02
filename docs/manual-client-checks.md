@@ -91,4 +91,4 @@ Record the run in `demo/runs/` as the other runs there are, without the publicat
 
 | Date | App and version | Model | Tools listed | Images | Tables | Pull quote | Review clean | Notes |
 | :--- | :--- | :--- | :---: | :---: | :---: | :---: | :---: | :--- |
-| | | | | | | | | |
+| 2027-01-01 | Claude Code 2.1.358 | claude-opus-5-6 | Yes | Yes | Yes | Yes | Yes | [The whole run](../demo/runs/claude-code-markdown.md). Google off, Wikimedia Commons only. It picked the pictures itself; one is a loose match |
