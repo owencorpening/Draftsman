@@ -151,6 +151,7 @@ Lists the image spots in an article: the places marked as waiting for a picture.
 | It takes | Kind | If left out | What it is |
 | --- | --- | --- | --- |
 | `path` | text | **needed** | [The article](#the-article) |
+| `startLine` | a number | `1` | Only for the next part of a long answer: the nextLine the last one gave. |
 
 - **Changes:** nothing; it only reads.
 - **Network:** none.
@@ -278,6 +279,7 @@ Lists the tables in an article, with their columns and rows. It also lists pictu
 | It takes | Kind | If left out | What it is |
 | --- | --- | --- | --- |
 | `path` | text | **needed** | [The article](#the-article) |
+| `startLine` | a number | `1` | Only for the next part of a long answer: the nextLine the last one gave. |
 
 - **Changes:** nothing; it only reads.
 - **Network:** none.
@@ -396,6 +398,7 @@ Lists the quotes already set apart in an article, and who said each one.
 | It takes | Kind | If left out | What it is |
 | --- | --- | --- | --- |
 | `path` | text | **needed** | [The article](#the-article) |
+| `startLine` | a number | `1` | Only for the next part of a long answer: the nextLine the last one gave. |
 
 - **Changes:** nothing; it only reads.
 - **Network:** none.
@@ -470,6 +473,7 @@ Lists the bullet and numbered lists in an article, so the AI can spot one that w
 | It takes | Kind | If left out | What it is |
 | --- | --- | --- | --- |
 | `path` | text | **needed** | [The article](#the-article) |
+| `startLine` | a number | `1` | Only for the next part of a long answer: the nextLine the last one gave. |
 
 - **Changes:** nothing; it only reads.
 - **Network:** none.
@@ -524,6 +528,7 @@ Lists what’s left to do before you publish: empty image spots, pictures with n
 | --- | --- | --- | --- |
 | `path` | text | **needed** | [The article](#the-article) |
 | `checkLinks` | yes or no | yes | Check http(s) links over the network (default true). Off: only relative links are checked. |
+| `startLine` | a number | `1` | Only for the next part of a long answer: the nextLine the last one gave. |
 
 - **Changes:** nothing; it only reads.
 - **Network:** asks each site the article links to whether the page is there. With `checkLinks` off, none.

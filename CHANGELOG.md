@@ -13,6 +13,7 @@ Short notes for 1.0, with the known limits: [docs/release-notes-1.0.md](docs/rel
 - Google Docs has no quote style, so name the one you use, such as `"google": { "quoteStyle": "Heading 6" }` in `.draftsman/config.json`.
 - `apply_change` makes one accepted change and `undo_change` takes changes back, one at a time.
 - If your computer, the disk or the AI app stops in the middle of a job, your article is the old one or the new one, never half of one, and `undo_change` still works. A full disk or a read-only folder gives a plain message and changes nothing. With the same article open in two AI apps, the second is told that it changed.
+- Reports of hundreds of pages work. The AI gets long lists in parts that say so, instead of an answer its app may cut. `review_article` checks links at many sites at once, at most 3 at any one, and stops in time for your AI app, saying how many are left ([times](docs/long-articles.md)).
 - Safer with files other people send you: a Word file built to fill your memory is refused with the reason, and an article can't get a picture from outside its folder or the working folder read, exported or uploaded, not even through a link ([the limits](docs/untrusted-files.md)).
 
 **Images**

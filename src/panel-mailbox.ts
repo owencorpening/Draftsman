@@ -17,6 +17,7 @@ import { readBrand, writeBrand } from './brand-store.js';
 import { docxModel } from './formats/docx-model.js';
 import { lockFiles } from './formats/docx-write.js';
 import { FormatError } from './formats/index.js';
+import { saveZip } from './formats/safe-docx.js';
 import { CORRECTION_SCOPES, MAILBOX_VERSION, type AltTextDraft, type BrandCorrection, type LogEntry, type Mailbox, type MailboxFinding } from './mailbox.js';
 import { replaceFile, withLock } from './safe-write.js';
 
@@ -196,7 +197,7 @@ export class PanelMailbox {
     }
     if (exists) await putPart(pkg.zip, BRAND_NS, brandXml(brand), await findPart(pkg.zip, BRAND_NS));
     const part = await putMailbox(pkg.zip, merged.mailbox, stored.found ? stored.part : undefined);
-    const out = await pkg.zip.generateAsync({ type: 'nodebuffer', compression: 'DEFLATE', compressionOptions: { level: 6 } });
+    const out = await saveZip(pkg.zip);
 
     await this.refuseIfOpen(full);
     await replaceFile(full, out);

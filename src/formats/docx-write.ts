@@ -44,7 +44,7 @@ import {
   WP,
   type DocxPackage,
 } from './docx.js';
-import { readBytes, readText } from './safe-docx.js';
+import { readBytes, readText, saveZip } from './safe-docx.js';
 import { FormatError, StaleViewError, type ArticleView, type FormatAdapter, type SavedBlock, type SavedPicture, type Splice, type WriteOptions, type WriteResult } from './types.js';
 
 const PIC = 'http://schemas.openxmlformats.org/drawingml/2006/picture';
@@ -622,7 +622,7 @@ class Editor {
     put('[Content_Types].xml', this.types, 'types');
     put('word/styles.xml', this.styles, 'styles');
     put('word/numbering.xml', this.numbering, 'numbering');
-    return zip.generateAsync({ type: 'nodebuffer', compression: 'DEFLATE', compressionOptions: { level: 6 } });
+    return saveZip(zip);
   }
 }
 

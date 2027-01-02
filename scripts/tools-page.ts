@@ -116,8 +116,9 @@ export const GROUPS: { title: string; tools: Record<string, Entry> }[] = [
     title: 'Images',
     tools: {
       find_slots: {
-        seen: '88a951f5',
+        seen: '29417b8a',
         does: 'Lists the image spots in an article: the places marked as waiting for a picture.',
+        defaults: { startLine: { value: 1 } },
         example: {
           ask: 'Which pictures does article.md still need?',
           args: { path: article },
@@ -196,8 +197,9 @@ export const GROUPS: { title: string; tools: Record<string, Entry> }[] = [
     title: 'Tables and figures',
     tools: {
       find_tables: {
-        seen: 'f178fbf8',
+        seen: '3c70ecad',
         does: 'Lists the tables in an article, with their columns and rows. It also lists pictures that may be tables: those with no record of where they came from. It can’t see what a picture shows, so the AI has to look.',
+        defaults: { startLine: { value: 1 } },
         example: { ask: 'What tables are in article.md?', args: { path: article }, back: 'Two: “Town size” with 4 columns and 3 rows (line 15), and “Cost” with 2 columns and 5 rows (line 29).' },
       },
       picture_to_table: {
@@ -256,8 +258,9 @@ export const GROUPS: { title: string; tools: Record<string, Entry> }[] = [
     title: 'Pull quotes and covers',
     tools: {
       find_blockquotes: {
-        seen: 'c2339838',
+        seen: '4baa7513',
         does: 'Lists the quotes already set apart in an article, and who said each one.',
+        defaults: { startLine: { value: 1 } },
         example: {
           ask: 'Are any quotes set apart in article.md?',
           args: { path: article },
@@ -302,8 +305,9 @@ export const GROUPS: { title: string; tools: Record<string, Entry> }[] = [
     title: 'Changing the text',
     tools: {
       find_lists: {
-        seen: 'd6d2f556',
+        seen: '9b97da18',
         does: 'Lists the bullet and numbered lists in an article, so the AI can spot one that would be better as a table or a paragraph.',
+        defaults: { startLine: { value: 1 } },
         example: { ask: 'Does article.md have any lists?', args: { path: article }, back: 'One bullet list of 4 items, under “Summary” (line 51).' },
       },
       apply_change: {
@@ -334,9 +338,9 @@ export const GROUPS: { title: string; tools: Record<string, Entry> }[] = [
     title: 'The finished article',
     tools: {
       review_article: {
-        seen: '31dece1b',
+        seen: '3a702b08',
         does: 'Lists what’s left to do before you publish: empty image spots, pictures with no credit or source, missing credits or alt text, figure numbers out of order, pictures without a number when others have one, dead links and more. Apart from those, it suggests a source for a table figure that names none.',
-        defaults: { checkLinks: { value: true } },
+        defaults: { checkLinks: { value: true }, startLine: { value: 1 } },
         network: { short: 'The article’s links', what: 'asks each site the article links to whether the page is there. With `checkLinks` off, none', hosts: ['example.org'] },
         example: { ask: 'Is article.md ready to publish?', args: { path: article }, back: 'Not yet, five things are left: 3 image spots are empty and 2 tables aren’t figures.' },
       },
