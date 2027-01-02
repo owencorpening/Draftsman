@@ -11,8 +11,10 @@ Two products, each paid once: one seat for $149, and ten seats for $990.
 3. The key page (`key-page/`, a Cloudflare Worker) asks Stripe whether that session is paid and holds only pack products.
 4. It signs one key per seat with `signPackKey` from `src/pack-license.ts`, the same function `pack-keys.ts sign` uses. Ten seats is ten keys of one seat each, numbered `<order>-1` to `<order>-10`. Buying two of a product gives twice the keys.
 5. It checks the first key as the panel will, against the public key in `src/pack-license.ts`. If that fails, no key is shown or logged.
-6. It saves the order in its database, then shows the keys with Copy buttons and the steps to unlock the panel.
+6. It saves the order in its database, then shows the keys with Copy buttons and the steps to unlock the panel. With scripts off, the keys are still there and the page says how to copy them.
 7. Opening the same address again shows the same keys. An order can't get a second set, even when the page is loaded several times at once.
+
+When there is no key to show, the page says why and what to do next. It has a "Try again" link where waiting can help. Where it can't, it tells the buyer to ask, at `SUPPORT_EMAIL`, or on Draftsman's page while that isn't set.
 
 A payment that Stripe hasn't confirmed yet shows "Not paid yet". The same address shows the key once it goes through. An order made free with a 100% coupon gets no key.
 
@@ -22,6 +24,7 @@ A payment that Stripe hasn't confirmed yet shows "Not paid yet". The same addres
 
 ## When something goes wrong
 
+- **A buyer writes that the page says "Your key isn't ready".** The signing key doesn't match `src/pack-license.ts`. Nobody else is told, as the Worker's logs are off, and it stops every sale until it is fixed (steps 3 and 5 below).
 - **A buyer closed the page or lost the key.** Stripe's receipt doesn't hold it. Find their payment in Stripe, get its Checkout Session id (`cs_live_...`), and send them `https://draftsman-pack-keys.owencorpening.workers.dev/?session_id=<id>`. It works even if they never reached the page.
 - **Don't run `pack-keys.ts sign` for a Stripe order.** It has its own log, so it would make a second key. Use it only for sales outside Stripe.
 - **Refunds.** A key is checked inside the panel, with no server, so a refund doesn't switch it off.
@@ -60,3 +63,5 @@ On January 1, 2027 (Central time), test purchases of one seat and ten seats with
 ## Tests
 
 `test/key-page.test.ts`, with a stand-in for Stripe and the real table: one and ten seats, a reload, several loads at once, unpaid, free, mixed and other products, test orders on the live page and the other way round, a signing key that doesn't match the panel's, and no secret, id or key in the log.
+
+`test/key-page-accessibility.test.ts` opens every state of the page in a browser: axe, keyboard, what is announced, scripts off, 320 pixels, text at 200%, and contrast in light and dark. Nobody has used it with a real screen reader yet.

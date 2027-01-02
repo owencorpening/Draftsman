@@ -2,30 +2,13 @@
 // what it signs and for whom, and that one order never gets two sets of keys.
 // Stripe is a stand-in; the order log is SQLite, as D1 is.
 
-import { readFile } from 'node:fs/promises';
-import path from 'node:path';
-import { DatabaseSync } from 'node:sqlite';
+import type { DatabaseSync } from 'node:sqlite';
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { handle, type Database, type Env } from '../key-page/worker.js';
+import { handle, type Env } from '../key-page/worker.js';
 import { checkPackKey, newPackKeyPair, PACK_PRODUCT } from '../src/pack-license.js';
-
-const MIGRATION = path.join(import.meta.dirname, '../key-page/migrations/0001_orders.sql');
-const ID = `cs_test_a1${'B2c3'.repeat(14)}`; // 66 characters, as Stripe's are
-const ORDER = 'pi_3TestOrder0001';
-
-function d1(db: DatabaseSync): Database {
-  const statement = (sql: string, values: unknown[] = []) => ({
-    bind: (...v: unknown[]) => statement(sql, v),
-    first: async <T>() => (db.prepare(sql).get(...(values as string[])) as T | undefined) ?? null,
-    all: () => db.prepare(sql).all(...(values as string[])),
-  });
-  return { prepare: (sql) => statement(sql), batch: async <T>(list: unknown[]) => (list as ReturnType<typeof statement>[]).map((s) => ({ results: s.all() as T[] })) };
-}
-
-const item = (product: string, quantity = 1) => ({ quantity, price: { product } });
-const session = (over: object = {}) => ({ livemode: false, payment_status: 'paid', payment_intent: ORDER, line_items: { has_more: false, data: [item('prod_one')] }, ...over });
+import { ID, item, newShop, ORDER, session } from './key-shop.js';
 
 let env: Env;
 let db: DatabaseSync;
@@ -33,11 +16,7 @@ let publicKey: JsonWebKey;
 let errors: ReturnType<typeof vi.spyOn>;
 
 beforeEach(async () => {
-  const pair = await newPackKeyPair();
-  publicKey = pair.publicKey;
-  db = new DatabaseSync(':memory:');
-  db.exec(await readFile(MIGRATION, 'utf8'));
-  env = { DB: d1(db), PACK_PRIVATE_KEY: JSON.stringify(pair.privateKey), STRIPE_KEY: 'rk_test_not_real', STRIPE_MODE: 'test', PRODUCT_ONE: 'prod_one', PRODUCT_TEN: 'prod_ten', TEST_PUBLIC_KEY: JSON.stringify(publicKey) };
+  ({ env, db, publicKey } = await newShop());
   errors = vi.spyOn(console, 'error').mockImplementation(() => {});
 });
 afterEach(() => vi.restoreAllMocks());
