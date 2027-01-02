@@ -47,4 +47,4 @@ The same articles before this was worked on: `review_article` with links took 13
 
 ## Measuring again
 
-`npm run measure-long-articles` makes the articles and prints these tables. It took under 4 minutes here. `-- --sizes 5000,30000` leaves out the largest, and takes about a minute. It needs the test browser: `npm run test-browser` once. Nothing leaves your computer.
+`npm run measure-long-articles` makes the articles and prints these tables. It took under 4 minutes here. `-- --sizes 5000,30000` leaves out the largest, and takes about a minute and a half. It needs the test browser: `npm run test-browser` once. Nothing leaves your computer.
