@@ -280,7 +280,7 @@ describe('copying keys', () => {
     await open('ten seats');
     await tabTo('Copy all keys');
     expect(await press()).toBe('Copied all 10 keys.');
-    expect((await clipboard()).split('\n')).toEqual(await keys());
+    expect((await clipboard()).split(/\r?\n/)).toEqual(await keys()); // Windows gives CRLF back
     expect(await focused()).toBe('Copy all keys');
   });
 
