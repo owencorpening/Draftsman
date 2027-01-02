@@ -1,0 +1,18 @@
+Images in article.docx, in the order they appear.
+
+1. images/01-soil-moisture-and-days-until-dry-for-four-tomato-b-table.png
+   Goes: under "What the meter said", after "The bare bed had lost most of its…"
+   Alt text: Table of four tomato beds by cover and depth. The bare bed dried in 2 days, grass clippings in 3, wood chips in 4 and straw in 5.
+   Caption: Figure 1. Soil moisture and days until dry for four tomato beds, by mulch.
+   Credit: Source: the garden members' own measurements
+   The image links to: files/soil-moisture-and-days-until-dry-for-four-tomato-b-table.csv
+   License: made by Draftsman from the article
+
+BEFORE YOU PUBLISH
+
+- The link "Table of four tomato beds by cover and depth. The bare bed …" on line 9 goes to a file, files/soil-moisture-and-days-until-dry-for-four-tomato-b-table.csv, that readers can't open yet. Put the file online, then change the link in the post to its address.
+- Line 21: A table (5 columns, 4 rows) isn't a figure yet.
+
+Note: Links to web pages were not checked. review_article checks them.
+Note: Fonts, colors, highlighting, underlining, small caps, alignment, page breaks, headers and footers stay in the Word file. Check the numbers of its numbered lists: letters become numbers, and a new list always starts at 1.
+Note: The cover images/which-mulch-kept-the-beds-damp-cover.png was made for this article but isn't in it, so it isn't in this copy.

@@ -1,0 +1,11 @@
+{
+  "about": "Written by Draftsman’s export_article. It says which files here a new export may replace.",
+  "article": "article.docx",
+  "files": {
+    "files/soil-moisture-and-days-until-dry-for-four-tomato-b-table.csv": "2b5ba90cbe5b0ed9284804186146d6d87aa124b68c3559f4a7f86ee5d8f0d331",
+    "images/01-soil-moisture-and-days-until-dry-for-four-tomato-b-table.png": "b3948bf5232778ed3d4b36fff2b1f795a917a452dca4c46f0710c56d6f1ac37e",
+    "article.html": "3c39b0a0c1c9bbc469facef476c7c6b029d775fb3a9ffdba1b23944820995159",
+    "article.md": "229178bfd6f1b4814b4b53edbcd1e3a7056cd60fd4b8bdb070cd34514d689886",
+    "image-list.txt": "c2a0db64fd0fbb62fde21981357ed522519235a5631d3ac8e31aac6252228017"
+  }
+}

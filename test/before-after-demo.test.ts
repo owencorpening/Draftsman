@@ -1,8 +1,10 @@
 // demo/before-after/: the drafts have what each demo needs, and every file
 // their READMEs name is there. The after/ files are Draftsman's own work, so
-// this checks that their links work, not what they say.
+// this checks that their links work, not what they say, except for the numbers
+// of the table that was typed from a screenshot.
 
-import { existsSync, readFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 
 import { describe, expect, it } from 'vitest';
@@ -54,7 +56,47 @@ describe.each(['one-prompt', 'tables'])('the %s README', (demo) => {
     const dir = path.join(root, demo, 'after/markdown');
     const text = readFileSync(path.join(dir, 'article.md'), 'utf8');
     const local = [...text.matchAll(/\]\((?!https?:)([^)]+)\)/g)].map((m) => decodeURI(m[1]!));
-    expect(local.length).toBeGreaterThan(2);
+    expect(local.length).toBeGreaterThan(1); // at least a picture and a data file, or two pictures
     expect(local.filter((f) => !existsSync(path.join(dir, f)))).toEqual([]);
+  });
+});
+
+describe('the table typed from the screenshot', () => {
+  const tables = path.join(root, 'tables');
+  // Read off mulch-screenshot.png by a person. The hash ties them to that picture.
+  const PICTURE = 'fed43f68d8f974892a12875bfb40ec5c886e3bdc8ab99ee7df9c03a7a8ce535e';
+  const HEADER = ['Cover', 'Depth', 'Moisture, day 1', 'Moisture, day 3', 'Days until dry'];
+  const ROWS = [
+    ['None', '0 cm', '38%', '14%', '2'],
+    ['Grass clippings', '3 cm', '41%', '22%', '3'],
+    ['Wood chips', '5 cm', '40%', '27%', '4'],
+    ['Straw', '8 cm', '42%', '31%', '5'],
+  ];
+
+  it('is checked against the picture these numbers were read from', () => {
+    expect(createHash('sha256').update(readFileSync(path.join(tables, 'mulch-screenshot.png'))).digest('hex')).toBe(PICTURE);
+  });
+
+  it.each(['markdown/article.md', 'word/article.docx'])('%s has its numbers as a real table, in the picture’s place', async (file) => {
+    const text = await read(`tables/after/${file}`);
+    const found = findTables(text);
+    expect(found).toHaveLength(1);
+    expect([found[0]!.header, found[0]!.rows]).toEqual([HEADER, ROWS]);
+    const at = text.split('\n').slice(0, found[0]!.startLine).filter((l) => l.startsWith('## ')).at(-1);
+    expect(at).toBe('## The same numbers, straight from the spreadsheet');
+    // The one picture left is the other table's figure, with its caption and source line.
+    expect(findRefs(text).images).toHaveLength(1);
+    expect(text).not.toContain('mulch-screenshot.png');
+    expect(text).toMatch(/Figure 1\. Soil moisture[^\n]*\n+[^\n]*Source: the garden members/);
+  });
+
+  it.each(['markdown', 'word'])('the %s figure and its CSV have the same numbers, and no Google Sheet', (format) => {
+    const dir = path.join(tables, 'after', format);
+    const json = readdirSync(path.join(dir, 'images')).find((f) => f.endsWith('-table.provenance.json'))!;
+    const made = JSON.parse(readFileSync(path.join(dir, 'images', json), 'utf8')) as { table: { header: string[]; rows: string[][] }; sheet: unknown };
+    expect([made.table.header, made.table.rows, made.sheet]).toEqual([HEADER, ROWS, null]);
+    const csv = readFileSync(path.join(dir, readdirSync(dir).find((f) => f.endsWith('.csv'))!), 'utf8');
+    const cell = (c: string) => (c.includes(',') ? `"${c}"` : c);
+    expect(csv.replace(/^\uFEFF/, '').trim().split(/\r?\n/)).toEqual([HEADER, ...ROWS].map((r) => r.map(cell).join(',')));
   });
 });
