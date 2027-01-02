@@ -14,7 +14,7 @@
     "node": ">=22.12"
   },
   "bin": {
-    "draftsman": "dist/server.js"
+    "draftsman": "dist/start.js"
   },
   "files": [
     "dist",
@@ -46,6 +46,7 @@
     "gdocs-panel": "tsx scripts/build-gdocs-panel.ts",
     "check-names": "bash scripts/check-private-names.sh",
     "check-clients": "bash scripts/check-clients.sh",
+    "release:check": "tsx scripts/check-release.ts",
     "release:prepare": "tsx scripts/prepare-release.ts",
     "google-client": "tsx scripts/write-google-client.ts",
     "mcpb": "npm ci --no-audit --no-fund && tsx scripts/build-mcpb.ts",

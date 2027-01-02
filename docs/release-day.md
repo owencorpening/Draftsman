@@ -6,28 +6,44 @@ Rehearsed on 2027-01-01 in a throwaway copy of `main` at `776a4a7`: what was run
 
 ## What has to be true first
 
-What the repo, GitHub and the live site showed on 2027-01-01. "Unknown" means only Owen can see it.
+Ask, any day, from an up-to-date `main`:
+
+```bash
+cd ~/dev/Draftsman && git switch main && git pull && npm run release:check
+```
+
+It only reads. It prints a line for each thing below, with what to do, and ends with YES or NO. It can't see the rows marked "Only you", so a YES still leaves those to check. With no internet or without `gh` it says what it couldn't check, and that isn't a YES.
+
+What it said on 2027-01-02, at `9781ab3`: **NO**. The VS Code run is missing, and CI was still running on the newest commit.
 
 | What | State | How to tell, or what to do |
 | --- | --- | --- |
-| Google's brand verification of the OAuth client has passed. SPEC.md calls it the release blocker | **Unknown** | Google Cloud console, Google Auth Platform, Branding. The two pages it needs are up: [home page](https://owensappliedthinking.com/tools/draftsman/) and [privacy policy](https://owensappliedthinking.com/tools/draftsman/privacy/) |
-| The npm token works on the day | **Unknown** | `NPM_TOKEN` was stored on Nov 28. On npmjs.com, Access Tokens, check that it hasn't expired, may publish new packages, and has "Bypass 2FA" on. If not, make a new one and run `gh secret set NPM_TOKEN` |
-| The Marketplace trusts the release workflow | **Unknown** | marketplace.visualstudio.com/manage, publisher `owencorpening`, Trusted Publishing: repository `owencorpening/Draftsman`, workflow `release.yml` |
-| The Open VSX token works | **Unknown** | `OVSX_PAT` was stored on Nov 28; the `owencorpening` namespace exists. On open-vsx.org, Access Tokens, check it is still there |
-| The pack's public key is in the code | **Open** | `PACK_PUBLIC_KEY` in `src/pack-license.ts` is `null`, so no pack key unlocks anything. [pack-license.md](pack-license.md), step 1. 1.0.0 can go out without it, but then the pack can't be sold until 1.0.1 |
-| The Word panel has a home | **Open** | Its address answers 404. The plan is in [word-panel-hosting.md](word-panel-hosting.md) and waits for a yes or no on [oat-tools #233](https://github.com/owencorpening/oat-tools/issues/233). It comes after the release, so it doesn't block it; the panel's guide won't work until it is done |
-| The repo stays public, or the changes for a private one are made | **Open** | [Below](#if-the-repo-goes-private). Decide before the tag |
+| Main is green, and the checkout is the same | **Changes daily** | CI was running when this was written. The last finished run on `main` had failed on Windows, on a test that [#179](https://github.com/owencorpening/Draftsman/pull/179) corrected |
+| 1.0.0 can be prepared, and its tag is free | **Ready** | CI also runs the tests on the prepared version, on every change |
+| The name and version are free on npm, the Marketplace and Open VSX | **Ready** | Only 0.1.0 was ever used on npm, in 2020 |
+| The site's two pages answer | **Ready** | [Home page](https://owensappliedthinking.com/tools/draftsman/) and [privacy policy](https://owensappliedthinking.com/tools/draftsman/privacy/) |
+| The five secrets the workflow uses are stored | **Ready** | `NPM_TOKEN`, `OVSX_PAT` and Google's two on Nov 28, `PRIVATE_NAMES` on Nov 25. That they are stored doesn't mean they still work: see below |
+| The pack's public key is in the code | **Open, can wait** | `PACK_PUBLIC_KEY` in `src/pack-license.ts` is `null`, so no pack key unlocks anything. [pack-license.md](pack-license.md), step 1. 1.0.0 can go out without it, but then the pack can't be sold until 1.0.1 |
+| The Word panel has a home | **Open, can wait** | Its address answers 404. The plan is in [word-panel-hosting.md](word-panel-hosting.md). The change it needs is written and waits for a yes: merge [oat-tools #240](https://github.com/owencorpening/oat-tools/pull/240). The panel's guide won't work until it is online |
+| Google's brand verification of the OAuth client has passed. SPEC.md calls it the release blocker | **Only you** | Google Cloud console, Google Auth Platform, Branding |
+| The npm token works on the day | **Only you** | On npmjs.com, Access Tokens, check that it hasn't expired, may publish new packages, and has "Bypass 2FA" on. If not, make a new one and run `gh secret set NPM_TOKEN` |
+| The Marketplace trusts the release workflow | **Only you** | marketplace.visualstudio.com/manage, publisher `owencorpening`, Trusted Publishing: repository `owencorpening/Draftsman`, workflow `release.yml` |
+| The Open VSX token works | **Only you** | The `owencorpening` namespace exists. On open-vsx.org, Access Tokens, check the token is still there |
+| The repo stays public, or the changes for a private one are made | **Only you** | It is public. [Below](#if-the-repo-goes-private). Decide before the tag |
 
 From SPEC.md's definition of done, the items that need Owen:
 
 | Item | State | Evidence |
 | --- | --- | --- |
-| 1. A new user on a clean machine, finished in under 15 minutes | **Open** | No record of such a run |
-| 2. A recorded run on the demo article in VS Code and in Claude Code | **Open** | [demo/runs](../demo/runs/) has Word and Google Docs runs in Claude Code, and no markdown run in either app |
-| 16. Three real articles made with it and published | **Unknown** | Nothing in the repo says which |
-| 17. Word: the recorded run | **Done** | [claude-code-word.md](../demo/runs/claude-code-word.md) |
-| 17. Word: the author opens the result in Word | **Unknown** | Nothing in the repo says so |
-| 18. Google Docs: the recorded run | **Done** | [claude-code-gdocs.md](../demo/runs/claude-code-gdocs.md), [#22](https://github.com/owencorpening/Draftsman/issues/22) closed |
+| 1. A new user on a clean machine, finished in under 15 minutes | **Only you** | No record of such a run |
+| 2. A recorded run on the demo article in Claude Code | **Ready** | [claude-code-markdown.md](../demo/runs/claude-code-markdown.md) |
+| 2. The same in VS Code | **Open** | Use the prompt in [manual-client-checks.md](manual-client-checks.md) and save the run as `demo/runs/vscode-markdown.md` |
+| 16. Three real articles made with it and published | **Only you** | Nothing in the repo says which |
+| 17. Word: the recorded run | **Ready** | [claude-code-word.md](../demo/runs/claude-code-word.md) |
+| 17. Word: the author opens the result in Word | **Only you** | Nothing in the repo says so |
+| 18. Google Docs: the recorded run | **Ready** | [claude-code-gdocs.md](../demo/runs/claude-code-gdocs.md), [#22](https://github.com/owencorpening/Draftsman/issues/22) closed |
+
+**Changed since January 1:** the demo article's run in Claude Code is recorded, so only the VS Code half of item 2 is left. CI now tests the prepared version. The Word panel's home went from a question to a pull request to merge. The rest is as it was.
 
 ## The steps
 
@@ -35,7 +51,7 @@ Run them in order, on one day: once step 2 is merged, the plugin asks npm for `d
 
 ### 1. Prepare the version
 
-CI never tests the prepared version, so a test that fails only then shows up here first. Run this step once a few days early too, and throw it away: `git worktree remove --force ~/dev/Draftsman-release && git branch -D release-1-0-0`.
+CI tests the prepared version on every change, so this should hold no surprise. To see it for yourself a few days early, run this step and throw it away: `git worktree remove --force ~/dev/Draftsman-release && git branch -D release-1-0-0`.
 
 In a worktree of its own, so that nothing in the main checkout is touched:
 
@@ -71,10 +87,10 @@ gh run watch $(gh run list --workflow ci.yml --branch main --commit $(git rev-pa
 
 ### 3. Push the tag. This publishes
 
-Last look: every row above that you need is true, and nobody has the name or version:
+Last look, from `origin/main` as step 2 left it: `npm run release:check` ends with YES, and so do you on the rows only you can see.
 
 ```bash
-npm view draftsman version     # must say 404. Only 0.1.0 was ever used (2020), so 1.0.0 is free
+npm run release:check          # must end with YES
 git tag v1.0.0 origin/main && git push origin v1.0.0
 sleep 10; gh run watch $(gh run list --workflow release.yml --limit 1 --json databaseId --jq '.[0].databaseId')
 ```

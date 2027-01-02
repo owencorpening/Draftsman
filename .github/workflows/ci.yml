@@ -68,6 +68,52 @@ jobs:
           path: test/output/
           if-no-files-found: ignore
 
+  node-versions:
+    name: Installs on Node ${{ matrix.node }}
+    # package.json promises Node 22.12 or later. This installs the packed
+    # package and lists its tools on the oldest one promised, the newest 22 and
+    # the newest release; the whole suite runs on 24 above.
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        node: ['22.12.0', '22', 'latest']
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ matrix.node }}
+          check-latest: true
+          cache: npm
+      - run: node --version
+      - run: npm ci
+      - run: npx vitest run test/package.test.ts
+        env:
+          DRAFTSMAN_TEST_PACK: '1'
+
+  old-node:
+    name: Says what it needs on an old Node
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 18
+      - name: One line, and a failing exit code
+        run: |
+          code=0
+          node dist/start.js > said.txt 2>&1 < /dev/null || code=$?
+          cat said.txt
+          test "$code" = 1
+          test "$(wc -l < said.txt)" = 1
+          grep -q "needs Node .* or later, and this is Node $(node -p process.versions.node)\." said.txt
+
   release-prep:
     name: Tests pass after the release prep
     # The release workflow tests the repo as npm run release:prepare leaves it:
