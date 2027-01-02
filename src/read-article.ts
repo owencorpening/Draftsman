@@ -29,6 +29,9 @@ const MODEL_SIDE = 7000;
 /** A picture file larger than this isn't opened. */
 const OPEN_BYTES = 25 * 1024 * 1024;
 
+/** Opening a picture takes four bytes a pixel, however small its file is: this many are 800 MB. Phones take up to 200 megapixels. */
+const MAX_PIXELS = 200_000_000;
+
 /** A picture written into the markdown itself: thousands of characters that say nothing. */
 const DATA_URL = /(data:image\/[a-z0-9.+-]+;base64,)[A-Za-z0-9+/=]{40,}/gi;
 const shortened = (line: string) => line.replace(DATA_URL, '$1…');
@@ -135,6 +138,7 @@ export async function viewPicture(o: PictureOptions, args: { path: string; line:
   } catch {
     // A WebP, or a header that can't be read: Chrome finds out when it opens it.
   }
+  if ((size.width ?? 0) * (size.height ?? 0) > MAX_PIXELS) return without(`This picture says it is ${size.width} by ${size.height} pixels, too large to open.`);
   const side = Math.max(size.width ?? 0, size.height ?? 0);
   let data = found;
   let mimeType = type;

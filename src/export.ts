@@ -18,6 +18,7 @@ import path from 'node:path';
 
 import MarkdownIt from 'markdown-it';
 
+import { locate, PROBLEM, readArticleFile } from './article-files.js';
 import { articleRef, Articles, type Article } from './articles.js';
 import { titleLine } from './carousel.js';
 import { docxCopy, type DocxCopy } from './formats/index.js';
@@ -463,11 +464,11 @@ export class Exporter {
     if (!href || hasScheme(href) || /^[#/?]/.test(href) || !localPath(href)) return href;
     const from = path.resolve(article.dir, localPath(href));
     const what = `The link${words ? ` "${short(words)}"` : ''} on line ${line}`;
-    if (DATA_FILE.test(from) && existsSync(from) && (await this.inside(from))) {
+    if (DATA_FILE.test(from) && !(await locate(from, [this.o.cwd])).problem) {
       let to = copied.get(from);
       if (!to) {
-        const bytes = await readFile(from).catch(() => undefined);
-        if (bytes) {
+        const bytes = await readArticleFile(from, [this.o.cwd]);
+        if (typeof bytes !== 'string') {
           const name = fileName(path.basename(from), path.extname(from).slice(1).toLowerCase());
           to = `${DATA}/${name}`;
           for (let n = 2; files.has(to); n++) to = `${DATA}/${name.replace(/(\.[^.]+)$/, `-${n}$1`)}`;
@@ -528,11 +529,12 @@ export class Exporter {
     if (!src || hasScheme(src)) return missing(src ? `its address, ${short(src)}, isn't one a copy can be made from` : 'it has no address');
     const file = path.resolve(article.dir, localPath(src));
     const shown = path.relative(article.dir, file).split(path.sep).join('/');
+    const bytes = await readArticleFile(file, [article.dir, this.o.cwd]);
+    if (bytes === 'outside') return missing(`${shown} ${PROBLEM.outside}`);
     const prov = await provenance(file.replace(/\.[^./\\]+$/, '') + '.provenance.json');
     const kept = { ...(prov ? { prov } : {}), from: [file] };
-    if (!existsSync(file)) return { ...missing(`there is no file ${shown}`), ...kept };
-    const bytes = await readFile(file).catch(() => undefined);
-    if (!bytes) return { ...missing(`${shown} can't be read`), ...kept };
+    if (bytes === 'missing') return { ...missing(`there is no file ${shown}`), ...kept };
+    if (bytes === 'large') return { ...missing(`${shown} ${PROBLEM.large}`), ...kept };
     const type = pictureType(bytes);
     if (!type) return { ...missing(`${shown} isn't a PNG, JPEG, GIF, WebP, AVIF or SVG picture`), ...kept };
     return { status: 'copied', bytes, type, name: path.basename(file), ours: file.startsWith(imagesDir + path.sep), own: await saidOwn(file), ...kept };

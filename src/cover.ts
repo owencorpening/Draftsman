@@ -6,6 +6,7 @@ import { existsSync } from 'node:fs';
 import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 
+import { PROBLEM, readArticleFile } from './article-files.js';
 import { articleRef, Articles, type Article } from './articles.js';
 import { titleLine } from './carousel.js';
 import { OBJECT_PREFIX } from './formats/index.js';
@@ -241,8 +242,8 @@ export class Covers {
 
     const shown = path.basename(file);
     const refuse = (why: string) => new ImageError(`${shown} can't be used on a cover: ${why}. Place an image that passes check_license, or make the cover without a photo.`);
-    const bytes = await readFile(file).catch(() => undefined);
-    if (!bytes) throw refuse('its file is missing');
+    const bytes = await readArticleFile(file, [dir, this.o.cwd]);
+    if (typeof bytes === 'string') throw refuse(bytes === 'missing' ? 'its file is missing' : `it ${PROBLEM[bytes]}`);
     const prov = await readProvenance(file);
     if (!prov) throw refuse('it has no readable provenance file, so nothing shows it passed the license check');
     if (prov.kind !== undefined && prov.kind !== 'image') throw refuse('it isn’t a photo but an image Draftsman drew');

@@ -10,9 +10,9 @@
 // --pick`): under drive.file, Google answers 403 or 404 for any other Doc, and
 // that becomes an error saying to pick it first.
 
-import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 
+import { readArticleFile } from './article-files.js';
 import type { Google } from './google.js';
 import { GoogleError } from './google.js';
 import { printSize } from './figure-size.js';
@@ -44,6 +44,8 @@ export interface GdocAdapterOptions extends GdocOptions {
   drive?: PictureDrive;
   /** The folder on this computer a Doc's pictures are found in, by document ID. */
   folder: (documentId: string) => string;
+  /** The working folder: a picture may come from there too. */
+  cwd?: string;
 }
 
 /** The working folder's place for a Doc's files: .draftsman/gdocs/<document ID>. */
@@ -79,17 +81,18 @@ function pictureNotes(splices: Splice[], report: PictureReport): string[] {
 }
 
 /** A local picture's print size; undefined for a web address or one without a print size. The writer fits it to the Doc's text width. */
-async function fileSize(dir: string, src: string): Promise<{ width: number; height: number } | undefined> {
+async function fileSize(dir: string, roots: readonly string[], src: string): Promise<{ width: number; height: number } | undefined> {
   if (/^https?:\/\//i.test(src)) return undefined;
-  const bytes = await readFile(path.resolve(dir, decodeURI(src))).catch(() => undefined);
-  return (bytes && printSize(bytes)) || undefined;
+  const bytes = await readArticleFile(path.resolve(dir, decodeURI(src)), [dir, ...roots]);
+  return (typeof bytes !== 'string' && printSize(bytes)) || undefined;
 }
 
 /** Said after a write to a Doc with several tabs, so nobody looks for the change in another one. */
 const tabNote = (tab: ArticleView['tab']): string[] => (tab && tab.count > 1 ? [`This Doc has ${tab.count} tabs. The change is in the tab "${tab.title}" only.`] : []);
 
 export function gdocAdapter(o: GdocAdapterOptions): FormatAdapter {
-  const { docs, drive, folder: docFolder, ...options } = o;
+  const { docs, drive, folder: docFolder, cwd, ...options } = o;
+  const roots = cwd === undefined ? [] : [cwd];
   // Another tab is an article of its own: its pictures and carousel don't mix with the first tab's.
   const folder = ({ target, tab }: ArticleView) => (tab && tab.count > 1 && tab.id !== FIRST_TAB ? path.join(docFolder(target), tab.id) : docFolder(target));
   return {
@@ -103,7 +106,7 @@ export function gdocAdapter(o: GdocAdapterOptions): FormatAdapter {
     },
     async write(view: ArticleView, newText: string, writeOptions: WriteOptions = {}): Promise<WriteResult> {
       const dir = folder(view);
-      const session = drive ? pictureSession(drive, dir) : undefined;
+      const session = drive ? pictureSession(drive, dir, roots) : undefined;
       // A picture an undo puts back goes in again from its file, found by the ID it had.
       const traced = await pictureIndex(dir);
       // One Draftsman has no file of goes in from the copy kept with the change that took it out.
@@ -119,7 +122,7 @@ export function gdocAdapter(o: GdocAdapterOptions): FormatAdapter {
           ...(session
             ? {
                 imageUri: (src: string) => (kept.has(src) ? session.imageUri('pasted-picture', Buffer.from(kept.get(src)!.bytes, 'base64')) : session.imageUri(src)),
-                pictureSize: async (src: string) => (kept.has(src) ? kept.get(src)!.size : fileSize(dir, src)),
+                pictureSize: async (src: string) => (kept.has(src) ? kept.get(src)!.size : fileSize(dir, roots, src)),
               }
             : {}),
         });
@@ -207,5 +210,5 @@ export function pickedDocs(google: Pick<Google, 'docs' | 'unavailable'>): DocsCl
 
 /** The Google Docs adapter the tools use: this sign-in's Docs calls, and the Google class uploading pictures. */
 export function googleDocsAdapter(google: Google, cwd: string, options: GdocOptions = {}): FormatAdapter {
-  return gdocAdapter({ ...options, docs: pickedDocs(google), drive: google, folder: gdocFolder(cwd) });
+  return gdocAdapter({ ...options, docs: pickedDocs(google), drive: google, folder: gdocFolder(cwd), cwd });
 }

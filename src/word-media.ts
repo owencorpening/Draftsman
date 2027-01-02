@@ -6,8 +6,10 @@
 
 import { createHash } from 'node:crypto';
 import { existsSync } from 'node:fs';
-import { readdir, readFile } from 'node:fs/promises';
+import { readdir } from 'node:fs/promises';
 import path from 'node:path';
+
+import { readArticleFile } from './article-files.js';
 
 const OURS = /^docx:word\/media\/draftsman-([0-9a-f]{12})\.[a-z]+$/;
 const IMAGE = /\.(png|jpe?g|gif|webp)$/i;
@@ -36,8 +38,11 @@ export async function wordMediaFiles(imagesDir: string): Promise<Map<string, str
   for (const name of (await readdir(imagesDir)).sort()) {
     if (!IMAGE.test(name)) continue;
     const file = path.join(imagesDir, name);
+    // A link here that leads out of the article's folder isn't one of its pictures.
+    const bytes = await readArticleFile(file, [path.dirname(imagesDir)]);
+    if (typeof bytes === 'string') continue;
     const hex = createHash('sha256')
-      .update(await readFile(file))
+      .update(bytes)
       .digest('hex')
       .slice(0, 12);
     index.set(hex, [...(index.get(hex) ?? []), file]);

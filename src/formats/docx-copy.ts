@@ -6,6 +6,7 @@
 import type { Element } from '@xmldom/xmldom';
 
 import { A, bodyBlocks, child, elements, hiddenInWord, is, MEDIA_PREFIX, paragraphKind, readDocx, W, wval, type DocxPackage } from './docx.js';
+import { readBytes } from './safe-docx.js';
 import { StaleViewError, type ArticleView } from './types.js';
 
 export interface DocxCopy {
@@ -125,6 +126,6 @@ export async function docxCopy(view: ArticleView): Promise<DocxCopy> {
   return {
     lines: pageLines(pkg, view, blocks),
     differs: [...differs].map(([what, lines]) => ({ what, lines })),
-    picture: async (url) => pkg.zip.file(url.slice(MEDIA_PREFIX.length))?.async('nodebuffer'),
+    picture: async (url) => readBytes(pkg.zip, url.slice(MEDIA_PREFIX.length)),
   };
 }

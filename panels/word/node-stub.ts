@@ -6,4 +6,5 @@ const missing = (name: string) => () => {
 };
 export const createHash = missing('createHash');
 export const readFile = missing('readFile');
+export const stat = missing('stat');
 export default new Proxy({}, { get: (_t, key) => missing(`path.${String(key)}`) });
