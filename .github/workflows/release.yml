@@ -148,10 +148,15 @@ jobs:
         with:
           name: vsix
           path: extension
+      # --skip-duplicate, for both stores: when one of them fails, "Re-run failed
+      # jobs" runs this job again from the top, and a store that has this version
+      # already is passed over rather than stopping the job. Any other failure
+      # still stops it. npm isn't in this job, so a re-run doesn't touch it.
+      #
       # Trusted Publishing is set up on the Marketplace for publisher
       # owencorpening, repository owencorpening/Draftsman, workflow release.yml.
       - name: Publish to the Visual Studio Marketplace
-        run: npx vsce publish --oidc --packagePath draftsman-mark.vsix
+        run: npx vsce publish --oidc --skip-duplicate --packagePath draftsman-mark.vsix
       # Open VSX registers a trusted publisher only for an extension that
       # already has a version, so the first release uses the OVSX_PAT secret.
       # After it, register the trusted publisher on open-vsx.org
@@ -165,10 +170,10 @@ jobs:
         run: |
           if [ -n "$OVSX_TOKEN" ]; then
             echo "Publishing with the OVSX_PAT secret"
-            OVSX_PAT="$OVSX_TOKEN" npx ovsx publish draftsman-mark.vsix
+            OVSX_PAT="$OVSX_TOKEN" npx ovsx publish --skip-duplicate draftsman-mark.vsix
           else
             echo "No OVSX_PAT secret: publishing with Trusted Publishing"
-            npx ovsx publish --trusted-publishing draftsman-mark.vsix
+            npx ovsx publish --trusted-publishing --skip-duplicate draftsman-mark.vsix
           fi
 
   claude-desktop:
