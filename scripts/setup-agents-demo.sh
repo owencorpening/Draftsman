@@ -1,60 +1,69 @@
 #!/usr/bin/env bash
 # Sets up two fresh demo folders for recording the agents demo
 # (docs/agents-demo-video.md): one for Claude Code, one for Gemini CLI, each
-# with the demo article as post.md and Draftsman connected to this clone's
-# build. Installs nothing and never prints a key.
+# with the demo article as post.md, and a script that starts the app there with
+# this clone's build of Draftsman, and with your account name hidden. Installs
+# nothing, changes no app's settings and never prints a key.
 #
 #   npm run build && bash scripts/setup-agents-demo.sh
 #
-# Folders go in $DEMO_DIR, ~/draftsman-demo/agents by default. An existing one
-# is moved aside to agents-old-<date-time>, never deleted.
+# Everything goes in $DEMO_DIR, /var/tmp/draftsman-demo/agents by default:
+# outside your home folder, so that no path on screen has your name in it. An
+# existing one is moved aside to agents-old-<date-time>, never deleted.
 
 set -euo pipefail
 
 repo="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-server="$repo/dist/server.js"
-demo="${DEMO_DIR:-$HOME/draftsman-demo/agents}"
+demo="${DEMO_DIR:-/var/tmp/draftsman-demo/agents}"
+# shellcheck source=scripts/demo-common.sh
+source "$repo/scripts/demo-common.sh"
 
-[[ -f "$server" ]] || { echo "No $server: run npm run build first." >&2; exit 2; }
-
-if [[ -e "$demo" ]]; then
-  old="$demo-old-$(date +%Y%m%d-%H%M%S)"
-  mv "$demo" "$old"
-  echo "Moved the old demo folder to $old"
-fi
+fresh_demo
+write_server
 mkdir -p "$demo/claude" "$demo/gemini/.gemini"
 cp "$repo/demo/article.md" "$demo/claude/post.md"
 cp "$repo/demo/article.md" "$demo/gemini/post.md"
 
-# Gemini CLI reads the project's .gemini/settings.json.
-printf '{\n  "mcpServers": {\n    "draftsman": {\n      "command": "node",\n      "args": ["%s"]\n    }\n  }\n}\n' "$server" >"$demo/gemini/.gemini/settings.json"
+# Claude Code: only Draftsman, none of your own settings, servers, plugins or
+# CLAUDE.md, and demo mode, which hides your email (code.claude.com/docs/en/env-vars).
+printf '{ "mcpServers": { "draftsman": { "command": "%s" } } }\n' "$demo/server.sh" >"$demo/claude-mcp.json"
+cat >"$demo/claude.sh" <<EOF
+#!/usr/bin/env bash
+cd "$demo/claude" && clear
+export IS_DEMO=1 CLAUDE_CODE_DISABLE_CLAUDE_MDS=1
+exec claude --setting-sources project,local --strict-mcp-config --mcp-config "$demo/claude-mcp.json"
+EOF
 
-ok() { printf '  %-34s %s\n' "$1" "$2"; }
+# Gemini CLI reads the folder's .gemini/settings.json once the folder is
+# trusted. Trusted here for this session only, so your trust list stays as it is.
+printf '{\n  "ui": { "showUserIdentity": false, "hideTips": true },\n  "mcpServers": { "draftsman": { "command": "%s" } }\n}\n' "$demo/server.sh" >"$demo/gemini/.gemini/settings.json"
+cat >"$demo/gemini.sh" <<EOF
+#!/usr/bin/env bash
+cd "$demo/gemini" && clear
+export GEMINI_CLI_TRUST_WORKSPACE=true
+exec gemini
+EOF
+chmod +x "$demo/claude.sh" "$demo/gemini.sh"
+
 echo
 echo "Checks:"
-if node -e 'const [a, b] = process.versions.node.split(".").map(Number); process.exit(a > 22 || (a === 22 && b >= 12) ? 0 : 1)'; then ok "Node 22.12 or later" "yes ($(node --version))"; else ok "Node 22.12 or later" "NO ($(node --version))"; fi
-
+check_common
+# Each app's own "mcp list", in a throwaway home folder: no model runs and your settings aren't touched.
+box="$(mktemp -d)"
+trap 'rm -rf "$box"' EXIT
+mkdir -p "$box/home" "$box/claude" "$box/tmp"
 if command -v claude >/dev/null; then
-  # Local scope: only this folder sees it.
-  (cd "$demo/claude" && claude mcp add draftsman -- node "$server" >/dev/null)
-  if (cd "$demo/claude" && claude mcp list 2>/dev/null | grep -Eq '^draftsman: .*Connected'); then ok "Claude Code sees Draftsman" "yes"; else ok "Claude Code sees Draftsman" "NO: run claude mcp list in $demo/claude"; fi
+  if (cd "$box/claude" && export HOME="$box/home" TMPDIR="$box/tmp" XDG_CACHE_HOME="$box/home/.cache" && claude mcp add draftsman -- "$demo/server.sh" >/dev/null 2>&1 && claude mcp list 2>/dev/null </dev/null) | grep -Eq '^draftsman: .*Connected'; then ok "Claude Code sees Draftsman" "yes"; else ok "Claude Code sees Draftsman" "NO: start $demo/claude.sh and type /mcp"; fi
 else
   ok "Claude Code installed" "NO"
 fi
-
 if command -v gemini >/dev/null; then
-  ok "Gemini CLI installed" "yes ($(gemini --version 2>/dev/null | head -1))"
+  if (cd "$demo/gemini" && HOME="$box/home" TMPDIR="$box/tmp" GEMINI_CLI_TRUST_WORKSPACE=true gemini mcp list </dev/null 2>&1) | grep -Ei 'draftsman.*connected' | grep -Eiqv 'disconnected'; then ok "Gemini CLI sees Draftsman" "yes"; else ok "Gemini CLI sees Draftsman" "NO: start $demo/gemini.sh and type /mcp"; fi
 else
   ok "Gemini CLI installed" "NO: npm install -g @google/gemini-cli, then run gemini once to sign in"
 fi
 
-if [[ -n "${DRAFTSMAN_PIXABAY_KEY:-}" ]] || secret-tool lookup service draftsman account pixabay >/dev/null 2>&1; then
-  ok "Pixabay key" "found"
-else
-  ok "Pixabay key" "NOT FOUND (see the README's Keys section)"
-fi
-
 echo
 echo "Ready in $demo:"
-echo "  claude/  post.md, Draftsman connected for this folder only"
-echo "  gemini/  post.md and .gemini/settings.json; run 'gemini trust' there once"
+echo "  claude.sh   starts Claude Code for clip A, in claude/"
+echo "  gemini.sh   starts Gemini CLI for clip B, in gemini/"

@@ -120,7 +120,7 @@ If your folder is under git, your own commits are another way back.
 
 ## Video script
 
-A 2 to 3 minute walkthrough of the first run in VS Code with Copilot. Record it from the clean demo setup in [Recording the walkthroughs](../recording.md), with the key and Google sign-in already done off camera.
+A 2 to 3 minute walkthrough of the first run in VS Code with Copilot. Record it from the clean demo setup in [Recording the walkthroughs](../recording.md), with the key and Google sign-in already done off camera, and the last scene on release day.
 
 | # | Time | On screen | What to do | Narration |
 | --- | --- | --- | --- | --- |

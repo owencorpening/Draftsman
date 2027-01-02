@@ -107,7 +107,7 @@ These come from what Google's Docs interface allows. The test run against Google
 
 ## Video script
 
-A 2 to 3 minute walkthrough of the first run with Google Docs. **Record it once 1.0 is released**, and check each scene against what Draftsman actually does then. Record from the clean demo setup in [Recording the walkthroughs](../recording.md), with the key and Google sign-in done off camera.
+A 2 to 3 minute walkthrough of the first run with Google Docs. Record it from the clean demo setup in [Recording the walkthroughs](../recording.md), with the key and Google sign-in done off camera, and the last scene on release day. Google's picker lists your recent Docs and shows your email: use an account that holds only the demo Doc, or cut scene 3.
 
 | # | Time | On screen | What to do | Narration |
 | --- | --- | --- | --- | --- |
