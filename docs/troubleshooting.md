@@ -143,7 +143,11 @@ Close the document and ask again. If it isn't open anywhere, Word or LibreOffice
 Pixabay needs an API key (get one at https://pixabay.com/api/docs/). Set the DRAFTSMAN_PIXABAY_KEY environment variable, or store it in the keychain under service "draftsman", account "pixabay".
 ```
 
-On Windows it ends with ``save it with `npx draftsman save-key pixabay` in a terminal``.
+On Windows it says another way to keep the key:
+
+```text
+Set the DRAFTSMAN_PIXABAY_KEY environment variable, or save it with `npx draftsman save-key pixabay` in a terminal.
+```
 
 Wikimedia Commons needs no key and is searched anyway. To add Pixabay, get its free key, then store it:
 
