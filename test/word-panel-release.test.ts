@@ -34,6 +34,8 @@ beforeAll(async () => {
   const files = execFileSync('git', ['ls-files', '-co', '--exclude-standard', 'src', 'scripts', 'panels', 'package.json', 'package-lock.json', 'LICENSE', 'tsconfig.json'], { cwd: ROOT, encoding: 'utf8' }).trim().split('\n');
   for (const f of files) await cp(path.join(ROOT, f), path.join(clone, f));
   git('init', '--quiet');
+  // Byte for byte on Windows too, where Git may change line endings.
+  git('config', 'core.autocrlf', 'false');
   const release = (tag: string) => {
     git('add', '-A');
     git('commit', '--quiet', '-m', tag);
