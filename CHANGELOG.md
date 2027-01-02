@@ -47,6 +47,7 @@ Short notes for 1.0, with the known limits: [docs/release-notes-1.0.md](docs/rel
 
 **Setup**
 
+- On a Node older than 22.12, `npx draftsman` says in one line which version it needs. Draftsman is tested on Node 22.12.0, the newest 22 and the newest release.
 - Works in any app that starts a local MCP server. [docs/works-with.md](docs/works-with.md) has the setup for each and how far it's checked.
 - On Windows, `npx draftsman save-key pixabay` keeps an image key, encrypted by Windows for your account; the Google sign-in is kept the same way. `remove-key` forgets either.
 - A [troubleshooting page](docs/troubleshooting.md): the messages you may see while setting up, what to do on Linux, macOS and Windows, and where the logs are.

@@ -14,7 +14,7 @@
     "node": ">=22.12"
   },
   "bin": {
-    "draftsman": "dist/server.js"
+    "draftsman": "dist/start.js"
   },
   "files": [
     "dist",

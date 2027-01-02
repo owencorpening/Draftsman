@@ -34,10 +34,10 @@ npx --version
 ### Node is too old
 
 ```text
-SyntaxError: The requested module 'node:zlib' does not provide an export named 'crc32'
+draftsman: needs Node 22.12 or later, and this is Node 18.20.8.
 ```
 
-Draftsman needs Node 22.12 or later, and this is how Node 18 puts it. Some Linux systems install an old one with `apt install nodejs`. Check with `node --version`, and install a newer one from [nodejs.org](https://nodejs.org).
+The last number is the Node on your computer. Some Linux systems install an old one with `apt install nodejs`. Check with `node --version`, and install a newer one from [nodejs.org](https://nodejs.org).
 
 ### Nothing seems to happen in the terminal
 
