@@ -66,6 +66,24 @@ const declared = (e: JSZip.JSZipObject): number | undefined => {
 /** A name that, unpacked to a folder, would land outside it. */
 const leadsOut = (name: string) => /^[/\\]|^[a-z]:|(?:^|[/\\])\.\.(?:[/\\]|$)/i.test(name);
 
+/** What to do with a file of another kind than .docx, when Word opens it. Follows a sentence, or is empty. */
+export const saveAsDocx = (file: string): string =>
+  /\.(docm?|dotx?|dotm|rtf|odt)$/i.test(file) ? ' Open it in Word, save it as a Word Document (.docx), and use that copy.' : '';
+
+/** Word keeps old .doc files, and any file with a password, in a container that isn't a zip. */
+function notZip(bytes: Uint8Array, file: string): FormatError {
+  if (![0xd0, 0xcf, 0x11, 0xe0].every((b, i) => bytes[i] === b)) return new FormatError(`${file} isn't a Word file Draftsman can open (it isn't a valid .docx zip).`);
+  // The container lists what it holds by name, two bytes to a letter. An encrypted document is its EncryptedPackage.
+  const name = [...'EncryptedPackage'].flatMap((c) => [c.charCodeAt(0), 0]);
+  let locked = false;
+  for (let at = bytes.indexOf(name[0]!); at >= 0 && !locked; at = bytes.indexOf(name[0]!, at + 1)) locked = name.every((b, i) => bytes[at + i] === b);
+  return new FormatError(
+    locked
+      ? `${file} has a password, so Draftsman can't read it. Nothing was changed. Open it in Word, choose File, Info, Protect Document, Encrypt with Password, and empty the box; or save a copy without the password and use that.`
+      : `${file} is an old Word document (.doc) under the name .docx. Nothing was changed. Open it in Word, save it as a Word Document (.docx), and use that copy.`,
+  );
+}
+
 /** Opens a .docx, or refuses it. Nothing is unpacked yet: that is readText's and readBytes's work. */
 export async function openZip(bytes: Uint8Array, file: string): Promise<JSZip> {
   checkFileSize(bytes.length, file);
@@ -80,7 +98,7 @@ export async function openZip(bytes: Uint8Array, file: string): Promise<JSZip> {
   try {
     zip = await JSZip.loadAsync(bytes);
   } catch {
-    throw new FormatError(`${file} isn't a Word file Draftsman can open (it isn't a valid .docx zip).`);
+    throw notZip(bytes, file);
   }
   let total = 0;
   for (const e of Object.values(zip.files) as Entry[]) {
@@ -143,7 +161,8 @@ async function read(zip: JSZip, name: string, limit: number): Promise<Uint8Array
 /** An XML part as text, or undefined when the file has no such part. */
 export async function readText(zip: JSZip, name: string): Promise<string | undefined> {
   const bytes = await read(zip, name, DOCX_LIMITS.xmlBytes);
-  return bytes && new TextDecoder('utf-8', { ignoreBOM: true }).decode(bytes);
+  // Without the byte order mark some programs put first, which the XML reader takes for text.
+  return bytes && new TextDecoder('utf-8').decode(bytes);
 }
 
 /** A picture's bytes, or undefined when the file has no such part. */

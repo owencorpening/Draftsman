@@ -191,8 +191,8 @@ export class PanelMailbox {
       await writeBrand(this.o.cwd, brand);
       exists = true;
     }
-    if (exists) await putPart(pkg.zip, BRAND_NS, brandXml(brand), await findPart(pkg.zip, BRAND_NS));
-    const part = await putMailbox(pkg.zip, merged.mailbox, stored.found ? stored.part : undefined);
+    if (exists) await putPart(pkg.zip, BRAND_NS, brandXml(brand), await findPart(pkg.zip, BRAND_NS), pkg.parts.rels);
+    const part = await putMailbox(pkg.zip, merged.mailbox, stored.found ? stored.part : undefined, pkg.parts.rels);
     const out = await saveZip(pkg.zip);
 
     await this.refuseIfOpen(full);

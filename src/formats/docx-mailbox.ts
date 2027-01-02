@@ -24,7 +24,6 @@ const CUSTOM_XML_REL = 'http://schemas.openxmlformats.org/officeDocument/2006/re
 const PROPS_REL = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships/customXmlProps';
 const PROPS_TYPE = 'application/vnd.openxmlformats-officedocument.customXmlProperties+xml';
 const TYPES_NS = 'http://schemas.openxmlformats.org/package/2006/content-types';
-const DOCUMENT_RELS = 'word/_rels/document.xml.rels';
 
 const DECLARATION = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n';
 
@@ -57,10 +56,11 @@ function serialize(doc: Document, original: string): string {
 
 /**
  * Puts the mailbox in the zip: over the part it was read from, or as a new
- * part with its properties, relationships and content type.
+ * part with its properties, relationships and content type. `documentRels` is
+ * the document's relationships part (DocxPackage.parts.rels).
  */
-export async function putMailbox(zip: JSZip, mailbox: Mailbox, existing: string | undefined): Promise<string> {
-  return putPart(zip, MAILBOX_NS, mailboxXml(mailbox), existing);
+export async function putMailbox(zip: JSZip, mailbox: Mailbox, existing: string | undefined, documentRels = 'word/_rels/document.xml.rels'): Promise<string> {
+  return putPart(zip, MAILBOX_NS, mailboxXml(mailbox), existing, documentRels);
 }
 
 /** The custom XML part whose root is in `ns`, if the zip has one. */
@@ -74,9 +74,10 @@ export async function findPart(zip: JSZip, ns: string): Promise<string | undefin
 
 /**
  * Puts a custom XML part whose root is in `ns` in the zip: over `existing`,
- * or as a new part with its properties, relationships and content type.
+ * or as a new part with its properties, relationships and content type, named
+ * in `documentRels`, the document's relationships part.
  */
-export async function putPart(zip: JSZip, ns: string, xml: string, existing: string | undefined): Promise<string> {
+export async function putPart(zip: JSZip, ns: string, xml: string, existing: string | undefined, documentRels = 'word/_rels/document.xml.rels'): Promise<string> {
   if (existing) {
     zip.file(existing, xml);
     return existing;
@@ -99,7 +100,7 @@ export async function putPart(zip: JSZip, ns: string, xml: string, existing: str
   );
 
   // The document points at the item, as Word's own custom XML parts are found.
-  const relsText = (await readText(zip, DOCUMENT_RELS)) ?? `${DECLARATION}<Relationships xmlns="${PR}"></Relationships>`;
+  const relsText = (await readText(zip, documentRels)) ?? `${DECLARATION}<Relationships xmlns="${PR}"></Relationships>`;
   const rels = parseXml(relsText, 'document.xml.rels');
   const relsRoot = rels.documentElement!;
   const ids = new Set(elements(relsRoot).map((r) => r.getAttribute('Id')));
@@ -110,7 +111,7 @@ export async function putPart(zip: JSZip, ns: string, xml: string, existing: str
   rel.setAttribute('Type', CUSTOM_XML_REL);
   rel.setAttribute('Target', `../${item}`);
   relsRoot.appendChild(rel);
-  zip.file(DOCUMENT_RELS, serialize(rels, relsText));
+  zip.file(documentRels, serialize(rels, relsText));
 
   // The properties part needs its content type; .xml parts are application/xml by default.
   const typesText = (await readText(zip, '[Content_Types].xml')) ?? '';

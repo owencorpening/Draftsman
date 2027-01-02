@@ -37,6 +37,7 @@ import {
   openDocx,
   paragraphKind,
   parseXml,
+  partOf,
   PR,
   R,
   W,
@@ -50,7 +51,6 @@ const PIC = 'http://schemas.openxmlformats.org/drawingml/2006/picture';
 const CT = 'http://schemas.openxmlformats.org/package/2006/content-types';
 const NUMBERING_REL = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships/numbering';
 const STYLES_REL = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles';
-const DOCUMENT_RELS = 'word/_rels/document.xml.rels';
 /** The name Draftsman gives a picture it puts in: the first 12 hex digits of its bytes' SHA-256. */
 const OUR_PICTURE = /^word\/media\/draftsman-([0-9a-f]{12})\.[a-z]+$/;
 /** Content types of the pictures a Word file can hold, by extension. */
@@ -286,7 +286,7 @@ class Editor {
     const used = new Set<string>();
     for (const name of Object.keys(this.pkg.zip.files)) {
       const m = /^(.*?)\/?_rels\/[^/]*\.rels$/.exec(name);
-      if (!m || name === DOCUMENT_RELS) continue;
+      if (!m || name === this.pkg.parts.rels) continue;
       const rels = parseXml((await readText(this.pkg.zip, name))!, name);
       for (const r of elements(rels.documentElement)) if (r.getAttribute('TargetMode') !== 'External') used.add(partOf(m[1]!, r.getAttribute('Target') ?? ''));
     }
@@ -301,7 +301,7 @@ class Editor {
     if (!this.styles) {
       this.styles = parseXml(`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:styles ${NS}/>`, 'styles');
       this.addRel(STYLES_REL, 'styles.xml', false);
-      this.ensureOverride('/word/styles.xml', 'application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml');
+      this.ensureOverride(`/${this.pkg.parts.styles}`, 'application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml');
     }
     let id = name.replace(/(^|\s)(\w)/g, (_, _s, c: string) => c.toUpperCase()).replace(/\s+/g, '');
     while (this.pkg.styles.has(id)) id += 'Draftsman';
@@ -344,7 +344,7 @@ class Editor {
     if (!this.numbering) {
       this.numbering = parseXml(`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:numbering ${NS}/>`, 'numbering');
       this.addRel(NUMBERING_REL, 'numbering.xml', false);
-      this.ensureOverride('/word/numbering.xml', 'application/vnd.openxmlformats-officedocument.wordprocessingml.numbering+xml');
+      this.ensureOverride(`/${this.pkg.parts.numbering}`, 'application/vnd.openxmlformats-officedocument.wordprocessingml.numbering+xml');
     }
     const root = this.numbering.documentElement!;
     const abstracts = kids(root, 'abstractNum');
@@ -609,7 +609,7 @@ class Editor {
     const declaration = /^<\?xml[^>]*\?>\s*/.exec(documentXml)?.[0];
     if (declaration && !out.startsWith('<?xml')) out = declaration + out;
     const zip = this.pkg.zip;
-    zip.file('word/document.xml', out);
+    zip.file(this.pkg.parts.document, out);
     const put = (name: string, doc: Document | undefined, key: string) => {
       if (doc && this.dirty.has(key)) {
         let s = this.serializer.serializeToString(doc);
@@ -617,10 +617,10 @@ class Editor {
         zip.file(name, s);
       }
     };
-    put(DOCUMENT_RELS, this.rels, 'rels');
+    put(this.pkg.parts.rels, this.rels, 'rels');
     put('[Content_Types].xml', this.types, 'types');
-    put('word/styles.xml', this.styles, 'styles');
-    put('word/numbering.xml', this.numbering, 'numbering');
+    put(this.pkg.parts.styles, this.styles, 'styles');
+    put(this.pkg.parts.numbering, this.numbering, 'numbering');
     return saveZip(zip);
   }
 }
@@ -637,9 +637,6 @@ const descendants = (el: Element): Element[] => [el, ...elements(el).flatMap(des
 
 /** Every attribute of an element and of everything in it. */
 const attributesIn = (el: Element) => descendants(el).flatMap((e) => Array.from(e.attributes));
-
-/** The part a relationship points at, from the folder of the part that has it. */
-const partOf = (folder: string, target: string): string => (target.startsWith('/') ? path.posix.normalize(target.slice(1)) : path.posix.join(folder, target));
 
 const DECLARED = new Map([...NS.matchAll(/xmlns:(\w+)="([^"]+)"/g)].map((m) => [m[1]!, m[2]!]));
 
@@ -853,7 +850,7 @@ export async function writeDocx(view: ArticleView, newText: string, options: Wri
   const part = async (name: string) => readText(pkg.zip, name);
   const types = await part('[Content_Types].xml');
   if (!types) throw new FormatError(`${file} has no [Content_Types].xml, so it isn't a Word file Draftsman can change.`);
-  const editor = new Editor(pkg, path.dirname(file), options.roots ?? [], await part(DOCUMENT_RELS), types, await part('word/styles.xml'), await part('word/numbering.xml'));
+  const editor = new Editor(pkg, path.dirname(file), options.roots ?? [], await part(pkg.parts.rels), types, await part(pkg.parts.styles), await part(pkg.parts.numbering));
   const saved = await editor.apply(now, splices, options.restore ?? []);
   const out = await editor.save(pkg.documentXml);
 
