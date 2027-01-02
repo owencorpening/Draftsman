@@ -19,3 +19,5 @@ panels/gdocs/out/
 # The key page's local database and secrets (key-page/).
 key-page/.wrangler/
 key-page/.dev.vars*
+extension/draftsman-mark.vsix
+extension/LICENSE

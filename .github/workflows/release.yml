@@ -59,7 +59,8 @@ jobs:
       - name: Package
         run: |
           cp ../LICENSE LICENSE
-          npx vsce package --out draftsman-mark.vsix
+          npm run package
+          npm run check-package
       - uses: actions/upload-artifact@v7
         with:
           name: vsix

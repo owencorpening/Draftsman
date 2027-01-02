@@ -1,7 +1,7 @@
 {
   "name": "draftsman-mark",
   "displayName": "Draftsman: Mark Image Spot",
-  "description": "One keystroke drops an image placeholder into a markdown draft, so writing never stops for a picture hunt. Draftsman fills it later.",
+  "description": "One keystroke marks where an image goes in a markdown draft. Draftsman fills the spot later with a licensed, credited image.",
   "version": "0.0.0",
   "publisher": "owencorpening",
   "license": "UNLICENSED",
@@ -13,6 +13,13 @@
   "categories": [
     "Other"
   ],
+  "keywords": [
+    "markdown",
+    "images",
+    "writing",
+    "placeholder"
+  ],
+  "icon": "icon.png",
   "main": "./out/extension.js",
   "activationEvents": [],
   "contributes": {
@@ -28,21 +35,15 @@
         "command": "draftsman.markImageSpot",
         "key": "ctrl+alt+shift+i",
         "mac": "cmd+alt+shift+i",
-        "when": "editorTextFocus && editorLangId == markdown && !editorReadonly"
+        "when": "editorTextFocus && editorLangId == markdown || editorTextFocus && editorLangId == plaintext && resourceScheme == untitled"
       }
-    ],
-    "menus": {
-      "commandPalette": [
-        {
-          "command": "draftsman.markImageSpot",
-          "when": "editorLangId == markdown"
-        }
-      ]
-    }
+    ]
   },
   "scripts": {
     "build": "tsc -p .",
-    "test": "npm run build && node ./out/test/run.js"
+    "test": "npm run build && node ./out/test/run.js",
+    "package": "vsce package --no-rewrite-relative-links --out draftsman-mark.vsix",
+    "check-package": "npm run build && node ./out/test/vsix.js draftsman-mark.vsix"
   },
   "devDependencies": {
     "@types/node": "24.19.4",

@@ -44,7 +44,7 @@ Microsoft's page: [Sideload Office Add-ins on Windows from a network share](http
 
 Microsoft's page: [Sideload Office Add-ins on Mac for testing](https://learn.microsoft.com/en-us/office/dev/add-ins/testing/sideload-an-office-add-in-on-mac).
 
-To take the panel out again, see Microsoft's [Uninstall add-ins under development](https://learn.microsoft.com/en-us/office/dev/add-ins/testing/uninstall-add-in).
+To take the panel out again, see [Taking Draftsman out again](../removing-draftsman.md#the-side-panel-in-word).
 
 ## Open it
 
