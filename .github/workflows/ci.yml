@@ -68,6 +68,45 @@ jobs:
           path: test/output/
           if-no-files-found: ignore
 
+  release-prep:
+    name: Tests pass after the release prep
+    # The release workflow tests the repo as npm run release:prepare leaves it:
+    # the new version, and no "not released yet" wording. This does the same
+    # for the next version, so a test that fails only then shows up now. The
+    # changed files stay in this job: it can't push, and nothing is published.
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Prepare the next version
+        run: |
+          # Right after a release the changelog has no "Unreleased" heading yet.
+          grep -qx '## Unreleased' CHANGELOG.md || sed -i '1a\\n## Unreleased\n\n- A fix.' CHANGELOG.md
+          # 1.0.0 is the first release; after it, the next patch version.
+          next="$(node -p 'const [a, b, c] = require("./package.json").version.split(".").map(Number); a + b + c ? [a, b, c + 1].join(".") : "1.0.0"')"
+          npm run release:prepare -- "$next"
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run typecheck
+      - uses: actions/cache@v6
+        with:
+          path: .cache/test-browser
+          key: test-browser-${{ runner.os }}-${{ hashFiles('test/test-browser.ts') }}
+      - run: npm run test-browser
+      # As in release.yml, without the built-in Google client, which only a
+      # release has.
+      - run: npm test
+        env:
+          DRAFTSMAN_TEST_PACK: '1'
+
   word-files:
     name: Word files open in LibreOffice
     # Ubuntu only: LibreOffice comes from apt.
