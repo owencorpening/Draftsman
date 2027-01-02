@@ -8,6 +8,7 @@
 
 import { rgb } from '../contrast.js';
 import { A, child, elements, kids, parseXml, W, wval, type DocxPackage } from './docx.js';
+import { DOCX_LIMITS } from './safe-docx.js';
 import type { Element } from '@xmldom/xmldom';
 
 /** A color like #1f2933, "auto" (said to be automatic, or no shading) or "unknown". Undefined: nothing is said, so look further. */
@@ -183,7 +184,7 @@ export class DocxColors {
     let out = this.chains.get(key);
     if (!out) {
       const seen = new Set<Element>();
-      for (let s = this.styles.get(key); s && !seen.has(s); s = this.styles.get(`${type} ${wval(child(s, 'basedOn'))}`)) seen.add(s);
+      for (let s = this.styles.get(key); s && !seen.has(s) && seen.size < DOCX_LIMITS.styleDepth; s = this.styles.get(`${type} ${wval(child(s, 'basedOn'))}`)) seen.add(s);
       this.chains.set(key, (out = [...seen]));
     }
     return out;

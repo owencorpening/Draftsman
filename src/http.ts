@@ -53,6 +53,20 @@ export const MAX_BYTES = 25 * 1024 * 1024;
 
 const rateLimitHeaders = (headers: Headers) => Object.fromEntries([...headers].filter(([name]) => name.startsWith('x-ratelimit-') || name === 'retry-after'));
 
+class TooLarge extends Error {}
+
+/** The whole answer, given up as soon as it is over the limit: not every server says how long it is, and one can lie. */
+async function limited(res: Response): Promise<Buffer> {
+  const chunks: Uint8Array[] = [];
+  let length = 0;
+  for await (const chunk of (res.body ?? []) as AsyncIterable<Uint8Array>) {
+    length += chunk.length;
+    if (length > MAX_BYTES) throw new TooLarge(`response too large (over ${MAX_BYTES} bytes)`);
+    chunks.push(chunk);
+  }
+  return Buffer.concat(chunks);
+}
+
 export const liveHttp: Http = async (url, request) => {
   let res: Response;
   try {
@@ -70,12 +84,12 @@ export const liveHttp: Http = async (url, request) => {
   if (length > MAX_BYTES) throw new Error(`response too large (${length} bytes)`);
   let body: Buffer;
   try {
-    body = Buffer.from(await res.arrayBuffer());
+    body = await limited(res);
   } catch (e) {
+    if (e instanceof TooLarge) throw e;
     // undici says only "terminated" when the connection closes mid-answer.
     const n = networkError(e);
     throw n.kind === 'timeout' ? n : new NetworkError(`the connection closed before the whole answer arrived (${n.message})`, 'other');
   }
-  if (body.length > MAX_BYTES) throw new Error(`response too large (${body.length} bytes)`);
   return { status: res.status, contentType: res.headers.get('content-type') ?? '', body, headers: rateLimitHeaders(res.headers) };
 };

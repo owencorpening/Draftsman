@@ -15,6 +15,7 @@ import type JSZip from 'jszip';
 import { mailboxFromXml, mailboxXml, MAILBOX_NS } from '../mailbox-part.js';
 import type { Mailbox, MailboxProblem } from '../mailbox.js';
 import { elements, parseXml, PR } from './docx.js';
+import { readText } from './safe-docx.js';
 
 /** The namespace the panel asks Office.js for: customXmlParts.getByNamespaceAsync(MAILBOX_NS). */
 export { MAILBOX_NS, mailboxXml };
@@ -41,7 +42,7 @@ const ITEM = /^customXml\/item(\d+)\.xml$/;
 /** The mailbox in a Word file's zip, if there is one. */
 export async function readStoredMailbox(zip: JSZip): Promise<StoredMailbox> {
   for (const name of Object.keys(zip.files).filter((n) => ITEM.test(n)).sort()) {
-    const checked = mailboxFromXml(await zip.file(name)!.async('string'));
+    const checked = mailboxFromXml((await readText(zip, name))!);
     if (!checked) continue;
     return checked.ok ? { found: true, part: name, mailbox: checked.mailbox } : { found: true, part: name, problems: checked.problems };
   }
@@ -65,7 +66,7 @@ export async function putMailbox(zip: JSZip, mailbox: Mailbox, existing: string 
 /** The custom XML part whose root is in `ns`, if the zip has one. */
 export async function findPart(zip: JSZip, ns: string): Promise<string | undefined> {
   for (const name of Object.keys(zip.files).filter((n) => ITEM.test(n)).sort()) {
-    const head = (await zip.file(name)!.async('string')).slice(0, 400);
+    const head = (await readText(zip, name))!.slice(0, 400);
     if (head.includes(`xmlns="${ns}"`)) return name;
   }
   return undefined;
@@ -98,7 +99,7 @@ export async function putPart(zip: JSZip, ns: string, xml: string, existing: str
   );
 
   // The document points at the item, as Word's own custom XML parts are found.
-  const relsText = (await zip.file(DOCUMENT_RELS)?.async('string')) ?? `${DECLARATION}<Relationships xmlns="${PR}"></Relationships>`;
+  const relsText = (await readText(zip, DOCUMENT_RELS)) ?? `${DECLARATION}<Relationships xmlns="${PR}"></Relationships>`;
   const rels = parseXml(relsText, 'document.xml.rels');
   const relsRoot = rels.documentElement!;
   const ids = new Set(elements(relsRoot).map((r) => r.getAttribute('Id')));
@@ -112,7 +113,7 @@ export async function putPart(zip: JSZip, ns: string, xml: string, existing: str
   zip.file(DOCUMENT_RELS, serialize(rels, relsText));
 
   // The properties part needs its content type; .xml parts are application/xml by default.
-  const typesText = (await zip.file('[Content_Types].xml')?.async('string')) ?? '';
+  const typesText = (await readText(zip, '[Content_Types].xml')) ?? '';
   const types = parseXml(typesText, '[Content_Types].xml');
   const typesRoot = types.documentElement!;
   const has = (local: string, attr: string, value: string) => elements(typesRoot).some((e) => e.localName === local && e.getAttribute(attr)?.toLowerCase() === value.toLowerCase());

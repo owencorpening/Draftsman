@@ -12,9 +12,9 @@
 // hidden: the picture is still in the Doc, and the user turns sharing off in
 // Drive by hand.
 
-import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 
+import { PROBLEM, readArticleFile } from './article-files.js';
 import { FormatError } from './formats/index.js';
 
 /** What the uploader needs from Google Drive. The Google class provides it. */
@@ -65,21 +65,18 @@ export interface PictureSession {
 /**
  * A session for one write. Local pictures are found relative to `base`, the
  * Doc's folder on this computer. A web address (from a source that hotlinks)
- * is passed to Docs as it is, since Docs can fetch it itself.
+ * is passed to Docs as it is, since Docs can fetch it itself. An upload is
+ * shared by link for a moment, so only a file in `base` or `roots` goes up.
  */
-export function pictureSession(drive: PictureDrive, base: string): PictureSession {
+export function pictureSession(drive: PictureDrive, base: string, roots: readonly string[] = []): PictureSession {
   const uploaded: Uploaded[] = [];
   const shared: (Uploaded & { permissionId: string })[] = [];
   return {
     async imageUri(src, given) {
       if (/^https?:\/\//i.test(src)) return src;
       const file = path.resolve(base, decodeURI(src));
-      let bytes: Buffer;
-      try {
-        bytes = given ?? (await readFile(file));
-      } catch (e) {
-        throw new FormatError(`The picture ${src} can't be read from ${file}: ${(e as Error).message}`);
-      }
+      const bytes = given ?? (await readArticleFile(file, [base, ...roots]));
+      if (typeof bytes === 'string') throw new FormatError(`The picture ${src} can't be read: ${file} ${PROBLEM[bytes]}. The Doc wasn't changed.`);
       const type = pictureType(bytes);
       if (!type) throw new FormatError(`The picture ${src} isn't a PNG, JPEG or GIF, the kinds Google Docs takes. Save it as a PNG or JPEG and use that file. (place_image converts a WebP itself.)`);
 

@@ -10,6 +10,7 @@ import { existsSync } from 'node:fs';
 import { readdir, readFile } from 'node:fs/promises';
 import path from 'node:path';
 
+import { locate, PROBLEM, readArticleFile } from './article-files.js';
 import { articleRef, Articles } from './articles.js';
 import { CAPTION, captionsOf, renumberFigures } from './figures.js';
 import { NetworkError, type Http } from './http.js';
@@ -321,13 +322,17 @@ export class Review {
         const file = path.resolve(dir, localPath(img.url));
         const ours = file.startsWith(imagesDir + path.sep);
         const provFile = file.replace(/\.[^./\\]+$/, '') + '.provenance.json';
-        prov = existsSync(provFile) ? await readProvenance(provFile) : undefined;
-        if (!existsSync(file)) {
+        const { problem: why } = await locate(file, [dir, this.o.cwd]);
+        prov = why !== 'outside' && existsSync(provFile) ? await readProvenance(provFile) : undefined;
+        if (why === 'outside' || why === 'large') {
+          add(img.line, 'image-missing', `The image file ${short(path.relative(dir, file), 50)} ${PROBLEM[why]}.`, null);
+          reported = true;
+        } else if (why) {
           add(img.line, 'image-missing', `The image file ${short(path.relative(dir, file), 50)} is missing.`, ours ? remakeTool(file, prov) : 'apply_change');
         }
-        local = file;
+        if (why !== 'outside' && why !== 'large') local = file;
         // One Draftsman made, or one with a credit that isn't the user's own: its record is lost.
-        if (ours && !prov && (remakeTool(file, undefined) !== 'place_image' || (under.credited && !under.own)) && !(await saidOwn(file))) {
+        if (!reported && ours && !prov && (remakeTool(file, undefined) !== 'place_image' || (under.credited && !under.own)) && !(await saidOwn(file))) {
           reported = true;
           add(img.line, 'provenance-missing', `${short(path.relative(dir, file), 50)} has no provenance file beside it.`, remakeTool(file, undefined));
         }
@@ -336,8 +341,8 @@ export class Review {
       const fromArticle = !prov && isOurWordMedia(img.url) && madeFromArticle(img.text, under.caption, lines);
       const there = local === undefined || existsSync(local);
       if (!reported && there) {
-        const bytes = local ? await readFile(local).catch(() => undefined) : undefined;
-        const problem = sourceProblem({ record: prov, under, own: local ? await saidOwn(local) : false, bytes });
+        const bytes = local ? await readArticleFile(local, [dir, this.o.cwd]) : undefined;
+        const problem = sourceProblem({ record: prov, under, own: local ? await saidOwn(local) : false, bytes: typeof bytes === 'string' ? undefined : bytes });
         if (problem && !fromArticle) {
           const name = img.text.trim() ? `"${short(img.text.trim(), 60)}"` : local ? short(path.relative(dir, local), 50) : isHttp(img.url) ? short(img.url, 50) : 'with no alt text';
           add(
