@@ -3,7 +3,6 @@
 
 import { createHash } from 'node:crypto';
 import { existsSync } from 'node:fs';
-import { mkdir, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 
 import { Articles, articleRef } from './articles.js';
@@ -13,6 +12,7 @@ import { alreadyPlaced, findBlockquotes, locateQuote, QuoteError, quoteText, typ
 import { renderHtml, type RenderOptions } from './render/index.js';
 import { pullquoteHtml } from './render/pullquote.js';
 import { markdownUrl } from './imagelib/index.js';
+import { SavedFiles } from './safe-write.js';
 import type { LoadedStyle } from './styles.js';
 import { slug, type Render } from './table-figures.js';
 import { VERSION } from './version.js';
@@ -100,7 +100,7 @@ export class PullQuotes {
     for (let n = 2; existsSync(path.join(imagesDir, `${base}.png`)); n++) base = `${stem}-pullquote-${n}`;
     const imageFile = path.join(imagesDir, `${base}.png`);
     const provenanceFile = path.join(imagesDir, `${base}.provenance.json`);
-    const written: string[] = [];
+    const written = new SavedFiles();
 
     try {
       const png = await (this.o.render ?? renderHtml)(pullquoteHtml(quote, attribution, this.o.style), {
@@ -110,9 +110,7 @@ export class PullQuotes {
         ...this.o.renderOptions,
         fonts: this.o.style.fonts,
       });
-      await mkdir(imagesDir, { recursive: true });
-      await writeFile(imageFile, png);
-      written.push(imageFile);
+      await written.write(imageFile, png);
 
       const rel = path.relative(dir, imageFile).split(path.sep).join('/');
       const imageLine = `![${alt.replace(/[\\[\]]/g, '\\$&')}](${markdownUrl(rel)})`;
@@ -141,14 +139,13 @@ export class PullQuotes {
         attribution,
         style: { id: this.o.style.style.id, name: this.o.style.style.name },
       };
-      await writeFile(provenanceFile, JSON.stringify(provenance, null, 2) + '\n');
-      written.push(provenanceFile);
+      await written.write(provenanceFile, JSON.stringify(provenance, null, 2) + '\n');
 
       // The article, last.
       await this.articles.write(opened, formatDoc(doc));
       return { path: full, kind, quote, attribution, source, image: imageFile, alt, provenance: provenanceFile };
     } catch (e) {
-      await Promise.all(written.map((f) => rm(f, { force: true })));
+      await written.putBack();
       throw e instanceof ImageError ? e : new ImageError((e as Error).message);
     }
   }

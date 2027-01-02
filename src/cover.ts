@@ -3,7 +3,7 @@
 
 import { createHash } from 'node:crypto';
 import { existsSync } from 'node:fs';
-import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
+import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 
 import { PROBLEM, readArticleFile } from './article-files.js';
@@ -18,6 +18,7 @@ import { stripInline } from './quotes.js';
 import { coverHtml, fitCover } from './render/cover.js';
 import { renderHtml, sniffImageType, type RenderOptions } from './render/index.js';
 import { findRefs } from './review.js';
+import { SavedFiles } from './safe-write.js';
 import { coverSizes, DEFAULT_COVER_SIZE, type LoadedStyle } from './styles.js';
 import { slug, type Render } from './table-figures.js';
 import { VERSION } from './version.js';
@@ -133,7 +134,7 @@ export class Covers {
     for (let n = 2; existsSync(path.join(imagesDir, `${base}.png`)); n++) base = `${stem}-cover-${n}`;
     const imageFile = path.join(imagesDir, `${base}.png`);
     const provenanceFile = path.join(imagesDir, `${base}.provenance.json`);
-    const written: string[] = [];
+    const written = new SavedFiles();
 
     try {
       const html = coverHtml(
@@ -149,9 +150,7 @@ export class Covers {
       );
       // At scale 1, so the file is exactly the size asked for.
       const png = await (this.o.render ?? renderHtml)(html, { ...size, scale: 1, ...this.o.renderOptions, prepare: fitCover, fonts: this.o.style.fonts });
-      await mkdir(imagesDir, { recursive: true });
-      written.push(imageFile);
-      await writeFile(imageFile, png);
+      await written.write(imageFile, png);
 
       const provenance = {
         draftsman: VERSION,
@@ -174,8 +173,7 @@ export class Covers {
           : null,
         style: { id: this.o.style.style.id, name: this.o.style.style.name },
       };
-      written.push(provenanceFile);
-      await writeFile(provenanceFile, JSON.stringify(provenance, null, 2) + '\n');
+      await written.write(provenanceFile, JSON.stringify(provenance, null, 2) + '\n');
 
       // The article, last, and only when asked.
       if (args.place) {
@@ -201,7 +199,7 @@ export class Covers {
         obligations: photo?.obligations ?? [],
       };
     } catch (e) {
-      await Promise.all(written.map((f) => rm(f, { force: true })));
+      await written.putBack();
       throw e instanceof ImageError ? e : new ImageError((e as Error).message);
     }
   }

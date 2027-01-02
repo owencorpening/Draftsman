@@ -13,7 +13,7 @@
 
 import { createHash } from 'node:crypto';
 import { existsSync } from 'node:fs';
-import { lstat, mkdir, readdir, readFile, realpath, rm, rmdir, writeFile } from 'node:fs/promises';
+import { lstat, readdir, readFile, realpath, rm, rmdir } from 'node:fs/promises';
 import path from 'node:path';
 
 import MarkdownIt from 'markdown-it';
@@ -27,6 +27,7 @@ import { LICENSES } from './imagelib/index.js';
 import { findBlocks, formatDoc, parseDoc } from './markdown.js';
 import { saidOwn, sourceProblem, underPicture, type UnderPicture } from './picture-source.js';
 import { findRefs, localPath, madeFromArticle, type Finding, type ReviewResult } from './review.js';
+import { makeFolder, replaceFile } from './safe-write.js';
 import { PENDING } from './slots.js';
 import { where } from './where.js';
 import { isOurWordMedia, isWordMedia, sourcesOf, wordMediaFiles } from './word-media.js';
@@ -693,19 +694,19 @@ async function put(folder: string, article: string, files: Map<string, Buffer>):
     );
   }
 
-  await mkdir(folder, { recursive: true });
-  const written: string[] = [];
+  await makeFolder(folder);
+  const written: string[] = [recordFile];
   try {
     for (const f of there) await rm(path.join(folder, f));
-    await rm(recordFile, { force: true });
+    // The record goes first and each file goes in whole, so if this is stopped the next export knows what it may replace.
+    const record = { about: 'Written by Draftsman’s export_article. It says which files here a new export may replace.', article, files: Object.fromEntries([...files].map(([f, b]) => [f, sha(b)])) };
+    await replaceFile(recordFile, JSON.stringify(record, null, 2) + '\n');
     for (const [f, bytes] of files) {
       const file = path.join(folder, f);
-      await mkdir(path.dirname(file), { recursive: true });
-      await writeFile(file, bytes, { flag: 'wx' });
+      await makeFolder(path.dirname(file));
+      await replaceFile(file, bytes);
       written.push(file);
     }
-    const record = { about: 'Written by Draftsman’s export_article. It says which files here a new export may replace.', article, files: Object.fromEntries([...files].map(([f, b]) => [f, sha(b)])) };
-    await writeFile(recordFile, JSON.stringify(record, null, 2) + '\n', { flag: 'wx' });
   } catch (e) {
     // Half an export would pass for a whole one, and with no record the next run would refuse to replace it.
     await Promise.all(written.map((f) => rm(f, { force: true })));

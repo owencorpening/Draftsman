@@ -9,6 +9,7 @@
 // One Articles object is shared by the server's jobs, so the blocks a Word
 // write took out can go into the undo history with the change that took them.
 
+import { AsyncLocalStorage } from 'node:async_hooks';
 import path from 'node:path';
 
 import { adapterFor, isArticleFile, notAnArticle, FormatError, type ArticleView, type FormatAdapter, type FormatKind, type SavedBlock, type WriteOptions, type WriteResult } from './formats/index.js';
@@ -34,7 +35,12 @@ export function articleRef(article: Pick<Article, 'path' | 'kind'>, from: string
   return article.kind === 'gdoc' ? article.path : path.relative(from, article.path).split(path.sep).join('/');
 }
 
+/** Told of a write to an article's file when the new version is ready, before it takes the old one's place. */
+export type Ready = (article: Article, now: Pick<WriteResult, 'view' | 'saved'>) => Promise<void>;
+
 export class Articles {
+  private readonly watching = new AsyncLocalStorage<Ready>();
+
   private readonly saved = new Map<string, SavedBlock[]>();
   private readonly notes = new Map<string, string[]>();
   /** Each Google Doc's markdown view as last read or written, for saying where things are in it. */
@@ -75,12 +81,19 @@ export class Articles {
    * the file changed since `article` was read. `restore` puts back blocks an
    * earlier write took out, for undo.
    */
-  async write(article: Article, text: string, restore?: SavedBlock[], options: Pick<WriteOptions, 'mustKeepPictures'> = {}): Promise<WriteResult> {
-    const result = await this.adapter(article.path).write(article.view, text, { ...options, roots: [this.cwd], ...(restore?.length ? { restore: [...restore] } : {}) });
+  async write(article: Article, text: string, restore?: SavedBlock[], options: Pick<WriteOptions, 'mustKeepPictures' | 'ready'> = {}): Promise<WriteResult> {
+    const watch = this.watching.getStore();
+    const ready = options.ready ?? (watch && ((now: Pick<WriteResult, 'view' | 'saved'>) => watch(article, now)));
+    const result = await this.adapter(article.path).write(article.view, text, { ...options, ...(ready ? { ready } : {}), roots: [this.cwd], ...(restore?.length ? { restore: [...restore] } : {}) });
     if (result.view.kind === 'gdoc') this.docTexts.set(article.path, result.view.text);
     if (result.saved.length) this.saved.set(article.path, [...(this.saved.get(article.path) ?? []), ...result.saved]);
     if (result.notes?.length) this.notes.set(article.path, [...new Set([...(this.notes.get(article.path) ?? []), ...result.notes])]);
     return result;
+  }
+
+  /** Runs a job with every write it makes to a file told to `ready` first. */
+  watch<T>(ready: Ready, job: () => Promise<T>): Promise<T> {
+    return this.watching.run(ready, job);
   }
 
   /** The bytes of a picture in a Google Doc, from Google. Throws saying why when there are none. */

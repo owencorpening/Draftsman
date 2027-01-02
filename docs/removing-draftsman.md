@@ -156,7 +156,7 @@ Get-ChildItem $HOME -Recurse -Directory -Force -Filter .draftsman -ErrorAction S
 
 In your own picture folder, `find_original` may have written a license file, `<picture>.json`, beside a picture. Keep it: it says what the license is.
 
-A file whose name has `.draftsman-` and a number in it and ends in `.tmp` is left from a write that was cut off. Delete it.
+A file whose name has `.draftsman-` and a number in it and ends in `.tmp`, or ends in `.draftsman.lock`, is left from a write that was cut off. Delete it. Draftsman also takes it away the next time it changes that article.
 
 **Inside Word files.** If you used the side panel, the file holds its notes and a copy of your brand, where readers don't see them. To take them out, in Word on Windows choose **File** > **Info** > **Check for Issues** > **Inspect Document**, tick **Custom XML Data** and remove what it finds. Other programs can keep data there too, so work on a copy.
 

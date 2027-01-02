@@ -3,7 +3,6 @@
 
 import { createHash } from 'node:crypto';
 import { existsSync } from 'node:fs';
-import { mkdir, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 
 import { Articles, articleRef } from './articles.js';
@@ -17,6 +16,7 @@ import { formatDoc, isBlank, parseDoc } from './markdown.js';
 import { renderHtml, type RenderOptions } from './render/index.js';
 import { tableHtml } from './render/table.js';
 import { markdownUrl } from './imagelib/index.js';
+import { SavedFiles } from './safe-write.js';
 import type { LoadedStyle } from './styles.js';
 import { readBrand } from './brand-store.js';
 import type { SheetLook } from './sheet-look.js';
@@ -126,7 +126,7 @@ export class TableFigures {
     for (let n = 2; existsSync(path.join(imagesDir, `${base}.png`)); n++) base = `${slug(caption)}-table-${n}`;
     const imageFile = path.join(imagesDir, `${base}.png`);
     const provenanceFile = path.join(imagesDir, `${base}.provenance.json`);
-    const written: string[] = [];
+    const written = new SavedFiles();
     const warnings: string[] = [];
 
     try {
@@ -137,9 +137,7 @@ export class TableFigures {
         await (this.o.render ?? renderHtml)(tableHtml(table, this.o.style), renderOptions),
         tablePixelsPerPoint(renderOptions.scale, this.o.style.style.table.fontSize),
       );
-      await mkdir(imagesDir, { recursive: true });
-      await writeFile(imageFile, png);
-      written.push(imageFile);
+      await written.write(imageFile, png);
 
       // 2. The sheet, when Google is set up. A failure here is a warning, not an error: the image still goes in.
       let sheet: Sheet | null = null;
@@ -194,8 +192,7 @@ export class TableFigures {
         dataSource: source,
         warnings,
       };
-      await writeFile(provenanceFile, this.scrub(JSON.stringify(provenance, null, 2)) + '\n');
-      written.push(provenanceFile);
+      await written.write(provenanceFile, this.scrub(JSON.stringify(provenance, null, 2)) + '\n');
 
       // 5. The article, last.
       await this.articles.write(opened, renumbered.text);
@@ -213,7 +210,7 @@ export class TableFigures {
         renumbered: shortRenumbering({ updated: renumbered.updated, problems: renumbered.problems }),
       };
     } catch (e) {
-      await Promise.all(written.map((f) => rm(f, { force: true })));
+      await written.putBack();
       throw e instanceof ImageError ? e : new ImageError(this.scrub((e as Error).message));
     }
   }

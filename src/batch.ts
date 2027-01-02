@@ -5,13 +5,13 @@
 
 import { execFile } from 'node:child_process';
 import { existsSync } from 'node:fs';
-import { createHash, randomBytes } from 'node:crypto';
-import { mkdir, readdir, readFile, rename, stat, writeFile } from 'node:fs/promises';
+import { randomBytes } from 'node:crypto';
+import { readdir, readFile, stat } from 'node:fs/promises';
 import path from 'node:path';
 
 import { DEFAULT_SUMMARY_HEADINGS, findSummary } from './carousel.js';
 import { EXPORT_RECORD } from './export.js';
-import type { Changes, ChangeTool } from './changes.js';
+import { textHash, type Changes, type ChangeTool, type Entry } from './changes.js';
 import { renumberFigures } from './figures.js';
 import { Articles } from './articles.js';
 import { FormatError, lockFiles, looksLikeGoogleDoc, notAnArticle } from './formats/index.js';
@@ -20,7 +20,9 @@ import { findLists } from './lists.js';
 import { findBlockquotes } from './quotes.js';
 import { findSlots } from './slots.js';
 import { autoAcceptSettings, type AutoAccept, type Config } from './config.js';
+import { makeFolder, replaceFile } from './safe-write.js';
 import { findTables } from './tables.js';
+import { plainLine } from './where.js';
 
 /** Folders a batch never walks into, besides any whose name starts with a dot. */
 export const SKIPPED_FOLDERS = new Set([
@@ -193,8 +195,6 @@ export function workIn(text: string, summaryHeadings = DEFAULT_SUMMARY_HEADINGS)
   };
 }
 
-const hash = (text: string) => createHash('sha256').update(text).digest('hex');
-
 /**
  * What the plan says about pull quotes. They're always on offer: they come
  * from the article's own sentences, so a plan with no quotes set apart
@@ -222,6 +222,21 @@ interface SavedPlan {
   target: string;
   articles: { path: string; hash: string; git: GitState }[];
   refused: { path: string; reason: string }[];
+  /** For a batch that goes on with one that was stopped: when the first of them was planned. Its changes count as this one's. */
+  since?: string;
+  /** When summarize_batch ended it, or a later batch took it over. One without was stopped. */
+  ended?: string;
+}
+
+/** What a batch that was stopped had done, for the one that goes on with it. */
+export interface Earlier {
+  batch: string;
+  planned: string;
+  /** Articles it changed. Work still to do in them is in the new plan. */
+  changed: { path: string; summary: string; changes: string[] }[];
+  /** Articles it hadn't changed. */
+  notChanged: string[];
+  say: string;
 }
 
 export interface BatchOptions {
@@ -249,6 +264,35 @@ export class Batch {
     return path.join(this.o.cacheDir, 'batches', `${id}.json`);
   }
 
+  private async savePlan(plan: SavedPlan): Promise<void> {
+    const file = this.planFile(plan.batch);
+    await makeFolder(path.dirname(file));
+    await replaceFile(file, JSON.stringify(plan, null, 2), 'The batch’s plan');
+  }
+
+  /** The newest batch with one of these articles in it that was planned, changed something and was never summarized. */
+  private async stopped(files: string[]): Promise<{ plan: SavedPlan; changes: Map<string, Entry[]>; texts: Map<string, string> } | undefined> {
+    const dir = path.join(this.o.cacheDir, 'batches');
+    const plans: SavedPlan[] = [];
+    for (const f of (await readdir(dir).catch(() => [])).filter((n) => /^[a-f0-9]{12}\.json$/.test(n))) {
+      const p = await readFile(path.join(dir, f), 'utf8').then((t) => JSON.parse(t) as SavedPlan).catch(() => undefined);
+      if (p && !p.ended && p.articles.some((a) => files.includes(a.path))) plans.push(p);
+    }
+    plans.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+    for (const plan of plans) {
+      const changes = new Map<string, Entry[]>();
+      const texts = new Map<string, string>();
+      for (const a of plan.articles) {
+        const text = await this.articles.open(a.path).then((v) => v.text).catch(() => undefined);
+        if (text !== undefined) texts.set(a.path, text);
+        const since = (await this.o.changes.list(a.path, text)).filter((e) => e.at >= (plan.since ?? plan.createdAt));
+        if (since.length) changes.set(a.path, since);
+      }
+      if (changes.size) return { plan, changes, texts };
+    }
+    return undefined;
+  }
+
   /** The dry run: what each article holds and whether it may be changed. Changes nothing in the project. */
   async plan(args: { target: string }) {
     // Google Docs are named one by one, by link: they have no folder to look in.
@@ -267,10 +311,12 @@ export class Batch {
     let gitMissing = false;
 
     const docs: string[] = [];
+    const before = await this.stopped(files);
 
     for (const file of listed) {
       const state: GitState = doc ? 'google doc' : await gitState(file, this.o.git);
-      const reason = REFUSALS[state];
+      // A batch that was stopped left its own changes uncommitted: they're no reason to refuse the article, if they're all there is.
+      const reason = state === 'modified' && before && onlyOurs(before, file) ? undefined : REFUSALS[state];
       if (reason) {
         refused.push({ path: file, reason });
         continue;
@@ -292,7 +338,7 @@ export class Batch {
         continue;
       }
       articles.push({ path: file, git: state, work: workIn(text, headings) });
-      saved.push({ path: file, hash: hash(text), git: state });
+      saved.push({ path: file, hash: before?.plan.articles.find((a) => a.path === file)?.hash ?? textHash(text), git: state });
     }
 
     const warnings: string[] = [];
@@ -305,12 +351,14 @@ export class Batch {
 
     const batch = randomBytes(6).toString('hex');
     const pullQuotes = pullQuoteNote(articles.reduce((n, a) => n + a.work.blockquotes, 0), docs.length > 0, !!this.o.config.google?.quoteStyle, autoAccept.pullquotes);
-    const plan: SavedPlan = { batch, createdAt: (this.o.now ?? (() => new Date()))().toISOString(), target: args.target, articles: saved, refused };
+    const plan: SavedPlan = { batch, createdAt: (this.o.now ?? (() => new Date()))().toISOString(), target: args.target, articles: saved, refused, ...(before ? { since: before.plan.since ?? before.plan.createdAt } : {}) };
     if (articles.length) {
-      const file = this.planFile(batch);
-      await mkdir(path.dirname(file), { recursive: true });
-      await writeFile(`${file}.tmp`, JSON.stringify(plan, null, 2));
-      await rename(`${file}.tmp`, file);
+      // What the stopped batch has that this one doesn't stays in its own plan, to be found again.
+      await this.savePlan(plan);
+      if (before) {
+        const left = before.plan.articles.filter((a) => !saved.some((s) => s.path === a.path));
+        await this.savePlan({ ...before.plan, ...(left.length ? { articles: left } : { ended: plan.createdAt }) });
+      }
     }
     return {
       batch: articles.length ? batch : null,
@@ -322,6 +370,7 @@ export class Batch {
       warnings,
       pullQuotes,
       found: files.length,
+      ...(before ? { earlier: earlier(before) } : {}),
     };
   }
 
@@ -338,7 +387,7 @@ export class Batch {
         .open(a.path)
         .then((v) => v.text)
         .catch(() => undefined);
-      const entries = (await this.o.changes.list(a.path)).filter((e) => e.at >= plan.createdAt);
+      const entries = (await this.o.changes.list(a.path, text)).filter((e) => e.at >= (plan.since ?? plan.createdAt));
       const changes = entries.map((e) => ({
         tool: (e.tool ?? 'apply_change') as ChangeTool,
         at: e.at,
@@ -348,16 +397,18 @@ export class Batch {
       }));
       let note: string | undefined;
       if (text === undefined) note = a.git === 'google doc' ? 'The Doc can’t be opened.' : 'The file is gone.';
-      else if (!changes.length && hash(text) !== a.hash) note = 'Changed since the plan, but not through a Draftsman tool, so undo_change can’t reverse it.';
+      else if (!changes.length && textHash(text) !== a.hash) note = 'Changed since the plan, but not through a Draftsman tool, so undo_change can’t reverse it.';
       const findings = text !== undefined && this.o.findings ? await this.o.findings(a.path).catch(() => undefined) : undefined;
       articles.push({
         path: a.path,
-        summary: changes.length ? `${changes.length} change${changes.length > 1 ? 's' : ''}: ${countBy(changes.map((c) => c.tool))}` : 'No changes.',
+        summary: summaryOf(changes.map((c) => c.tool)),
         changes,
         ...(findings !== undefined ? { findings } : {}),
         ...(note ? { note } : {}),
       });
     }
+    // A summary is how a batch ends: planning the same articles again starts a new one. It can't be lost by this failing.
+    await this.savePlan({ ...plan, ended: (this.o.now ?? (() => new Date()))().toISOString() }).catch(() => undefined);
     return {
       batch: plan.batch,
       target: plan.target,
@@ -370,6 +421,42 @@ export class Batch {
         'run review_article on each article that has findings to list them, rather than going by what was found before.',
     };
   }
+}
+
+/** Whether all that changed in an article since a batch was planned is the batch's own changes, one after the other. */
+function onlyOurs({ plan, changes, texts }: { plan: SavedPlan; changes: Map<string, Entry[]>; texts: Map<string, string> }, file: string): boolean {
+  const planned = plan.articles.find((a) => a.path === file);
+  const text = texts.get(file);
+  if (!planned || text === undefined) return false;
+  let at = planned.hash;
+  for (const e of changes.get(file) ?? []) {
+    if (!e.to || e.from !== at) return false;
+    at = e.to;
+  }
+  return at === textHash(text);
+}
+
+const summaryOf = (tools: ChangeTool[]) => (tools.length ? `${tools.length} change${tools.length > 1 ? 's' : ''}: ${countBy(tools)}` : 'No changes.');
+
+/** The first words a change put in, to tell one from another. */
+function wordsOf(e: Entry): string {
+  const line = plainLine(e.replacement.find((l) => l.trim() && !/^\s*(-{3,}|\|[-:| ]+\|)\s*$/.test(l)) ?? '');
+  const what = CHANGE_WORDS[e.tool ?? 'apply_change'][0];
+  return line ? `${what}: ${line.length > 80 ? `${line.slice(0, 79)}…` : line}` : `${what}: text taken out`;
+}
+
+function earlier({ plan, changes }: { plan: SavedPlan; changes: Map<string, Entry[]> }): Earlier {
+  const changed = [...changes].map(([p, es]) => ({ path: p, summary: summaryOf(es.map((e) => e.tool ?? 'apply_change')), changes: es.map(wordsOf) }));
+  const notChanged = plan.articles.map((a) => a.path).filter((p) => !changes.has(p));
+  return {
+    batch: plan.batch,
+    planned: plan.createdAt,
+    changed,
+    notChanged,
+    say:
+      `An earlier batch on these articles was stopped before its summary. It had changed ${changed.length} of ${plan.articles.length}; its changes are still there. ` +
+      'This plan goes on from there: it lists only the work that is left, and its summary will count both. Tell the user what was done and what wasn’t, and don’t do again what is listed under changed.',
+  };
 }
 
 /** Each tool's change in the user's words, one and many. */
