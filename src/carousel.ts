@@ -235,6 +235,7 @@ section .credit p { margin: 0; }
 section.title h1 { font-size: 80px; }
 section.point p { font-size: 60px; line-height: 1.25; }
 section.point.image p { font-size: 44px; line-height: 1.3; }
+section.point.image .credit p { font-size: inherit; line-height: inherit; }
 section.point h2 + p { font-size: 48px; }
 section a { color: ${accent}; text-decoration: none; }
 section.closing p { font-size: 40px; }

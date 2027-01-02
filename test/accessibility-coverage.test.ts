@@ -35,10 +35,24 @@ const DECORATIVE = '<a:extLst><a:ext uri="{C183D7F6-B498-43B3-948B-1728B52AA6E4}
 const drawing = (id: number, alt = '', inside = '', frame = 'inline') => `<w:drawing><wp:${frame}><wp:docPr id="${id}" name="Picture ${id}"${alt && ` descr="${alt}"`}>${inside}</wp:docPr><a:graphic/></wp:${frame}></w:drawing>`;
 const picture = (...a: Parameters<typeof drawing>) => `<w:r>${drawing(...a)}</w:r>`;
 
-async function docx(d: { body: string; styles?: string; header?: string }): Promise<Buffer> {
+/** A style with a look, based on another or not. */
+const style = (type: string, id: string, look: string, basedOn = '', more = '') => `<w:style w:type="${type}"${more} w:styleId="${id}"><w:name w:val="${id}"/>${basedOn && `<w:basedOn w:val="${basedOn}"/>`}${look}</w:style>`;
+const colored = (hex: string, more = '') => `<w:rPr>${color(hex, more)}</w:rPr>`;
+const styled = (id: string) => `<w:pStyle w:val="${id}"/>`;
+const charStyled = (id: string) => `<w:rStyle w:val="${id}"/>`;
+/** A table in the style "Look", with one word in each cell. */
+const grid = (rows: string[][], look = '<w:tblLook w:firstRow="1" w:noVBand="1"/>') =>
+  `<w:tbl><w:tblPr><w:tblStyle w:val="Look"/>${look}</w:tblPr>${rows.map((r) => `<w:tr>${r.map((c) => cell(c)).join('')}</w:tr>`).join('')}</w:tbl>`;
+const part = (type: string, look: string) => `<w:tblStylePr w:type="${type}">${look}</w:tblStylePr>`;
+const filled = (hex: string) => `<w:tcPr>${shade(hex)}</w:tcPr>`;
+const THEME = Object.entries({ dk1: '000000', lt1: 'FFFFFF', dk2: '1F497D', lt2: 'EEECE1', accent1: '4F81BD', accent6: 'F79646' });
+
+async function docx(d: { body: string; styles?: string; header?: string; theme?: boolean; settings?: string; background?: string }): Promise<Buffer> {
   const zip = new JSZip();
-  zip.file('word/document.xml', `<w:document ${NS}><w:body>${d.body}<w:sectPr>${d.header ? '<w:headerReference w:type="default" r:id="rId1"/>' : ''}</w:sectPr></w:body></w:document>`);
+  zip.file('word/document.xml', `<w:document ${NS}>${d.background ?? ''}<w:body>${d.body}<w:sectPr>${d.header ? '<w:headerReference w:type="default" r:id="rId1"/>' : ''}</w:sectPr></w:body></w:document>`);
   zip.file('word/styles.xml', `<w:styles ${NS}>${d.styles ?? ''}</w:styles>`);
+  if (d.theme) zip.file('word/theme/theme1.xml', `<a:theme ${NS}><a:themeElements><a:clrScheme name="Office">${THEME.map(([name, hex]) => `<a:${name}><a:srgbClr val="${hex}"/></a:${name}>`).join('')}</a:clrScheme></a:themeElements></a:theme>`);
+  if (d.settings) zip.file('word/settings.xml', `<w:settings ${NS}>${d.settings}</w:settings>`);
   if (d.header) {
     zip.file('word/header1.xml', `<w:hdr ${NS}>${d.header}</w:hdr>`);
     zip.file('word/_rels/document.xml.rels', '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/header" Target="header1.xml"/></Relationships>');
@@ -53,6 +67,8 @@ interface Case {
   truth: { contrast: number; alt: number };
   /** What the checks count instead, where that is known to differ. */
   gap?: { contrast?: number; alt?: number };
+  /** How many places the contrast check says it can't tell. */
+  unknown?: number;
 }
 
 const CONTRAST: Case[] = [
@@ -71,8 +87,23 @@ const CONTRAST: Case[] = [
   { name: 'solid shading, where the pattern’s color is what shows', doc: { body: table(cell(para(text('Head', color('FFFFFF'))), shade('auto', ' w:val="solid" w:color="1F4E79"'))) }, truth: { contrast: 0, alt: 0 } },
   { name: 'yellow text on a black highlight, and on white', doc: { body: para(text('Lit', `${color('FFFF00')}<w:highlight w:val="black"/>`) + text(' and not', color('FFFF00'))) }, truth: { contrast: 1, alt: 0 } },
   { name: 'hidden text, which nobody sees', doc: { body: para(text('Shown') + text('secret', `<w:vanish/>${color('FFFFFF')}`)) }, truth: { contrast: 0, alt: 0 } },
-  { name: 'a pale color that comes from a style', doc: { body: para(text('Quiet words'), '<w:pStyle w:val="Quiet"/>'), styles: `<w:style w:type="paragraph" w:styleId="Quiet"><w:name w:val="Quiet"/><w:rPr>${color('BBBBBB')}</w:rPr></w:style>` }, truth: { contrast: 1, alt: 0 }, gap: { contrast: 0 } },
-  { name: 'white text on a dark row that comes from a table style', doc: { body: table(cell(para(text('Head', color('FFFFFF')))), '<w:tblStyle w:val="Dark"/><w:tblLook w:firstRow="1"/>'), styles: `<w:style w:type="table" w:styleId="Dark"><w:name w:val="Dark"/><w:tblStylePr w:type="firstRow"><w:tcPr>${shade('1F4E79')}</w:tcPr></w:tblStylePr></w:style>` }, truth: { contrast: 0, alt: 0 }, gap: { contrast: 1 } },
+  { name: 'a pale color that comes from a style', doc: { body: para(text('Quiet words'), '<w:pStyle w:val="Quiet"/>'), styles: `<w:style w:type="paragraph" w:styleId="Quiet"><w:name w:val="Quiet"/><w:rPr>${color('BBBBBB')}</w:rPr></w:style>` }, truth: { contrast: 1, alt: 0 } },
+  { name: 'white text on a dark row that comes from a table style', doc: { body: table(cell(para(text('Head', color('FFFFFF')))), '<w:tblStyle w:val="Dark"/><w:tblLook w:firstRow="1"/>'), styles: `<w:style w:type="table" w:styleId="Dark"><w:name w:val="Dark"/><w:tblStylePr w:type="firstRow"><w:tcPr>${shade('1F4E79')}</w:tcPr></w:tblStylePr></w:style>` }, truth: { contrast: 0, alt: 0 } },
+  { name: 'a pale color from the style a style is based on', doc: { body: para(text('Quiet words'), styled('Aside')), styles: style('paragraph', 'Quiet', colored('BBBBBB')) + style('paragraph', 'Aside', `<w:rPr>${size(11)}</w:rPr>`, 'Quiet') }, truth: { contrast: 1, alt: 0 } },
+  { name: 'a character style wins from a paragraph style, and the text’s own color from both', doc: { body: para(text('Dark', charStyled('Strong')) + text(' own', charStyled('Strong') + color('BBBBBB')) + text(' automatic', color('auto')), styled('Quiet')), styles: style('paragraph', 'Quiet', colored('CCCCCC')) + style('character', 'Strong', colored('333333')) }, truth: { contrast: 1, alt: 0 } },
+  { name: 'a pale color from the document’s defaults, and a style that sets it dark', doc: { body: para(text('Faint')) + para(text('Dark'), styled('Dark')), styles: `<w:docDefaults><w:rPrDefault>${colored('BBBBBB')}</w:rPrDefault></w:docDefaults>${style('paragraph', 'Dark', colored('222222'))}` }, truth: { contrast: 1, alt: 0 } },
+  { name: 'theme colors by name only, lighter and darker', doc: { theme: true, body: para(text('Half gray', '<w:color w:themeColor="text1" w:themeTint="80"/>')) + para(text('Dark blue', '<w:color w:themeColor="accent1" w:themeShade="80"/>')) + para(text('Orange'), styled('Warm')), styles: style('paragraph', 'Warm', '<w:rPr><w:color w:themeColor="accent6"/></w:rPr>') }, truth: { contrast: 2, alt: 0 } },
+  { name: 'a theme color that settings map to another', doc: { theme: true, settings: '<w:clrSchemeMapping w:bg1="dark1" w:t1="light1"/>', body: para(text('White', '<w:color w:themeColor="text1"/>')) }, truth: { contrast: 1, alt: 0 } },
+  { name: 'a theme color in a document with no theme', doc: { body: para(text('Which blue?', '<w:color w:themeColor="accent1"/>')) }, truth: { contrast: 0, alt: 0 }, unknown: 1 },
+  { name: 'a table style’s banded rows, with white text on the pale ones', doc: { body: grid([[para(text('Head'))], [para(text('One', color('FFFFFF')))], [para(text('Two', color('FFFFFF')))]]), styles: style('table', 'Look', part('firstRow', `${colored('FFFFFF')}${filled('1F4E79')}`) + part('band1Horz', filled('DDDDDD')) + part('band2Horz', filled('1F4E79'))) }, truth: { contrast: 1, alt: 0 } },
+  { name: 'bands where the file leaves open which is first', doc: { body: grid([[para(text('One', color('FFFFFF')))], [para(text('Two', color('FFFFFF')))]]), styles: style('table', 'Look', part('band1Horz', filled('1F4E79'))) }, truth: { contrast: 0, alt: 0 }, unknown: 2 },
+  { name: 'a first row and a first column that disagree', doc: { body: grid([[para(text('Corner', color('FFFFFF'))), para(text('Head', color('FFFFFF')))]], '<w:tblLook w:val="06A0"/>'), styles: style('table', 'Look', part('firstRow', filled('1F4E79')) + part('firstCol', filled('EEEEEE'))) }, truth: { contrast: 0, alt: 0 }, unknown: 1 },
+  { name: 'a cell with its table style’s shading taken off', doc: { body: `<w:tbl><w:tblPr><w:tblStyle w:val="Look"/></w:tblPr><w:tr>${cell(para(text('Ghost', color('FFFFFF'))), shade('auto'))}</w:tr></w:tbl>`, styles: style('table', 'Look', filled('1F4E79')) }, truth: { contrast: 1, alt: 0 } },
+  { name: 'a table style’s text color against the default style’s', doc: { body: grid([[para(text('Head'))]]), styles: style('paragraph', 'Normal', colored('333333'), '', ' w:default="1"') + style('table', 'Look', part('firstRow', `${colored('FFFFFF')}${filled('1F4E79')}`)) }, truth: { contrast: 0, alt: 0 }, unknown: 1 },
+  { name: 'white text in a paragraph shaded by its style', doc: { body: para(text('Banner', color('FFFFFF')), styled('Banner')), styles: style('paragraph', 'Banner', `<w:pPr>${shade('1F4E79')}</w:pPr>`) }, truth: { contrast: 0, alt: 0 } },
+  { name: 'text hidden by its style', doc: { body: para(text('Secret', charStyled('Hidden'))), styles: style('character', 'Hidden', `<w:rPr><w:vanish/>${color('FFFFFF')}</w:rPr>`) }, truth: { contrast: 0, alt: 0 } },
+  { name: 'a page with a background color that Word shows', doc: { background: '<w:background w:color="1F4E79"/>', settings: '<w:displayBackgroundShape/>', body: para(text('White', color('FFFFFF')) + text(' and dark', color('333333'))) }, truth: { contrast: 1, alt: 0 } },
+  { name: 'a page with a background color that settings don’t say to show', doc: { background: '<w:background w:color="F2F2F2"/>', body: para(text('Black', color('000000'))) }, truth: { contrast: 0, alt: 0 }, unknown: 1 },
   { name: 'pale text in the header', doc: { body: para(text('Words')), header: para(text('Draft', color('CCCCCC'))) }, truth: { contrast: 1, alt: 0 }, gap: { contrast: 0 } },
 ];
 
@@ -93,7 +124,9 @@ const read = async (c: Case) => checkDocument(docxModel(await openDocx(await doc
 
 describe('contrast and alt text in Word files', () => {
   it.each([...CONTRAST, ...ALT])('$name', async (c) => {
-    expect(counts((await read(c)).metrics)).toEqual({ ...c.truth, ...c.gap });
+    const { metrics } = await read(c);
+    expect(counts(metrics)).toEqual({ ...c.truth, ...c.gap });
+    expect(metrics.contrast.unknown.places).toBe(c.unknown ?? 0);
   });
 
   it('says so when the alt text is a file name', async () => {

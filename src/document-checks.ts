@@ -24,7 +24,9 @@ export interface Run {
   size?: number;
   /** Like #1f2933 or #abc. */
   color?: string;
-  /** The color right behind the text: its highlight or, in a shaded paragraph or table cell, the shading. Left out, it's the white page. */
+  /** For contrast only: the color the text shows in, when that isn't `color`, such as one from a style. Anything but a color, such as "unknown", means it can't be told. */
+  shownColor?: string;
+  /** The color right behind the text: its highlight or, in a shaded paragraph or table cell, the shading. Left out, it's the white page; anything but a color means it can't be told. */
   highlight?: string;
 }
 
@@ -95,8 +97,12 @@ export interface Metrics {
   colorDrift: { places: number; colors: string[] };
   fontDrift: { places: number; fonts: string[] };
   spacing: { paragraphs: number };
-  /** Places under 4.5:1, and the lowest contrast of all the text measured, not rounded; null when there was none. */
-  contrast: { places: number; lowest: number | null };
+  /**
+   * Places under 4.5:1, and the lowest contrast of all the text measured, not
+   * rounded; null when there was none. `unknown` counts the places with a color
+   * that can't be measured, and gives the start of the first one's text.
+   */
+  contrast: { places: number; lowest: number | null; unknown: { places: number; first: string | null } };
   altText: { pictures: number; withAltText: number; decorative: number; missing: number };
 }
 
@@ -143,7 +149,7 @@ const numbered = (findings: Omit<MailboxFinding, 'id' | 'status'>[]): MailboxFin
 
 interface Stretch<V> {
   value: V;
-  location: MailboxFinding['location'];
+  location: Extract<MailboxFinding['location'], { type: 'text' }>;
 }
 
 /**
@@ -272,18 +278,25 @@ function shownRatio(ratio: number): string {
 }
 
 export function checkContrast(doc: DocumentModel): Checked<'contrast'> {
+  const colors = (run: Run) => ({ color: hex(run.shownColor ?? run.color), behind: run.highlight === undefined ? '#ffffff' : hex(run.highlight) });
+  // Text with no color, or "auto", isn't in doubt: the editor picks one that can be read.
+  const inDoubt = (run: Run) => run.shownColor !== undefined || hex(run.color) !== null;
+  const unknown = stretches(doc, (run) => (inDoubt(run) && Object.values(colors(run)).includes(null) ? true : null), String);
   const measured = stretches(
     doc,
     (run) => {
-      const color = hex(run.color);
-      const behind = run.highlight === undefined ? '#ffffff' : hex(run.highlight);
+      const { color, behind } = colors(run);
       return color && behind ? { color, behind, highlighted: run.highlight !== undefined } : null;
     },
     (v) => `${v.color} ${v.behind}`,
   ).map((s) => ({ ...s, ratio: contrast(rgb(s.value.color), rgb(s.value.behind)) }));
   const low = measured.filter((s) => s.ratio < MIN_CONTRAST);
   return {
-    metric: { places: low.length, lowest: measured.reduce<number | null>((min, s) => (min === null || s.ratio < min ? s.ratio : min), null) },
+    metric: {
+      places: low.length,
+      lowest: measured.reduce<number | null>((min, s) => (min === null || s.ratio < min ? s.ratio : min), null),
+      unknown: { places: unknown.length, first: unknown[0] ? [...unknown[0].location.text.trim()].slice(0, CONTEXT).join('') : null },
+    },
     findings: numbered(
       low.map(({ value, location, ratio }) => ({
         kind: 'contrast',

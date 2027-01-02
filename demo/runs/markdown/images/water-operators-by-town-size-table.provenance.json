@@ -1,0 +1,68 @@
+{
+  "draftsman": "0.0.0",
+  "kind": "table",
+  "renderedAt": "2027-01-02T04:58:20.926Z",
+  "article": {
+    "file": "../post.md",
+    "lines": [
+      15,
+      19
+    ]
+  },
+  "image": {
+    "file": "water-operators-by-town-size-table.png",
+    "sha256": "dce5fc8f1749f3dde53fa6585cbc04f440e7da0d8aeeb9416edc157677d7f5ae",
+    "bytes": 25737,
+    "alt": "Table of water operators by town size. Under 1,000 people: 1 operator, 19 years in the job on average, 48% retiring within 10 years. 1,000 to 3,300: 2 operators, 15 years, 39%. 3,300 to 10,000: 4 operators, 12 years, 31%."
+  },
+  "figure": {
+    "number": 1,
+    "caption": "Water operators by town size"
+  },
+  "style": {
+    "id": "default",
+    "name": "Neutral"
+  },
+  "table": {
+    "markdown": "| Town size | Operators on staff | Average years in the job | Share retiring within 10 years |\n| :--- | ---: | ---: | ---: |\n| Under 1,000 | 1 | 19 | 48% |\n| 1,000 to 3,300 | 2 | 15 | 39% |\n| 3,300 to 10,000 | 4 | 12 | 31% |",
+    "header": [
+      "Town size",
+      "Operators on staff",
+      "Average years in the job",
+      "Share retiring within 10 years"
+    ],
+    "align": [
+      "left",
+      "right",
+      "right",
+      "right"
+    ],
+    "rows": [
+      [
+        "Under 1,000",
+        "1",
+        "19",
+        "48%"
+      ],
+      [
+        "1,000 to 3,300",
+        "2",
+        "15",
+        "39%"
+      ],
+      [
+        "3,300 to 10,000",
+        "4",
+        "12",
+        "31%"
+      ]
+    ]
+  },
+  "sheet": null,
+  "dataSource": {
+    "none": true
+  },
+  "warnings": [
+    "No sheet: The Google client ID in DRAFTSMAN_GOOGLE_CLIENT_ID isn't shaped like one (<digits>-<letters and digits>.apps.googleusercontent.com), so Google would refuse it with \"OAuth client was not found\". Copy the Client ID of a Desktop app client from the Google Cloud console (APIs & Services, Credentials). A Web application client gets \"redirect_uri_mismatch\"."
+  ]
+}

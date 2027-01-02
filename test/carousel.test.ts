@@ -167,6 +167,26 @@ describe('carousel PDF', () => {
     expect(html).not.toMatch(/katex|mathjax|<math/i);
   });
 
+  it('keeps a photo’s credit small on every slide, also beside a summary point', { timeout: 60_000 }, async () => {
+    if (!existsSync(browser)) throw new Error(`Needs Chrome for Testing ${TEST_CHROME}: npm run test-browser`);
+    const photo = (src: string) => ({ src, alt: '', credit: '[A photo](https://example.com/p) by A, CC BY 4.0', obligations: [] });
+    const deck = deckMarkdown({
+      title: 'T',
+      summary: { line: 1, heading: 'Summary', lead: null, points: [{ label: null, markdown: 'A point.' }, { label: 'Label', markdown: 'Another.' }] },
+      images: [photo('https://example.com/1.png'), photo('https://example.com/2.png'), photo('https://example.com/3.png')],
+      theme: 'draftsman',
+    });
+    const html = await deckHtml(deck, { deckDir: '/tmp', themes: [styleTheme(loadStyle('default', '/tmp'))] });
+    let sizes: string[] = [];
+    await renderHtml(html, {
+      width: 1080, height: 1350, executablePath: browser, noSandbox: true,
+      prepare: async (page) => {
+        sizes = await page.$$eval('.credit p', (els) => els.map((e) => getComputedStyle(e).fontSize));
+      },
+    });
+    expect(sizes).toEqual(['18px', '18px', '18px']);
+  });
+
   for (const id of ['default', 'sample-brand']) {
     it(`point slide matches the reference image in the ${id} style`, { timeout: 60_000 }, async () => {
       if (!existsSync(browser)) throw new Error(`Needs Chrome for Testing ${TEST_CHROME}: npm run test-browser`);

@@ -570,7 +570,7 @@ Word files only, so far: not markdown or a Google Doc.
 
 > **You ask:** “Get article.docx ready for the side panel.”
 >
-> **What comes back:** The panel’s list is ready, with 0 findings: no low contrast and no picture without alt text. Its blockiness score is 16, where higher is blockier.
+> **What comes back:** The panel’s list is ready, with 4 findings: four headings in a blue that is too pale on white, and no picture without alt text. Its blockiness score is 16, where higher is blockier.
 
 ### export_article
 

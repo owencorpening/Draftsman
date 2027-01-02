@@ -216,6 +216,11 @@ describe('review_article', () => {
       expect(r.findings).toEqual([{ line: 5, kind: 'source-unknown', message: expect.stringContaining('"Plan of the garden with the four barrels marked"'), fix: 'apply_change' }]);
     });
 
+    it('the recorded markdown run reviews clean', async () => {
+      const r = await new Review({ cwd: path.resolve('demo/runs/markdown'), imagesFolder: 'images', http: replayHttp([], []).http }).review({ path: 'post.md', checkLinks: false });
+      expect(r.findings).toEqual([]);
+    });
+
     it('Draftsman’s own pictures in a Word file whose images folder is gone are left alone', async () => {
       const r = await new Review({ cwd: path.resolve('demo/runs/word'), imagesFolder: 'images', http: replayHttp([], []).http }).review({ path: 'article.docx', checkLinks: false });
       // Its three photos have no number and its tables do; the pull quote on line 35 needs none.

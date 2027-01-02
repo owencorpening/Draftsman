@@ -21,7 +21,7 @@ import { fakeOffice } from './fake-office.js';
 const fixtures = path.join(import.meta.dirname, 'fixtures', 'docx');
 const NOW = new Date('2027-01-12T09:30:00.000Z');
 
-/** features.docx with a picture's alt text taken out and some text in light gray, after sync_panel wrote its mailbox. */
+/** features.docx with a picture's alt text taken out and some text in light gray (its caption and quote have a style's pale blue), after sync_panel wrote its mailbox. */
 async function synced(): Promise<{ bytes: Buffer; mailbox: string }> {
   const dir = await mkdtemp(path.join(tmpdir(), 'draftsman-word-findings-'));
   const zip = await JSZip.loadAsync(await readFile(path.join(fixtures, 'features.docx')));
@@ -76,7 +76,7 @@ describe('the findings list', () => {
     const host = officeHost(await fakeOffice(bytes, { mailbox }));
     const state = await readMailbox(host);
     expect(state.kind).toBe('ok');
-    expect(openFindings((state as { mailbox: Mailbox }).mailbox).map((f) => f.kind).sort()).toEqual(['alt-missing', 'contrast']);
+    expect(openFindings((state as { mailbox: Mailbox }).mailbox).map((f) => f.kind).sort()).toEqual(['alt-missing', 'contrast', 'contrast', 'contrast']);
   });
 
   it('says when there is no mailbox, and when it can’t read one', async () => {
@@ -139,7 +139,7 @@ describe('the findings list', () => {
     expect(office.parts).toHaveLength(1);
     const stored = mailboxFromXml(office.parts[0]!.xml);
     expect(stored).toEqual({ ok: true, mailbox: after });
-    expect(openFindings(after!).map((f) => f.kind)).toEqual(['alt-missing']);
+    expect(openFindings(after!).map((f) => f.kind).sort()).toEqual(['alt-missing', 'contrast', 'contrast']);
     expect(await skipFinding(host, 'no-such-id', NOW)).toBeNull();
   });
 
@@ -158,6 +158,6 @@ describe('the findings list', () => {
     await writeFile(path.join(dir, 'a.docx'), await zip.generateAsync({ type: 'nodebuffer' }));
     const r = await new PanelMailbox({ cwd: dir, now: () => NOW }).sync('a.docx');
     expect(r.decided.findings.skipped.map((f) => f.id)).toEqual([contrast.id]);
-    expect(r.findings.open).toBe(1);
+    expect(r.findings.open).toBe(3);
   });
 });

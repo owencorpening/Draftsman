@@ -64,7 +64,7 @@ A reading that says "Needs a look" found something. Open **What these readings m
 | **Color** | How many places have text in a color that isn't one of your brand's, or "On brand" | Change the color, or add it to the brand if you meant it |
 | **Fonts** | The same for fonts | Change the font, or add it to the brand |
 | **Spacing** | How many paragraphs have a different space before or after them than your brand, or "Even" | Set the paragraph's spacing to the brand's |
-| **Contrast** | How many places have text too close in color to what's behind it, under 4.5 to 1, or "OK" | Make the text darker, or what's behind it lighter (the other way round for light text) |
+| **Contrast** | How many places have text too close in color to what's behind it, under 4.5 to 1, or "OK". "1 unknown" is a place it can't measure | Make the text darker, or what's behind it lighter (the other way round for light text) |
 | **Alt text** | How many pictures have alt text or are marked decorative, out of all of them, such as "1 of 2" | Write a sentence that says what the picture shows, or mark it decorative if it only decorates |
 
 "No brand yet" means the panel has no brand to compare with. Ask your AI: **Set up my brand with Draftsman.** It asks you for your colors, fonts and spacing one at a time. The panel has them after your AI next checks the document.
@@ -129,7 +129,8 @@ If it doesn't work, the panel says why:
 
 ## What the panel can't see
 
-- **Looks that come from a style.** It checks colors, fonts and spacing set on the text itself. What a style, the theme or Word's own defaults set isn't checked, so a low count can mean that the document says little, not that all is well.
+- **Whether looks that come from a style are on your brand.** Color, Fonts and Spacing check what is set on the text itself. What a style, the theme or Word's own defaults set isn't compared with the brand, so a low count can mean that the document says little, not that all is well. Contrast does follow styles and the theme.
+- **Every color for certain.** Word files can leave open which color shows, such as where a table style's first row and first column disagree. Contrast then says how many places it can't tell, such as "1 unknown", and **What these readings mean** has the first one's words. Look at those yourself.
 - **Text outside the main text:** headers, footers, footnotes, comments and text boxes.
 - **Pictures that float beside the text.** They're counted, but the panel can't put alt text in them. Set it in Word: right-click the picture, then **View Alt Text**.
 - **Whether alt text is any good.** It sees only that there is some.
