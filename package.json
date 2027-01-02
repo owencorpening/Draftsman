@@ -41,6 +41,7 @@
     "word-panel:check": "tsx scripts/check-word-panel.ts",
     "word-panel-pictures": "tsx scripts/word-panel-pictures.ts",
     "measure-word-panel": "tsx scripts/measure-word-panel.ts",
+    "measure-long-articles": "tsx scripts/measure-long-articles.ts",
     "gdocs-panel": "tsx scripts/build-gdocs-panel.ts",
     "check-names": "bash scripts/check-private-names.sh",
     "check-clients": "bash scripts/check-clients.sh",
