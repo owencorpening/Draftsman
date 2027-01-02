@@ -22,7 +22,8 @@ button { font: inherit; font-weight: 600; padding: .45rem 1rem; border: 1px soli
 a { color: var(--brass); }
 :focus-visible { outline: 3px solid var(--brass); outline-offset: 2px; }
 li { margin: .4rem 0; }
-[role=status] { min-height: 1.55em; margin: .5rem 0; font-weight: 600; }
+html { scroll-padding: 7rem 0 2rem; }
+[role=status] { position: sticky; top: 0; min-height: 1.55em; margin: .5rem 0; padding: .2rem 0; background: var(--paper); font-weight: 600; }
 .quiet { color: var(--quiet); font-size: .92rem; }`;
 
 /** The Draftsman tile, from the brand kit (oat-assets, brand/draftsman/exports/favicon.svg, the light one). */
@@ -96,7 +97,8 @@ export function messagePage(status: number, title: string, words: string, contac
 
 export function keysPage(order: string, keys: string[], contact?: string): Response {
   const many = keys.length > 1;
-  const copy = (boxes: string, what: string, words: string, name = '') => `<button type="button" hidden data-copy="${boxes}" data-what="${what}"${name && ` aria-label="${name}"`}>${words}</button>`;
+  // The name stays when the word on the button turns to "Copied" for a moment; the live region says it.
+  const copy = (boxes: string, what: string, words: string, name = words) => `<button type="button" hidden data-copy="${boxes}" data-what="${what}" aria-label="${name}">${words}</button>`;
   const boxes = keys
     .map((key, i) => {
       const [id, n] = [`key-${i + 1}`, `key ${i + 1} of ${keys.length}`];

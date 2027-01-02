@@ -299,8 +299,30 @@ describe('copying keys', () => {
     await page.focus('button[data-copy=".key textarea"]');
     expect(await press()).toBe('Your browser didn’t let this page copy. Copy the keys one at a time.');
     expect(await focused()).toBe('Copy all keys');
-    // Seen too, not only heard.
-    expect(await page.$eval('[role=status]', (e) => e.checkVisibility() && e.getBoundingClientRect().height > 10)).toBe(true);
+  });
+
+  it('what is announced is also in view, and covers no focus, on a phone', async () => {
+    await open('ten seats');
+    await page.setViewport({ width: 320, height: 640 });
+    await page.evaluate(() => (navigator.clipboard.writeText = () => Promise.reject(new Error('no'))));
+    await tabTo('Copy key 7 of 10');
+    await press();
+    const box = (of: string) => page.evaluate((s) => { const r = (s ? document.querySelector(s)! : document.activeElement!).getBoundingClientRect(); return { top: r.top, bottom: r.bottom }; }, of);
+    const said = await box('[role=status]');
+    expect([said.top >= 0, said.bottom <= 640, said.bottom - said.top > 20]).toEqual([true, true, true]);
+    for (let i = 0; i < 8; i++) {
+      const at = await box('');
+      expect(at.bottom, await focused()).toBeGreaterThan(said.bottom);
+      expect(at.top).toBeLessThan(640);
+      await page.keyboard.press('Tab');
+    }
+    // Backward is where a line that stays at the top could hide it.
+    for (let i = 0; i < 12; i++) {
+      await page.keyboard.down('Shift');
+      await page.keyboard.press('Tab');
+      await page.keyboard.up('Shift');
+      expect((await box('')).bottom, await focused()).toBeGreaterThan((await box('[role=status]')).bottom);
+    }
   });
 
   it.each(['one seat', 'ten seats'])('%s, with scripts off: the keys are there, and can be copied by keyboard', async (name) => {
