@@ -46,6 +46,10 @@ interface Order {
 
 /** More seats than this in one order isn't a sale this page knows. */
 const MOST_SEATS = 100;
+/** What to do next, where more than one page says the same. */
+const NO_ORDER = 'This page shows your pack key after you pay, but this address doesn’t lead to an order. Part of it may be missing. Open the full address you were sent to after paying, including everything after the question mark. Still no key? Ask us, and say which day you paid.';
+const WAIT = 'If you’ve paid, your payment is safe and you don’t need to pay again. Wait a few minutes, then try again. If it still doesn’t work tomorrow, ask us.';
+
 const idOf = (x: string | { id: string } | null | undefined) => (typeof x === 'string' ? x : x?.id);
 
 /** How many seats a session paid for: null when anything in it isn't the pack. */
@@ -79,10 +83,10 @@ export async function handle(request: Request, env: Env, ask: typeof fetch = fet
   const contact = env.SUPPORT_EMAIL;
   if (request.method !== 'GET' && request.method !== 'HEAD') return new Response(null, { status: 405, headers: { allow: 'GET, HEAD' } });
   const url = new URL(request.url);
-  if (url.pathname !== '/') return messagePage(404, 'No page here', 'Use the link you were sent to after paying.', contact);
+  if (url.pathname !== '/') return messagePage(404, 'No page here', 'Your pack key is on the page you were sent to right after paying. Open the address you were sent to. If you didn’t keep it, look in your browser’s history for that day, or ask us.', contact);
   const id = url.searchParams.get('session_id') ?? '';
   if (!/^cs_(test|live)_[A-Za-z0-9]{10,200}$/.test(id)) {
-    return messagePage(400, 'No order in this address', 'This page shows your pack key right after you pay. Open the full address you were sent to, including everything after the question mark.', contact);
+    return messagePage(400, 'No order in this address', NO_ORDER, contact);
   }
 
   try {
@@ -92,22 +96,22 @@ export async function handle(request: Request, env: Env, ask: typeof fetch = fet
     const answer = await ask(`https://api.stripe.com/v1/checkout/sessions/${id}?expand[]=line_items`, {
       headers: { authorization: `Bearer ${env.STRIPE_KEY}`, 'stripe-version': '2025-03-31.basil' },
     });
-    if (answer.status === 404) return messagePage(404, 'Order not found', 'Stripe has no order for this address. Check that you opened the whole address.', contact);
+    if (answer.status === 404) return messagePage(404, 'Order not found', NO_ORDER, contact);
     if (!answer.ok) {
       console.error('Stripe refused the request', answer.status);
-      return messagePage(502, 'We can’t check your order right now', 'If you paid, your payment is safe. Reload this page in a few minutes.', contact);
+      return messagePage(502, 'We can’t check your order right now', WAIT, contact, true);
     }
     const session = (await answer.json()) as Session;
-    if (session.livemode !== (env.STRIPE_MODE === 'live')) return messagePage(404, 'Order not found', 'This address is for another shop.', contact);
-    if (session.payment_status !== 'paid') return messagePage(402, 'Not paid yet', 'Stripe hasn’t confirmed this payment. Some ways of paying take a while. Keep this address and reload it later: your key appears here once the payment goes through.', contact);
+    if (session.livemode !== (env.STRIPE_MODE === 'live')) return messagePage(404, 'Order not found', NO_ORDER, contact);
+    if (session.payment_status !== 'paid') return messagePage(402, 'Not paid yet', 'Stripe, which handles the payment, hasn’t confirmed it yet. Some ways of paying take a few days. If you’ve paid, you don’t need to pay again. Bookmark this page and come back to it: your key appears here once the payment goes through.', contact, true);
     const order = idOf(session.payment_intent);
     const seats = seatsIn(session, env);
-    if (!order || !seats) return messagePage(404, 'No pack in this order', 'This order isn’t for the Accessibility and Brand Pack.', contact);
+    if (!order || !seats) return messagePage(404, 'No pack in this order', 'This address is for an order without the Accessibility and Brand Pack, so there is no key to show. If you did buy the pack, ask us, and say which day you paid.', contact);
 
     const keys = await signKeys(order, seats, today, env);
     if (!keys) {
       console.error('The signing key does not match the public key');
-      return messagePage(500, 'Your key isn’t ready', 'Your payment went through, but we couldn’t make your key. Keep this address and reload it later.', contact);
+      return messagePage(500, 'Your key isn’t ready', 'Your payment went through, but we couldn’t make your key. The fault is ours, and you don’t need to pay again. Write to us so that we can fix it, and bookmark this page: your key will be on this same page.', contact);
     }
     // Two loads at once both sign, and the first one written wins. Both then show that row.
     const [, row] = await env.DB.batch<Order>([
@@ -117,7 +121,7 @@ export async function handle(request: Request, env: Env, ask: typeof fetch = fet
     return keysPage(order, JSON.parse(row!.results[0]!.keys) as string[], contact);
   } catch {
     console.error('The key page failed');
-    return messagePage(500, 'Something went wrong', 'If you paid, your payment is safe. Reload this page in a few minutes.', contact);
+    return messagePage(500, 'Something went wrong', WAIT, contact, true);
   }
 }
 
