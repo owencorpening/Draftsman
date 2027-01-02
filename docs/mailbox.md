@@ -8,7 +8,7 @@ The mailbox is a piece of JSON kept with a document. The AI writes its findings 
 
 ```json
 {
-  "version": 1,
+  "version": 2,
   "findings": [
     {
       "id": "color-1",
@@ -49,11 +49,13 @@ The mailbox is a piece of JSON kept with a document. The AI writes its findings 
 }
 ```
 
-All five fields are always there. An empty mailbox has `"version": 1` and four empty lists.
+All five fields are always there. An empty mailbox has `"version": 2` and four empty lists.
 
 ## `version`
 
-The version of the format, now 1. A reader refuses any field or word it doesn't know, so every change to the format raises the number, even a new finding kind. A panel that meets a higher number than its own leaves the mailbox alone and asks the person to update the panel.
+The version of the format, now 2. A reader refuses any field or word it doesn't know, so every change to the format raises the number, even a new finding kind. A panel that meets a higher number than its own leaves the mailbox alone and asks the person to update the panel.
+
+Version 2 added `part` to a location. A mailbox of version 1 still opens, with everything in it, and is saved as version 2 at the next change.
 
 ## `findings`
 
@@ -83,11 +85,12 @@ Word and Google Docs have no paragraph id in common, so a location is a place to
 | Field | What it holds |
 | --- | --- |
 | `type` | `text` or `picture`. |
-| `paragraph` | The paragraph's number, counted from 0. Every paragraph of the main text counts, in order: empty ones, headings, list items and those in table cells. Headers, footers, footnotes and text boxes don't. |
+| `paragraph` | The paragraph's number, counted from 0. Every paragraph of the main text counts, in order: empty ones, headings, list items and those in table cells. Headers, footers, footnotes, comments and text boxes don't; with `part`, the count starts from 0 in that place. |
 | `text` | For `text`: the exact words the finding is about, or the whole paragraph if it's about all of it. When it covers several paragraphs, those in the first one. Empty only for an empty paragraph. |
 | `before`, `after` | For `text`, optional: up to about 30 characters on each side, in the same paragraph. They tell two places with the same words apart. |
 | `paragraphs` | For `text`, optional: how many paragraphs it covers, counting the first. Left out, it's 1. |
-| `picture` | For `picture`: the id the document gives it. In Google Docs that is the object id (`kix.…`), in Word the `id` of the drawing's `docPr`, or the shape's id (`_x0000_i1025`) for a picture in the old format. |
+| `picture` | For `picture`: the id the document gives it. In Google Docs that is the object id (`kix.…`), in Word the `id` of the drawing's `docPr`, or the shape's id (`_x0000_i1025`) for a picture in the old format. In a header, footer, note or comment the name of its part in the file comes first, such as `header1:3`, because each part has its own ids. |
+| `part` | Optional: where it is when that isn't the main text, in words that go after "in", such as `the header of section 2`, `footnote 3` or `a text box near “The river has”`. The panel can't select or change anything there, so **Jump** says where to look. |
 
 ### When the text has moved
 

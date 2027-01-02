@@ -161,7 +161,7 @@ describe('sync_panel', () => {
     const other = await copy('features.docx');
     await new PanelMailbox({ cwd: other.dir, now: () => NOW }).sync('features.docx');
     const zip = await JSZip.loadAsync(await readFile(other.file));
-    zip.file('customXml/item2.xml', `<mailbox xmlns="${MAILBOX_NS}">${JSON.stringify({ ...emptyMailbox(), version: 2 })}</mailbox>`);
+    zip.file('customXml/item2.xml', `<mailbox xmlns="${MAILBOX_NS}">${JSON.stringify({ ...emptyMailbox(), version: 3 })}</mailbox>`);
     await writeFile(other.file, await zip.generateAsync({ type: 'nodebuffer' }));
     const newer = await readFile(other.file);
     await expect(new PanelMailbox({ cwd: other.dir, now: () => NOW }).sync('features.docx')).rejects.toThrow(/can't be read/);

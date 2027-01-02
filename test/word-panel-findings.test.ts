@@ -82,7 +82,7 @@ describe('the findings list', () => {
   it('says when there is no mailbox, and when it can’t read one', async () => {
     const { bytes } = await synced();
     expect((await readMailbox(officeHost(await fakeOffice(bytes)))).kind).toBe('none');
-    const newer = `<mailbox xmlns="urn:draftsman:mailbox">${JSON.stringify({ version: 2, findings: [], altText: [], corrections: [], log: [] })}</mailbox>`;
+    const newer = `<mailbox xmlns="urn:draftsman:mailbox">${JSON.stringify({ version: 3, findings: [], altText: [], corrections: [], log: [] })}</mailbox>`;
     expect((await readMailbox(officeHost(await fakeOffice(bytes, { mailbox: newer })))).kind).toBe('unreadable');
   });
 

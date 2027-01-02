@@ -19,17 +19,17 @@ import {
 import { FINDING_KINDS } from '../src/review.js';
 import { browserSafety } from './browser-safe.js';
 
-const EMPTY: Mailbox = { version: 1, findings: [], altText: [], corrections: [], log: [] };
+const EMPTY: Mailbox = { version: 2, findings: [], altText: [], corrections: [], log: [] };
 
 /** One of every kind, status, scope, location, fix and writer. */
 const full = (): Mailbox => ({
-  version: 1,
+  version: 2,
   findings: MAILBOX_FINDING_KINDS.map((kind, i) => ({
     id: `f${i}`,
     kind,
     location:
       kind === 'alt-missing'
-        ? { type: 'picture', paragraph: 3, picture: 'kix.a1' }
+        ? { type: 'picture', paragraph: 3, picture: 'kix.a1', part: 'the header of section 2' }
         : { type: 'text', paragraph: i, text: 'three dams', before: 'has ', after: ' above', paragraphs: kind === 'blockiness' ? 12 : 1 },
     message: 'Something to look at.',
     status: FINDING_STATUSES[i % FINDING_STATUSES.length]!,
@@ -90,9 +90,9 @@ describe('a broken mailbox', () => {
     ['an unknown kind', ['findings', 0, 'kind'], 'link-dead', 'findings[0].kind is "link-dead", expected one of blockiness, color-drift, font-drift, spacing, contrast, alt-missing.'],
     ['a bad date', ['log', 0, 'at'], '2027-02-30T09:30:00Z', 'log[0].at is "2027-02-30T09:30:00Z", expected a UTC date and time like 2027-01-12T09:30:00.000Z.'],
     ['a date that isn’t UTC', ['log', 0, 'at'], '2027-01-12T09:30:00-06:00', 'log[0].at is "2027-01-12T09:30:00-06:00", expected a UTC date and time like 2027-01-12T09:30:00.000Z.'],
-    ['a version of 0', ['version'], 0, 'version is 0, expected 1.'],
-    ['a version in quotes', ['version'], '1', 'version is "1", expected 1.'],
-    ['no version', ['version'], undefined, 'version is missing, expected 1.'],
+    ['a version of 0', ['version'], 0, 'version is 0, expected 2.'],
+    ['a version in quotes', ['version'], '1', 'version is "1", expected 2.'],
+    ['no version', ['version'], undefined, 'version is missing, expected 2.'],
     ['a missing list', ['log'], undefined, 'log is missing, expected a list of log entries, [] if there are none.'],
     ['a list that isn’t one', ['findings'], {}, 'findings is an empty object, expected a list of findings, [] if there are none.'],
     ['a field the format doesn’t have', ['findings', 0, 'line'], 4, 'findings[0].line isn’t part of the format.'],
@@ -111,6 +111,14 @@ describe('a broken mailbox', () => {
     expect(messages(withField(path, value))).toEqual([message]);
   });
 
+  it('from before places outside the main text were read (version 1) still opens, with what was decided', () => {
+    const { findings, ...rest } = full();
+    const old = { ...rest, version: 1, findings: findings.map((f) => ({ ...f, location: { ...f.location, part: undefined } })) };
+    const r = checkMailbox(JSON.stringify(old));
+    expect(r).toEqual({ ok: true, mailbox: JSON.parse(JSON.stringify({ ...old, version: 2 })) });
+    expect(messages(JSON.stringify({ ...old, findings: [{}] }))).toHaveLength(5);
+  });
+
   it('names the field apart from the message, and every problem at once', () => {
     const m = full() as unknown as { findings: { id?: string; status: string }[] };
     delete m.findings[0]!.id;
@@ -119,9 +127,9 @@ describe('a broken mailbox', () => {
   });
 
   it('made by a newer Draftsman: says so, and nothing about fields it can’t know', () => {
-    const newer = JSON.stringify({ version: 2, notes: [] });
+    const newer = JSON.stringify({ version: 3, notes: [] });
     expect(problems(newer)).toEqual([
-      { field: 'version', message: 'version is 2, and only mailboxes up to version 1 can be read here. Update Draftsman’s side panel to read this one.' },
+      { field: 'version', message: 'version is 3, and only mailboxes up to version 2 can be read here. Update Draftsman’s side panel to read this one.' },
     ]);
   });
 

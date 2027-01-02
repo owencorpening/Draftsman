@@ -1225,7 +1225,8 @@ export function createServer(options: ServerOptions = {}): McpServer {
         'brand profile in .draftsman/brand.json when there is one. Changes nothing the reader sees: the notes are a part of ' +
         'the file of their own. Refuses a file open in Word: ask the user to close it first. To draft alt text, look at the ' +
         'pictures the alt-missing findings name, write one plain description each, and call again with altText; the user ' +
-        'approves each in the panel. Tell the user what they decided that you will act on (a correction to save to the ' +
+        'approves each in the panel. A finding whose location has a part, such as the header of section 2, is outside the main text, where the panel can’t ' +
+        'jump or make changes: tell the user where it is, and that alt text there is set in Word. Tell the user what they decided that you will act on (a correction to save to the ' +
         'brand, say), never the finding kinds or ids.',
       inputSchema: z.object({
         path: z.string().describe('The article: a Word file (.docx), absolute or relative to the working folder. Not markdown or a Google Doc'),
