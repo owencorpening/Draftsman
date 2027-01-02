@@ -29,7 +29,7 @@ Every level A and AA criterion that can apply to a Word document, going by W3C's
 
 | WCAG 2.2 | Level | Draftsman | Word's checker |
 | --- | --- | --- | --- |
-| 1.1.1 Non-text Content | A | **Checks part, fixes part.** Pictures with no alt text, or only a file name. You approve alt text your AI drafted, for pictures in the main text | Yes, for all objects |
+| 1.1.1 Non-text Content | A | **Checks part, fixes part.** Pictures, groups, drawn shapes and ink with no alt text, or only a file name. You approve alt text your AI drafted, for ordinary pictures in the main text; for the rest, you add it in Word | Yes, for all objects |
 | 1.2.1 to 1.2.5 Audio and video | A, AA | No | No. Its captions rule is for PowerPoint and OneNote |
 | 1.3.1 Info and Relationships | A | No | Part: heading styles used, table header rows, simple tables |
 | 1.3.2 Meaningful Sequence | A | No | No. Its reading order rule is for PowerPoint |
@@ -57,12 +57,9 @@ Draftsman's other four readings (blockiness, color, fonts and spacing) are about
 
 ## What the two checks get wrong
 
-[`test/accessibility-coverage.test.ts`](../test/accessibility-coverage.test.ts) runs the checks on 48 small Word documents with 38 known problems between them. They were picked to be hard, so the counts don't say how often the checks are wrong in an ordinary document. The checks miss 2 of them and flag 2 places that are fine.
+[`test/accessibility-coverage.test.ts`](../test/accessibility-coverage.test.ts) runs the checks on 53 small Word documents with 44 known problems between them. They were picked to be hard, so the counts don't say how often the checks are wrong in an ordinary document. The checks miss 0 of them and flag 2 places that are fine.
 
-**Missed:**
-
-- Pictures grouped together. Shapes and ink, which Word saves the same way, aren't seen either.
-- A picture saved by an old version of Word.
+**Groups, shapes, ink and old pictures.** A group counts as one picture. It's fine when it has alt text of its own, when it's marked decorative, or when everything in it has alt text or is marked decorative. A text box with words or a picture in it isn't counted: what is in it is checked instead. A file often holds such a picture twice, in a new form and in one for old versions of Word; it counts once. Old files have no decorative mark that Draftsman knows of, so a picture there can be listed though you marked it.
 
 **Flagged, though WCAG allows it:**
 

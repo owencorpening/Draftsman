@@ -15,7 +15,7 @@ import { paragraphKind } from './docx.js';
 import { DOCX_LIMITS } from './safe-docx.js';
 import { DocxColors, hexColor, on, type CellLook } from './docx-colors.js';
 import { boxFill, otherTexts, textBoxes, type TextBox } from './docx-parts.js';
-import type { Block, DocumentModel, DocumentPart, Paragraph, ParagraphKind, Picture, Run, Table } from '../document-checks.js';
+import { isFileName, type Block, type DocumentModel, type DocumentPart, type Paragraph, type ParagraphKind, type Picture, type PictureKind, type Run, type Table } from '../document-checks.js';
 import type { Element } from '@xmldom/xmldom';
 
 /** Word's decorative mark on a picture (Office 2019 and later). */
@@ -41,21 +41,119 @@ function kindOf(pkg: DocxPackage, p: Element): ParagraphKind {
   return 'text';
 }
 
+const MC = 'http://schemas.openxmlformats.org/markup-compatibility/2006';
+const VML = 'urn:schemas-microsoft-com:vml';
+const OFFICE = 'urn:schemas-microsoft-com:office:office';
+
+/** Whether a picture's own properties (docPr, or cNvPr for one in a group) have the decorative mark. */
+function decorative(properties: Element | undefined): boolean {
+  const extensions = elements(properties).find((c) => is(c, A, 'extLst'));
+  return elements(extensions).some((ext) => elements(ext).some((mark) => mark.namespaceURI === DECORATIVE && mark.localName === 'decorative' && ['1', 'true'].includes(mark.getAttribute('val') ?? '')));
+}
+
+const textIn = (el: Element): string => Array.from(el.getElementsByTagNameNS(W, 't')).map((t) => t.textContent ?? '').join('');
+/** Words or pictures in a text box. They are read, and checked, on their own, so the box needs no alt text. */
+const filled = (box: Element): boolean => textIn(box).trim() !== '' || ['drawing', 'pict', 'object'].some((name) => box.getElementsByTagNameNS(W, name).length > 0);
+const hasWords = (shape: Element) => elements(shape).some((c) => c.localName === 'txbx' && filled(c));
+
+/** What a drawing shows: the one thing in its graphic. Undefined for an ordinary picture, and for charts and diagrams, which are counted as one. */
+function shown(frame: Element): { kind: PictureKind; el: Element } | undefined {
+  const data = elements(elements(frame).find((c) => is(c, A, 'graphic'))).find((c) => is(c, A, 'graphicData'));
+  const el = elements(data)[0];
+  if (/\/wordprocessingInk$/.test(data?.getAttribute('uri') ?? '') || el?.localName === 'contentPart') return { kind: 'ink', el: el ?? frame };
+  if (el?.localName === 'wgp' || el?.localName === 'wpc') return { kind: 'group', el };
+  if (el?.localName === 'wsp') return { kind: 'shape', el };
+  return undefined;
+}
+
+/** The things in a group that need alt text, groups in it too, each with the alt text it has. */
+function partsOf(group: Element): string[] {
+  const out: string[] = [];
+  for (const c of elements(group)) {
+    if (c.namespaceURI === MC && c.localName === 'AlternateContent') {
+      const used = branch(c);
+      if (used) out.push(...partsOf(used));
+      continue;
+    }
+    if (!['pic', 'wsp', 'grpSp', 'wgp', 'graphicFrame', 'contentPart'].includes(c.localName ?? '')) continue;
+    // A shape has its properties right in it; a picture and ink have them one level down.
+    const inner = elements(c).flatMap((x) => [x, ...(/^nv/.test(x.localName ?? '') ? elements(x) : [])]);
+    const properties = inner.find((x) => x.localName === 'cNvPr');
+    if (decorative(properties)) continue;
+    const alt = properties?.getAttribute('descr')?.trim();
+    if (alt) out.push(alt);
+    else if (c.localName === 'grpSp' || c.localName === 'wgp') out.push(...partsOf(c));
+    else if (c.localName !== 'wsp' || !hasWords(c)) out.push('');
+  }
+  return out;
+}
+
+/** A group's alt text from its parts: only when each has some. One that is only a file's name stands for all. */
+const fromParts = (parts: string[]) => (parts.length && parts.every(Boolean) ? (parts.find(isFileName) ?? parts.join('; ')) : undefined);
+
 function picture(drawing: Element): Picture | undefined {
   const frame = elements(drawing).find((c) => is(c, WP, 'inline') || is(c, WP, 'anchor'));
   const docPr = frame && elements(frame).find((c) => is(c, WP, 'docPr'));
   const id = docPr?.getAttribute('id');
-  if (!docPr || !id) return undefined;
+  if (!frame || !docPr || !id) return undefined;
   const out: Picture = { type: 'picture', id };
+  const what = shown(frame);
+  if (what) out.kind = what.kind;
   const descr = docPr.getAttribute('descr');
   if (descr) out.altText = descr;
-  const extensions = elements(docPr).find((c) => is(c, A, 'extLst'));
-  for (const ext of elements(extensions)) {
-    for (const mark of elements(ext)) {
-      if (mark.namespaceURI === DECORATIVE && mark.localName === 'decorative' && ['1', 'true'].includes(mark.getAttribute('val') ?? '')) out.decorative = true;
-    }
+  if (decorative(docPr)) out.decorative = true;
+  if (!what || descr?.trim() || out.decorative) return out;
+  if (what.kind === 'shape' && hasWords(what.el)) return undefined;
+  if (what.kind === 'group') {
+    const parts = partsOf(what.el);
+    // Nothing but text boxes and decoration.
+    if (!parts.length && elements(what.el).some((c) => /^(pic|wsp|grpSp|wgp)$/.test(c.localName ?? ''))) return undefined;
+    const alt = fromParts(parts);
+    if (alt) out.altText = alt;
   }
   return out;
+}
+
+const VML_SHAPES = ['shape', 'rect', 'roundrect', 'oval', 'line', 'polyline', 'curve', 'arc', 'image'];
+const vmlShapes = (el: Element): Element[] => elements(el).filter((c) => c.namespaceURI === VML && (c.localName === 'group' || VML_SHAPES.includes(c.localName ?? '')));
+/** Words in an old shape: a text box's, or WordArt's. */
+const vmlWords = (el: Element) => elements(el).some((c) => c.namespaceURI === VML && ((c.localName === 'textbox' && filled(c)) || (c.localName === 'textpath' && !!c.getAttribute('string')?.trim())));
+
+function vmlParts(group: Element): string[] {
+  return vmlShapes(group).flatMap((s) => {
+    const alt = s.getAttribute('alt')?.trim();
+    if (alt) return [alt];
+    if (s.localName === 'group') return vmlParts(s);
+    return vmlWords(s) ? [] : [''];
+  });
+}
+
+/** The pictures and shapes in VML, as old versions of Word save them (w:pict), and as any version saves the picture of an embedded object (w:object). */
+function oldPictures(el: Element): Picture[] {
+  return vmlShapes(el).flatMap((s): Picture[] => {
+    // A horizontal line from Word's borders menu is a shape here.
+    if (['t', 'true'].includes(s.getAttributeNS(OFFICE, 'hr') ?? '')) return [];
+    const id = s.getAttributeNS(OFFICE, 'spid') || s.getAttribute('id');
+    if (!id) return [];
+    const group = s.localName === 'group';
+    const image = s.localName === 'image' || elements(s).some((c) => c.namespaceURI === VML && c.localName === 'imagedata');
+    const out: Picture = { type: 'picture', id, kind: group ? 'group' : image ? 'old' : 'shape' };
+    const parts = group ? vmlParts(s) : [];
+    const alt = s.getAttribute('alt')?.trim() ? s.getAttribute('alt')! : fromParts(parts);
+    if (alt) out.altText = alt;
+    else if (group ? !parts.length : vmlWords(s)) return [];
+    return [out];
+  });
+}
+
+/**
+ * Word saves what older versions can't read twice: in the new form, and in an
+ * old one to fall back on. This is the one to read, the new one if it has
+ * anything in it; the other shows the same.
+ */
+function branch(alternate: Element): Element | undefined {
+  const all = elements(alternate).filter((c) => c.namespaceURI === MC);
+  return all.find((c) => c.localName === 'Choice' && elements(c).length > 0) ?? all.find((c) => c.localName === 'Fallback');
 }
 
 /** What the blocks in one place share. */
@@ -97,15 +195,22 @@ function runContent(r: Element, pPr: Element | undefined, here: Here, out: (Run 
     if (text) out.push({ type: 'text', text, ...look });
     text = '';
   };
-  for (const c of elements(r)) {
+  const named = (p: Picture): Picture => (here.prefix ? { ...p, id: `${here.prefix}:${p.id}` } : p);
+  const read = (c: Element): void => {
     if (is(c, W, 't')) text += c.textContent ?? '';
     else if (is(c, W, 'tab')) text += '\t';
     else if (is(c, W, 'br') || is(c, W, 'cr')) text += '\n';
     else if (is(c, W, 'drawing')) {
       flush();
       const p = picture(c);
-      if (p) out.push(here.prefix ? { ...p, id: `${here.prefix}:${p.id}` } : p);
-    }
+      if (p) out.push(named(p));
+    } else if (is(c, W, 'pict') || is(c, W, 'object')) {
+      flush();
+      out.push(...oldPictures(c).map(named));
+    } else if (is(c, MC, 'AlternateContent')) elements(branch(c)).forEach(read);
+  };
+  for (const c of elements(r)) {
+    read(c);
     boxes.push(...textBoxes(c));
   }
   flush();
@@ -120,6 +225,7 @@ function paragraphContent(p: Element, here: Here, boxes: TextBox[]): (Run | Pict
       if (is(c, W, 'r')) runContent(c, pPr, here, out, boxes);
       else if (is(c, W, 'del') || is(c, W, 'moveFrom') || is(c, W, 'pPr')) continue;
       else if (is(c, W, 'sdt')) walk(child(c, 'sdtContent') ?? c);
+      else if (is(c, MC, 'AlternateContent')) walk(branch(c) ?? c);
       else walk(c);
     }
   };

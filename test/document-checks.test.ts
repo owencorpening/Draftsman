@@ -162,6 +162,7 @@ describe('blockiness', () => {
     ['a label and its list in one paragraph', [p('Good points:\n- one')]],
     ['a caption', [kind('caption')]],
     ['an empty paragraph', [p('')]],
+    ['a shape or ink alone', [p([picture('a', { kind: 'shape' }), picture('b', { kind: 'ink' })])]],
   ])('is not broken up, or added to, by: %s', (_, blocks) => {
     expect(longest(...blocks)).toBe(350);
   });
