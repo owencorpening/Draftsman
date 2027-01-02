@@ -53,7 +53,7 @@ Draftsman reads the key from your system keychain or an environment variable. It
   secret-tool store --label="Draftsman pixabay" service draftsman account pixabay
   ```
 
-- **Windows:** open **Edit environment variables for your account** from the Start menu, add a variable named `DRAFTSMAN_PIXABAY_KEY` with your key as its value, then restart VS Code.
+- **Windows:** run `npx draftsman save-key pixabay` in a terminal, paste the key and press Enter (it doesn't show), then restart VS Code.
 
 ## Sign in to Google (optional)
 
@@ -63,7 +63,7 @@ In a terminal, run:
 npx draftsman google-sign-in
 ```
 
-Your browser opens Google's consent page. Draftsman asks only to manage the files it creates, nothing else in your Drive. The sign-in is kept in your system keychain. You can skip this and come back to it; tables still become figures without it.
+Your browser opens Google's consent page. Draftsman asks only to manage the files it creates, nothing else in your Drive. The sign-in is kept in your system keychain, or on Windows encrypted for your account. You can skip this and come back to it; tables still become figures without it.
 
 ## Your first run
 

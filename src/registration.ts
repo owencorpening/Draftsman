@@ -6,7 +6,7 @@
 
 import { NetworkError, type Http, type HttpResponse } from './http.js';
 import type { ApiSourceDefinition, RegisteredSourceDefinition } from './imagelib/index.js';
-import type { KeyLookup } from './keys.js';
+import { keepThem, type KeyLookup } from './keys.js';
 
 export class RegistrationError extends Error {}
 
@@ -35,13 +35,12 @@ export function howToRegister(def: RegisteredSourceDefinition, found: { id?: unk
     const [missing, half] = found.id ? (['secret', where.secret] as const) : (['ID', where.id] as const);
     return (
       `Only half of your ${def.name} registration was found: the client ${missing} is missing. Set the ${half.env} environment variable, ` +
-      `or store it in the keychain under service "draftsman", account "${half.id}".`
+      `or ${keepThem([half.id])}.`
     );
   }
   return (
     `To search more, add your own free registration (${def.auth.registerUrl}): ${def.auth.registerSteps}. ` +
-    `Then set the ${where.id.env} and ${where.secret.env} environment variables, or store them in the keychain under service "draftsman", ` +
-    `accounts "${where.id.id}" and "${where.secret.id}".`
+    `Then set the ${where.id.env} and ${where.secret.env} environment variables, or ${keepThem([where.id.id, where.secret.id])}.`
   );
 }
 

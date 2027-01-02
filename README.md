@@ -200,12 +200,12 @@ A source that can't tell is still searched. The result says so, and marks each o
 
 ### Keys
 
-Draftsman reads a key from an environment variable, or else from your system keychain. It never writes a key to a file.
+Draftsman reads a key from an environment variable, or else from your system keychain. It never writes a key to a file, except on Windows, where the file is encrypted for your account.
 
 - Environment: `DRAFTSMAN_PIXABAY_KEY`, `DRAFTSMAN_PEXELS_KEY`, and for Openverse `DRAFTSMAN_OPENVERSE_CLIENT_ID` and `DRAFTSMAN_OPENVERSE_CLIENT_SECRET`
 - Linux keychain: `secret-tool store --label="Draftsman pixabay" service draftsman account pixabay`
 - macOS keychain: `security add-generic-password -s draftsman -a pixabay -w`
-- Windows: use the environment variable.
+- Windows: `npx draftsman save-key pixabay`, then paste the key. `npx draftsman remove-key pixabay` forgets it.
 
 ### Openverse
 

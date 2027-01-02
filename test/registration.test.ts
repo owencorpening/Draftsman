@@ -8,6 +8,7 @@ import { describe, expect, it } from 'vitest';
 import { loadSources } from '../src/config.js';
 import { NetworkError, type Http, type HttpResponse } from '../src/http.js';
 import { ImageService } from '../src/images.js';
+import { keepThem } from '../src/keys.js';
 import { fakeKeys, workspace } from './helpers.js';
 import { loadRecording, replayHttp, type Recording } from './recordings.js';
 
@@ -82,7 +83,7 @@ describe('Openverse without a registration', () => {
           "Openverse's daily limit for searches without a registration (10 a day) is used up. It can be searched again in about 24 hours. " +
           'To search more, add your own free registration (https://api.openverse.org/v1/#tag/auth): send Openverse a name, a description and your email address, ' +
           'keep the client ID and secret it answers with, and click the link it emails you. Then set the DRAFTSMAN_OPENVERSE_CLIENT_ID and ' +
-          'DRAFTSMAN_OPENVERSE_CLIENT_SECRET environment variables, or store them in the keychain under service "draftsman", accounts "openverse-client-id" and "openverse-client-secret".',
+          `DRAFTSMAN_OPENVERSE_CLIENT_SECRET environment variables, or ${keepThem(['openverse-client-id', 'openverse-client-secret'])}.`,
       },
     ]);
     expect(res.results).toHaveLength(5);
