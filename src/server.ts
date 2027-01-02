@@ -23,6 +23,7 @@ import { googleDocsAdapter } from './gdoc-adapter.js';
 import { builtinClient, cannotKeepSignIn, CLIENT_SECRET_KEY, clientIdProblem, clientSecret, Google, GoogleError, googleClient, keychainStore, NOT_SET_UP, runWithInput, signIn, type BuiltinClient, type PickedDoc } from './google.js';
 import { keyCommand, readSecret } from './key-command.js';
 import { keyLookup, scrubKeys, type KeyLookup } from './keys.js';
+import { partFrom, shortExport, shortRenumbering } from './parts.js';
 import { addWhere } from './where.js';
 import { FormatError, quoteStyleOf, StaleViewError } from './formats/index.js';
 import { findLists } from './lists.js';
@@ -63,6 +64,7 @@ const slotShape = z.object({
   paragraph: z.string().describe('The block that holds the placeholder'),
   before: z.string().describe('The block before it, or empty'),
   after: z.string().describe('The block after it, or empty'),
+  cut: z.string().optional().describe('Says that this one is too long to give whole'),
 });
 
 type Content = { type: 'text'; text: string } | { type: 'image'; data: string; mimeType: string };
@@ -108,6 +110,12 @@ function brandChange(c: z.infer<typeof BrandChangeInput>): BrandChange {
   if (c.set === 'color' && (!/^#[0-9a-fA-F]{6}$/.test(c.to) || (c.from !== undefined && !/^#[0-9a-fA-F]{6}$/.test(c.from)))) throw new FormatError('A color is written like #1f2933.');
   return { set: c.set, to: c.to, ...(c.from ? { from: c.from } : {}) };
 }
+
+/** For the tools that list things: a long article's list comes in parts (src/parts.ts). */
+const IN_PARTS = ' In a long article the list comes in parts: when nextLine is there, call again with startLine set to it, until it isn’t.';
+const START_LINE = z.number().int().min(1).optional().describe('Only for the next part of a long answer: the nextLine the last one gave');
+const partShape = { nextLine: z.number().optional(), more: z.string().optional().describe('Says that this isn’t everything, and how to get the rest') };
+const cutShape = { cut: z.string().optional().describe('Says that this one is too long to give whole') };
 
 /** What every tool's article path takes. */
 const ARTICLE_PATH =
@@ -489,16 +497,18 @@ export function createServer(options: ServerOptions = {}): McpServer {
         'List the image placeholders in an article: markdown images whose link is draftsman:pending, ' +
         'like ![drought map of Texas](draftsman:pending). Each comes with its line, its description and the ' +
         'paragraph around it (plus the blocks before and after), so you can judge what image fits. ' +
-        'Placeholders inside code are ignored. Takes a Google Doc by the link pick_google_doc returned.',
+        'Placeholders inside code are ignored. Takes a Google Doc by the link pick_google_doc returned.' +
+        IN_PARTS,
       inputSchema: z.object({
         path: z
           .string()
           .describe(ARTICLE_PATH),
+        startLine: START_LINE,
       }),
-      outputSchema: z.object({ path: z.string(), slots: z.array(slotShape) }),
+      outputSchema: z.object({ path: z.string(), slots: z.array(slotShape), ...partShape }),
       annotations: { readOnlyHint: true, openWorldHint: false },
     },
-    ({ path }) => run(() => findSlotsInFile(path, cwd, articles)),
+    ({ path, startLine }) => run(async () => ({ ...partFrom(await findSlotsInFile(path, cwd, articles), { slots: 'image spots' }, startLine) })),
   );
 
   server.registerTool(
@@ -707,6 +717,7 @@ export function createServer(options: ServerOptions = {}): McpServer {
     rows: z.array(z.array(z.string())),
     markdown: z.string(),
     before: z.string(),
+    ...cutShape,
   });
 
   server.registerTool(
@@ -717,8 +728,9 @@ export function createServer(options: ServerOptions = {}): McpServer {
         'List the markdown tables in an article: their lines, header, column alignment, rows, and the paragraph before ' +
         'each, so you can write a caption. Tables inside code are ignored. pictures lists apart the ' +
         'pictures with no record of where they came from: any of them may be a table pasted in as a picture. It can’t know, ' +
-        'so look at each with view_picture (its line and picture) before you say it is a table; picture_to_table puts one you typed from it in its place.',
-      inputSchema: z.object({ path: z.string().describe(ARTICLE_PATH) }),
+        'so look at each with view_picture (its line and picture) before you say it is a table; picture_to_table puts one you typed from it in its place.' +
+        IN_PARTS,
+      inputSchema: z.object({ path: z.string().describe(ARTICLE_PATH), startLine: START_LINE }),
       outputSchema: z.object({
         path: z.string(),
         tables: z.array(tableShape),
@@ -732,13 +744,15 @@ export function createServer(options: ServerOptions = {}): McpServer {
             exists: z.boolean().describe('False when the image file is missing, or missing from the Word file, or when Google gives no copy of it, as for a drawing in a Doc'),
             caption: z.object({ line: z.number(), text: z.string() }).optional(),
             before: z.string(),
+            ...cutShape,
           }),
         ),
         picturesNote: z.string().optional(),
+        ...partShape,
       }),
       annotations: { readOnlyHint: true, openWorldHint: false },
     },
-    ({ path }) => run(async () => ({ ...(await tables.find(path)) }), scrub),
+    ({ path, startLine }) => run(async () => ({ ...partFrom(await tables.find(path), { tables: 'tables', pictures: 'pictures' }, startLine) }), scrub),
   );
 
   server.registerTool(
@@ -871,7 +885,7 @@ export function createServer(options: ServerOptions = {}): McpServer {
       run(
         recorded('renumber_figures', path, async () => {
           const { text: _text, ...r } = await tables.renumber(path);
-          return { ...r };
+          return { ...shortRenumbering(r) };
         }),
         scrub,
       ),
@@ -900,11 +914,12 @@ export function createServer(options: ServerOptions = {}): McpServer {
       description:
         'List the blockquotes (lines starting with >) in an article: their lines, text, and attribution when the last ' +
         'line is like "— Name". Any of them can be turned into a styled image with render_pullquote, given its line. ' +
-        'GitHub alerts (> [!NOTE] and the like) are listed with kind "alert" and stay as text. Blockquotes inside code are ignored.',
-      inputSchema: z.object({ path: z.string().describe(ARTICLE_PATH) }),
+        'GitHub alerts (> [!NOTE] and the like) are listed with kind "alert" and stay as text. Blockquotes inside code are ignored.' +
+        IN_PARTS,
+      inputSchema: z.object({ path: z.string().describe(ARTICLE_PATH), startLine: START_LINE }),
       annotations: { readOnlyHint: true, openWorldHint: false },
     },
-    ({ path }) => run(async () => ({ ...(await pullquotes.findBlockquotes(path)) })),
+    ({ path, startLine }) => run(async () => ({ ...partFrom(await pullquotes.findBlockquotes(path), { blockquotes: 'blockquotes' }, startLine) })),
   );
 
   server.registerTool(
@@ -980,14 +995,15 @@ export function createServer(options: ServerOptions = {}): McpServer {
       description:
         'List the bullet and numbered lists in an article: their lines, items (nested items under their parent), the ' +
         'list as written, and the paragraph before and after, so you can judge whether a list is really a table, an ' +
-        'argument or a paragraph. Read get_criteria with job "lists" first. Lists inside code and blockquotes are ignored.',
-      inputSchema: z.object({ path: z.string().describe(ARTICLE_PATH) }),
+        'argument or a paragraph. Read get_criteria with job "lists" first. Lists inside code and blockquotes are ignored.' +
+        IN_PARTS,
+      inputSchema: z.object({ path: z.string().describe(ARTICLE_PATH), startLine: START_LINE }),
       annotations: { readOnlyHint: true, openWorldHint: false },
     },
-    ({ path }) =>
+    ({ path, startLine }) =>
       run(async () => {
         const article = await articles.open(path);
-        return { path: article.path, lists: findLists(article.text) };
+        return { ...partFrom({ path: article.path, lists: findLists(article.text) }, { lists: 'lists' }, startLine) };
       }),
   );
 
@@ -1160,10 +1176,13 @@ export function createServer(options: ServerOptions = {}): McpServer {
         'Links in the credit of an image Draftsman placed aren’t checked (creditLinksSkipped): they came from the image source itself. ' +
         'suggestions are extras that don’t keep the article from being ready, such as a table figure that names no source: ' +
         'offer them last, and never as problems. It doesn’t judge bullet lists: do that with find_lists and get_criteria. Ask the user before running any fix. ' +
-        'Tell the user each finding by its message, not its kind (a name like table-not-figure is for you, not them).',
+        'Tell the user each finding by its message, not its kind (a name like table-not-figure is for you, not them). ' +
+        'In a long article the findings come in parts, and counts is for all of them: when nextLine is there, call again with startLine set to ' +
+        'it, until it isn’t. When linksLeft is there, time ran out before every link was checked: call again with the same input to check the rest.',
       inputSchema: z.object({
         path: z.string().describe(ARTICLE_PATH),
         checkLinks: z.boolean().optional().describe('Check http(s) links over the network (default true). Off: only relative links are checked.'),
+        startLine: START_LINE,
       }),
       outputSchema: z.object({
         path: z.string(),
@@ -1181,10 +1200,16 @@ export function createServer(options: ServerOptions = {}): McpServer {
         counts: z.record(z.string(), z.number()),
         linksChecked: z.number(),
         creditLinksSkipped: z.number(),
+        linksLeft: z.number().optional().describe('Links not checked yet, because time ran out'),
+        ...partShape,
       }),
       annotations: { readOnlyHint: true, openWorldHint: true },
     },
-    ({ path, checkLinks }) => run(async () => ({ ...(await review.review({ path, ...(checkLinks !== undefined ? { checkLinks } : {}) })) }), scrub),
+    ({ path, checkLinks, startLine }) =>
+      run(async () => {
+        const found = await review.review({ path, ...(checkLinks !== undefined ? { checkLinks } : {}), goOn: startLine !== undefined && startLine > 1 });
+        return { ...partFrom(found, { findings: 'findings', suggestions: 'suggestions' }, startLine) };
+      }, scrub),
   );
 
   server.registerTool(
@@ -1342,10 +1367,11 @@ export function createServer(options: ServerOptions = {}): McpServer {
         findings: z.array(z.object({ line: z.number(), kind: z.enum(FINDING_KINDS), message: z.string(), fix: z.string().nullable() })),
         notes: z.array(z.string()),
         replaced: z.boolean(),
+        more: partShape.more,
       }),
       annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
     },
-    ({ path }) => run(async () => ({ ...(await exporter.export({ path })) }), scrub),
+    ({ path }) => run(async () => ({ ...shortExport(await exporter.export({ path })) }), scrub),
   );
 
   return server;

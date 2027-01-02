@@ -12,6 +12,7 @@ import { fileURLToPath } from 'node:url';
 
 import { Articles, articleRef } from './articles.js';
 import { SearchCache } from './cache.js';
+import { shortRenumbering } from './parts.js';
 import { captionWords, newCaption, renumberFigures, type Renumbered } from './figures.js';
 import { NetworkError, type Http, type HttpResponse } from './http.js';
 import { howToAddKey, scrubKeys, type KeyLookup } from './keys.js';
@@ -127,7 +128,7 @@ export interface PlaceResult {
   /** With a caption: its number and words, and the other mentions of figures in the text that moved, or couldn't be followed. */
   figure?: number;
   caption?: string;
-  renumbered?: Pick<Renumbered, 'updated' | 'problems'>;
+  renumbered?: Pick<Renumbered, 'updated' | 'problems'> & { more?: string };
   /** With convertedFrom, the WebP the file was made from for a Word file or a Google Doc; note says what the copy lost, if anything. */
   image: { file?: string; hotlink?: string; convertedFrom?: string; note?: string };
   provenance: string;
@@ -557,7 +558,7 @@ export class ImageService {
         line: slot.line,
         markdown: image,
         credit,
-        ...(renumbered ? { figure: figure!, caption: caption!, renumbered: { updated: renumbered.updated, problems: renumbered.problems } } : {}),
+        ...(renumbered ? { figure: figure!, caption: caption!, renumbered: shortRenumbering({ updated: renumbered.updated, problems: renumbered.problems }) } : {}),
         image: file
           ? { file, ...(convertedFrom ? { convertedFrom: path.join(imagesDir, convertedFrom.file), ...(convertedFrom.note ? { note: convertedFrom.note } : {}) } : {}) }
           : { hotlink: link },
