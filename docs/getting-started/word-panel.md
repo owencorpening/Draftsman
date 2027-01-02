@@ -83,7 +83,7 @@ The list comes from your AI, not from the panel:
 
 Each thing on the list has buttons:
 
-- **Jump** selects the place in the document.
+- **Jump** selects the place in the document. It can't go to a header, footer, footnote, endnote, comment or text box. There it says where to look instead, such as in the header of section 2.
 - **Skip** takes it off the list. It stays off while the same thing comes back in later checks.
 - **Apply**, with the pack, makes the change. It's there only when one fix is certain: spacing that's off the brand, or a color or font when your brand has just one.
 
@@ -131,7 +131,7 @@ If it doesn't work, the panel says why:
 
 - **Whether looks that come from a style are on your brand.** Color, Fonts and Spacing check what is set on the text itself. What a style, the theme or Word's own defaults set isn't compared with the brand, so a low count can mean that the document says little, not that all is well. Contrast does follow styles and the theme.
 - **Every color for certain.** Word files can leave open which color shows, such as where a table style's first row and first column disagree. Contrast then says how many places it can't tell, such as "1 unknown", and **What these readings mean** has the first one's words. Look at those yourself.
-- **Text outside the main text:** headers, footers, footnotes, comments and text boxes.
+- **Color, fonts, spacing and long blocks outside the main text.** In headers, footers, footnotes, endnotes, comments and text boxes, only Contrast and Alt text look. The panel can't put alt text there: set it in Word. We haven't tried yet whether Word gives the panel all of these places. The list your AI writes has them, because it reads the file itself.
 - **Pictures that float beside the text.** They're counted, but the panel can't put alt text in them. Set it in Word: right-click the picture, then **View Alt Text**.
 - **Whether alt text is any good.** It sees only that there is some.
 - **Everything else that makes a document accessible,** such as the order of headings, header rows in tables, clear link text and the document's language. Word's own [Accessibility Assistant](https://support.microsoft.com/en-us/topic/make-your-word-documents-accessible-to-everyone-with-accessibility-assistant-e3221a99-e448-4770-9513-6e68ce9bd91a) checks more of these. Neither one certifies a document.

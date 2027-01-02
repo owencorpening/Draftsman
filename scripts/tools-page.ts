@@ -352,7 +352,7 @@ export const GROUPS: { title: string; tools: Record<string, Entry> }[] = [
         example: { ask: 'Set up my brand.', args: {}, back: 'Nothing is set yet. 8 questions are open, starting with: Which colors may text be? Hex codes, like #1f2933, or a page or file that lists them.' },
       },
       sync_panel: {
-        seen: 'df93b3e0',
+        seen: '1e2aa4d3',
         does: 'Keeps the side panel in Word up to date: reads back what you decided there, checks the document again against your brand, and leaves the new list, any alt text the AI drafted and any brand corrections to ask you about, for you to go through in the panel.',
         wordOnly: true,
         defaults: { altText: { words: 'none' }, corrections: { words: 'none' } },

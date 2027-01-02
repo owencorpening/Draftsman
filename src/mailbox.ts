@@ -10,7 +10,7 @@
 import * as z from 'zod';
 
 /** Goes up with every change to the format, since a reader refuses any field or word it doesn't know. */
-export const MAILBOX_VERSION = 1;
+export const MAILBOX_VERSION = 2;
 
 /** What the six document checks report. A picture with no alt text has the name review_article gives it. */
 export const MAILBOX_FINDING_KINDS = ['blockiness', 'color-drift', 'font-drift', 'spacing', 'contrast', 'alt-missing'] as const;
@@ -40,6 +40,10 @@ const Spacing = object({
 
 const paragraph = count(0, 'a paragraph number, counted from 0').describe('The paragraph it was in when it was found, counted from 0. Where to look first');
 
+const part = filled('where it is, such as the header of section 2')
+  .optional()
+  .describe('Where it is when that isn’t the main text, in words for the writer that go after "in", such as "the header of section 2". The paragraph number then counts from 0 in that place. Left out, it is in the main text');
+
 /** Where a finding is. The words count, not the number: the text may have moved since. */
 export const Location = z.discriminatedUnion(
   'type',
@@ -51,11 +55,13 @@ export const Location = z.discriminatedUnion(
       before: text('the words just before it').optional().describe('Up to about 30 characters just before the text, in the same paragraph'),
       after: text('the words just after it').optional().describe('Up to about 30 characters just after the text, in the same paragraph'),
       paragraphs: count(1, 'a whole number, 1 or more').optional().describe('How many paragraphs it covers, counting the first. Left out, 1'),
+      part,
     }),
     object({
       type: z.literal('picture'),
       paragraph,
-      picture: filled('the picture’s id').describe('The id the document gives the picture'),
+      picture: filled('the picture’s id').describe('The id the document gives the picture. In a header, footer, note or comment of a Word file, its part’s name and a colon come first, such as header1:3'),
+      part,
     }),
   ],
   { error: told(['text', 'picture']) },
@@ -170,6 +176,8 @@ export function checkMailbox(stored: string): MailboxCheck {
   if (typeof version === 'number' && Number.isInteger(version) && version > MAILBOX_VERSION) {
     return broken('version', `version is ${version}, and only mailboxes up to version ${MAILBOX_VERSION} can be read here. Update Draftsman’s side panel to read this one.`);
   }
+  // Version 1 had no `part` in a location, and was otherwise the same.
+  if (version === 1) json = { ...(json as object), version: MAILBOX_VERSION };
   const parsed = Mailbox.safeParse(json);
   if (parsed.success) return { ok: true, mailbox: parsed.data };
   const problems = parsed.error.issues.flatMap((issue): MailboxProblem[] => {

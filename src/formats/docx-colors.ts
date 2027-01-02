@@ -149,6 +149,12 @@ export class DocxColors {
     return saved && rgb(saved).every((v, i) => Math.abs(v - rgb(made)[i]!) <= 2) ? saved : made;
   }
 
+  /** A theme color by the name drawings use, such as bg1 or accent2. */
+  drawn(name: string): string | undefined {
+    const long = Object.keys(MAPPED).find((n) => MAPPED[n]![0] === ({ tx1: 't1', tx2: 't2' }[name] ?? name));
+    return long ? this.themeColor(long, undefined, undefined) : this.theme.get(name);
+  }
+
   private themeColor(name: string, tint: string | undefined, shade: string | undefined): string | undefined {
     const [setting, usual] = MAPPED[name] ?? [undefined, name];
     const own = (setting && attr(this.mapping, setting)) || usual;

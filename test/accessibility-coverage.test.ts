@@ -20,6 +20,7 @@ const NS = [
   'xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing"',
   'xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"',
   'xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"',
+  'xmlns:wps="http://schemas.microsoft.com/office/word/2010/wordprocessingShape"',
   'xmlns:wpg="http://schemas.microsoft.com/office/word/2010/wordprocessingGroup"',
   'xmlns:v="urn:schemas-microsoft-com:vml"',
 ].join(' ');
@@ -47,16 +48,25 @@ const part = (type: string, look: string) => `<w:tblStylePr w:type="${type}">${l
 const filled = (hex: string) => `<w:tcPr>${shade(hex)}</w:tcPr>`;
 const THEME = Object.entries({ dk1: '000000', lt1: 'FFFFFF', dk2: '1F497D', lt2: 'EEECE1', accent1: '4F81BD', accent6: 'F79646' });
 
-async function docx(d: { body: string; styles?: string; header?: string; theme?: boolean; settings?: string; background?: string }): Promise<Buffer> {
+/** The text outside the main one: what is in each part, by its kind. */
+const OTHERS = { header: 'hdr', footer: 'ftr', footnotes: 'footnotes', endnotes: 'endnotes', comments: 'comments' } as const;
+type Others = Partial<Record<keyof typeof OTHERS, string>>;
+/** A text box as Word saves it: once for now and once for old versions. */
+const box = (content: string, fill = '<a:solidFill><a:srgbClr val="FFFFFF"/></a:solidFill>', old = '') =>
+  `<w:r><mc:AlternateContent><mc:Choice Requires="wps"><w:drawing><wp:anchor><wp:docPr id="90" name="Box"/><a:graphic><a:graphicData><wps:wsp><wps:spPr>${fill}</wps:spPr><wps:txbx><w:txbxContent>${content}</w:txbxContent></wps:txbx></wps:wsp></a:graphicData></a:graphic></wp:anchor></w:drawing></mc:Choice><mc:Fallback>${oldBox(content, old)}</mc:Fallback></mc:AlternateContent></w:r>`;
+const oldBox = (content: string, look = '') => `<w:pict><v:shape id="s1"${look}><v:textbox><w:txbxContent>${content}</w:txbxContent></v:textbox></v:shape></w:pict>`;
+const noted = (kind: 'footnote' | 'endnote') => `<w:r><w:${kind}Reference w:id="2"/></w:r>`;
+const note = (kind: 'footnote' | 'endnote', content: string) => `<w:${kind} w:type="separator" w:id="-1"><w:p/></w:${kind}><w:${kind} w:id="2">${content}</w:${kind}>`;
+
+async function docx(d: { body: string; styles?: string; others?: Others; theme?: boolean; settings?: string; background?: string }): Promise<Buffer> {
   const zip = new JSZip();
-  zip.file('word/document.xml', `<w:document ${NS}>${d.background ?? ''}<w:body>${d.body}<w:sectPr>${d.header ? '<w:headerReference w:type="default" r:id="rId1"/>' : ''}</w:sectPr></w:body></w:document>`);
+  zip.file('word/document.xml', `<w:document ${NS}>${d.background ?? ''}<w:body>${d.body}<w:sectPr>${(['header', 'footer'] as const).map((k) => (d.others?.[k] ? `<w:${k}Reference w:type="default" r:id="${k}"/>` : '')).join('')}</w:sectPr></w:body></w:document>`);
   zip.file('word/styles.xml', `<w:styles ${NS}>${d.styles ?? ''}</w:styles>`);
   if (d.theme) zip.file('word/theme/theme1.xml', `<a:theme ${NS}><a:themeElements><a:clrScheme name="Office">${THEME.map(([name, hex]) => `<a:${name}><a:srgbClr val="${hex}"/></a:${name}>`).join('')}</a:clrScheme></a:themeElements></a:theme>`);
   if (d.settings) zip.file('word/settings.xml', `<w:settings ${NS}>${d.settings}</w:settings>`);
-  if (d.header) {
-    zip.file('word/header1.xml', `<w:hdr ${NS}>${d.header}</w:hdr>`);
-    zip.file('word/_rels/document.xml.rels', '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/header" Target="header1.xml"/></Relationships>');
-  }
+  const others = Object.entries(d.others ?? {}) as [keyof typeof OTHERS, string][];
+  for (const [kind, xml] of others) zip.file(`word/${kind}.xml`, `<w:${OTHERS[kind]} ${NS}>${xml}</w:${OTHERS[kind]}>`);
+  zip.file('word/_rels/document.xml.rels', `<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${others.map(([kind]) => `<Relationship Id="${kind}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/${kind}" Target="${kind}.xml"/>`).join('')}</Relationships>`);
   return zip.generateAsync({ type: 'nodebuffer' });
 }
 
@@ -104,7 +114,12 @@ const CONTRAST: Case[] = [
   { name: 'text hidden by its style', doc: { body: para(text('Secret', charStyled('Hidden'))), styles: style('character', 'Hidden', `<w:rPr><w:vanish/>${color('FFFFFF')}</w:rPr>`) }, truth: { contrast: 0, alt: 0 } },
   { name: 'a page with a background color that Word shows', doc: { background: '<w:background w:color="1F4E79"/>', settings: '<w:displayBackgroundShape/>', body: para(text('White', color('FFFFFF')) + text(' and dark', color('333333'))) }, truth: { contrast: 1, alt: 0 } },
   { name: 'a page with a background color that settings don’t say to show', doc: { background: '<w:background w:color="F2F2F2"/>', body: para(text('Black', color('000000'))) }, truth: { contrast: 0, alt: 0 }, unknown: 1 },
-  { name: 'pale text in the header', doc: { body: para(text('Words')), header: para(text('Draft', color('CCCCCC'))) }, truth: { contrast: 1, alt: 0 }, gap: { contrast: 0 } },
+  { name: 'pale text in the header', doc: { body: para(text('Words')), others: { header: para(text('Draft', color('CCCCCC'))) } }, truth: { contrast: 1, alt: 0 } },
+  { name: 'pale text in the footer, a footnote, an endnote and a comment', doc: { body: para(text('Words') + noted('footnote') + noted('endnote')), others: { footer: para(text('Draft', color('CCCCCC'))), footnotes: note('footnote', para(text('See', color('CCCCCC')))), endnotes: note('endnote', para(text('Also', color('CCCCCC')))), comments: `<w:comment w:id="0" w:author="Ann">${para(text('Hm', color('CCCCCC')))}</w:comment>` } }, truth: { contrast: 4, alt: 0 } },
+  { name: 'pale and dark text in a text box', doc: { body: para(box(para(text('Pale', color('CCCCCC'))) + para(text('Dark', color('333333'))))) }, truth: { contrast: 1, alt: 0 } },
+  { name: 'white text in a text box filled dark, by a color and by the theme', doc: { theme: true, body: para(box(para(text('White', color('FFFFFF'))), '<a:solidFill><a:srgbClr val="1F4E79"/></a:solidFill>')) + para(box(para(text('White', color('FFFFFF'))), '<a:solidFill><a:schemeClr val="tx2"/></a:solidFill>')) }, truth: { contrast: 0, alt: 0 } },
+  { name: 'a text box with no fill, over whatever is there', doc: { body: para(box(para(text('White', color('FFFFFF'))), '<a:noFill/>')) }, truth: { contrast: 0, alt: 0 }, unknown: 1 },
+  { name: 'text boxes from an old Word file, white and dark', doc: { body: para(`<w:r>${oldBox(para(text('Pale', color('CCCCCC'))))}</w:r>`) + para(`<w:r>${oldBox(para(text('White', color('FFFFFF'))), ' fillcolor="#1f4e79 [3204]"')}</w:r>`) }, truth: { contrast: 1, alt: 0 } },
 ];
 
 const ALT: Case[] = [
@@ -114,13 +129,14 @@ const ALT: Case[] = [
   { name: 'a picture that floats beside the text', doc: { body: para(picture(1, '', '', 'anchor') + text('Words')) }, truth: { contrast: 0, alt: 1 } },
   { name: 'pictures in a link and in a content control', doc: { body: para(`<w:hyperlink r:id="rId9">${picture(1)}</w:hyperlink>`) + `<w:sdt><w:sdtContent>${para(picture(2))}</w:sdtContent></w:sdt>` }, truth: { contrast: 0, alt: 2 } },
   { name: 'alt text that is only a file name', doc: { body: para(picture(1, 'IMG_2041.jpeg')) + para(picture(2, 'dam at dusk.PNG')) + para(picture(3, 'The logo.png file as it looks on a phone')) + para(picture(4, 'The Save window, about to save dam.png')) }, truth: { contrast: 0, alt: 2 } },
-  { name: 'a picture in the header', doc: { body: para(text('Words')), header: para(picture(1)) }, truth: { contrast: 0, alt: 1 }, gap: { alt: 0 } },
+  { name: 'a picture in the header', doc: { body: para(text('Words')), others: { header: para(picture(1)) } }, truth: { contrast: 0, alt: 1 } },
+  { name: 'pictures in the footer, a footnote and a text box', doc: { body: para(text('Words') + noted('footnote')) + para(box(para(picture(3)))), others: { footer: para(picture(1)), footnotes: note('footnote', para(picture(2)) + para(picture(3, 'A dam'))) } }, truth: { contrast: 0, alt: 3 } },
   { name: 'pictures grouped together', doc: { body: para(`<w:r><mc:AlternateContent><mc:Choice Requires="wpg">${drawing(1)}</mc:Choice><mc:Fallback><w:pict/></mc:Fallback></mc:AlternateContent></w:r>`) }, truth: { contrast: 0, alt: 1 }, gap: { alt: 0 } },
   { name: 'a picture from an old Word file (VML)', doc: { body: para('<w:r><w:pict><v:shape id="_x0000_i1025"><v:imagedata r:id="rId5"/></v:shape></w:pict></w:r>') }, truth: { contrast: 0, alt: 1 }, gap: { alt: 0 } },
 ];
 
 const counts = (m: Metrics) => ({ contrast: m.contrast.places, alt: m.altText.missing });
-const read = async (c: Case) => checkDocument(docxModel(await openDocx(await docx(c.doc))), { palette: [], fonts: [], spacing: {} });
+const read = async (c: Case) => checkDocument(docxModel(await openDocx(await docx(c.doc), c.name, { others: true })), { palette: [], fonts: [], spacing: {} });
 
 describe('contrast and alt text in Word files', () => {
   it.each([...CONTRAST, ...ALT])('$name', async (c) => {
@@ -131,7 +147,7 @@ describe('contrast and alt text in Word files', () => {
 
   it('says so when the alt text is a file name', async () => {
     const { findings } = await read(ALT.find((c) => c.name.includes('file name'))!);
-    expect(findings.map((f) => f.message)).toEqual(['This picture’s alt text is only a file name: IMG_2041.jpeg.', 'This picture’s alt text is only a file name: dam at dusk.PNG.']);
+    expect(findings.map((f) => f.message)).toEqual(['The alt text of this picture is only a file name: IMG_2041.jpeg.', 'The alt text of this picture is only a file name: dam at dusk.PNG.']);
   });
 });
 

@@ -27,7 +27,7 @@ const NOT_THE_PANEL = [
   'Cmd+Shift+G', 'Tab', 'Enter', 'View Alt Text', 'Mark as decorative', 'save it',
   'Set up my brand with Draftsman.', 'Get article.docx ready for the side panel',
   'The panel:', 'The key:', 'The list and your decisions', 'Your brand',
-  'Whether looks that come from a style are on your brand.', 'Every color for certain.', 'Text outside the main text:', 'Pictures that float beside the text.', 'Whether alt text is any good.', 'Everything else that makes a document accessible,',
+  'Whether looks that come from a style are on your brand.', 'Every color for certain.', 'Color, fonts, spacing and long blocks outside the main text.', 'Pictures that float beside the text.', 'Whether alt text is any good.', 'Everything else that makes a document accessible,',
 ];
 
 let guide: string;

@@ -98,6 +98,7 @@ function pictures(model: DocumentModel): Set<string> {
     }
   };
   walk(model.blocks);
+  model.parts?.forEach((part) => walk(part.blocks));
   return ids;
 }
 
@@ -155,7 +156,7 @@ export class PanelMailbox {
     const bytes = await docxBytes(full).catch((e: NodeJS.ErrnoException) => {
       throw e.code === 'ENOENT' ? new FormatError(`${file} does not exist.`) : e;
     });
-    const pkg = await openDocx(bytes, file);
+    const pkg = await openDocx(bytes, file, { others: true });
     const stored = await readStoredMailbox(pkg.zip);
     if (stored.found && 'problems' in stored) {
       throw new FormatError(

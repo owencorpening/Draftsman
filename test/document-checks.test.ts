@@ -45,7 +45,7 @@ const BRAND: BrandProfile = {
 
 /** Every finding goes in a mailbox; the format has to take them. */
 function fitsTheMailbox(findings: MailboxFinding[]) {
-  const checked = checkMailbox(JSON.stringify({ version: 1, findings, altText: [], corrections: [], log: [] }));
+  const checked = checkMailbox(JSON.stringify({ version: 2, findings, altText: [], corrections: [], log: [] }));
   expect(checked).toMatchObject({ ok: true });
 }
 

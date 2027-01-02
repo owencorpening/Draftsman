@@ -15,6 +15,7 @@ A `.docx` is a zip of XML. A few kilobytes can unpack to gigabytes, and XML can 
 | One picture, unpacked | 100 MB | The same as for a picture file beside an article | 0.2 MB |
 | Elements and attributes in the text | 1,000,000 | This, not bytes, is what fills memory: a document at the limit took 1.3 GB and about 6 seconds | 250,000 |
 | The same in styles, lists or relationships | 250,000 | Far more than any of them has | under 10,000 |
+| Headers, footers, notes and comments together | 64 MB and 1,000,000 elements and attributes | There can be thousands of them; only the document checks read them | none |
 | Elements inside each other | 256 | The common limit of XML readers (libxml2's); deeper ones overflow the stack | under 20 |
 | Link addresses, counted at each use | 20 MB | One long address used by every link grows a thousandfold in the markdown | none |
 | Cells in a table, short rows filled up | 1,000,000 | Rows are made as wide as the widest | 24 |
