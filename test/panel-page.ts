@@ -124,12 +124,16 @@ export class PanelPages {
     private readonly data: Awaited<ReturnType<typeof sample>>,
     /** A pack key that unlocks this build. */
     readonly packKey: string,
+    /** A good key, signed the same way, for another product. */
+    readonly otherProductKey: string,
   ) {}
 
   static async start(): Promise<PanelPages> {
     const dir = await mkdtemp(path.join(tmpdir(), 'draftsman-panel-page-'));
     const pair = await newPackKeyPair();
-    const packKey = await signPackKey({ product: PACK_PRODUCT, id: 'TEST-1', seats: 1, issued: '2027-01-12' }, await importPrivateKey(pair.privateKey));
+    const sign = await importPrivateKey(pair.privateKey);
+    const license = { product: PACK_PRODUCT, id: 'TEST-1', seats: 1, issued: '2027-01-12' };
+    const [packKey, otherProductKey] = await Promise.all([signPackKey(license, sign), signPackKey({ ...license, product: 'another-product' }, sign)]);
     const out = path.join(dir, 'panel');
     const [data, office] = await Promise.all([sample(dir), standIn(), buildWordPanel({ out, samplePackKey: pair.publicKey })]);
     const server = createServer((req, res) => {
@@ -141,7 +145,7 @@ export class PanelPages {
     });
     await new Promise<void>((done) => server.listen(0, '127.0.0.1', done));
     const browser = await puppeteer.launch({ executablePath: testBrowserPath(), headless: true, args: process.platform === 'linux' ? ['--no-sandbox'] : [] });
-    return new PanelPages(browser, server, dir, office, data, packKey);
+    return new PanelPages(browser, server, dir, office, data, packKey, otherProductKey);
   }
 
   /** Opens the panel and waits until it has checked the document. Each page has its own storage. */

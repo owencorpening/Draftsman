@@ -189,6 +189,46 @@ describe.concurrent('by keyboard alone', () => {
     expect(await page.$$eval('#drafts li, #corrections li', (all) => all.length)).toBe(4);
   });
 
+  it('a good pack key: the message is heard once, and stays when the panel checks again', async ({ onTestFinished }) => {
+    const page = await open(onTestFinished);
+    await page.evaluate(() => {
+      const heard: string[] = [];
+      Object.assign(window, { heard });
+      const region = document.getElementById('say')!;
+      new MutationObserver(() => region.textContent && heard.push(region.textContent)).observe(region, { childList: true, characterData: true, subtree: true });
+    });
+    await tabTo(page, 'Pack key');
+    await page.keyboard.type(pages.packKey);
+    await page.keyboard.press('Enter');
+    await page.waitForFunction(() => (window as unknown as { heard: string[] }).heard.length > 0);
+    const seen = () => page.$eval('#pack-status', (e) => e.checkVisibility() && e.textContent);
+    expect(await seen()).toBe('Unlocked for 1 seat.');
+
+    await page.focus('#refresh');
+    expect(await hear(page, 'Enter')).toMatch(/^Checked\./);
+    expect(await seen()).toBe('Unlocked for 1 seat.');
+    expect(await page.evaluate(() => (window as unknown as { heard: string[] }).heard.filter((t) => t.includes('Unlocked')))).toEqual(['Unlocked for 1 seat.']);
+  });
+
+  it('a damaged key and another product’s key are explained at the field, and unlock nothing', async ({ onTestFinished }) => {
+    const page = await open(onTestFinished);
+    const [name, license, signature] = pages.packKey.split('.') as [string, string, string];
+    const damaged = [name, license, (signature.startsWith('A') ? 'B' : 'A') + signature.slice(1)].join('.');
+    for (const [key, why] of [
+      [damaged, 'That key doesn’t check out. Copy it again from your receipt.'],
+      [pages.otherProductKey, 'That key is for another product.'],
+    ] as const) {
+      await page.$eval('#pack-key', (e) => ((e as HTMLInputElement).value = ''));
+      await page.focus('#pack-key');
+      await page.keyboard.type(key);
+      expect(await hear(page, 'Enter')).toBe(why);
+      expect(await focused(page)).toBe('Pack key');
+      expect(await page.$eval('#pack-key', (e) => [e.getAttribute('aria-invalid'), document.getElementById(e.getAttribute('aria-describedby')!)!.textContent])).toEqual(['true', why]);
+      expect(await page.$eval('#pack-status', (e) => e.checkVisibility())).toBe(true);
+      expect(await page.evaluate(() => localStorage.getItem('draftsman-pack-key'))).toBeNull();
+    }
+  });
+
   it('what each reading means can be opened and read', async ({ onTestFinished }) => {
     const page = await open(onTestFinished);
     await tabTo(page, 'What these readings mean');
