@@ -69,7 +69,20 @@ async function listFiles(dir: string): Promise<string[]> {
 
 const json = (status: number, body: unknown): HttpResponse => ({ status, contentType: 'application/json', body: Buffer.from(JSON.stringify(body)) });
 
-export async function sandbox(o: { kind?: Kind; signedIn?: boolean; folderSet?: boolean; article?: string } = {}): Promise<Sandbox> {
+export interface SandboxOptions {
+  kind?: Kind;
+  signedIn?: boolean;
+  folderSet?: boolean;
+  article?: string;
+  /** Image sources on or off, over the usual: Pixabay only. 'as it comes' sets none. */
+  sources?: Record<string, boolean> | 'as it comes';
+  /** Keys the user has; by default Pixabay's. */
+  keys?: Record<string, string>;
+  /** Answers a request before the usual stand-ins do; undefined leaves it to them. */
+  answer?: (url: string, req: HttpRequest) => HttpResponse | undefined;
+}
+
+export async function sandbox(o: SandboxOptions = {}): Promise<Sandbox> {
   const kind = o.kind ?? 'markdown';
   const dir = await mkdtemp(path.join(tmpdir(), 'draftsman-tools-'));
   const cacheDir = await mkdtemp(path.join(tmpdir(), 'draftsman-tools-cache-'));
@@ -86,7 +99,7 @@ export async function sandbox(o: { kind?: Kind; signedIn?: boolean; folderSet?: 
   await writeFile(path.join(dir, 'pictures', 'pump-station.json'), JSON.stringify({ license: 'unknown', title: 'Pump station', pageUrl: SAVED_FROM }));
   await mkdir(path.join(dir, '.draftsman'));
   const local = o.folderSet === false ? {} : { local: { folder: 'pictures' } };
-  await writeFile(path.join(dir, '.draftsman', 'config.json'), JSON.stringify({ sources: { wikimedia: false, ...local }, google: { quoteStyle: 'Heading 6' } }, null, 2));
+  await writeFile(path.join(dir, '.draftsman', 'config.json'), JSON.stringify({ sources: { ...(o.sources === 'as it comes' ? {} : (o.sources ?? { wikimedia: false })), ...local }, google: { quoteStyle: 'Heading 6' } }, null, 2));
 
   const docs = new FakeDocs(DOC);
   const asked: string[] = [];
@@ -96,6 +109,8 @@ export async function sandbox(o: { kind?: Kind; signedIn?: boolean; folderSet?: 
   const http = async (url: string, req: HttpRequest): Promise<HttpResponse> => {
     asked.push(`${req.method} ${new URL(url).host}`);
     urls.push(url);
+    const given = o.answer?.(url, req);
+    if (given) return given;
     const u = url.split('?')[0]!;
     const id = DOC.documentId!;
     if (u === TOKEN_URL) return json(200, { access_token: 'test-access-token', refresh_token: 'test-refresh-token', expires_in: 3600, token_type: 'Bearer', scope: 'https://www.googleapis.com/auth/drive.file' });
@@ -115,7 +130,7 @@ export async function sandbox(o: { kind?: Kind; signedIn?: boolean; folderSet?: 
   // The keychain: what the sign-in stores is what the next lookup finds.
   let token = o.signedIn || kind === 'doc' ? 'test-refresh-token' : undefined;
   const keys = async ({ env }: { id: string; env: string }) => {
-    const known: Record<string, string> = { DRAFTSMAN_PIXABAY_KEY: 'test-key', ...(token ? { DRAFTSMAN_GOOGLE_REFRESH_TOKEN: token } : {}) };
+    const known: Record<string, string> = { ...(o.keys ?? { DRAFTSMAN_PIXABAY_KEY: 'test-key' }), ...(token ? { DRAFTSMAN_GOOGLE_REFRESH_TOKEN: token } : {}) };
     return known[env] ? { key: known[env]!, from: 'env' as const } : undefined;
   };
   // Plays the user in the browser: picks the demo Doc and is sent back to Draftsman.
