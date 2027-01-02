@@ -105,7 +105,8 @@ async function open(name: string, { support = true } = {}): Promise<void> {
 
 const words = () => page.$eval('main', (e) => (e as HTMLElement).innerText.replace(/\s+/g, ' ').trim());
 const keys = () => page.$$eval('.key textarea', (all) => all.map((e) => (e as HTMLTextAreaElement).value));
-const clipboard = () => page.evaluate(() => navigator.clipboard.readText());
+/** What was copied. Windows keeps the lines of copied text with \r\n ends. */
+const clipboard = async () => (await page.evaluate(() => navigator.clipboard.readText())).replace(/\r\n/g, '\n');
 /** What has focus: its name for a screen reader. */
 const focused = () =>
   page.evaluate(() => {
@@ -280,7 +281,7 @@ describe('copying keys', () => {
     await open('ten seats');
     await tabTo('Copy all keys');
     expect(await press()).toBe('Copied all 10 keys.');
-    expect((await clipboard()).split('\n')).toEqual(await keys());
+    expect((await clipboard()).split(/\r?\n/)).toEqual(await keys()); // Windows gives CRLF back
     expect(await focused()).toBe('Copy all keys');
   });
 

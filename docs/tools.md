@@ -16,7 +16,7 @@ Most tools take an article. It can be:
 Two things hold for every tool:
 
 - **With a Google Doc, the tool goes through Google**, to read the Doc and to change it, even if its network line says none. A Doc’s pictures and other files go in `.draftsman/gdocs/` in the working folder. A picture going into a Doc is uploaded to your Google Drive first, and shared by link only until Google has copied it.
-- **Pictures are drawn on your computer**, by the Chrome or Edge you have installed, with its network access off.
+- **Pictures are drawn on your computer**, by the Chrome or Edge you have installed, with its network access off ([what Draftsman contacts](network.md)).
 
 This page covers what Draftsman itself does. Your AI app also sends what it reads to its own model.
 

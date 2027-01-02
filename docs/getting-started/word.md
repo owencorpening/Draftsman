@@ -32,11 +32,13 @@ Draftsman installs the same way for Word as for markdown. Follow these sections 
 5. Open the same folder in your AI app. In VS Code, choose **File > Open Folder**. For Claude Code, start it in that folder.
 6. Ask: **Use Draftsman to get article.docx ready to publish. Add photos and turn the tables into figures.**
 
-The AI tells you what it found and works through it with you, asking before it places anything. Photos and table figures go in only when you ask, which is what the second sentence is for. You pick a photo for each spot, it turns the tables into numbered figures, and it suggests pull quotes for you to pick.
+The AI tells you what it found and works through it with you, asking before it places anything. Photos and table figures go in only when you ask, which is what the second sentence is for. You pick a photo for each spot, and it turns the tables into numbered figures. It may ask what source to name under the tables; you can leave that out.
+
+For a pull quote, ask: **Suggest pull quotes.** It shows a few, and you pick the ones to keep.
 
 When it's done, open `article.docx` in Word again. The pictures are in the document, each with its credit below it. The tables are now pictures with Word captions ("Figure 1", "Figure 2"), and with Google each one links to its sheet. Beside the document, an `images` folder keeps a copy of each picture and a `.provenance.json` file per image recording where it came from and under what license.
 
-Ask for a carousel too: **Build a carousel from article.docx.** You get `article-carousel.pdf`, portrait slides sized for LinkedIn, beside the document.
+Ask for a carousel too: **Build a carousel from article.docx.** It shows you the slides first. Say yes, and you get `article-carousel.pdf`, portrait slides sized for LinkedIn, beside the document.
 
 ## Writing for Draftsman in Word
 
@@ -47,7 +49,7 @@ Ask for a carousel too: **Build a carousel from article.docx.** You get `article
 
 ## The side panel
 
-Draftsman also has an optional side panel in Word. It shows how the open document reads and lists what your AI found, for you to go through there. See [Draftsman's side panel in Word](word-panel.md).
+An optional side panel in Word is built but not online yet, so you can't add it to Word yet. Nothing in this guide needs it. It shows how the open document reads and lists what your AI found, for you to go through there. See [Draftsman's side panel in Word](word-panel.md).
 
 ## What each job does
 
@@ -85,9 +87,9 @@ A 2 to 3 minute walkthrough of the first run with Word and VS Code side by side.
 | 1 | 0:00–0:20 | `article.docx` open in Word | Scroll through it. Pause on an image spot and on a table | "Here's a draft in Word: spots waiting for pictures, two tables and a summary. I want it ready to publish without leaving Word to do layout by hand." |
 | 2 | 0:20–0:30 | Word | Close the document | "Draftsman works on the file itself, so first I close it." |
 | 3 | 0:30–0:45 | VS Code with the same folder open, chat in **Agent** mode | Type **Use Draftsman to get article.docx ready to publish. Add photos and turn the tables into figures.** and press Enter | "Then I ask the AI I already use. Draftsman gives it the tools; there's no add-in." |
-| 4 | 0:45–1:20 | Chat listing photo candidates with licenses | Pick one by number for each spot | "For each spot it finds photos that are free for commercial use and shows the license. I pick." |
-| 5 | 1:20–1:40 | Chat | Let it turn both tables into figures. Pick a pull quote when asked | "Tables become numbered figures, and it suggests pull quotes in the document's own words." |
+| 4 | 0:45–1:20 | Chat listing two or three photos for each spot, with licenses | Pick one for each spot and agree to the captions | "For each spot it finds photos that are free for commercial use and shows the license. I pick." |
+| 5 | 1:20–1:40 | Chat | Let it turn both tables into figures. Type **Suggest pull quotes.** and pick one | "Tables become numbered figures, and it suggests pull quotes in the document's own words." |
 | 6 | 1:40–2:15 | `article.docx` open in Word again | Scroll to a placed picture and its credit, then to Figure 1. Ctrl+click the figure to open its Google Sheet | "Back in Word: the pictures are in, with credits. The tables are figures with real Word captions, and each links to a sheet of its data." |
 | 7 | 2:15–2:30 | VS Code chat | Type **Is it ready to publish?** | "A last check finds anything missing." |
-| 8 | 2:30–2:45 | The folder, then the carousel PDF | Type **Build a carousel from article.docx.** Open the PDF | "And it builds a LinkedIn carousel from the summary." |
+| 8 | 2:30–2:45 | Chat showing the planned slides, then the carousel PDF | Type **Build a carousel from article.docx.** Say yes to the slides, cut the wait, and open the PDF | "And it builds a LinkedIn carousel from the summary." |
 | 9 | 2:45–3:00 | The repo page on GitHub | Hold on the page | "Draftsman is free. Get it from the Draftsman repo on GitHub." |
