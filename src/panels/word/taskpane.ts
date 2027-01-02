@@ -190,6 +190,7 @@ const WHY: Record<Exclude<DecisionResult, { done: true }>['why'], string> = {
   'no-draft': 'This draft is no longer in the document. Check again.',
   lost: 'The picture can’t be found, or there are two with the same id. Set its alt text in Word: right-click it, then View Alt Text.',
   floating: 'This picture floats beside the text, and Word’s add-in API can’t reach it. Set its alt text in Word: right-click it, then View Alt Text.',
+  'by-hand': 'The panel can’t put alt text in a group, a drawn shape, ink or a picture in an old Word format, or in a picture in the same paragraph as one. Copy the draft, then right-click the picture in Word and choose View Alt Text.',
   empty: 'Alt text can’t be empty. For a picture that needs none, choose Decorative.',
 };
 

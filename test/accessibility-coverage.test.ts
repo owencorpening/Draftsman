@@ -21,7 +21,11 @@ const NS = [
   'xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"',
   'xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"',
   'xmlns:wpg="http://schemas.microsoft.com/office/word/2010/wordprocessingGroup"',
+  'xmlns:wps="http://schemas.microsoft.com/office/word/2010/wordprocessingShape"',
+  'xmlns:w14="http://schemas.microsoft.com/office/word/2010/wordml"',
+  'xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture"',
   'xmlns:v="urn:schemas-microsoft-com:vml"',
+  'xmlns:o="urn:schemas-microsoft-com:office:office"',
 ].join(' ');
 
 const text = (words: string, look = '') => `<w:r><w:rPr>${look}</w:rPr><w:t xml:space="preserve">${words}</w:t></w:r>`;
@@ -34,6 +38,18 @@ const table = (cells: string, props = '') => `<w:tbl><w:tblPr>${props}</w:tblPr>
 const DECORATIVE = '<a:extLst><a:ext uri="{C183D7F6-B498-43B3-948B-1728B52AA6E4}"><adec:decorative xmlns:adec="http://schemas.microsoft.com/office/drawing/2017/decorative" val="1"/></a:ext></a:extLst>';
 const drawing = (id: number, alt = '', inside = '', frame = 'inline') => `<w:drawing><wp:${frame}><wp:docPr id="${id}" name="Picture ${id}"${alt && ` descr="${alt}"`}>${inside}</wp:docPr><a:graphic/></wp:${frame}></w:drawing>`;
 const picture = (...a: Parameters<typeof drawing>) => `<w:r>${drawing(...a)}</w:r>`;
+
+/** A drawing of something other than one picture, as Word saves it: in the new form, and in the old one (VML) for older versions. */
+const twice = (id: number, what: string, old: string, alt = '', inside = '') =>
+  `<w:r><mc:AlternateContent><mc:Choice Requires="wpg">${drawing(id, alt, inside).replace('<a:graphic/>', `<a:graphic><a:graphicData uri="${what.startsWith('<w14:') ? 'http://schemas.microsoft.com/office/word/2010/wordprocessingInk' : 'x'}">${what}</a:graphicData></a:graphic>`)}</mc:Choice><mc:Fallback>${old}</mc:Fallback></mc:AlternateContent></w:r>`;
+const alt = (words: string) => words && ` descr="${words}"`;
+const grouped = (...inside: string[]) => `<wpg:wgp><wpg:cNvGrpSpPr/>${inside.join('')}</wpg:wgp>`;
+const inGroup = (words = '', mark = '') => `<pic:pic><pic:nvPicPr><pic:cNvPr id="9" name="Picture 9"${alt(words)}>${mark}</pic:cNvPr></pic:nvPicPr></pic:pic>`;
+const shape = (words = '') => `<wps:wsp><wps:cNvPr id="8" name="Arrow 8"/>${words && `<wps:txbx><w:txbxContent>${para(text(words))}</w:txbxContent></wps:txbx>`}</wps:wsp>`;
+const INK = '<w14:contentPart r:id="rId7"><w14:nvContentPartPr><w14:cNvPr id="7" name="Ink 7"/></w14:nvContentPartPr></w14:contentPart>';
+const old = (shapes: string, tag = 'pict') => `<w:${tag}>${shapes}</w:${tag}>`;
+const oldPicture = (id: number, more = '') => `<v:shape id="_x0000_i${id}"${more}><v:imagedata r:id="rId5"/></v:shape>`;
+const oldGroup = (...inside: string[]) => old(`<v:group id="_x0000_s1030">${inside.join('')}</v:group>`);
 
 /** A style with a look, based on another or not. */
 const style = (type: string, id: string, look: string, basedOn = '', more = '') => `<w:style w:type="${type}"${more} w:styleId="${id}"><w:name w:val="${id}"/>${basedOn && `<w:basedOn w:val="${basedOn}"/>`}${look}</w:style>`;
@@ -115,8 +131,13 @@ const ALT: Case[] = [
   { name: 'pictures in a link and in a content control', doc: { body: para(`<w:hyperlink r:id="rId9">${picture(1)}</w:hyperlink>`) + `<w:sdt><w:sdtContent>${para(picture(2))}</w:sdtContent></w:sdt>` }, truth: { contrast: 0, alt: 2 } },
   { name: 'alt text that is only a file name', doc: { body: para(picture(1, 'IMG_2041.jpeg')) + para(picture(2, 'dam at dusk.PNG')) + para(picture(3, 'The logo.png file as it looks on a phone')) + para(picture(4, 'The Save window, about to save dam.png')) }, truth: { contrast: 0, alt: 2 } },
   { name: 'a picture in the header', doc: { body: para(text('Words')), header: para(picture(1)) }, truth: { contrast: 0, alt: 1 }, gap: { alt: 0 } },
-  { name: 'pictures grouped together', doc: { body: para(`<w:r><mc:AlternateContent><mc:Choice Requires="wpg">${drawing(1)}</mc:Choice><mc:Fallback><w:pict/></mc:Fallback></mc:AlternateContent></w:r>`) }, truth: { contrast: 0, alt: 1 }, gap: { alt: 0 } },
-  { name: 'a picture from an old Word file (VML)', doc: { body: para('<w:r><w:pict><v:shape id="_x0000_i1025"><v:imagedata r:id="rId5"/></v:shape></w:pict></w:r>') }, truth: { contrast: 0, alt: 1 }, gap: { alt: 0 } },
+  { name: 'pictures grouped together, saved in the new form and the old', doc: { body: para(twice(1, grouped(inGroup(), inGroup()), oldGroup(oldPicture(1), oldPicture(2)))) }, truth: { contrast: 0, alt: 1 } },
+  { name: 'a group with alt text of its own, one marked decorative, and one whose pictures each have alt text', doc: { body: para(twice(1, grouped(inGroup()), oldGroup(oldPicture(1)), 'A dam')) + para(twice(2, grouped(inGroup()), oldGroup(oldPicture(2)), '', DECORATIVE)) + para(twice(3, grouped(inGroup('A dam'), inGroup('', DECORATIVE), inGroup('A lake')), oldGroup(oldPicture(3)))) }, truth: { contrast: 0, alt: 0 } },
+  { name: 'a group where one picture has no alt text, and one where it is a file name', doc: { body: para(twice(1, grouped(inGroup('A dam'), inGroup()), oldGroup())) + para(twice(2, grouped(inGroup('A dam'), inGroup('IMG_2.png')), oldGroup())) }, truth: { contrast: 0, alt: 2 } },
+  { name: 'a drawn shape, and text boxes, whose words are read', doc: { body: para(twice(1, shape(), old('<v:rect id="_x0000_s1031"/>'))) + para(twice(2, shape('Words'), old('<v:shape id="_x0000_s1032"/>'))) + para(twice(3, grouped(shape('Words')), oldGroup())) }, truth: { contrast: 0, alt: 1 } },
+  { name: 'ink, with its picture for older versions', doc: { body: para(twice(1, INK, drawing(1))) }, truth: { contrast: 0, alt: 1 } },
+  { name: 'pictures from an old Word file (VML), with alt text and without', doc: { body: para(`<w:r>${old(oldPicture(1025))}</w:r>`) + para(`<w:r>${old(oldPicture(1026, ' alt="A dam"'))}</w:r>`) + para(`<w:r>${oldGroup(oldPicture(1027), oldPicture(1028))}</w:r>`) }, truth: { contrast: 0, alt: 2 } },
+  { name: 'an embedded object, and a horizontal line, which is a shape in the file', doc: { body: para(`<w:r>${old(oldPicture(1025), 'object')}</w:r>`) + para(`<w:r>${old('<v:rect id="_x0000_i1026" o:hr="t"/>')}</w:r>`) }, truth: { contrast: 0, alt: 1 } },
 ];
 
 const counts = (m: Metrics) => ({ contrast: m.contrast.places, alt: m.altText.missing });
@@ -127,6 +148,19 @@ describe('contrast and alt text in Word files', () => {
     const { metrics } = await read(c);
     expect(counts(metrics)).toEqual({ ...c.truth, ...c.gap });
     expect(metrics.contrast.unknown.places).toBe(c.unknown ?? 0);
+  });
+
+  it('says what each kind is, and to add the alt text in Word', async () => {
+    const kinds = ALT.filter((c) => /grouped together|drawn shape|^ink|VML/.test(c.name));
+    const findings = (await Promise.all(kinds.map(read))).flatMap((r) => r.findings);
+    expect(findings.map((f) => f.message)).toEqual([
+      'This group of pictures or shapes has no alt text. The panel can’t add it: in Word, right-click the edge of the group and choose View Alt Text.',
+      'This drawn shape has no alt text. The panel can’t add it: in Word, right-click the shape and choose View Alt Text.',
+      'This ink drawing has no alt text. The panel can’t add it: in Word, right-click the drawing and choose View Alt Text.',
+      'This picture, saved in an old Word format, has no alt text. The panel can’t add it: in Word, right-click the picture and choose View Alt Text.',
+      'This group of pictures or shapes has no alt text. The panel can’t add it: in Word, right-click the edge of the group and choose View Alt Text.',
+    ]);
+    expect(findings.map((f) => f.location.type === 'picture' && f.location.picture)).toEqual(['1', '1', '1', '_x0000_i1025', '_x0000_s1030']);
   });
 
   it('says so when the alt text is a file name', async () => {

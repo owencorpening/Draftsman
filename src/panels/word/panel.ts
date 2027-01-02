@@ -13,8 +13,13 @@ import { metricsStrip, type StripItem } from './strip.js';
 
 type TextLocation = Extract<Location, { type: 'text' }>;
 
-/** Where a picture is in a document Word gave, and the alt text of every picture in its paragraph. */
-export type PictureFinder = (ooxml: string) => { place: Place; altTexts: string[] };
+/**
+ * Where a picture is in a document Word gave, and the alt text of every
+ * picture in its paragraph. `byHand`: one of them is a group, a shape, ink or
+ * an old picture. Word's list of a paragraph's pictures may or may not have
+ * those, so which one in the list is which can't be known.
+ */
+export type PictureFinder = (ooxml: string) => { place: Place; altTexts: string[]; byHand: boolean };
 
 /**
  * The little of Word's add-in API the panel uses. What changes or selects a
@@ -40,9 +45,10 @@ export interface WordHost {
    * Sets a picture's alt text. Changes nothing, and says so, when Word counts
    * another number of pictures in the paragraph ("floating": one that floats
    * beside the text isn't in its list) or the alt texts there aren't those of
-   * the document it gave ("lost").
+   * the document it gave ("lost"). "by-hand": the paragraph has a kind of
+   * picture Word may leave out of its list.
    */
-  setAltText(find: PictureFinder, text: string): Promise<'done' | 'lost' | 'floating'>;
+  setAltText(find: PictureFinder, text: string): Promise<'done' | 'lost' | 'floating' | 'by-hand'>;
   /**
    * Finds the words again and makes the fix there. Changes nothing, and says
    * why, when they are gone or in several places ("lost"), the place no longer
@@ -144,7 +150,9 @@ export const openFindings = (mailbox: Mailbox) => mailbox.findings.filter((f) =>
 const finder = (picture: string): PictureFinder => (ooxml) => {
   const pictures = documentParagraphs(docxModel(packageFromFlatOpc(ooxml))).map((p) => p.content.filter((c): c is Picture => c.type === 'picture'));
   const place = findPicture(pictures.map((list) => list.map((c) => c.id)), { type: 'picture', paragraph: 0, picture });
-  return { place, altTexts: place.found ? pictures[place.paragraph]!.map((c) => c.altText ?? '') : [] };
+  if (!place.found) return { place, altTexts: [], byHand: false };
+  const here = pictures[place.paragraph]!;
+  return { place, altTexts: here.map((c) => c.altText ?? ''), byHand: here.some((c) => c.kind) };
 };
 
 /** Selects the finding's place in the document, looked for as docs/mailbox.md says. Lost: nothing is selected, and the panel says the text has changed since the check. */
@@ -187,7 +195,7 @@ export const pendingDrafts = (mailbox: Mailbox) => mailbox.altText.filter((d) =>
 export type AltTextDecision = { kind: 'approve' } | { kind: 'edit'; text: string } | { kind: 'reject' } | { kind: 'decorative' };
 
 /** What came of a decision: done, or why not; and the mailbox as written, when it was. */
-export type DecisionResult = { done: true; mailbox: Mailbox } | { done: false; why: 'no-draft' | 'lost' | 'floating' | 'empty' };
+export type DecisionResult = { done: true; mailbox: Mailbox } | { done: false; why: 'no-draft' | 'lost' | 'floating' | 'by-hand' | 'empty' };
 
 /**
  * The person's decision on an alt text draft. Approve and Edit write the alt
@@ -384,9 +392,9 @@ export function officeHost(o: OfficeGlobals, patience = SILENT_MINUTES * 60_000)
   const pictureParagraph = async (context: WordContext, find: PictureFinder) => {
     const ooxml = context.document.body.getOoxml();
     const all = await paragraphs(context);
-    const { place, altTexts } = find(ooxml.value);
+    const { place, altTexts, byHand } = find(ooxml.value);
     const paragraph = place.found ? all[place.paragraph] : undefined;
-    return { place: place.found && !paragraph ? ({ found: false, why: 'gone' } as const) : place, paragraph, altTexts };
+    return { place: place.found && !paragraph ? ({ found: false, why: 'gone' } as const) : place, paragraph, altTexts, byHand };
   };
 
   return {
@@ -425,8 +433,9 @@ export function officeHost(o: OfficeGlobals, patience = SILENT_MINUTES * 60_000)
     },
     setAltText: (find, text) =>
       run(async (context, waiting) => {
-        const { paragraph, place, altTexts } = await pictureParagraph(context, find);
+        const { paragraph, place, altTexts, byHand } = await pictureParagraph(context, find);
         if (!paragraph || !place.found) return 'lost';
+        if (byHand) return 'by-hand';
         const list = paragraph.inlinePictures;
         list.load('items/altTextDescription');
         await context.sync();
