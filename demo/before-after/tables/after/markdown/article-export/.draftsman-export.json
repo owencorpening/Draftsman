@@ -2,11 +2,10 @@
   "about": "Written by Draftsman’s export_article. It says which files here a new export may replace.",
   "article": "article.md",
   "files": {
-    "files/soil-moisture-and-days-until-dry-for-four-tomato-b-table.csv": "2b5ba90cbe5b0ed9284804186146d6d87aa124b68c3559f4a7f86ee5d8f0d331",
-    "images/01-soil-moisture-and-days-until-dry-for-four-tomato-b-table.png": "b3948bf5232778ed3d4b36fff2b1f795a917a452dca4c46f0710c56d6f1ac37e",
-    "images/02-mulch-screenshot.png": "fed43f68d8f974892a12875bfb40ec5c886e3bdc8ab99ee7df9c03a7a8ce535e",
-    "article.html": "73fd71a969f9d4dc68c249c131265b4f3b9d76ba9d908979a8a59bb677a13ebb",
-    "article.md": "5237a3555a323c31f8c574270c3f196966efd74e13ddcef2688fc9ce5f7b483a",
-    "image-list.txt": "80e55dec7a603136e8641bc13d15a1007445c173e9918cd6b48a475adf7414e8"
+    "files/mulch-moisture.csv": "2b5ba90cbe5b0ed9284804186146d6d87aa124b68c3559f4a7f86ee5d8f0d331",
+    "images/01-soil-moisture-and-days-until-dry-under-each-cover-table.png": "b3948bf5232778ed3d4b36fff2b1f795a917a452dca4c46f0710c56d6f1ac37e",
+    "article.html": "156ef2a57111eeebf5ebd4b1ae77dc0a0ad1a760c36b478e48510919cea849f1",
+    "article.md": "74e2419ea7f0d4a9938a32fa1e47272a22fa577448ddea9f54002c9c49bd7574",
+    "image-list.txt": "e481d1c49fd57c05ce407a7c0a35dd630eb9012efbf5449fe5ba565719f94a5a"
   }
 }
