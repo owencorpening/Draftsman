@@ -88,7 +88,8 @@ export function parseXml(text: string, part: string, pieces?: number): Document 
 export function partOf(folder: string, target: string): string {
   const names: string[] = [];
   for (const name of `${target.startsWith('/') ? '' : `${folder}/`}${target}`.split('/')) {
-    if (name === '..') names.pop();
+    // One that leads out of the file keeps its .., so it is never taken for a part.
+    if (name === '..' && names.length && names.at(-1) !== '..') names.pop();
     else if (name && name !== '.') names.push(name);
   }
   return names.join('/');
