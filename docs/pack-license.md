@@ -13,7 +13,7 @@ The panel keeps a key that checks out in its own storage on that computer, and d
 1. Make the key pair once, with the private key in a file outside the repo:
    `npx tsx scripts/pack-keys.ts new ~/keys/draftsman-pack.jwk`
    It writes the private key there (refusing a path inside the repo or a file that exists) and the public key into `PACK_PUBLIC_KEY` in `src/pack-license.ts`. Commit that file before the release: until a release carries the public key, no key unlocks the pack. Run it only once: a new pair would stop every key already sold.
-2. For each order: `npx tsx scripts/pack-keys.ts sign ~/keys/draftsman-pack.jwk <order number> [seats]`. It prints the message to send the buyer, with the key and how to unlock it. Use the order number from the receipt, never a name or an address.
+2. Orders through Stripe get their keys from the key page ([pack-sales.md](pack-sales.md)). For any other order: `npx tsx scripts/pack-keys.ts sign ~/keys/draftsman-pack.jwk <order number> [seats]`. It prints the message to send the buyer, with the key and how to unlock it. Use the order number from the receipt, never a name or an address.
 3. Each key is logged in `~/keys/draftsman-pack.jwk.orders.csv`, beside the private key. Signing the same order again prints the same key, so a buyer who lost theirs gets it back, and an order can't get two keys by mistake.
 4. A buyer says a key doesn't work: `npx tsx scripts/pack-keys.ts check <key>` says whether it checks out, and for which order and how many seats.
 

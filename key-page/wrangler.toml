@@ -1,0 +1,61 @@
+# The page that gives a buyer their Accessibility and Brand Pack key
+# (docs/pack-sales.md). Cloudflare's free plan.
+#
+# Secrets, set by hand and never written here:
+#   PACK_PRIVATE_KEY   the pack's signing key, as scripts/pack-keys.ts wrote it
+#   STRIPE_KEY         a restricted Stripe key that can only read Checkout Sessions
+#
+# Without --env this is the TEST Worker. The one that sells is --env live. They
+# share nothing: not the database, the Stripe key or the signing key.
+name = "draftsman-pack-keys-test"
+main = "worker.ts"
+compatibility_date = "2026-12-01"
+workers_dev = true
+preview_urls = false
+
+# Logs stay off: the address of this page is what shows a buyer's keys.
+[observability]
+enabled = false
+
+[secrets]
+required = ["PACK_PRIVATE_KEY", "STRIPE_KEY"]
+
+[vars]
+STRIPE_MODE = "test"
+# Stripe product ids (prod_...).
+PRODUCT_ONE = "prod_Vv6CLuQrlOfUuT"
+PRODUCT_TEN = "prod_Vv6Cog42hVIT8O"
+# Shown when something goes wrong. Public.
+SUPPORT_EMAIL = ""
+# Test only: the public half of the test signing key. The live Worker checks
+# with the one in src/pack-license.ts, the same as the panel.
+TEST_PUBLIC_KEY = '{"kty":"EC","crv":"P-256","x":"31IOd07668CLsLEkXrAP7DrUdi4N8ysj9R-3FKiDgFY","y":"C-gJBJB6WAQXEaZf1pE6cCC87ZrwwO3E_pHoNpUzM1k"}'
+
+[[d1_databases]]
+binding = "DB"
+database_name = "draftsman-pack-orders-test"
+database_id = "161b758d-f5db-4d1f-81a8-0e3175f6ab15"
+migrations_dir = "migrations"
+
+[env.live]
+name = "draftsman-pack-keys"
+workers_dev = true
+preview_urls = false
+
+[env.live.observability]
+enabled = false
+
+[env.live.secrets]
+required = ["PACK_PRIVATE_KEY", "STRIPE_KEY"]
+
+[env.live.vars]
+STRIPE_MODE = "live"
+PRODUCT_ONE = ""
+PRODUCT_TEN = ""
+SUPPORT_EMAIL = ""
+
+[[env.live.d1_databases]]
+binding = "DB"
+database_name = "draftsman-pack-orders"
+database_id = "00000000-0000-0000-0000-000000000000"
+migrations_dir = "migrations"

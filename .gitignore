@@ -16,3 +16,6 @@ google-client.json
 panels/word/out/
 # The Docs side panel's build (npm run gdocs-panel).
 panels/gdocs/out/
+# The key page's local database and secrets (key-page/).
+key-page/.wrangler/
+key-page/.dev.vars*
