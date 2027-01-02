@@ -399,7 +399,7 @@ describe('review_article', () => {
     });
 
     it(`checks at most ${LINK_CONCURRENCY} at a time`, async () => {
-      const many = Array.from({ length: 10 }, (_, i) => `https://ok${i}.example.test/`);
+      const many = Array.from({ length: LINK_CONCURRENCY + 5 }, (_, i) => `https://ok${i}.example.test/`);
       const replay = replayHttp([], many.map((u) => answer('HEAD', u, 200)));
       let inFlight = 0;
       let peak = 0;
@@ -415,7 +415,7 @@ describe('review_article', () => {
       };
       const r = await review(`# T\n\n${many.map((u, i) => `[${i}](${u})`).join(' ')}\n`, { http });
       expect(r.findings).toEqual([]);
-      expect(r.linksChecked).toBe(10);
+      expect(r.linksChecked).toBe(many.length);
       expect(peak).toBe(LINK_CONCURRENCY);
     });
 

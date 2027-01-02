@@ -8,6 +8,7 @@ import path from 'node:path';
 
 import { Articles, articleRef } from './articles.js';
 import { tablePixelsPerPoint, withPrintSize } from './figure-size.js';
+import { shortRenumbering } from './parts.js';
 import { newCaption, renumberFigures, type Renumbered } from './figures.js';
 import { refuseLoss } from './formats/index.js';
 import { GoogleError, type Google, type Sheet } from './google.js';
@@ -52,7 +53,7 @@ export interface RenderTableResult {
   /** Why there's no sheet, or why it isn't shared, when that happens. */
   warnings: string[];
   provenance: string;
-  renumbered: Pick<Renumbered, 'updated' | 'problems'>;
+  renumbered: Pick<Renumbered, 'updated' | 'problems'> & { more?: string };
 }
 
 export function slug(text: string): string {
@@ -209,7 +210,7 @@ export class TableFigures {
         source,
         warnings,
         provenance: provenanceFile,
-        renumbered: { updated: renumbered.updated, problems: renumbered.problems },
+        renumbered: shortRenumbering({ updated: renumbered.updated, problems: renumbered.problems }),
       };
     } catch (e) {
       await Promise.all(written.map((f) => rm(f, { force: true })));

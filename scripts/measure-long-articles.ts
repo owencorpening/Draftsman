@@ -6,7 +6,8 @@
 // and the length of the answer, and for each article the most memory used.
 // Nothing leaves this computer: a stand-in answers each link after 200 ms.
 //
-// --json prints the numbers as JSON. --sizes 5000,30000 picks the sizes.
+// --json prints the numbers as JSON. --sizes 5000,30000 picks the sizes. With
+// MEASURE_SAY set, each tool is named as it finishes.
 
 import { fork } from 'node:child_process';
 import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
@@ -30,7 +31,7 @@ interface Row {
   ms: number;
   /** The characters in the longest answer, as the AI app gets it. */
   chars: number;
-  /** How many calls it took to get everything. */
+  /** How many calls it took to get everything; for a Word file only the first is made. */
   calls: number;
   error?: string;
 }
@@ -74,6 +75,7 @@ async function measure(words: number, kind: Kind): Promise<Measured> {
     const rows: Row[] = [];
     let most = '';
     let peak = 0;
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const call = async (tool: string, args: Record<string, unknown>, label = tool): Promise<Record<string, any>> => {
       const start = performance.now();
       const row: Row = { tool: label, ms: 0, chars: 0, calls: 0 };
@@ -86,7 +88,8 @@ async function measure(words: number, kind: Kind): Promise<Measured> {
         row.chars = Math.max(row.chars, r.content.reduce((n, c) => n + (c.text?.length ?? 0), 0));
         if (r.isError) row.error = r.content[0]?.text?.slice(0, 150);
         first ??= r.structuredContent ?? {};
-        next = r.structuredContent?.nextLine;
+        // The parts of a Word file's answers are as long as markdown's, and each takes as long as the first.
+        next = kind === 'markdown' && r.structuredContent?.nextLine;
       } while (next);
       rows.push(row);
       if (process.env.MEASURE_SAY) console.error(words, kind, label, row.ms, row.chars, row.calls, row.error ?? '');
@@ -103,7 +106,8 @@ async function measure(words: number, kind: Kind): Promise<Measured> {
     await call('find_blockquotes', has);
     await call('view_picture', { ...has, line: tables.pictures[0].line });
     await call('review_article', { ...has, checkLinks: false }, 'review_article, no links');
-    await call('review_article', has);
+    // The links are checked the same way whatever the file.
+    if (kind === 'markdown') await call('review_article', has);
     await call('export_article', has);
     const plan = await call('plan_batch', { target: file });
     const spot = spots.slots[0].line as number;
@@ -116,11 +120,12 @@ async function measure(words: number, kind: Kind): Promise<Measured> {
     await call('place_image', { ...has, line: spot, ref: 'local:street.png', caption: 'The main street' });
     const figure = await call('render_table', { ...has, line: tables.tables[0].startLine, caption: 'Towns and their valves' });
     await call('set_table_source', { ...has, line: figure.line ?? tables.tables[0].startLine, source: 'the town’s own count' });
-    const now = await call('find_blockquotes', has, 'find_blockquotes, again');
-    await call('render_pullquote', { ...has, line: now.blockquotes[0].startLine });
+    const now = (await client.callTool({ name: 'find_blockquotes', arguments: has })).structuredContent as { blockquotes: { startLine: number }[] };
+    await call('render_pullquote', { ...has, line: now.blockquotes[0]!.startLine });
     await call('render_cover', { ...has, place: true });
     await call('renumber_figures', has);
-    await call('save_table', { ...has, line: (await call('find_tables', has, 'find_tables, again')).tables[0].startLine, format: 'xlsx' });
+    const left = (await client.callTool({ name: 'find_tables', arguments: has })).structuredContent as { tables: { startLine: number }[] };
+    await call('save_table', { ...has, line: left.tables[0]!.startLine, format: 'xlsx' });
     await call('build_carousel', has);
     await call('mark_slot', { ...has, line: 2, description: 'the town from the hill' });
     if (kind === 'word') await call('sync_panel', has);
@@ -161,7 +166,7 @@ if (process.send) {
     const table = (cell: (r: Row) => string | number) => Object.fromEntries(tools.map((t) => [t, Object.fromEntries(all.map((m, i) => [columns[i], m.rows.filter((r) => r.tool === t).map(cell)[0] ?? '']))]));
     console.log('\nTime to the first answer, in ms');
     console.table(table((r) => (r.error ? 'error' : r.ms)));
-    console.log('\nLongest answer, in characters, and the calls it took to get it all');
+    console.log('\nLongest answer, in characters, and for markdown the calls it took to get it all');
     console.table(table((r) => (r.error ? 'error' : r.calls > 1 ? `${r.chars} (${r.calls})` : r.chars)));
     console.log('\nMost memory');
     console.table(Object.fromEntries(all.map((m, i) => [columns[i], { MB: m.megabytes, in: m.most }])));

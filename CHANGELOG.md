@@ -12,6 +12,7 @@ Short notes for 1.0, with the known limits: [docs/release-notes-1.0.md](docs/rel
 - Google Docs with tabs: give your AI a tab's link and Draftsman works in that tab. Each change says which tab it went in.
 - Google Docs has no quote style, so name the one you use, such as `"google": { "quoteStyle": "Heading 6" }` in `.draftsman/config.json`.
 - `apply_change` makes one accepted change and `undo_change` takes changes back, one at a time.
+- Reports of hundreds of pages work. The AI gets long lists in parts that say so, instead of an answer its app may cut. `review_article` checks links at many sites at once, at most 3 at any one, and stops in time for your AI app, saying how many are left ([times](docs/long-articles.md)).
 - Safer with files other people send you: a Word file built to fill your memory is refused with the reason, and an article can't get a picture from outside its folder or the working folder read, exported or uploaded, not even through a link ([the limits](docs/untrusted-files.md)).
 
 **Images**

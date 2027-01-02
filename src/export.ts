@@ -425,9 +425,10 @@ export class Exporter {
     }
     // An image the review sees and the parser doesn't, such as one with a file:// address.
     const seen = (line: number) => images.filter((i) => i.line === line).length;
-    for (const line of new Set(findRefs(lines.join('\n')).images.map((i) => i.line))) {
-      const refs = findRefs(lines.join('\n')).images.filter((i) => i.line === line).length;
-      if (refs > seen(line) && !htmlLines.has(line) && !insideHtml(tokens, line)) warnings.push(`MISSING IMAGE: an image on line ${line} can't be read, so it isn't in this copy. Check its address.`);
+    const refs = new Map<number, number>();
+    for (const { line } of findRefs(lines.join('\n')).images) refs.set(line, (refs.get(line) ?? 0) + 1);
+    for (const [line, count] of refs) {
+      if (count > seen(line) && !htmlLines.has(line) && !insideHtml(tokens, line)) warnings.push(`MISSING IMAGE: an image on line ${line} can't be read, so it isn't in this copy. Check its address.`);
     }
     if (lines.some((l) => /^ {0,3}\[\^[^\]]+\]:/.test(l))) warnings.push('The article has footnotes. The page shows them as they are typed, like [^1].');
 

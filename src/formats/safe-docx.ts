@@ -190,3 +190,16 @@ export function checkXml(text: string, part: string, pieces: number = DOCX_LIMIT
     at = end;
   }
 }
+
+/**
+ * A Word file's bytes. JSZip compresses again every part whose way of
+ * compression isn't the one asked for, so a picture stored as it is stays so:
+ * it wouldn't get smaller, and a report with hundreds takes seconds longer.
+ */
+export function saveZip(zip: JSZip): Promise<Buffer> {
+  for (const e of Object.values(zip.files)) {
+    const { compression } = (e as unknown as { _data?: { compression?: { magic?: string } } })._data ?? {};
+    if (compression?.magic === '\x00\x00') e.options.compression = 'STORE';
+  }
+  return zip.generateAsync({ type: 'nodebuffer', compression: 'DEFLATE', compressionOptions: { level: 6 } });
+}

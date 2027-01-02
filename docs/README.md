@@ -15,6 +15,7 @@ Each guide to where you write covers what you need, installing, a first run on t
 - [Troubleshooting](troubleshooting.md): the messages you may see while setting up, what each means and what to do, and where the logs are.
 - [Taking Draftsman out again](removing-draftsman.md): everything it leaves on your computer and in Google, how to remove it, and which files to keep.
 - [Draftsman’s tools](tools.md): every tool, with what it does, what it needs, what it can change and an example.
+- [Long articles](long-articles.md): what changes in a report of hundreds of pages, and how long each tool takes.
 - [What Draftsman contacts](network.md): every address, when, what is sent and what switches it on.
 - [What Substack, WordPress and Medium keep when you paste](paste-check.md): a check still to be done by hand, for the page `export_article` makes.
 - [From the export to a draft by hand](../skills/handoff/by-hand.md): the steps for Substack, WordPress and Medium, from their help pages.
