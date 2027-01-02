@@ -3,7 +3,6 @@
 // the file, the field and what's wrong.
 
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
-import { mkdir, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 
@@ -11,6 +10,7 @@ import * as z from 'zod';
 
 import { QUOTE_STYLES, quoteStyleOf } from './formats/gdoc.js';
 import { DefinitionError, parseDefinition, PRESETS_DIR, type SourceDefinition } from './imagelib/index.js';
+import { makeFolder, replaceFile } from './safe-write.js';
 
 const SourceSetting = z.union([
   z.boolean(),
@@ -194,8 +194,8 @@ export async function setImageFolder(
   const updated = { ...json, sources: { ...all, [id]: next } };
   const parsed = Config.safeParse(updated);
   if (!parsed.success) throw new FolderError(`${file} would no longer be a valid Draftsman config, so it wasn't changed.`);
-  await mkdir(path.dirname(file), { recursive: true });
-  await writeFile(file, JSON.stringify(updated, null, 2) + '\n');
+  await makeFolder(path.dirname(file));
+  await replaceFile(file, JSON.stringify(updated, null, 2) + '\n');
 
   source.enabled = !!folder;
   if (resolved) source.folder = resolved;

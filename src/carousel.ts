@@ -2,7 +2,7 @@
 // from the article's summary block and its images.
 
 import { existsSync } from 'node:fs';
-import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
+import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 
 import { Marp } from '@marp-team/marp-core';
@@ -12,6 +12,7 @@ import { Articles } from './articles.js';
 import { ImageError } from './images.js';
 import { findFences, isBlank, parseDoc } from './markdown.js';
 import { renderPdf, type RenderOptions } from './render/index.js';
+import { SavedFiles } from './safe-write.js';
 import type { LoadedStyle } from './styles.js';
 import { slug } from './table-figures.js';
 import { OBJECT_PREFIX } from './formats/index.js';
@@ -370,16 +371,14 @@ export class Carousel {
     }
 
     const { pdf, pages } = await (this.o.pdf ?? deckPdf)(deck, { deckDir: dir, cwd: this.o.cwd, themes: themes.css, style: this.o.style, ...(this.o.renderOptions ? { renderOptions: this.o.renderOptions } : {}) });
-    const written: string[] = [];
+    const written = new SavedFiles();
     try {
-      await mkdir(dir, { recursive: true });
       if (fromArticle) {
-        await writeFile(deckFile, deck);
-        written.push(deckFile);
+        await written.write(deckFile, deck);
       }
-      await writeFile(pdfFile, pdf);
+      await written.write(pdfFile, pdf);
     } catch (e) {
-      await Promise.all(written.map((f) => rm(f, { force: true })));
+      await written.putBack();
       throw e;
     }
     return { path: full, deck: deckFile, pdf: pdfFile, slides: pages, points, size: `${SLIDE.width}x${SLIDE.height}`, rebuiltDeck: fromArticle, warnings };

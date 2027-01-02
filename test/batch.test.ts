@@ -180,6 +180,44 @@ describe('summarize_batch', () => {
     ]);
   });
 
+  it('a batch that was stopped: planning again says what was done and what wasn’t, and does nothing twice', async () => {
+    let t = Date.parse('2026-12-01T10:00:00Z');
+    const now = () => new Date((t += 1000));
+    const { dir, cacheDir, p } = await project({ 'a.md': ARTICLE, 'b.md': ARTICLE, 'c.md': ARTICLE }, { git: true });
+    const first = batchFor(dir, cacheDir, now);
+    const plan = await first.batch.plan({ target: '.' });
+    expect(plan).not.toHaveProperty('earlier');
+    const lists = { startLine: 5, endLine: 6, original: '- Nile: 36 months\n- Indus: 6 months', replacement: 'The Nile waits 36 months; the Indus, 6.' };
+    await first.changes.apply({ path: 'a.md', ...lists });
+    // In b.md the user changed something too, which git has no copy of.
+    await first.changes.apply({ path: 'b.md', ...lists });
+    await writeFile(p('b.md'), (await readFile(p('b.md'), 'utf8')) + 'Edited by hand.\n');
+
+    // Here the app quit. Another server, and the same request.
+    const { batch, changes } = batchFor(dir, cacheDir, now);
+    const again = await batch.plan({ target: '.' });
+    expect(again.earlier).toMatchObject({
+      batch: plan.batch,
+      changed: [
+        { path: p('a.md'), summary: '1 change: 1 text edit', changes: ['text edit: The Nile waits 36 months; the Indus, 6.'] },
+        { path: p('b.md'), summary: '1 change: 1 text edit' },
+      ],
+      notChanged: [p('c.md')],
+    });
+    expect(again.earlier!.say).toContain('It had changed 2 of 3');
+    // a.md isn't refused for the batch's own change, and its list isn't offered again; b.md is, for the user's.
+    expect(again.articles.map((a) => [a.path, a.work.lists])).toEqual([[p('a.md'), 0], [p('c.md'), 1]]);
+    expect(again.refused).toEqual([{ path: p('b.md'), reason: expect.stringContaining('uncommitted') }]);
+
+    await changes.apply({ path: 'c.md', ...lists });
+    const s = await batch.summarize({ batch: again.batch! });
+    expect(s.articles.map((a) => a.summary)).toEqual(['1 change: 1 text edit', '1 change: 1 text edit']);
+    expect(s.articles.every((a) => !a.note)).toBe(true);
+    // Ended now, so the same articles start a new batch. The first one still has b.md.
+    const third = await batch.plan({ target: 'c.md' });
+    expect(third).not.toHaveProperty('earlier');
+  });
+
   it('refuses a batch id it doesn’t know', async () => {
     const { dir, cacheDir } = await project({ 'a.md': ARTICLE });
     const { batch } = batchFor(dir, cacheDir);

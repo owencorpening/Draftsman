@@ -1,10 +1,11 @@
 // Reading and writing the brand file in the working folder.
 
-import { mkdir, readFile, rename, writeFile } from 'node:fs/promises';
+import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 
 import { BRAND_PATH, BrandFile, checkBrandFile } from './brand.js';
 import { FormatError } from './formats/index.js';
+import { makeFolder, replaceFile } from './safe-write.js';
 
 /** The brand file, or an empty one when there is none yet. */
 export async function readBrand(cwd: string): Promise<{ brand: BrandFile; exists: boolean }> {
@@ -27,9 +28,7 @@ export async function readBrand(cwd: string): Promise<{ brand: BrandFile; exists
 /** Writes the brand file whole, through a temporary file, so a reader never sees half of it. */
 export async function writeBrand(cwd: string, brand: BrandFile): Promise<string> {
   const file = path.join(cwd, BRAND_PATH);
-  await mkdir(path.dirname(file), { recursive: true });
-  const temp = `${file}.${process.pid}.tmp`;
-  await writeFile(temp, `${JSON.stringify(BrandFile.parse(brand), null, 2)}\n`);
-  await rename(temp, file);
+  await makeFolder(path.dirname(file));
+  await replaceFile(file, `${JSON.stringify(BrandFile.parse(brand), null, 2)}\n`);
   return file;
 }

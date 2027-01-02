@@ -8,8 +8,10 @@
 // an undo that puts a removed picture back uploads it again from its file.
 
 import { existsSync } from 'node:fs';
-import { readdir, readFile, rename, writeFile } from 'node:fs/promises';
+import { readdir, readFile } from 'node:fs/promises';
 import path from 'node:path';
+
+import { replaceFile } from './safe-write.js';
 
 const PROVENANCE = '.provenance.json';
 
@@ -96,7 +98,6 @@ export async function recordPictureIds(folder: string, pictures: { src: string; 
     const prov = JSON.parse(await readFile(file, 'utf8')) as { image: ProvenanceImage };
     const had = Array.isArray(prov.image.gdocObjectIds) ? (prov.image.gdocObjectIds as string[]) : [];
     prov.image.gdocObjectIds = [...new Set([...had, ...ids])];
-    await writeFile(`${file}.tmp`, JSON.stringify(prov, null, 2) + '\n');
-    await rename(`${file}.tmp`, file);
+    await replaceFile(file, JSON.stringify(prov, null, 2) + '\n');
   }
 }

@@ -2,9 +2,11 @@
 // hours). Keyed by the request URL without its key, so no key is ever written.
 
 import { createHash } from 'node:crypto';
-import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import { readFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
+
+import { makeFolder, replaceFile } from './safe-write.js';
 
 export function defaultCacheDir(env: NodeJS.ProcessEnv = process.env): string {
   if (env['DRAFTSMAN_CACHE_DIR']) return env['DRAFTSMAN_CACHE_DIR'];
@@ -34,7 +36,9 @@ export class SearchCache {
   async set(key: string, body: unknown, seconds: number): Promise<void> {
     if (seconds <= 0) return;
     const file = this.file(key);
-    await mkdir(path.dirname(file), { recursive: true });
-    await writeFile(file, JSON.stringify({ expires: this.now() + seconds * 1000, body }));
+    // Only saves a second search, so a full disk or a folder that can't be written doesn't stop the first.
+    await makeFolder(path.dirname(file))
+      .then(() => replaceFile(file, JSON.stringify({ expires: this.now() + seconds * 1000, body })))
+      .catch(() => undefined);
   }
 }
