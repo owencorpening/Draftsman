@@ -36,6 +36,7 @@
     "record": "tsx scripts/record.ts",
     "schema": "tsx scripts/write-schema.ts",
     "tools-page": "tsx scripts/write-tools-page.ts",
+    "network-page": "tsx scripts/write-network-page.ts",
     "word-panel": "tsx scripts/build-word-panel.ts",
     "word-panel:copy": "tsx scripts/copy-word-panel.ts",
     "word-panel:check": "tsx scripts/check-word-panel.ts",

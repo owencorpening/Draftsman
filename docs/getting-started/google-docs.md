@@ -49,7 +49,8 @@ Pick a Doc again whenever you want Draftsman to open a different one. Once picke
 2. Open a working folder in your AI app, for example a new `draftsman-demo` folder opened in VS Code. Draftsman keeps its records for the Doc there.
 3. Ask: **Use Draftsman to get my Google Doc "Who Keeps the Water Running" ready to publish. Add photos and turn the tables into figures.**
 4. Your browser opens Google's file picker. Pick the Doc, click **Insert**, and go back to your AI app.
-5. The AI tells you what it found and works through it with you, asking before it places anything. Photos and table figures go in only when you ask, which is what the second sentence of your request is for. You pick a photo for each spot, it turns the tables into numbered figures, and it suggests pull quotes for you to pick.
+5. The AI tells you what it found and works through it with you, asking before it places anything. Photos and table figures go in only when you ask, which is what the second sentence of your request is for. You pick a photo for each spot, and it turns the tables into numbered figures. It may ask what source to name under the tables; you can leave that out.
+6. For a pull quote, ask: **Suggest pull quotes.** It shows a few, and you pick the ones to keep.
 
 Then look at the Doc in your browser. Each picture is in place with its credit below it, and each table is now a picture with a "Figure" caption that links to a Google Sheet of its data.
 
@@ -113,8 +114,8 @@ A 2 to 3 minute walkthrough of the first run with Google Docs. **Record it once 
 | 1 | 0:00–0:20 | The demo Doc open in the browser | Scroll through it. Pause on an image spot and on a table | "Here's a draft in Google Docs: spots waiting for pictures, two tables and a summary. I want it ready to publish without doing layout by hand." |
 | 2 | 0:20–0:35 | VS Code with an empty working folder, chat in **Agent** mode | Type **Use Draftsman to get my Google Doc "Who Keeps the Water Running" ready to publish. Add photos and turn the tables into figures.** | "I ask the AI I already use. Draftsman gives it the tools; there's no add-on." |
 | 3 | 0:35–0:50 | Google's file picker in the browser | Pick the Doc | "Draftsman only sees Docs I hand it, picked in Google's own picker." |
-| 4 | 0:50–1:25 | Chat listing photo candidates with licenses | Pick one by number for each spot | "For each spot it finds photos that are free for commercial use and shows the license. I pick." |
-| 5 | 1:25–1:45 | Chat | Let it turn both tables into figures. Pick a pull quote when asked | "Tables become numbered figures, and it suggests pull quotes in the Doc's own words." |
+| 4 | 0:50–1:25 | Chat listing two or three photos for each spot, with licenses | Pick one for each spot and agree to the captions | "For each spot it finds photos that are free for commercial use and shows the license. I pick." |
+| 5 | 1:25–1:45 | Chat | Let it turn both tables into figures. Type **Suggest pull quotes.** and pick one | "Tables become numbered figures, and it suggests pull quotes in the Doc's own words." |
 | 6 | 1:45–2:20 | The Doc in the browser | Scroll to a placed picture and its credit, then to Figure 1. Click the figure's link to open its Google Sheet | "In the Doc, the pictures are in with credits, and each table is a figure that links to a sheet of its data." |
 | 7 | 2:20–2:35 | The chat, then Drive's "Draftsman images" folder | Type **Is it ready to publish?** | "A last check finds anything missing. The pictures it placed are kept in one folder in my Drive." |
 | 8 | 2:35–2:50 | The Doc's version history | Open **File > Version history** | "And the Doc's own history is always there if I want to go back." |
