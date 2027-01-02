@@ -30,7 +30,7 @@ A profile isn't a [style file](../README.md). A style file is for the images Dra
 | `colorDrift` | Places where the text color isn't in the palette, and which colors | Each place | If the palette has one color |
 | `fontDrift` | Places where the font isn't in the profile, and which fonts | Each place | If the profile has one font |
 | `spacing` | Paragraphs whose space before or after isn't the profile's | Each paragraph | Always, for the sides that are off |
-| `contrast` | Places under 4.5:1 (WCAG 1.4.3), and the lowest contrast in the document | Each place | None |
+| `contrast` | Places under 4.5:1 (WCAG 1.4.3), the lowest contrast in the document, and the places it can't tell (`unknown`) | Each place | None |
 | `altText` | All pictures: with alt text, decorative and missing | Each picture that is missing it | None |
 
 A place is a stretch of text in one paragraph with one color or font. Text that is only spaces isn't counted.
@@ -39,16 +39,18 @@ A place is a stretch of text in one paragraph with one color or font. Text that 
 
 A font, color or space that is inherited or automatic is never guessed:
 
-- **Color drift** and **contrast** skip text with no color of its own, or with a word such as `auto` in its place. Contrast skips text on a highlight it can't read, too. No highlight at all means a white page.
+- **Color drift** skips text with no color of its own, or with a word such as `auto` in its place.
+- **Contrast** uses the color the text shows in, `shownColor`, when the model gives it, and the text's own color when not. Text with neither, or with `auto`, is skipped: the editor picks a color that can be read. No highlight at all means a white page. A `shownColor` or a highlight that isn't a color, such as `unknown`, means that it can't be told. Those places are counted in `unknown`, with the first one's words, and are never a finding.
 - **Font drift** skips text with no font of its own.
 - **Spacing** skips a side with no value.
 
-So a low count can mean that the document says little about its look. Whoever builds the model can fill in what a named style says, when that is known for certain.
+So a low count can mean that the document says little about its look. For contrast, the Word reader fills in what styles say; see below.
 
 ## Details
 
 - **Colors:** `#ABC`, `#aabbcc` and `#AABBCC` are one color. **Fonts:** capitals and extra spaces make no difference. **Spacing:** less than 0.05 points apart is the same.
-- **Contrast** compares the exact ratio, and rounds only to show it. Large text is held to 4.5:1 too. In a shaded paragraph or table cell, give the shading as the text's highlight, or white text on a dark header is measured on white. The Word reader does this, and gives hidden text no color and a two-color pattern `auto`, so neither is measured.
+- **Contrast** compares the exact ratio, and rounds only to show it. Large text is held to 4.5:1 too. In a shaded paragraph or table cell, give the shading as the text's highlight, or white text on a dark header is measured on white. The Word reader does this, and gives hidden text no color.
+- **Colors from styles, in Word files** ([`src/formats/docx-colors.ts`](../src/formats/docx-colors.ts)). The text's own color wins, then its character style, its paragraph style, the table's style and the document's defaults. Each style is followed through the ones it is based on. Shading goes the same way, with the table cell and the page's background color behind it. Theme colors are looked up in the document's theme, with its tint or shade. Only contrast uses these: color drift still compares the text's own color, because that is what its fix changes. Where Word's order or the file leaves a doubt, the answer is `unknown`; [the list](accessibility-coverage.md#what-the-two-checks-get-wrong) says where.
 - **Alt text** that is only spaces, or only a file's name such as `IMG_2041.jpeg`, is missing. A picture marked decorative is never missing it.
 
 ### Blockiness

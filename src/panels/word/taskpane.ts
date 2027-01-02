@@ -148,7 +148,14 @@ export function drawFindings(page: Document, host: WordHost, findings: MailboxFi
       const li = item(page);
       li.append(el(page, 'span', f.message));
       // Every picture with no alt text has the same message, so its buttons say which picture.
-      const about = f.location.type === 'picture' ? `picture ${f.location.picture}: ${f.message}` : f.message;
+      // So do places with one color, such as the headings of a style: theirs say which words.
+      const twice = f.location.type === 'text' && findings.filter((g) => g.message === f.message).length > 1;
+      const about =
+        f.location.type === 'picture'
+          ? `picture ${f.location.picture}: ${f.message}`
+          : twice
+            ? `${f.message} In “${[...f.location.text.trim()].slice(0, 40).join('')}”, paragraph ${f.location.paragraph + 1}`
+            : f.message;
       const actions = el(page, 'span', undefined, 'actions');
       actions.append(
         button(page, 'Jump', about, () => {

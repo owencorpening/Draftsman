@@ -354,7 +354,7 @@ export const GROUPS: { title: string; tools: Record<string, Entry> }[] = [
         defaults: { altText: { words: 'none' }, corrections: { words: 'none' } },
         files: { when: 'asked', what: 'the brand profile, `.draftsman/brand.json`, when you said yes in the panel to saving a correction to the brand' },
         article: { file: 'yes', doc: 'no', how: 'keeps the side panel’s list inside the Word file, as a part of its own. Nothing a reader sees changes', undo: { no: '`undo_change` can’t take this back, and needn’t: the list changes nothing a reader sees' } },
-        example: { ask: 'Get article.docx ready for the side panel.', args: { path: 'article.docx' }, back: 'The panel’s list is ready, with 0 findings: no low contrast and no picture without alt text. Its blockiness score is 16, where higher is blockier.' },
+        example: { ask: 'Get article.docx ready for the side panel.', args: { path: 'article.docx' }, back: 'The panel’s list is ready, with 4 findings: four headings in a blue that is too pale on white, and no picture without alt text. Its blockiness score is 16, where higher is blockier.' },
       },
       export_article: {
         seen: '9af27c4e',

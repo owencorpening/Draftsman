@@ -27,7 +27,7 @@ const NOT_THE_PANEL = [
   'Cmd+Shift+G', 'Tab', 'Enter', 'View Alt Text', 'Mark as decorative', 'save it',
   'Set up my brand with Draftsman.', 'Get article.docx ready for the side panel',
   'The panel:', 'The key:', 'The list and your decisions', 'Your brand',
-  'Looks that come from a style.', 'Text outside the main text:', 'Pictures that float beside the text.', 'Whether alt text is any good.', 'Everything else that makes a document accessible,',
+  'Whether looks that come from a style are on your brand.', 'Every color for certain.', 'Text outside the main text:', 'Pictures that float beside the text.', 'Whether alt text is any good.', 'Everything else that makes a document accessible,',
 ];
 
 let guide: string;
@@ -51,7 +51,8 @@ describe('the Word panel guide', () => {
   });
 
   it('quotes the panel word for word', () => {
-    const quoted = [...guide.matchAll(/"([^"\n]+)"/g)].map((m) => plain(m[1]!)).filter((q) => q !== '1 of 2');
+    const quoted = [...guide.matchAll(/"([^"\n]+)"/g)].map((m) => plain(m[1]!)).filter((q) => q !== '1 of 2' && q !== '1 unknown');
+    expect(panel).toContain('} unknown`');
     expect(quoted.length).toBeGreaterThan(8);
     for (const q of quoted) expect(panel, `the guide quotes "${q}"`).toContain(q);
     for (const why of Object.values(PACK_WHY)) expect(plain(guide)).toContain(`"${plain(why)}"`);

@@ -29,7 +29,7 @@ Every level A and AA criterion that can apply to a Word document, going by W3C's
 | 1.3.2 Meaningful Sequence | A | No | No. Its reading order rule is for PowerPoint |
 | 1.3.3 Sensory Characteristics ("the box on the right") | A | No | No |
 | 1.4.1 Use of Color | A | No | No. Microsoft names it as a limit |
-| 1.4.3 Contrast (Minimum) | AA | **Checks part.** Text in the main text with a color set on it. No fix: you choose the color | Yes |
+| 1.4.3 Contrast (Minimum) | AA | **Checks part.** Text in the main text with a color of its own, or one from a style, a table's style, the document's defaults or the theme. No fix: you choose the color | Yes |
 | 1.4.5 Images of Text | AA | No | No |
 | 1.4.11 Non-text Contrast (charts, icons) | AA | No | No |
 | 2.2.2 and 2.3.1 Moving and flashing pictures | A | No | No |
@@ -51,11 +51,10 @@ Draftsman's other four readings (blockiness, color, fonts and spacing) are about
 
 ## What the two checks get wrong
 
-[`test/accessibility-coverage.test.ts`](../test/accessibility-coverage.test.ts) runs the checks on 27 small Word documents with 20 known problems between them. They were picked to be hard, so the counts don't say how often the checks are wrong in an ordinary document. The checks miss 5 of them and flag 3 places that are fine.
+[`test/accessibility-coverage.test.ts`](../test/accessibility-coverage.test.ts) runs the checks on 42 small Word documents with 29 known problems between them. They were picked to be hard, so the counts don't say how often the checks are wrong in an ordinary document. The checks miss 4 of them and flag 2 places that are fine.
 
 **Missed:**
 
-- A pale text color that comes from a style, not set on the text itself.
 - Pale text in a header. Footers, footnotes, comments and text boxes aren't read either.
 - A picture in a header.
 - Pictures grouped together. Shapes and ink, which Word saves the same way, aren't seen either.
@@ -63,7 +62,14 @@ Draftsman's other four readings (blockiness, color, fonts and spacing) are about
 
 **Flagged, though WCAG allows it:**
 
-- Large text with a contrast between 3:1 and 4.5:1. WCAG allows that from 18 points, or 14 points in bold (two of the three).
-- White text on a dark table row, when the dark color comes from the table's style.
+- Large text with a contrast between 3:1 and 4.5:1. WCAG allows that from 18 points, or 14 points in bold.
 
-A page with a background color is measured as if it were white.
+**Where it can't tell.** A Word file doesn't always settle which color shows. The contrast check then counts the place as unknown, and doesn't flag it or call it fine:
+
+- Shading in a pattern of two colors, or on a whole table, and a highlight that comes from a style.
+- A theme color the document's theme doesn't have.
+- A table style's first row and first column, or its bands, when they give one cell different colors. Also bands when the file doesn't say where they start.
+- A table style's text color, when the document's default style (Normal) sets another one, or for a table inside a table.
+- A page with a background color when the file doesn't say that Word shows it. When it does, text is measured on that color. Printed pages are usually white all the same.
+
+What Word gives the panel may leave out the page's background color; we haven't tried that in Word. Gradients and other text effects aren't read: the text's plain color is measured.

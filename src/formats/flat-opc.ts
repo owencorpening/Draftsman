@@ -5,7 +5,7 @@
 
 import { DOMParser, XMLSerializer, type Element } from '@xmldom/xmldom';
 
-import { packageFromParts, type DocxPackage } from './docx.js';
+import { packageFromParts, themePart, type DocxPackage } from './docx.js';
 import { FormatError } from './types.js';
 
 export const PKG = 'http://schemas.microsoft.com/office/2006/xmlPackage';
@@ -58,16 +58,20 @@ export function flatOpcParts(xml: string): Map<string, string> {
 }
 
 /** The parts the reader below uses. */
-const READ = ['word/document.xml', 'word/styles.xml', 'word/numbering.xml', 'word/_rels/document.xml.rels'] as const;
+const READ = ['word/document.xml', 'word/styles.xml', 'word/numbering.xml', 'word/_rels/document.xml.rels', 'word/theme/theme1.xml', 'word/settings.xml'] as const;
 
 /** The package Draftsman's Word reader works on, from a flat OPC document. */
 export function packageFromFlatOpc(xml: string): DocxPackage {
   const cut = cutParts(xml, READ);
-  const parts = cut?.get('word/document.xml') ? cut : flatOpcParts(xml);
+  // The theme's name is in the relationships. Under a name not listed here, all parts are read to find it.
+  const themed = READ.some((name) => name === themePart(cut?.get('word/_rels/document.xml.rels')));
+  const parts = cut?.get('word/document.xml') && themed ? cut : flatOpcParts(xml);
   const documentXml = parts.get('word/document.xml');
   if (documentXml === undefined) throw new FormatError('What Word gave has no document part, so it can’t be checked.');
   return packageFromParts({
     documentXml,
+    themeXml: parts.get(themePart(parts.get('word/_rels/document.xml.rels'))),
+    settingsXml: parts.get('word/settings.xml'),
     stylesXml: parts.get('word/styles.xml'),
     numberingXml: parts.get('word/numbering.xml'),
     relsXml: parts.get('word/_rels/document.xml.rels'),
