@@ -135,8 +135,7 @@ Set `RUN` to the run's number: `RUN=$(gh run list --workflow release.yml --limit
 | --- | --- |
 | **Nothing,** and the cause is outside the code (a token, npm or GitHub down) | Put it right (`gh secret set NPM_TOKEN`), then `gh run rerun $RUN --failed`. Same tag |
 | **Nothing,** and the code has to change | `git push origin :refs/tags/v1.0.0 && git tag -d v1.0.0`, fix it on `main` with a pull request, tag again. Safe only because nothing was published |
-| **npm, and neither store** | See below |
-| **npm and the Marketplace, not Open VSX** | See below |
+| **npm, but not both stores** | `gh run rerun $RUN --failed`, after putting right what failed. See below |
 | **npm and both stores, not the Claude Desktop package** | `gh run rerun $RUN --failed`. It publishes nothing |
 
 ### npm is out and a store isn't
@@ -144,14 +143,9 @@ Set `RUN` to the run's number: `RUN=$(gh run list --workflow release.yml --limit
 **Nothing is broken for anyone.** The server, the skills and the plugin come from npm and this repo. Only the Ctrl+Alt+Shift+I keystroke waits for the stores. Don't unpublish from npm, and don't move the tag: `1.0.0` can never be used again on npm, even after unpublishing ([npm's policy](https://docs.npmjs.com/policies/unpublish)).
 
 - **Neither store:** read the failed step. If it is the Marketplace's trust policy, correct it there, then `gh run rerun $RUN --failed`. Only the failed jobs and those after them run again, so npm isn't touched.
-- **The Marketplace has it, Open VSX doesn't:** a re-run doesn't help, because it stops at the Marketplace, which already has 1.0.0. Send the same file by hand, with a token from open-vsx.org:
-
-  ```bash
-  gh run download $RUN --name vsix --dir /tmp/draftsman-vsix
-  read -rs OVSX_PAT && export OVSX_PAT      # paste the token; it isn't shown or kept in the history
-  npx --yes ovsx@1.4.0 publish /tmp/draftsman-vsix/draftsman-mark.vsix; unset OVSX_PAT
-  ```
-
+- **The Marketplace has it, Open VSX doesn't:** the same command. The Marketplace step says "already published. Skipping publish." and the run goes on to Open VSX. Any other failure still stops it. If Open VSX wants a token, set it first: `gh secret set OVSX_PAT`.
+- **Always `--failed`,** not "Re-run all jobs": that one stops at npm, which refuses a version it already has.
+- **Open VSX says the version is published but was removed, or isn't active:** the run stops, on purpose. Nobody can install that version yet. Look at the extension's page on open-vsx.org before anything else.
 - **The extension itself has to change:** that is 1.0.1, for everything. The tag must match all version numbers.
 
 ### 1.0.0 is out and something is badly wrong
