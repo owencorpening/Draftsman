@@ -103,13 +103,21 @@ const BROWSER_ARGS = [
 ];
 
 /**
+ * Stops the browser reaching any address. Blocking the page's requests isn't
+ * enough: on its own account Chrome asks Google's servers for updates, the time
+ * and the signed-in accounts each time it starts, headless and with a new
+ * profile too (seen in its network log, January 1, 2027).
+ */
+const NO_ADDRESSES = '--host-resolver-rules=MAP * ~NOTFOUND';
+
+/**
  * Opens the HTML in a headless browser with its fonts loaded and checked, and
  * runs `use` on the page. Shared by the PNG and PDF renderers.
  */
 async function withPage<T>(html: string, options: RenderOptions, use: (page: Page) => Promise<T>): Promise<T> {
   const { width = 1200, height = 800, scale = 2, fonts = [], allowNetwork = false } = options;
 
-  const args = [...BROWSER_ARGS];
+  const args = [...BROWSER_ARGS, ...(allowNetwork ? [] : [NO_ADDRESSES])];
   // Never the default; see RenderOptions.noSandbox.
   if (options.noSandbox || process.env['DRAFTSMAN_NO_SANDBOX'] === '1') args.push('--no-sandbox');
 
