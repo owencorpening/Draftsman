@@ -3,6 +3,7 @@
 // and hand the blocks here, so both views come out alike: the same markers,
 // the same escaping, the same blank lines.
 
+import { FormatError } from './types.js';
 import { escapeViewLine, escapeViewText } from './escape.js';
 
 /** A stretch of text with one look. */
@@ -119,8 +120,10 @@ export function cellText(paragraphs: string[]): string {
 export function tableMarkdown(rows: { text: string; span?: number; align?: string }[][]): TableLines | undefined {
   const grid = rows.map((r) => r.flatMap((c) => [c, ...Array.from({ length: Math.max(0, (c.span ?? 1) - 1) }, () => ({ text: '', align: undefined as string | undefined }))]));
   if (grid.length === 0) return undefined;
-  const width = Math.max(...grid.map((r) => r.length));
+  const width = grid.reduce((w, r) => Math.max(w, r.length), 0);
   if (width === 0) return undefined;
+  // Short rows are filled up to the widest, so a hostile table grows by both.
+  if (width * grid.length > 1_000_000) throw new FormatError('A table in this document is too large to read: over a million cells. Nothing was changed. Split the table, or take it out.');
   const pad = (r: { text: string }[]) => [...r.map((c) => c.text), ...Array.from({ length: width - r.length }, () => '')];
   const line = (cells: string[]) => `| ${cells.map((c) => c || ' ').join(' | ')} |`.replace(/ {2,}\|/g, ' |');
   const delim = Array.from({ length: width }, (_, i) => {

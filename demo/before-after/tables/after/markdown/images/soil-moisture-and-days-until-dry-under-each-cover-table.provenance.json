@@ -1,23 +1,23 @@
 {
   "draftsman": "0.0.0",
   "kind": "table",
-  "renderedAt": "2026-12-26T08:56:34.097Z",
+  "renderedAt": "2027-01-02T05:16:01.282Z",
   "article": {
-    "file": "../article.docx",
+    "file": "../article.md",
     "lines": [
       9,
       14
     ]
   },
   "image": {
-    "file": "moisture-and-drying-time-for-a-bare-bed-and-beds-u-table.png",
+    "file": "soil-moisture-and-days-until-dry-under-each-cover-table.png",
     "sha256": "b3948bf5232778ed3d4b36fff2b1f795a917a452dca4c46f0710c56d6f1ac37e",
     "bytes": 35183,
-    "alt": "Table of moisture and drying time by bed cover. From day 1 to day 3, the bare bed fell from 38% to 14% and dried in 2 days; 3 cm of grass clippings, 41% to 22%, 3 days; 5 cm of wood chips, 40% to 27%, 4 days; 8 cm of straw, 42% to 31%, 5 days."
+    "alt": "Table of four tomato beds by cover, with depth, moisture on days 1 and 3, and days until dry. Straw stayed damp longest, at 5 days; the bare bed dried in 2."
   },
   "figure": {
     "number": 1,
-    "caption": "Moisture and drying time for a bare bed and beds under three kinds of cover"
+    "caption": "Soil moisture and days until dry under each cover"
   },
   "style": {
     "id": "default",
@@ -71,6 +71,10 @@
     ]
   },
   "sheet": null,
+  "dataSource": {
+    "text": "the garden members' moisture meter readings",
+    "link": null
+  },
   "warnings": [
     "No sheet: The Google client ID in DRAFTSMAN_GOOGLE_CLIENT_ID isn't shaped like one (<digits>-<letters and digits>.apps.googleusercontent.com), so Google would refuse it with \"OAuth client was not found\". Copy the Client ID of a Desktop app client from the Google Cloud console (APIs & Services, Credentials). A Web application client gets \"redirect_uri_mismatch\"."
   ]

@@ -5,6 +5,7 @@
 
 import { DOMParser, type Element } from '@xmldom/xmldom';
 
+import { checkXml } from './formats/safe-docx.js';
 import { checkMailbox, type Mailbox, type MailboxCheck } from './mailbox.js';
 
 export const MAILBOX_NS = 'urn:draftsman:mailbox';
@@ -19,8 +20,10 @@ export function mailboxXml(mailbox: Mailbox): string {
 
 /** The mailbox in a part's text: null when the part isn't a mailbox at all, else what checkMailbox says of it. */
 export function mailboxFromXml(xml: string): MailboxCheck | null {
+  if (!xml.includes(MAILBOX_NS)) return null; // not worth reading
   let root: Element | null;
   try {
+    checkXml(xml, 'side panel notes');
     root = new DOMParser({ onError: () => undefined }).parseFromString(xml, 'text/xml').documentElement as Element | null;
   } catch {
     return null; // someone else's broken part is no mailbox

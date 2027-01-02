@@ -139,6 +139,8 @@ export interface WriteOptions {
   restore?: SavedBlock[];
   /** For a Google Doc: refuse, changing nothing, when no copy can be kept of a picture the write takes out. Otherwise a note says so. */
   mustKeepPictures?: boolean;
+  /** Folders a new picture may come from, beside the article's own: the working folder. */
+  roots?: string[];
 }
 
 export interface WriteResult {

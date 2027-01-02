@@ -10,12 +10,13 @@
 // Read only: writing Word files comes next, so adapterFor still refuses .docx.
 
 import { createHash } from 'node:crypto';
-import { readFile } from 'node:fs/promises';
+import { readFile, stat } from 'node:fs/promises';
 import path from 'node:path';
 
 import { DOMParser, type Document, type Element, type Node } from '@xmldom/xmldom';
 import JSZip from 'jszip';
 
+import { checkFileSize, checkXml, DOCX_LIMITS, openZip, readBytes, readText } from './safe-docx.js';
 import { FormatError, type ArticleView, type DocxSource } from './types.js';
 import { cellText, imageMarkdown, inlineMarkdown, tableMarkdown, ViewBuilder, type Segment, type TableLines } from './view.js';
 
@@ -62,7 +63,9 @@ export function find(el: Element, ns: string, local: string): Element | undefine
   return undefined;
 }
 
-export function parseXml(text: string, part: string): Document {
+/** Reads a part's XML, after checkXml has passed it. `pieces` is how many elements and attributes it may have. */
+export function parseXml(text: string, part: string, pieces?: number): Document {
+  checkXml(text, part, pieces);
   let error: string | undefined;
   let doc: Document | undefined;
   try {
@@ -112,14 +115,6 @@ export interface DocxPackage {
   rels: Map<string, { type: string; target: string; external: boolean }>;
 }
 
-async function part(zip: JSZip, name: string): Promise<string | undefined> {
-  try {
-    return await zip.file(name)?.async('string');
-  } catch {
-    throw new FormatError(`The Word file is damaged: its ${name} can't be read. Open it in Word, which may be able to repair it, and save it again.`);
-  }
-}
-
 function readStyles(root: Element | undefined): Map<string, StyleInfo> {
   const styles = new Map<string, StyleInfo>();
   for (const s of kids(root, 'style')) {
@@ -148,12 +143,13 @@ function readNumbering(xml: string | undefined): Map<string, Map<number, string>
   const abstract = new Map<string, Map<number, string>>();
   for (const a of kids(root, 'abstractNum')) {
     const levels = new Map<number, string>();
-    for (const l of kids(a, 'lvl')) levels.set(Number(l.getAttributeNS(W, 'ilvl') || 0), wval(child(l, 'numFmt')) ?? 'decimal');
+    // Word's lists have nine levels; each list copies them below.
+    for (const l of kids(a, 'lvl').slice(0, 9)) levels.set(Number(l.getAttributeNS(W, 'ilvl') || 0), wval(child(l, 'numFmt')) ?? 'decimal');
     abstract.set((a.getAttributeNS(W, 'abstractNumId') ?? ''), levels);
   }
   for (const n of kids(root, 'num')) {
     const levels = new Map(abstract.get(wval(child(n, 'abstractNumId')) ?? '') ?? []);
-    for (const o of kids(n, 'lvlOverride')) {
+    for (const o of kids(n, 'lvlOverride').slice(0, 9)) {
       const fmt = wval(child(child(o, 'lvl'), 'numFmt'));
       if (fmt) levels.set(Number(o.getAttributeNS(W, 'ilvl') || 0), fmt);
     }
@@ -176,22 +172,17 @@ function readRels(xml: string | undefined): DocxPackage['rels'] {
 }
 
 export async function openDocx(bytes: Buffer, file = 'the file'): Promise<DocxPackage> {
-  let zip: JSZip;
-  try {
-    zip = await JSZip.loadAsync(bytes);
-  } catch {
-    throw new FormatError(`${file} isn't a Word file Draftsman can open (it isn't a valid .docx zip).`);
-  }
-  const documentXml = await part(zip, 'word/document.xml');
+  const zip = await openZip(bytes, file);
+  const documentXml = await readText(zip, 'word/document.xml');
   if (documentXml === undefined) throw new FormatError(`${file} has no word/document.xml, so it isn't a Word document.`);
-  const relsXml = await part(zip, 'word/_rels/document.xml.rels');
+  const relsXml = await readText(zip, 'word/_rels/document.xml.rels');
   // Only the contrast check uses these two: a damaged one is no reason to refuse the file.
-  const extra = (name: string) => part(zip, name).catch(() => undefined);
+  const extra = (name: string) => readText(zip, name).catch(() => undefined);
   return packageFromParts(
     {
       documentXml,
-      stylesXml: await part(zip, 'word/styles.xml'),
-      numberingXml: await part(zip, 'word/numbering.xml'),
+      stylesXml: await readText(zip, 'word/styles.xml'),
+      numberingXml: await readText(zip, 'word/numbering.xml'),
       relsXml,
       themeXml: await extra(themePart(relsXml)),
       settingsXml: await extra('word/settings.xml'),
@@ -219,10 +210,12 @@ export function themePart(relsXml: string | undefined): string {
 
 /** A package from its parts' text. `zip` is the file's, or an empty one when there is no file, as in the side panel. */
 export function packageFromParts(parts: DocxParts, zip: JSZip = new JSZip(), file = 'the document'): DocxPackage {
-  const document = parseXml(parts.documentXml, 'document.xml');
+  const document = parseXml(parts.documentXml, 'document.xml', DOCX_LIMITS.documentPieces);
   const body = child(document.documentElement as Element, 'body');
   if (!body) throw new FormatError(`${file} has no document body.`);
   const stylesRoot = parts.stylesXml ? (parseXml(parts.stylesXml, 'styles').documentElement as Element) : undefined;
+  const rels = readRels(parts.relsXml);
+  checkLinks(body, rels);
   return {
     zip,
     documentXml: parts.documentXml,
@@ -233,8 +226,17 @@ export function packageFromParts(parts: DocxParts, zip: JSZip = new JSZip(), fil
     themeXml: parts.themeXml,
     settingsXml: parts.settingsXml,
     numbering: readNumbering(parts.numberingXml),
-    rels: readRels(parts.relsXml),
+    rels,
   };
+}
+
+/** One long address used by thousands of links is a few bytes in the file and gigabytes in the view. */
+function checkLinks(body: Element, rels: DocxPackage['rels']): void {
+  let chars = 0;
+  for (const [ns, local, attr] of [[W, 'hyperlink', 'id'], [A, 'hlinkClick', 'id'], [A, 'blip', 'embed']] as const) {
+    for (const el of Array.from(body.getElementsByTagNameNS(ns, local))) chars += rels.get(el.getAttributeNS(R, attr) ?? '')?.target.length ?? 0;
+  }
+  if (chars > DOCX_LIMITS.linkChars) throw new FormatError('The addresses of the links in the Word file are too long to read safely. Nothing was changed. If someone sent you the file, ask them for a new copy.');
 }
 
 /** The body's paragraphs and tables in order, with content controls (w:sdt) opened. The writer walks the same list. */
@@ -255,7 +257,7 @@ export function paragraphKind(pkg: DocxPackage, p: Element): ParagraphKind {
   const pPr = child(p, 'pPr');
   const chain: StyleInfo[] = [];
   const seen = new Set<string>();
-  for (let id = wval(child(pPr, 'pStyle')); id && !seen.has(id); id = pkg.styles.get(id)?.basedOn) {
+  for (let id = wval(child(pPr, 'pStyle')); id && !seen.has(id) && seen.size < DOCX_LIMITS.styleDepth; id = pkg.styles.get(id)?.basedOn) {
     seen.add(id);
     const s = pkg.styles.get(id);
     if (s) chain.push(s);
@@ -282,7 +284,8 @@ export function paragraphKind(pkg: DocxPackage, p: Element): ParagraphKind {
     if (numId === undefined && s.numId) numId = s.numId;
     if (Number.isNaN(ilvl) && s.ilvl !== undefined) ilvl = s.ilvl;
   }
-  if (Number.isNaN(ilvl)) ilvl = 0;
+  // Word's lists have nine levels, and each one indents the line.
+  ilvl = Number.isInteger(ilvl) ? Math.min(Math.max(ilvl, 0), 8) : 0;
   let list: ParagraphKind['list'];
   if (numId && numId !== '0' && !heading) {
     const levels = pkg.numbering.get(numId);
@@ -301,6 +304,7 @@ function segments(pkg: DocxPackage, p: Element): Segment[] {
   // A complex field (w:fldChar) shows only its result: skip from "begin" to "separate", or to "end" for a
   // field with no result, such as an index entry. Fields nest; each open one says whether its result has begun.
   const fields: boolean[] = [];
+  let begun = 0; // how many are still before their result
 
   const run = (r: Element, link: string | undefined) => {
     const rPr = child(r, 'rPr');
@@ -311,12 +315,16 @@ function segments(pkg: DocxPackage, p: Element): Segment[] {
     for (const c of elements(r)) {
       if (is(c, W, 'fldChar')) {
         const type = (c.getAttributeNS(W, 'fldCharType') ?? '');
-        if (type === 'begin') fields.push(false);
-        else if (type === 'separate' && fields.length) fields[fields.length - 1] = true;
-        else if (type === 'end') fields.pop();
+        if (type === 'begin') {
+          fields.push(false);
+          begun++;
+        } else if (type === 'separate' && fields.length) {
+          if (!fields.at(-1)) begun--;
+          fields[fields.length - 1] = true;
+        } else if (type === 'end' && fields.pop() === false) begun--;
         continue;
       }
-      if (fields.includes(false)) continue;
+      if (begun) continue;
       if (is(c, W, 't')) out.push({ text: c.textContent ?? '', bold, italic, link });
       else if (is(c, W, 'tab')) out.push({ text: ' ', bold, italic, link });
       else if (is(c, W, 'noBreakHyphen')) out.push({ text: '-', bold, italic, link });
@@ -371,7 +379,7 @@ function tableLines(pkg: DocxPackage, tbl: Element): TableLines | undefined {
   const rows = kept.map((tr) =>
     kidsOpened(tr, 'tc').map((tc) => ({
       text: cellText(kidsOpened(tc, 'p').map((p) => inlineMarkdown(segments(pkg, p)))),
-      span: Number(wval(child(child(tc, 'tcPr'), 'gridSpan')) ?? 1),
+      span: Math.min(Number(wval(child(child(tc, 'tcPr'), 'gridSpan')) ?? 1) || 1, 63), // Word's tables have at most 63 columns
       align: wval(child(child(kidsOpened(tc, 'p')[0], 'pPr'), 'jc')),
     })),
   );
@@ -477,7 +485,7 @@ export async function readDocx(target: string, cwd: string): Promise<{ view: Art
   if (path.extname(file).toLowerCase() !== '.docx') throw new FormatError(`${target} is not a Word file (.docx).`);
   let bytes: Buffer;
   try {
-    bytes = await readFile(file);
+    bytes = await docxBytes(file);
   } catch (e) {
     if ((e as NodeJS.ErrnoException).code === 'ENOENT') throw new FormatError(`${file} does not exist. Check the name, and that your AI app was opened in the folder that holds the article, or give the full path.`);
     throw e;
@@ -486,18 +494,19 @@ export async function readDocx(target: string, cwd: string): Promise<{ view: Art
   return { view: docxViewOf(file, pkg), pkg };
 }
 
+/** A Word file's bytes, if it isn't too large to open. */
+export async function docxBytes(file: string): Promise<Buffer> {
+  checkFileSize((await stat(file)).size, file);
+  return readFile(file);
+}
+
 /** The names of the parts in a .docx, such as word/media/image1.png. */
 export async function docxParts(file: string): Promise<Set<string>> {
-  return new Set(Object.keys((await JSZip.loadAsync(await readFile(file))).files));
+  return new Set(Object.keys((await openZip(await docxBytes(file), file)).files));
 }
 
 /** The bytes of a picture a view names (docx:word/media/…), or undefined when the file has no such part. */
 export async function docxPicture(file: string, url: string): Promise<Buffer | undefined> {
   const name = url.slice(MEDIA_PREFIX.length);
-  const zip = await JSZip.loadAsync(await readFile(file));
-  try {
-    return await zip.file(name)?.async('nodebuffer');
-  } catch {
-    throw new FormatError(`The Word file is damaged: its picture ${name} can't be read.`);
-  }
+  return readBytes(await openZip(await docxBytes(file), file), name);
 }

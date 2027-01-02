@@ -1,9 +1,9 @@
 {
   "draftsman": "0.0.0",
   "kind": "table",
-  "renderedAt": "2026-12-26T08:56:35.995Z",
+  "renderedAt": "2027-01-02T05:16:03.171Z",
   "article": {
-    "file": "../article.md",
+    "file": "../article.docx",
     "lines": [
       9,
       14
@@ -13,11 +13,11 @@
     "file": "soil-moisture-and-days-until-dry-for-four-tomato-b-table.png",
     "sha256": "b3948bf5232778ed3d4b36fff2b1f795a917a452dca4c46f0710c56d6f1ac37e",
     "bytes": 35183,
-    "alt": "Table of four tomato beds. Bare soil: moisture 38% on day 1, 14% on day 3, dry in 2 days. Grass clippings, 3 cm: 41%, 22%, 3 days. Wood chips, 5 cm: 40%, 27%, 4 days. Straw, 8 cm: 42%, 31%, 5 days."
+    "alt": "Table of four tomato beds by cover and depth. The bare bed dried in 2 days, grass clippings in 3, wood chips in 4 and straw in 5."
   },
   "figure": {
     "number": 1,
-    "caption": "Soil moisture and days until dry for four tomato beds, by cover"
+    "caption": "Soil moisture and days until dry for four tomato beds, by mulch"
   },
   "style": {
     "id": "default",
@@ -71,6 +71,10 @@
     ]
   },
   "sheet": null,
+  "dataSource": {
+    "text": "the garden members' own measurements",
+    "link": null
+  },
   "warnings": [
     "No sheet: The Google client ID in DRAFTSMAN_GOOGLE_CLIENT_ID isn't shaped like one (<digits>-<letters and digits>.apps.googleusercontent.com), so Google would refuse it with \"OAuth client was not found\". Copy the Client ID of a Desktop app client from the Google Cloud console (APIs & Services, Credentials). A Web application client gets \"redirect_uri_mismatch\"."
   ]

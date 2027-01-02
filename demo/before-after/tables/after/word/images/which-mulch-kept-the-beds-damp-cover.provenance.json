@@ -1,0 +1,26 @@
+{
+  "draftsman": "0.0.0",
+  "kind": "cover",
+  "renderedAt": "2027-01-02T05:15:10.753Z",
+  "article": {
+    "file": "../article.docx"
+  },
+  "image": {
+    "file": "which-mulch-kept-the-beds-damp-cover.png",
+    "sha256": "c160b4dec80de8077af15a24dc6a39e36529b332cb6c3fd0bbf6d3aa7409a83a",
+    "bytes": 20859,
+    "alt": "Which mulch kept the beds damp?"
+  },
+  "title": "Which mulch kept the beds damp?",
+  "subtitle": null,
+  "size": {
+    "name": "link-preview",
+    "width": 1200,
+    "height": 630
+  },
+  "photo": null,
+  "style": {
+    "id": "default",
+    "name": "Neutral"
+  }
+}

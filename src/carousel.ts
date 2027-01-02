@@ -7,6 +7,7 @@ import path from 'node:path';
 
 import { Marp } from '@marp-team/marp-core';
 
+import { locate, readArticleFile } from './article-files.js';
 import { Articles } from './articles.js';
 import { ImageError } from './images.js';
 import { findFences, isBlank, parseDoc } from './markdown.js';
@@ -136,7 +137,7 @@ export interface ArticleImage {
  * found as the image file it was made from (`media`, from wordMediaIndex), and
  * `src` is that file's path relative to the article.
  */
-export async function articleImages(text: string, articleDir: string, media?: Map<string, string> | ((src: string) => string | undefined)): Promise<ArticleImage[]> {
+export async function articleImages(text: string, articleDir: string, media?: Map<string, string> | ((src: string) => string | undefined), cwd = articleDir): Promise<ArticleImage[]> {
   const traceBack = typeof media === 'function' ? media : media ? (src: string) => (isWordMedia(src) ? sourceOf(src, media) : undefined) : undefined;
   const { lines } = parseDoc(text);
   const { fenceOf } = findFences(lines);
@@ -151,7 +152,7 @@ export async function articleImages(text: string, articleDir: string, media?: Ma
       if (from) src = encodeURI(path.relative(articleDir, from).split(path.sep).join('/'));
       if (/^[a-z][a-z0-9+.-]*:/i.test(src)) continue; // draftsman:pending, http(s):, data:
       const file = path.resolve(articleDir, decodeURI(src));
-      if (!existsSync(file)) continue;
+      if ((await locate(file, [articleDir, cwd])).problem) continue;
       const prov = file.replace(/\.[^.]+$/, '.provenance.json');
       let credit: string | null = null;
       let obligations: string[] = [];
@@ -253,7 +254,7 @@ export function themeName(css: string): string | null {
 }
 
 /** Local image links in rendered HTML become data: URLs, so the browser needs no file or network access. */
-async function inlineImages(html: string, deckDir: string): Promise<string> {
+async function inlineImages(html: string, deckDir: string, cwd: string): Promise<string> {
   const types: Record<string, string> = { '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp', '.gif': 'image/gif', '.svg': 'image/svg+xml' };
   const srcs = new Set([...html.matchAll(/<img[^>]*\ssrc="([^"]+)"/g)].map((m) => m[1]!));
   let out = html;
@@ -261,23 +262,24 @@ async function inlineImages(html: string, deckDir: string): Promise<string> {
     if (/^[a-z][a-z0-9+.-]*:/i.test(src)) continue;
     const file = path.resolve(deckDir, decodeURI(src.replace(/&amp;/g, '&')));
     const type = types[path.extname(file).toLowerCase()];
-    if (!type || !existsSync(file)) throw new ImageError(`The deck uses ${src}, which isn't a local image file next to it.`);
-    const data = `data:${type};base64,${(await readFile(file)).toString('base64')}`;
+    const bytes = type ? await readArticleFile(file, [deckDir, cwd]) : 'missing';
+    if (typeof bytes === 'string') throw new ImageError(`The deck uses ${src}, which isn't a local image file next to it${bytes === 'missing' ? '' : ` or in the working folder, or is too large. Copy it into the article's folder`}.`);
+    const data = `data:${type};base64,${bytes.toString('base64')}`;
     out = out.split(`src="${src}"`).join(`src="${data}"`);
   }
   return out;
 }
 
 /** The deck as one HTML page, through Marp's own converter, with its images inlined. */
-export async function deckHtml(deck: string, o: { deckDir: string; themes: string[] }): Promise<string> {
+export async function deckHtml(deck: string, o: { deckDir: string; cwd?: string; themes: string[] }): Promise<string> {
   const marp = new Marp({ inlineSVG: false, html: true, script: false });
   for (const t of o.themes) marp.themeSet.add(t);
   const { html, css } = marp.render(deck);
-  return `<!doctype html><html><head><meta charset="utf-8"><style>${css}</style></head><body>${await inlineImages(html, o.deckDir)}</body></html>`;
+  return `<!doctype html><html><head><meta charset="utf-8"><style>${css}</style></head><body>${await inlineImages(html, o.deckDir, o.cwd ?? o.deckDir)}</body></html>`;
 }
 
 /** The deck rendered to PDF with Marp's converter and the installed browser. */
-export async function deckPdf(deck: string, o: { deckDir: string; themes: string[]; style: LoadedStyle; renderOptions?: RenderOptions }): Promise<{ pdf: Buffer; pages: number }> {
+export async function deckPdf(deck: string, o: { deckDir: string; cwd?: string; themes: string[]; style: LoadedStyle; renderOptions?: RenderOptions }): Promise<{ pdf: Buffer; pages: number }> {
   const page = await deckHtml(deck, o);
   return renderPdf(page, {
     ...o.renderOptions,
@@ -349,7 +351,7 @@ export class Carousel {
           : article.kind === 'gdoc'
             ? gdocTrace(await pictureIndex(dir))
             : undefined;
-      const images = await articleImages(text, dir, media);
+      const images = await articleImages(text, dir, media, this.o.cwd);
       const used = images.slice(0, summary.points.length + 1);
       for (const img of used) for (const ob of img.obligations) warnings.push(`${img.src}: its license asks: ${ob}`);
       if (images.length === 0) warnings.push('The article has no local images, so the slides have none.');
@@ -367,7 +369,7 @@ export class Carousel {
       warnings.push(`Built from the existing deck ${path.basename(deckFile)}, which may have been edited. Pass fromArticle to rebuild it from the article.`);
     }
 
-    const { pdf, pages } = await (this.o.pdf ?? deckPdf)(deck, { deckDir: dir, themes: themes.css, style: this.o.style, ...(this.o.renderOptions ? { renderOptions: this.o.renderOptions } : {}) });
+    const { pdf, pages } = await (this.o.pdf ?? deckPdf)(deck, { deckDir: dir, cwd: this.o.cwd, themes: themes.css, style: this.o.style, ...(this.o.renderOptions ? { renderOptions: this.o.renderOptions } : {}) });
     const written: string[] = [];
     try {
       await mkdir(dir, { recursive: true });

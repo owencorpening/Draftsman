@@ -6,17 +6,24 @@ A shared vegetable garden wanted to water less, so its members tried three ways 
 
 The bare bed had lost most of its water by the second evening. The straw bed was still damp on the fourth.
 
-[![Table of four tomato beds. Bare soil: moisture 38% on day 1, 14% on day 3, dry in 2 days. Grass clippings, 3 cm: 41%, 22%, 3 days. Wood chips, 5 cm: 40%, 27%, 4 days. Straw, 8 cm: 42%, 31%, 5 days.](images/soil-moisture-and-days-until-dry-for-four-tomato-b-table.png)](soil-moisture-and-days-until-dry-for-four-tomato-b-table.csv)
+[![Table of four tomato beds by cover, with depth, moisture on days 1 and 3, and days until dry. Straw stayed damp longest, at 5 days; the bare bed dried in 2.](images/soil-moisture-and-days-until-dry-under-each-cover-table.png)](mulch-moisture.csv)
 
-*Figure 1. Soil moisture and days until dry for four tomato beds, by cover.*
+*Figure 1. Soil moisture and days until dry under each cover.*
+
+*Source: the garden members' moisture meter readings*
 
 A moisture meter that costs a few coins is not a laboratory instrument. The members trust the order of the four beds more than the exact numbers, and they would like to repeat the test in a wetter month.
 
 ## The same numbers, straight from the spreadsheet
 
-This is the picture the members passed around at the time:
+These are the numbers the members passed around at the time:
 
-![Spreadsheet screenshot with the same mulch test numbers as the table above: cover, depth, moisture on days 1 and 3, and days until dry for four beds](mulch-screenshot.png)
+| Cover | Depth | Moisture, day 1 | Moisture, day 3 | Days until dry |
+| --- | --- | ---: | ---: | ---: |
+| None | 0 cm | 38% | 14% | 2 |
+| Grass clippings | 3 cm | 41% | 22% | 3 |
+| Wood chips | 5 cm | 40% | 27% | 4 |
+| Straw | 8 cm | 42% | 31% | 5 |
 
 ## What they did next
 

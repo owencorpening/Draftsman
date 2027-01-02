@@ -6,11 +6,11 @@
 // writes fresh findings, plus any alt text drafts the AI wrote, for the panel
 // to show. The document's text is never changed: only the mailbox's own part.
 
-import { access, readFile, rename, writeFile } from 'node:fs/promises';
+import { access, rename, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 
 import { checkDocument, type DocumentModel, type Metrics, type Paragraph, type Picture } from './document-checks.js';
-import { openDocx } from './formats/docx.js';
+import { docxBytes, openDocx } from './formats/docx.js';
 import { findPart, putMailbox, putPart, readStoredMailbox } from './formats/docx-mailbox.js';
 import { BRAND_NS, BRAND_PATH, brandXml, checksProfile, describeChange, withCorrection, type BrandChange } from './brand.js';
 import { readBrand, writeBrand } from './brand-store.js';
@@ -151,7 +151,7 @@ export class PanelMailbox {
       throw new FormatError('sync_panel works on Word files (.docx) so far. The Google Docs panel comes later; markdown has no panel.');
     }
     await this.refuseIfOpen(full);
-    const bytes = await readFile(full).catch((e: NodeJS.ErrnoException) => {
+    const bytes = await docxBytes(full).catch((e: NodeJS.ErrnoException) => {
       throw e.code === 'ENOENT' ? new FormatError(`${file} does not exist.`) : e;
     });
     const pkg = await openDocx(bytes, file);

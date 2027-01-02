@@ -429,10 +429,11 @@ describe('a Word file', () => {
   it('copies the finished demo’s pictures under their own names, with credits, captions, links and licenses', async () => {
     for (const [demo, want] of [
       ['one-prompt', [['images/01-image1.png', 'UNKNOWN: no record', null, null], ['images/02-rain-barrel-collecting-water-from-a-roof-wikimedia-122928590.jpg', 'CC BY-SA', null, /by Michael32710/], ['images/03-vegetable-bed-mulched-with-straw-wikimedia-113948366.jpg', 'CC BY-SA', null, /by Oprienko/]]],
-      ['tables', [['images/01-moisture-and-drying-time-for-a-bare-bed-and-beds-u-table.png', 'made by Draftsman from the article', /^Figure 1\. Moisture/, null], ['images/02-image1.png', 'UNKNOWN: no record', null, null]]],
+      ['tables', [['images/01-soil-moisture-and-days-until-dry-for-four-tomato-b-table.png', 'made by Draftsman from the article', /^Figure 1\. Soil moisture/, /^Source: the garden members/]]],
     ] as [string, [string, string, RegExp | null, RegExp | null][]][]) {
       const s = await setup('');
       await cp(path.join(root, 'demo/before-after', demo, 'after/word'), s.dir, { recursive: true });
+      await rm(path.join(s.dir, 'article-export'), { recursive: true, force: true }); // the demo's own copy
       const before = await s.all();
       const made = await s.run('article.docx');
       expect(made.images.map((i) => [i.file, i.license, i.status])).toEqual(want.map(([file, license]) => [file, license, 'copied']));
@@ -451,7 +452,7 @@ describe('a Word file', () => {
       for (const i of made.images) expect(markdown).toContain(`](${i.file})`);
       expect(made.images[0]!.source).toMatch(/^inside the Word file, word\/media\//);
       if (demo === 'tables') {
-        expect(made.dataFiles).toEqual(['files/moisture-and-drying-time-for-a-bare-bed-and-beds-u-table.csv']);
+        expect(made.dataFiles).toEqual(['files/soil-moisture-and-days-until-dry-for-four-tomato-b-table.csv']);
         expect(made.images[0]!.link).toBe(made.dataFiles[0]);
       } else expect(made.notes.join()).toMatch(/The cover images\/what-a-season.* isn't in it/);
       // Nothing beside the export folder is touched, and a second export replaces the first.

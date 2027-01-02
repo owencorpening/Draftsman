@@ -76,7 +76,7 @@ export class Articles {
    * earlier write took out, for undo.
    */
   async write(article: Article, text: string, restore?: SavedBlock[], options: Pick<WriteOptions, 'mustKeepPictures'> = {}): Promise<WriteResult> {
-    const result = await this.adapter(article.path).write(article.view, text, { ...options, ...(restore?.length ? { restore: [...restore] } : {}) });
+    const result = await this.adapter(article.path).write(article.view, text, { ...options, roots: [this.cwd], ...(restore?.length ? { restore: [...restore] } : {}) });
     if (result.view.kind === 'gdoc') this.docTexts.set(article.path, result.view.text);
     if (result.saved.length) this.saved.set(article.path, [...(this.saved.get(article.path) ?? []), ...result.saved]);
     if (result.notes?.length) this.notes.set(article.path, [...new Set([...(this.notes.get(article.path) ?? []), ...result.notes])]);

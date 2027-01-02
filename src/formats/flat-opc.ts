@@ -6,6 +6,7 @@
 import { DOMParser, XMLSerializer, type Element } from '@xmldom/xmldom';
 
 import { packageFromParts, themePart, type DocxPackage } from './docx.js';
+import { checkXml, DOCX_LIMITS } from './safe-docx.js';
 import { FormatError } from './types.js';
 
 export const PKG = 'http://schemas.microsoft.com/office/2006/xmlPackage';
@@ -39,6 +40,7 @@ function cutParts(xml: string, wanted: readonly string[]): Map<string, string> |
 
 /** Each XML part of a flat OPC document, by its name without the leading slash, as text. Binary parts, such as pictures, are left out. */
 export function flatOpcParts(xml: string): Map<string, string> {
+  checkXml(xml, 'text', DOCX_LIMITS.documentPieces);
   let root: Element | null;
   try {
     root = new DOMParser({ onError: () => undefined }).parseFromString(xml, 'text/xml').documentElement as Element | null;
