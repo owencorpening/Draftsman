@@ -454,7 +454,8 @@ describe('a Word file', () => {
       if (demo === 'tables') {
         expect(made.dataFiles).toEqual(['files/soil-moisture-and-days-until-dry-for-four-tomato-b-table.csv']);
         expect(made.images[0]!.link).toBe(made.dataFiles[0]);
-      } else expect(made.notes.join()).toMatch(/The cover images\/what-a-season.* isn't in it/);
+        expect(made.notes.join()).toMatch(/The cover images\/which-mulch.* isn't in it/);
+      } else expect(made.ready).toBe(true);
       // Nothing beside the export folder is touched, and a second export replaces the first.
       const after = await s.all();
       for (const [name, bytes] of Object.entries(before)) expect(after[name], name).toBe(bytes);
