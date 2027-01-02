@@ -397,5 +397,14 @@ describe('replaceFile and withLock', () => {
     await add();
     expect(await readFile(file, 'utf8')).toBe('26');
     expect(existsSync(lock)).toBe(false);
+
+    // Stopped while it was taking a lock away: both files are left.
+    await writeFile(lock, JSON.stringify({ pid: 2 ** 30, host: os.hostname(), id: 'x' }));
+    const turn = path.join(dir, '.a.md.taking.draftsman.lock');
+    await writeFile(turn, '');
+    await utimes(turn, long, long);
+    await Promise.all(Array.from({ length: 5 }, add));
+    expect(await readFile(file, 'utf8')).toBe('31');
+    expect(existsSync(lock) || existsSync(turn)).toBe(false);
   });
 });

@@ -47,6 +47,8 @@ Ask for a carousel too: **Build a carousel from article.docx.** It shows you the
 - **Quotes** are paragraphs in Word's **Quote** or **Intense Quote** style. Draftsman can set those as styled pull-quote images.
 - **The summary** for a carousel is the section under a heading named "Summary", "Executive Summary" or "Key takeaways". Its bullets become slides.
 
+- **Files from other programs** work too: tried with files saved by LibreOffice 26.2, and with small files built the way Google Docs and pandoc build theirs; a real export from either, and Apple Pages, haven't been tried. A `.doc`, a `.docm`, a file with a password and Strict Open XML are refused, with how to save a copy that works.
+
 ## The side panel
 
 An optional side panel in Word is built but not online yet, so you can't add it to Word yet. Nothing in this guide needs it. It shows how the open document reads and lists what your AI found, for you to go through there. See [Draftsman's side panel in Word](word-panel.md).

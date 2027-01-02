@@ -6,6 +6,7 @@
 import { docxAdapter } from './docx-write.js';
 import { looksLikeGoogleDoc } from './gdoc.js';
 import { markdownAdapter } from './markdown.js';
+import { saveAsDocx } from './safe-docx.js';
 import { FormatError, type FormatAdapter } from './types.js';
 
 export { analyze, type Analysis } from './analyze.js';
@@ -27,7 +28,7 @@ const ADAPTERS: FormatAdapter[] = [markdownAdapter, docxAdapter];
 export const isArticleFile = (target: string): boolean => ADAPTERS.some((a) => a.handles(target));
 
 /** Why a target isn't one the tools open. */
-export const notAnArticle = (target: string): string => `${target} is not a markdown file (.md or .markdown) or a Word file (.docx).`;
+export const notAnArticle = (target: string): string => `${target} is not a markdown file (.md or .markdown) or a Word file (.docx).${saveAsDocx(target)}`;
 
 /**
  * The adapter for a target. `google` is the Google Docs adapter the server

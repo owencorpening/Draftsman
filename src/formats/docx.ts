@@ -16,7 +16,7 @@ import path from 'node:path';
 import { DOMParser, type Document, type Element, type Node } from '@xmldom/xmldom';
 import JSZip from 'jszip';
 
-import { checkFileSize, checkXml, DOCX_LIMITS, openZip, readBytes, readText } from './safe-docx.js';
+import { checkFileSize, checkXml, DOCX_LIMITS, openZip, readBytes, readText, saveAsDocx } from './safe-docx.js';
 import { otherPartNames } from './docx-parts.js';
 import { FormatError, type ArticleView, type DocxSource } from './types.js';
 import { cellText, imageMarkdown, inlineMarkdown, tableMarkdown, ViewBuilder, type Segment, type TableLines } from './view.js';
@@ -25,6 +25,8 @@ export const W = 'http://schemas.openxmlformats.org/wordprocessingml/2006/main';
 export const R = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships';
 export const WP = 'http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing';
 export const A = 'http://schemas.openxmlformats.org/drawingml/2006/main';
+/** What W is in the strict kind of Open XML, where every other name differs too. */
+const STRICT = 'http://purl.oclc.org/ooxml/wordprocessingml/main';
 const M = 'http://schemas.openxmlformats.org/officeDocument/2006/math';
 export const PR = 'http://schemas.openxmlformats.org/package/2006/relationships';
 
@@ -82,8 +84,31 @@ export function parseXml(text: string, part: string, pieces?: number): Document 
   return doc!;
 }
 
+/** The part a relationship points at, from the folder of the part that has it. Without node:path, which the side panel doesn't have. */
+export function partOf(folder: string, target: string): string {
+  const names: string[] = [];
+  for (const name of `${target.startsWith('/') ? '' : `${folder}/`}${target}`.split('/')) {
+    // One that leads out of the file keeps its .., so it is never taken for a part.
+    if (name === '..' && names.length && names.at(-1) !== '..') names.pop();
+    else if (name && name !== '.') names.push(name);
+  }
+  return names.join('/');
+}
+
 // ---------------------------------------------------------------------------
 // The package: styles, numbering and relationships
+
+/** Where the parts Draftsman reads and writes are. Word itself sometimes names them document2.xml or styles2.xml. */
+export interface PartNames {
+  document: string;
+  /** The document's relationships. */
+  rels: string;
+  styles: string;
+  numbering: string;
+  settings: string;
+}
+
+const USUAL: PartNames = { document: 'word/document.xml', rels: 'word/_rels/document.xml.rels', styles: 'word/styles.xml', numbering: 'word/numbering.xml', settings: 'word/settings.xml' };
 
 interface StyleInfo {
   name: string;
@@ -101,7 +126,8 @@ export interface ParagraphKind {
 
 export interface DocxPackage {
   zip: JSZip;
-  /** word/document.xml exactly as stored. */
+  parts: PartNames;
+  /** The document's part exactly as stored. */
   documentXml: string;
   document: Document;
   body: Element;
@@ -177,9 +203,25 @@ export function readRels(xml: string | undefined): DocxPackage['rels'] {
 /** `others`: with the headers, footers, notes and comments, which only the document checks read. */
 export async function openDocx(bytes: Buffer, file = 'the file', { others = false } = {}): Promise<DocxPackage> {
   const zip = await openZip(bytes, file);
-  const documentXml = await readText(zip, 'word/document.xml');
+  const names = { ...USUAL };
+  const main = [...readRels(await readText(zip, '_rels/.rels')).values()].find((r) => r.type.endsWith('/officeDocument') && !r.external);
+  const named = main && partOf('', main.target);
+  // In another folder than word/, the names of its pictures would be others too; no program is known to do that.
+  if (named && /^word\/[^/]+$/.test(named) && zip.file(named)) names.document = named;
+  names.rels = names.document.replace(/([^/]+)$/, '_rels/$1.rels');
+  const documentXml = await readText(zip, names.document);
   if (documentXml === undefined) throw new FormatError(`${file} has no word/document.xml, so it isn't a Word document.`);
-  const relsXml = await readText(zip, 'word/_rels/document.xml.rels');
+  // Word refuses to open it under this name, so what is done to it here would be lost on the person.
+  if (/PartName="\/[^"]*"[^>]*macroEnabled|macroEnabled[^>]*PartName=/i.test((await readText(zip, '[Content_Types].xml')) ?? '')) {
+    throw new FormatError(`${file} is a Word document with macros (.docm) that was renamed to .docx, and Word doesn't open those. Nothing was changed. Rename it to .docm, open it in Word, and save it as a Word Document (.docx).`);
+  }
+  const relsXml = await readText(zip, names.rels);
+  for (const r of readRels(relsXml).values()) {
+    for (const kind of ['styles', 'numbering', 'settings'] as const) {
+      const part = partOf('word', r.target);
+      if (r.type.endsWith(`/${kind}`) && !r.external && zip.file(part)) names[kind] = part;
+    }
+  }
   // Only the contrast check uses these two: a damaged one is no reason to refuse the file.
   const extra = (name: string) => readText(zip, name).catch(() => undefined);
   const otherXml = new Map<string, string>();
@@ -195,14 +237,15 @@ export async function openDocx(bytes: Buffer, file = 'the file', { others = fals
     {
       otherXml,
       documentXml,
-      stylesXml: await readText(zip, 'word/styles.xml'),
-      numberingXml: await readText(zip, 'word/numbering.xml'),
+      stylesXml: await readText(zip, names.styles),
+      numberingXml: await readText(zip, names.numbering),
       relsXml,
       themeXml: await extra(themePart(relsXml)),
-      settingsXml: await extra('word/settings.xml'),
+      settingsXml: await extra(names.settings),
     },
     zip,
     file,
+    names,
   );
 }
 
@@ -224,15 +267,19 @@ export function themePart(relsXml: string | undefined): string {
 }
 
 /** A package from its parts' text. `zip` is the file's, or an empty one when there is no file, as in the side panel. */
-export function packageFromParts(parts: DocxParts, zip: JSZip = new JSZip(), file = 'the document'): DocxPackage {
+export function packageFromParts(parts: DocxParts, zip: JSZip = new JSZip(), file = 'the document', names: PartNames = USUAL): DocxPackage {
   const document = parseXml(parts.documentXml, 'document.xml', DOCX_LIMITS.documentPieces);
   const body = child(document.documentElement as Element, 'body');
+  if ((document.documentElement as Element).namespaceURI === STRICT) {
+    throw new FormatError(`${file} is saved as Strict Open XML, a kind of Word file Draftsman doesn't read. Nothing was changed. In Word, choose File, Save As, and the type Word Document (.docx), not Strict Open XML Document.`);
+  }
   if (!body) throw new FormatError(`${file} has no document body.`);
   const stylesRoot = parts.stylesXml ? (parseXml(parts.stylesXml, 'styles').documentElement as Element) : undefined;
   const rels = readRels(parts.relsXml);
   checkLinks(body, rels);
   return {
     zip,
+    parts: names,
     documentXml: parts.documentXml,
     document,
     body,
@@ -268,6 +315,9 @@ export function bodyBlocks(body: Element): Element[] {
   return out;
 }
 
+/** Word's names for a quote's style, LibreOffice's (in newer and older versions; it may add "(user)") and pandoc's. */
+const QUOTES = new Set(['quote', 'intense quote', 'block quotation', 'quotations', 'block text']);
+
 /** What a paragraph is, from its own properties and its style chain. */
 export function paragraphKind(pkg: DocxPackage, p: Element): ParagraphKind {
   const pPr = child(p, 'pPr');
@@ -291,7 +341,7 @@ export function paragraphKind(pkg: DocxPackage, p: Element): ParagraphKind {
   if (heading === undefined && direct !== undefined && Number(direct) < 9) heading = Number(direct) + 1;
   if (heading) heading = Math.min(heading, 6);
 
-  const quote = chain.some((s) => s.name === 'quote' || s.name === 'intense quote');
+  const quote = chain.some((s) => QUOTES.has(s.name.replace(/ \(user\)$/, '')));
 
   const numPr = child(pPr, 'numPr');
   let numId = wval(child(numPr, 'numId'));
@@ -376,7 +426,7 @@ function drawing(pkg: DocxPackage, d: Element, link: string | undefined): string
   if (!rel || rel.type !== IMAGE_REL || rel.external) return undefined;
   const docPr = child(frame, 'docPr', WP);
   const alt = docPr?.getAttribute('descr') || docPr?.getAttribute('title') || '';
-  const src = MEDIA_PREFIX + path.posix.normalize(path.posix.join('word', rel.target));
+  const src = MEDIA_PREFIX + partOf('word', rel.target);
   const click = docPr ? child(docPr, 'hlinkClick', A) : undefined;
   const clickRel = click ? pkg.rels.get(click.getAttributeNS(R, 'id') ?? '') : undefined;
   return imageMarkdown(alt, src, clickRel?.type === LINK_REL ? clickRel.target : link);
@@ -498,7 +548,7 @@ export function docxViewOf(file: string, pkg: DocxPackage): ArticleView {
 
 export async function readDocx(target: string, cwd: string): Promise<{ view: ArticleView; pkg: DocxPackage }> {
   const file = path.resolve(cwd, target);
-  if (path.extname(file).toLowerCase() !== '.docx') throw new FormatError(`${target} is not a Word file (.docx).`);
+  if (path.extname(file).toLowerCase() !== '.docx') throw new FormatError(`${target} is not a Word file (.docx).${saveAsDocx(target)}`);
   let bytes: Buffer;
   try {
     bytes = await docxBytes(file);

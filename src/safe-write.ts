@@ -145,16 +145,28 @@ async function abandoned(lock: string): Promise<string | undefined> {
   }
 }
 
-/** Takes an abandoned lock away. Another process may have done so and locked anew since: then its lock is put back. */
-async function takeAway(lock: string, seen: string): Promise<void> {
-  const aside = `${lock}.${process.pid}-${randomBytes(4).toString('hex')}.tmp`;
+/**
+ * Takes an abandoned lock away. Only one job at a time may, and it looks again
+ * first: by now another may have taken that lock away and made its own, which
+ * must not go even for a moment, or a third job could start beside it. Returns
+ * false when another job is doing it.
+ */
+async function takeAway(lock: string, seen: string): Promise<boolean> {
+  const turn = lock.replace(/\.draftsman\.lock$/, '.taking.draftsman.lock');
   try {
-    await rename(lock, aside);
+    await (await open(turn, 'wx')).close();
   } catch {
-    return; // somebody else did
+    // Held for a moment only, so an old one was left by a process that was stopped.
+    const info = await stat(turn).catch(() => undefined);
+    if (info && Date.now() - info.mtimeMs > LOCK_HALF_MS) await rm(turn, { force: true }).catch(() => undefined);
+    return false;
   }
-  if ((await readFile(aside, 'utf8').catch(() => seen)) !== seen) await rename(aside, lock).catch(() => undefined);
-  else await rm(aside, { force: true }).catch(() => undefined);
+  try {
+    if ((await abandoned(lock)) === seen) await rm(lock, { force: true }).catch(() => undefined);
+  } finally {
+    await rm(turn, { force: true }).catch(() => undefined);
+  }
+  return true;
 }
 
 /**
@@ -185,9 +197,9 @@ export async function withLock<T>(file: string, job: () => Promise<T>, what = pa
       if (!taken) throw inWords(e, what);
     }
     const seen = await abandoned(lock);
-    if (seen !== undefined) await takeAway(lock, seen);
-    else if (Date.now() > until) throw new FormatError(`Another Draftsman is changing ${what}. Nothing was changed. Wait a moment and try again.`);
-    else await pause(20 + Math.random() * 30);
+    if (seen !== undefined && (await takeAway(lock, seen)) && Date.now() < until) continue;
+    if (Date.now() > until) throw new FormatError(`Another Draftsman is changing ${what}. Nothing was changed. Wait a moment and try again.`);
+    await pause(20 + Math.random() * 30);
   }
   try {
     // Only the lock's owner writes here, so what an earlier write left half done is nobody's.
