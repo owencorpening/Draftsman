@@ -37,6 +37,8 @@
     "schema": "tsx scripts/write-schema.ts",
     "tools-page": "tsx scripts/write-tools-page.ts",
     "word-panel": "tsx scripts/build-word-panel.ts",
+    "word-panel:copy": "tsx scripts/copy-word-panel.ts",
+    "word-panel:check": "tsx scripts/check-word-panel.ts",
     "word-panel-pictures": "tsx scripts/word-panel-pictures.ts",
     "measure-word-panel": "tsx scripts/measure-word-panel.ts",
     "gdocs-panel": "tsx scripts/build-gdocs-panel.ts",

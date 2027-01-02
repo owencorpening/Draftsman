@@ -66,6 +66,7 @@ The site builder needs a small change first (the exception above):
 - GitHub's server wasn't tested with these files. It sends the site's present `.js` files as `application/javascript`, which browsers treat the same.
 - In Chrome for Testing the page, its style, its script and Office.js loaded. Outside Word it stays at "Reading the document…", as there is no document.
 - Not tested: Word itself. That needs the https address, and is step 7 below.
+- The two commands in steps 4 and 6 were tried in a throwaway clone with its own `v1.0.0` tag: the copy took 11 seconds and passed Microsoft's validator, and the check passed on a web server on this computer. `test/word-panel-release.test.ts` tries them with a missing file, a wrong type, an old build, other addresses and a folder with something else in it.
 - `test/word-panel.test.ts` fails if the build's default address and this page stop agreeing.
 
 ## When the panel changes
@@ -112,19 +113,16 @@ Microsoft calls the first three ways testing, "not for production add-ins" [15].
 1. **Agree to the script exception:** answer yes on [oat-tools #233](https://github.com/owencorpening/oat-tools/issues/233). Claude then changes the site builder and its README. Steps 4 to 7 wait for that.
 2. **Make the pack's key pair**, if it isn't made yet, and commit the public half: step 1 in [pack-license.md](pack-license.md). Without it the panel is free-only.
 3. **Release 1.0.0** as planned. Job 1660 (other people's license texts in the packages) has to be in it: the panel's script contains xmldom, jszip and zod, and the build strips their notices.
-4. **Build the panel from the release into the site:**
+4. **Copy the panel from the release into the site:**
 
    ```bash
-   cd ~/dev/Draftsman && git fetch --tags
-   git worktree add --detach ~/dev/Draftsman-panel-build v1.0.0
+   cd ~/dev/Draftsman && git switch main && git pull && git fetch --tags && npm ci
    git -C ~/dev/oat-tools switch main && git -C ~/dev/oat-tools pull
-   cd ~/dev/Draftsman-panel-build && npm ci
-   npm run word-panel -- --base https://owensappliedthinking.com/draftsman/word-panel/ --out ~/dev/oat-tools/tools/site/static/draftsman/word-panel
-   npx --yes office-addin-manifest@2.1.6 validate ~/dev/oat-tools/tools/site/static/draftsman/word-panel/manifest.xml
+   npm run word-panel:copy -- v1.0.0 ~/dev/oat-tools/tools/site/static/draftsman/word-panel
    ```
 
-   The build empties the `--out` folder first, so never point it at anything else.
-5. **Commit it:**
+   It builds the tag in a throwaway worktree, has Microsoft's validator check the manifest, and copies the files. It stops, and changes nothing, if the tag isn't there, the manifest has other addresses than the default ones, or the folder holds anything but an earlier build of the panel. It commits nothing. If it says the release has no public pack key, step 2 isn't in the release.
+5. **Commit it.** This one is yours:
 
    ```bash
    cd ~/dev/oat-tools && git add tools/site/static/draftsman/word-panel
@@ -132,21 +130,19 @@ Microsoft calls the first three ways testing, "not for production add-ins" [15].
    ```
 
    From here on any publish puts it online, also one started by an article.
-6. **Publish, then check that every file answers 200.** Fill in the private repo's name first (see "Going back"):
+6. **Publish, then check every file.** The publish run is yours. Fill in the private repo's name first (see "Going back"):
 
    ```bash
    ARTICLES=owencorpening/<the private repo>
    gh workflow run publish-site.yml --repo $ARTICLES
    sleep 5; gh run watch --repo $ARTICLES $(gh run list --repo $ARTICLES --workflow publish-site.yml --limit 1 --json databaseId --jq '.[0].databaseId')
-   B=https://owensappliedthinking.com/draftsman/word-panel/
-   for f in manifest.xml taskpane.html taskpane.css taskpane.js commands.html assets/icon-{16,32,64,80}.png; do curl -s -o /dev/null -w "%{http_code} %{content_type} $f\n" $B$f; done
+   cd ~/dev/Draftsman
+   npm run word-panel:check -- https://owensappliedthinking.com/draftsman/word-panel/manifest.xml --same-as ~/dev/oat-tools/tools/site/static/draftsman/word-panel
    ```
 
-   A 404 in the first minutes can be GitHub still deploying, or its 10-minute cache.
-7. **Open it in Word:** download the manifest from that address, add it in Word on the web as above, and click **Check document** on the Home tab. The strip should fill in. Try Jump and Skip, then a pack key and Apply. Then do the same in desktop Word.
+   The check only reads. It asks for every file the manifest names and every file in the layout, prints each one's status and type, compares it with the one you committed, and ends with PASS or FAIL. A FAIL in the first ten minutes can be GitHub still deploying, or its cache: run it again.
+7. **Once it says PASS, open it in Word.** Only you can do this one: download the manifest from that address, add it in Word on the web as above, and click **Check document** on the Home tab. The strip should fill in. Try Jump and Skip, then a pack key and Apply. Then do the same in desktop Word.
 8. **Only then** tell people about it: the pack page (job 1580) and the guide (job 1590) can link to the manifest.
-
-Clean up with `git -C ~/dev/Draftsman worktree remove ~/dev/Draftsman-panel-build`.
 
 ## Sources
 

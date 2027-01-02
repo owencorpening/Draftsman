@@ -40,6 +40,8 @@ npm run word-panel -- --base https://example.org/draftsman/word-panel/
 
 This writes `panels/word/out/`: the manifest with every address under `--base`, the page, `taskpane.js` (bundled for the browser), the icons, `LICENSE.txt`, and `THIRD-PARTY-LICENSES.txt` with the licence of every project in the bundle. Serve those two with the rest. `--base` is where the files will be served from: https, ending in a slash. Without it, the build uses `DRAFTSMAN_PANEL_BASE`, and then `https://owensappliedthinking.com/draftsman/word-panel/`, which doesn't serve the panel yet. [docs/word-panel-hosting.md](../../docs/word-panel-hosting.md) is the plan for that.
 
+For a release, `npm run word-panel:copy -- <tag> <folder>` builds the panel from the tag and copies it to a folder, and `npm run word-panel:check` asks the address it is served from for every file. Neither publishes anything.
+
 ## Checks
 
 - `test/word-panel-findings.test.ts`: places found and lost, Jump's selection, Skip saved with a log line and kept by the next `sync_panel`. Word is the stand-in in `test/fake-office.ts`.
@@ -48,6 +50,7 @@ This writes `panels/word/out/`: the manifest with every address under `--base`, 
 - `test/word-panel.test.ts`: the document read through a stand-in of Word's API gives the same model as the .docx; the strip; the manifest's addresses, icons and resources; the bundle runs with no Node.
 - `test/word-panel-trouble.test.ts`: tracked changes, comments, footnotes, text boxes, empty and protected documents, text that moves while Apply works, and Word refusing a call or never answering.
 - `test/word-panel-accessibility.test.ts`: the built page in a real browser with the stand-in of Word (`test/panel-page.ts`): every action by keyboard, where focus goes, what is said, names, contrast in light, dark and high contrast, 320 pixels wide at 200% text, and axe's rules.
+- `test/word-panel-release.test.ts`: the two release commands, with tags in a throwaway clone and a web server on this computer.
 - CI's "Word panel manifest" job runs Microsoft's validator, `office-addin-manifest validate`, which asks Microsoft's validation service.
 
 ## Trying it in Word
