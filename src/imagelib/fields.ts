@@ -24,6 +24,8 @@ const ENTITIES: Record<string, string> = { amp: '&', lt: '<', gt: '>', quot: '"'
 /** Strips tags and decodes the common entities: for fields like Wikimedia's Artist, which hold HTML. */
 export function stripHtml(html: string): string {
   return html
+    // A tag ends a word, except before punctuation: "<a>Ann</a>, engineer" has no space there.
+    .replace(/(?:<[^>]*>)+(?=[,.;:!?)])/g, '')
     .replace(/<[^>]*>/g, ' ')
     .replace(/&(#\d+|#x[0-9a-f]+|[a-z]+);/gi, (m, e: string) => {
       if (e.startsWith('#x') || e.startsWith('#X')) return String.fromCodePoint(parseInt(e.slice(2), 16));
