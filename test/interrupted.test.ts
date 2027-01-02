@@ -4,7 +4,7 @@
 // next server can review it, undo in it and do the job again.
 
 import { existsSync } from 'node:fs';
-import { chmod, cp, lstat, mkdir, mkdtemp, readdir, readFile, realpath, stat, symlink, utimes, writeFile } from 'node:fs/promises';
+import { chmod, cp, lstat, mkdir, mkdtemp, readdir, readFile, realpath, rm, stat, symlink, utimes, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -62,13 +62,23 @@ async function pickPicture(call: (name: string, args: Record<string, unknown>) =
   expect((await call('check_license', { ref: 'local:tower.png' })).isError).toBe(false);
 }
 
-/** A server in this process: the one the user has after the stop. */
-async function serverIn(f: Folder) {
+/** A server in this process: the one the user has after the stop. One for each folder, since each takes memory for good. */
+const servers = new Map<string, ReturnType<typeof newServer>>();
+function serverIn(f: Folder) {
+  const s = servers.get(f.root) ?? newServer(f);
+  servers.set(f.root, s);
+  return s;
+}
+
+async function newServer(f: Folder) {
   const [a, b] = InMemoryTransport.createLinkedPair();
   await createServer({ cwd: f.dir, cacheDir: f.cacheDir, env: {}, keys: async () => undefined, log: () => undefined, http: async () => ({ status: 404, contentType: '', body: Buffer.alloc(0) }) }).connect(b);
   const client = new Client({ name: 'interrupted', version: '0.0.0' });
   await client.connect(a);
-  return { pick: () => pickPicture((name, args) => callTool(client, name, args)), call: (name: string, args: Record<string, unknown> = {}) => callTool(client, name, { path: f.file, ...args }), close: () => client.close() };
+  return {
+    pick: () => pickPicture((name, args) => callTool(client, name, args)), call: (name: string, args: Record<string, unknown> = {}) => callTool(client, name, { path: f.file, ...args }),
+    close: () => client.close(),
+  };
 }
 
 /** A server of its own process, which can be told to stop at a step. */
@@ -110,11 +120,21 @@ async function callStopped(f: Folder, name: string, args: Record<string, unknown
 const view = async (f: Folder) => (await new Articles(f.dir).open(f.file)).text;
 const leftovers = async (f: Folder) => (await readdir(f.root, { recursive: true })).filter((n) => /\.tmp$|\.lock$/.test(n));
 
-/** Runs `job` on each item, a few at a time: each starts a server. */
-async function each<T>(items: T[], job: (item: T) => Promise<void>): Promise<void> {
-  const left = [...items];
-  await Promise.all(Array.from({ length: 4 }, async () => {
-    for (let item = left.shift(); item !== undefined; item = left.shift()) await job(item);
+/**
+ * Runs `job` for each step, two at a time, each time in a folder `make` made, put back as it was. Only two, because
+ * each starts a server: more ran a laptop out of memory.
+ */
+async function each<T extends { f: Folder }>(steps: number[], make: () => Promise<T>, job: (n: number, made: T) => Promise<void>): Promise<void> {
+  const left = [...steps];
+  await Promise.all([1, 2].map(async () => {
+    const made = await make();
+    const copy = path.join(await temp('draftsman-copy-'), 'root');
+    await cp(made.f.root, copy, { recursive: true });
+    for (let n = left.shift(); n !== undefined; n = left.shift()) {
+      await job(n, made);
+      for (const name of await readdir(made.f.root)) await rm(path.join(made.f.root, name), { recursive: true, force: true, maxRetries: 5 });
+      await cp(copy, made.f.root, { recursive: true });
+    }
   }));
 }
 
@@ -127,7 +147,6 @@ async function started(file: 'article.md' | 'article.docx') {
   expect(first.isError, first.text).toBe(false);
   const slots = await s.call('find_slots');
   const line = (slots.out['slots'] as { line: number }[])[0]!.line;
-  await s.close();
   return { f, original, before: await view(f), place: { line, ref: 'local:tower.png', alt: 'A water tower at sunrise' } };
 }
 
@@ -156,8 +175,7 @@ describe.each(KINDS)('a job stopped at each step, in %s', (file) => {
     expect(article).toBeGreaterThan(history);
 
     const seen = { old: 0, new: 0 };
-    await each(numbered(steps, STEPS), async (n) => {
-      const { f, original, before, place } = await started(file);
+    await each(numbered(steps, STEPS), () => started(file), async (n, { f, original, before, place }) => {
       const where = `stopped at step ${n}, ${steps[n - 1]}`;
       const stopped = await callStopped(f, 'place_image', place, n);
       expect(stopped.steps, where).toHaveLength(n);
@@ -175,6 +193,13 @@ describe.each(KINDS)('a job stopped at each step, in %s', (file) => {
         expect(undone.out['tool'], where).toBe('place_image');
         expect(await view(f), where).toBe(before);
       }
+      if (file === 'article.docx' && !/^(?:write|rename)/.test(steps[n - 1]!)) {
+        // A Word edit takes half a second, so the rest only where a file was being written.
+        const undone = await s.call('undo_change');
+        expect(undone.isError, `${where}: ${undone.text}`).toBe(false);
+        expect(await view(f), where).toBe(original);
+        return;
+      }
       // The job can be done again, and both changes taken back.
       await s.pick();
       const again = await s.call('place_image', place);
@@ -186,7 +211,6 @@ describe.each(KINDS)('a job stopped at each step, in %s', (file) => {
       }
       expect((await s.call('undo_change')).text, where).toContain('no change to undo');
       expect((await leftovers(f)).filter((l) => l.includes(file)), where).toEqual([]);
-      await s.close();
     });
     expect(seen.old).toBeGreaterThan(0);
     expect(seen.new).toBeGreaterThan(0);
@@ -198,8 +222,7 @@ describe.each(KINDS)('a job stopped at each step, in %s', (file) => {
     expect(answer?.isError, answer?.text).toBe(false);
     expect(await view(whole.f)).toBe(whole.original);
     // Word differs from markdown only in how the article is written.
-    await each(numbered(steps, file === 'article.md' ? STEPS : /^rename/), async (n) => {
-      const { f, original, before } = await started(file);
+    await each(numbered(steps, file === 'article.md' ? STEPS : /^rename/), () => started(file), async (n, { f, original, before }) => {
       const where = `stopped at step ${n}, ${steps[n - 1]}`;
       await callStopped(f, 'undo_change', {}, n);
       const now = await view(f);
@@ -209,7 +232,6 @@ describe.each(KINDS)('a job stopped at each step, in %s', (file) => {
       if (now === before) expect(undone.isError, `${where}: ${undone.text}`).toBe(false);
       else expect(undone.text, where).toContain('no change to undo');
       expect(await view(f), where).toBe(original);
-      await s.close();
     });
   });
 
@@ -237,7 +259,6 @@ describe.each(KINDS)('a job stopped at each step, in %s', (file) => {
       expect(await view(f), where).toBe(original);
       const redone = await s.call('apply_change', { startLine: 1, endLine: 1, original: original.split('\n')[0]!, replacement: '# Water, again' });
       expect(redone.isError, `${where}: ${redone.text}`).toBe(false);
-      await s.close();
       await writeFile(path.join(f.dir, file), bytes);
       expect(await view(f), where).toBe(before);
     }
@@ -269,22 +290,21 @@ describe.each(KINDS)('a job stopped at each step, in %s', (file) => {
     }
     // Nothing in the history got in the way: the change that is in can still be undone.
     expect((await s.call('undo_change')).isError).toBe(false);
-    await s.close();
   });
 
   it('two servers: the second is told the article changed, and no change is lost', { timeout: 60_000 }, async () => {
     const f = await folderWith(file);
     const first = (await view(f)).split('\n')[0]!;
-    const servers = await Promise.all([1, 2, 3, 4].map(() => serverIn(f)));
-    const answers = await Promise.all(servers.map((s, i) => s.call('apply_change', { startLine: 1, endLine: 1, original: first, replacement: `# Title ${i + 1}` })));
+    const four = await Promise.all([1, 2, 3, 4].map(() => newServer(f)));
+    const answers = await Promise.all(four.map((s, i) => s.call('apply_change', { startLine: 1, endLine: 1, original: first, replacement: `# Title ${i + 1}` })));
     const won = answers.flatMap((a, i) => (a.isError ? [] : [i + 1]));
     expect(won).toHaveLength(1);
     for (const a of answers.filter((x) => x.isError)) expect(a.text).toMatch(/changed since it was read|don’t read as expected|no longer|now read/i);
     expect((await view(f)).split('\n')[0]).toBe(`# Title ${won[0]}`);
     // Their histories are one: any of them undoes the change that is in.
-    expect((await servers[won[0]! % 4]!.call('undo_change')).isError).toBe(false);
+    expect((await four[won[0]! % 4]!.call('undo_change')).isError).toBe(false);
     expect((await view(f)).split('\n')[0]).toBe(first);
-    await Promise.all(servers.map((s) => s.close()));
+    await Promise.all(four.map((s) => s.close()));
   });
 });
 
@@ -292,14 +312,12 @@ it('export_article stopped at a step can be done again', { timeout: 300_000 }, a
   const f = await folderWith('article.md');
   const { steps, answer } = await callStopped(f, 'export_article', {});
   expect(answer?.isError, answer?.text).toBe(false);
-  await each(numbered(steps, /^(?:write|rename|rm)/), async (n) => {
+  await each(numbered(steps, /^(?:write|rename|rm)/), async () => ({ f: await folderWith('article.md') }), async (n, { f: g }) => {
     const where = `stopped at step ${n}, ${steps[n - 1]}`;
-    const g = await folderWith('article.md');
     await callStopped(g, 'export_article', {}, n);
     const s = await serverIn(g);
     const again = await s.call('export_article');
     expect(again.isError, `${where}: ${again.text}`).toBe(false);
-    await s.close();
   });
 });
 

@@ -354,9 +354,11 @@ export class Batch {
     const plan: SavedPlan = { batch, createdAt: (this.o.now ?? (() => new Date()))().toISOString(), target: args.target, articles: saved, refused, ...(before ? { since: before.plan.since ?? before.plan.createdAt } : {}) };
     if (articles.length) {
       // What the stopped batch has that this one doesn't stays in its own plan, to be found again.
-      const taken = before && before.plan.articles.every((a) => saved.some((s) => s.path === a.path));
       await this.savePlan(plan);
-      if (taken) await this.savePlan({ ...before.plan, ended: plan.createdAt });
+      if (before) {
+        const left = before.plan.articles.filter((a) => !saved.some((s) => s.path === a.path));
+        await this.savePlan({ ...before.plan, ...(left.length ? { articles: left } : { ended: plan.createdAt }) });
+      }
     }
     return {
       batch: articles.length ? batch : null,
