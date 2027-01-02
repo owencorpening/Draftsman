@@ -37,7 +37,15 @@ export interface Picture {
   altText?: string;
   /** Marked as needing no alt text. */
   decorative?: boolean;
+  /**
+   * What it is, when it isn't an ordinary picture: pictures or shapes grouped
+   * together, a drawn shape, ink, or a picture saved the way old versions of
+   * Word did. The Word panel can't put alt text in these.
+   */
+  kind?: PictureKind;
 }
+
+export type PictureKind = 'group' | 'shape' | 'ink' | 'old';
 
 export interface Paragraph {
   type: 'paragraph';
@@ -329,7 +337,23 @@ export function checkContrast(doc: DocumentModel): Checked<'contrast'> {
 
 /** A file's name, which says nothing of what the picture shows (WCAG failure F30). Four words at most: longer, it may be a sentence. */
 const FILE_NAME = /^(\S+ ){0,3}\S+\.(png|jpe?g|gif|bmp|tiff?|webp|svg|heic|emf|wmf)$/i;
-const fileName = (p: Picture): string | null => (FILE_NAME.test(p.altText?.trim() ?? '') ? p.altText!.trim() : null);
+export const isFileName = (altText: string): boolean => FILE_NAME.test(altText.trim());
+const fileName = (p: Picture): string | null => (p.altText && isFileName(p.altText) ? p.altText.trim() : null);
+
+/** What a finding calls each kind, what to add to that, and what the person should click. */
+const KINDS: Record<PictureKind, [name: string, more: string, click: string]> = {
+  group: ['group of pictures or shapes', '', 'the edge of the group'],
+  shape: ['drawn shape', '', 'the shape'],
+  ink: ['ink drawing', '', 'the drawing'],
+  old: ['picture', ', saved in an old Word format,', 'the picture'],
+};
+
+function altMessage(p: Picture, part: string | undefined): string {
+  const [name, more, click] = p.kind ? KINDS[p.kind] : ['picture', '', ''];
+  const what = `${name}${inPart(part)}${more}`;
+  const problem = fileName(p) ? `The alt text of this ${what} is only a file name: ${fileName(p)}.` : `This ${what} has no alt text.`;
+  return p.kind ? `${problem} The panel can’t add it: in Word, right-click ${click} and choose View Alt Text.` : problem;
+}
 
 export function checkAltText(doc: DocumentModel): Checked<'altText'> {
   const pictures = everywhere(doc).flatMap(({ paragraph, index, part }) =>
@@ -348,7 +372,7 @@ export function checkAltText(doc: DocumentModel): Checked<'altText'> {
       missing.map(({ picture, index, part }) => ({
         kind: 'alt-missing',
         location: { type: 'picture', paragraph: index, picture: picture.id, ...(part && { part }) },
-        message: fileName(picture) ? `The alt text of this picture${inPart(part)} is only a file name: ${fileName(picture)}.` : `This picture${inPart(part)} has no alt text.`,
+        message: altMessage(picture, part),
       })),
     ),
   };
@@ -371,7 +395,8 @@ type Part = 'text' | 'neutral' | 'break' | 'empty';
 /** What a paragraph is to a run of text. `next` is the block after it. */
 function partOf(p: Paragraph, next: Block | undefined): Part {
   if (p.kind === 'rule') return 'break';
-  const first = p.content.find((c) => c.type === 'picture' || c.text.trim());
+  // A line drawn in the margin or a circle in ink doesn't break up the text beside it.
+  const first = p.content.find((c) => (c.type === 'picture' ? c.kind !== 'shape' && c.kind !== 'ink' : c.text.trim()));
   if (!first) return 'empty';
   if (p.kind === 'list-item') return 'neutral';
   if (first.type === 'picture') return 'break';

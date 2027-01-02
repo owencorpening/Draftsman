@@ -8,7 +8,7 @@
 // setting and paragraph is left exactly as it was.
 
 import { createHash } from 'node:crypto';
-import { access, rename, writeFile } from 'node:fs/promises';
+import { access } from 'node:fs/promises';
 import path from 'node:path';
 
 import { DOMParser, XMLSerializer, type Document, type Element } from '@xmldom/xmldom';
@@ -16,6 +16,7 @@ import { DOMParser, XMLSerializer, type Document, type Element } from '@xmldom/x
 import { PROBLEM, readArticleFile } from '../article-files.js';
 import { printSize } from '../figure-size.js';
 import { CAPTION } from '../figures.js';
+import { replaceFile, withLock } from '../safe-write.js';
 import { type Align } from '../tables.js';
 import { plainInline, type Block, type Inline } from './blocks.js';
 import { lineSplices } from './diff.js';
@@ -837,6 +838,10 @@ function sectionEnd(body: Element): Element | null {
 
 export async function writeDocx(view: ArticleView, newText: string, options: WriteOptions = {}): Promise<WriteResult> {
   if (view.kind !== 'docx') throw new FormatError(`A ${view.kind} view can't be written as a Word file.`);
+  return withLock(view.target, () => write(view, newText, options));
+}
+
+async function write(view: ArticleView, newText: string, options: WriteOptions): Promise<WriteResult> {
   const file = view.target;
   await refuseIfOpen(file);
   const bytes = await docxBytes(file).catch((e: NodeJS.ErrnoException) => {
@@ -857,12 +862,11 @@ export async function writeDocx(view: ArticleView, newText: string, options: Wri
   const saved = await editor.apply(now, splices, options.restore ?? []);
   const out = await editor.save(pkg.documentXml);
 
-  // Write beside the file and move it into place, so a failed write leaves the old file whole.
+  const result: WriteResult = { view: docxViewOf(file, await openDocx(out, file)), splices, saved };
+  await options.ready?.(result);
   await refuseIfOpen(file);
-  const temp = path.join(path.dirname(file), `.${path.basename(file)}.draftsman-${process.pid}.tmp`);
-  await writeFile(temp, out);
-  await rename(temp, file);
-  return { view: docxViewOf(file, await openDocx(out, file)), splices, saved };
+  await replaceFile(file, out);
+  return result;
 }
 
 

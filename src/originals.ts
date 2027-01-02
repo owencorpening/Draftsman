@@ -2,7 +2,7 @@
 // same picture at a source that states a license, and on the author's yes write
 // what was found into the image's sidecar.
 
-import { readFile, writeFile } from 'node:fs/promises';
+import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -10,6 +10,7 @@ import type { Http } from './http.js';
 import { ImageError, type ImageService } from './images.js';
 import { mapLicense, type Candidate } from './imagelib/index.js';
 import type { LoadedSource } from './config.js';
+import { replaceFile } from './safe-write.js';
 
 /** Bits of 64 two pictures' fingerprints may differ by and still count as the same picture. */
 export const SAME_PICTURE = 10;
@@ -279,7 +280,7 @@ export class Originals {
       },
       ...(previous !== undefined ? { previous } : {}),
     };
-    await writeFile(sidecar, JSON.stringify(record, null, 2) + '\n');
+    await replaceFile(sidecar, JSON.stringify(record, null, 2) + '\n');
     this.found.delete(ref);
     return {
       image: ref,

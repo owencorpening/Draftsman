@@ -23,7 +23,7 @@ import { flat } from './flat-docx.js';
 import { PanelPages } from './panel-page.js';
 
 const REL = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships';
-const NS = `xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="${REL}" xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing" xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006" xmlns:wps="http://schemas.microsoft.com/office/word/2010/wordprocessingShape"`;
+const NS = `xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="${REL}" xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006" xmlns:wps="http://schemas.microsoft.com/office/word/2010/wordprocessingShape"`;
 const ROOTS = { header: 'hdr', footer: 'ftr', footnotes: 'footnotes', endnotes: 'endnotes', comments: 'comments' };
 type Kind = keyof typeof ROOTS;
 
@@ -31,7 +31,7 @@ const r = (words: string) => `<w:r><w:t xml:space="preserve">${words}</w:t></w:r
 const p = (content: string, props = '') => `<w:p><w:pPr>${props}</w:pPr>${content}</w:p>`;
 const pale = (words: string) => p(`<w:r><w:rPr><w:color w:val="CCCCCC"/></w:rPr><w:t>${words}</w:t></w:r>`);
 const logo = (id: number) => p(`<w:r><w:drawing><wp:inline><wp:docPr id="${id}" name="Logo"/></wp:inline></w:drawing></w:r>`);
-const box = (content: string) => `<w:r><mc:AlternateContent><mc:Choice Requires="wps"><w:drawing><wp:anchor><wp:docPr id="9" name="Box"/><wps:wsp><wps:txbx><w:txbxContent>${content}</w:txbxContent></wps:txbx></wps:wsp></wp:anchor></w:drawing></mc:Choice></mc:AlternateContent></w:r>`;
+const box = (content: string) => `<w:r><mc:AlternateContent><mc:Choice Requires="wps"><w:drawing><wp:anchor><wp:docPr id="9" name="Box"/><a:graphic><a:graphicData><wps:wsp><wps:txbx><w:txbxContent>${content}</w:txbxContent></wps:txbx></wps:wsp></a:graphicData></a:graphic></wp:anchor></w:drawing></mc:Choice></mc:AlternateContent></w:r>`;
 const refs = (...all: [Kind, string, string][]) => all.map(([kind, type, id]) => `<w:${kind}Reference w:type="${type}" r:id="${id}"/>`).join('');
 const section = (inside: string) => `<w:sectPr>${inside}</w:sectPr>`;
 const noteRef = (kind: string, id: number, more = '') => `<w:r><w:${kind}Reference w:id="${id}"${more}/></w:r>`;

@@ -15,18 +15,19 @@ import { readStoredMailbox } from '../src/formats/docx-mailbox.js';
 import { mailboxFromXml, mailboxXml } from '../src/mailbox-part.js';
 import { PanelMailbox } from '../src/panel-mailbox.js';
 import { decideAltText, officeHost, pendingDrafts, readMailbox } from '../src/panels/word/panel.js';
+import { OTHER_IDS, withOtherPictures } from './other-pictures.js';
 import { fakeOffice, type FakeOffice } from './fake-office.js';
 
 const fixtures = path.join(import.meta.dirname, 'fixtures', 'docx');
 const NOW = new Date('2027-01-12T09:30:00.000Z');
 
 /** features.docx with picture 1's alt text taken out, after sync_panel wrote a draft for it. */
-async function withDraft(): Promise<{ dir: string; bytes: Buffer; office: FakeOffice }> {
+async function withDraft(edit = (xml: string) => xml, picture = '1'): Promise<{ dir: string; bytes: Buffer; office: FakeOffice }> {
   const dir = await mkdtemp(path.join(tmpdir(), 'draftsman-word-alt-'));
   const zip = await JSZip.loadAsync(await readFile(path.join(fixtures, 'features.docx')));
-  zip.file('word/document.xml', (await zip.file('word/document.xml')!.async('string')).replace('descr="a pixel with alt text"', ''));
+  zip.file('word/document.xml', edit((await zip.file('word/document.xml')!.async('string')).replace('descr="a pixel with alt text"', '')));
   await writeFile(path.join(dir, 'a.docx'), await zip.generateAsync({ type: 'nodebuffer' }));
-  await new PanelMailbox({ cwd: dir, now: () => NOW }).sync('a.docx', [{ picture: '1', text: 'A single blue pixel' }]);
+  await new PanelMailbox({ cwd: dir, now: () => NOW }).sync('a.docx', [{ picture, text: 'A single blue pixel' }]);
   const bytes = await readFile(path.join(dir, 'a.docx'));
   const stored = await readStoredMailbox((await openDocx(bytes)).zip);
   if (!stored.found || !('mailbox' in stored)) throw new Error('no mailbox');
@@ -86,6 +87,23 @@ describe('alt text approval', () => {
     expect(await decideAltText(officeHost(office), '1', { kind: 'approve' }, NOW)).toEqual({ done: false, why: 'floating' });
     expect(await decideAltText(officeHost(office), '9', { kind: 'approve' }, NOW)).toEqual({ done: false, why: 'no-draft' });
     expect(office.parts[0]!.xml).toBe(before);
+  });
+
+  it('changes nothing for a group, a shape, ink or an old picture, or for a picture beside one', async () => {
+    for (const id of OTHER_IDS) {
+      const { office } = await withDraft(withOtherPictures, id);
+      const before = [office.parts[0]!.xml, JSON.stringify(office.pictures)];
+      expect(await decideAltText(officeHost(office), id, { kind: 'approve' }, NOW)).toEqual({ done: false, why: 'by-hand' });
+      expect([office.parts[0]!.xml, JSON.stringify(office.pictures)]).toEqual(before);
+    }
+    // Word may list the old one in place of picture 1, so the count alone can't tell them apart.
+    const { office } = await withDraft((xml) => {
+      const old = /<w:r><w:pict>(?:(?!<\/w:r>).)*_x0000_i1904.*?<\/w:r>/s.exec(withOtherPictures(xml))![0];
+      const at = xml.indexOf('</w:p>', xml.indexOf('<wp:docPr id="1"'));
+      return xml.slice(0, at) + old.replace('<w:pict>', '<w:pict xmlns:v="urn:schemas-microsoft-com:vml" xmlns:o="urn:schemas-microsoft-com:office:office">') + xml.slice(at);
+    });
+    expect(await decideAltText(officeHost(office), '1', { kind: 'approve' }, NOW)).toEqual({ done: false, why: 'by-hand' });
+    expect(pictureOne(office).alt).toBe('');
   });
 
   it('the next sync_panel keeps an approved draft and doesn’t flag the picture again', async () => {
