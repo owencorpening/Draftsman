@@ -80,7 +80,7 @@ Styles, your own rules for pull quotes and lists, and image sources work the sam
 
 ## Video script
 
-A 2 to 3 minute walkthrough of the first run with Word and VS Code side by side. Record it from the clean demo setup in [Recording the walkthroughs](../recording.md), with the key and Google sign-in already done off camera. Record it once 1.0 is released.
+A 2 to 3 minute walkthrough of the first run with Word and VS Code side by side. Record it from the clean demo setup in [Recording the walkthroughs](../recording.md), with the key and Google sign-in already done off camera. Record the last scene on release day.
 
 | # | Time | On screen | What to do | Narration |
 | --- | --- | --- | --- | --- |

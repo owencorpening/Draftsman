@@ -11,7 +11,7 @@ Draftsman takes a draft to a publish-ready post, driven by the AI app you alread
 
 Each guide to where you write covers what you need, installing, a first run on the demo article, what each job does, undo and where to get help. Each ends with a video script for a 2 to 3 minute walkthrough.
 
-- [Recording the walkthroughs](recording.md): tools, what to keep off screen, where the videos go, and a prompt that sets up a clean demo.
+- [Recording the walkthroughs](recording.md): tools, what to keep off screen, where the videos go, and a script that sets up a clean demo.
 - [Troubleshooting](troubleshooting.md): the messages you may see while setting up, what each means and what to do, and where the logs are.
 - [Taking Draftsman out again](removing-draftsman.md): everything it leaves on your computer and in Google, how to remove it, and which files to keep.
 - [Draftsman’s tools](tools.md): every tool, with what it does, what it needs, what it can change and an example.

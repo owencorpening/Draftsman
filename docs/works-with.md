@@ -119,7 +119,7 @@ In `.gemini/settings.json` in your writing folder, or `~/.gemini/settings.json` 
 }
 ```
 
-Gemini CLI starts a local server only in a folder you trust: run `gemini trust` in your writing folder. `gemini mcp list` should then show Draftsman as connected. It asks before each tool call unless you allow the tool or the server. A personal Google account gets Gemini CLI free, within Google's daily limits.
+Gemini CLI starts a local server only in a folder you trust: start `gemini` in your writing folder once and choose **Trust folder**. `gemini mcp list` should then show Draftsman as connected. It asks before each tool call unless you allow the tool or the server. A personal Google account gets Gemini CLI free, within Google's daily limits.
 
 ### Grok (`grok` CLI)
 

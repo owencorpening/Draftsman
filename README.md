@@ -315,7 +315,7 @@ Untested by hand. Add Draftsman to `~/.gemini/settings.json` (or `.gemini/settin
 }
 ```
 
-Gemini CLI starts local servers only in a folder you trust: run `gemini trust` in your writing folder. It asks before each tool call unless you allow the tool or the server.
+Gemini CLI starts local servers only in a folder you trust: start `gemini` in your writing folder once and choose **Trust folder**. It asks before each tool call unless you allow the tool or the server.
 
 ### Grok
 
@@ -400,7 +400,7 @@ A local build has no `google-client.json` (the release workflow writes it from r
 - `npm run schema` regenerates the JSON schemas, such as `sources/source.schema.json`, after a change to a definition format.
 - `npm run tools-page` writes [docs/tools.md](docs/tools.md) from the tool definitions in `src/server.ts` and the entries in `scripts/tools-page.ts`. After a change to a tool it stops and names the entry to read again, and the tests fail until the page is written.
 - `npm run check-clients` (after `npm run build`) starts Draftsman from each MCP app it finds installed (Claude Code, Gemini CLI, Codex) and reports whether it connected, using a throwaway home folder, so your own settings aren't read or changed. No model runs. CI runs it with Claude Code.
-- `scripts/render-agents-demo.sh` cuts the agents demo video from two screen recordings; see [docs/agents-demo-video.md](docs/agents-demo-video.md). `--self-test` checks it with made-up clips.
+- `scripts/render-agents-demo.sh` cuts the agents demo video from two screen recordings; see [docs/agents-demo-video.md](docs/agents-demo-video.md). `--self-test` checks it with made-up clips. `scripts/setup-agents-demo.sh` and `scripts/setup-walkthroughs.sh` make the folders to record in, outside your home folder; see [docs/recording.md](docs/recording.md).
 - `scripts/check-private-names.sh` fails if any name in the `PRIVATE_NAMES` environment variable (one per line) appears in the repo. CI runs it with the repository secret of the same name.
 
 ## Alternatives
