@@ -105,7 +105,8 @@ async function open(name: string, { support = true } = {}): Promise<void> {
 
 const words = () => page.$eval('main', (e) => (e as HTMLElement).innerText.replace(/\s+/g, ' ').trim());
 const keys = () => page.$$eval('.key textarea', (all) => all.map((e) => (e as HTMLTextAreaElement).value));
-const clipboard = () => page.evaluate(() => navigator.clipboard.readText());
+/** What was copied. Windows keeps the lines of copied text with \r\n ends. */
+const clipboard = async () => (await page.evaluate(() => navigator.clipboard.readText())).replace(/\r\n/g, '\n');
 /** What has focus: its name for a screen reader. */
 const focused = () =>
   page.evaluate(() => {
