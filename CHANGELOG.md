@@ -46,6 +46,7 @@ Short notes for 1.0, with the known limits: [docs/release-notes-1.0.md](docs/rel
 
 **Setup**
 
+- The VS Code extension marks an image spot with one keystroke (Ctrl+Alt+Shift+I, or Cmd+Alt+Shift+I on a Mac), also in a new file you haven't saved yet, and leaves your cursor where it was. In a read-only file, or one that isn't markdown, it says why it can't.
 - Works in any app that starts a local MCP server. [docs/works-with.md](docs/works-with.md) has the setup for each and how far it's checked.
 - On Windows, `npx draftsman save-key pixabay` keeps an image key, encrypted by Windows for your account; the Google sign-in is kept the same way. `remove-key` forgets either.
 - A [troubleshooting page](docs/troubleshooting.md): the messages you may see while setting up, what to do on Linux, macOS and Windows, and where the logs are.

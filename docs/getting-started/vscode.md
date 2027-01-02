@@ -33,7 +33,7 @@ Type these two commands in Claude Code:
 
 ### The mark-a-spot keystroke (optional)
 
-Install **Draftsman: Mark Image Spot** from the VS Code Marketplace or Open VSX. Then **Ctrl+Alt+Shift+I** (**Cmd+Alt+Shift+I** on a Mac) in a markdown file asks for a few words about the picture you want and drops a placeholder, so you can keep writing and find the picture later.
+Install **Draftsman: Mark Image Spot** from the VS Code Marketplace or Open VSX. Then **Ctrl+Alt+Shift+I** (**Cmd+Alt+Shift+I** on a Mac) in a markdown file, or a new file you haven't saved yet, asks for a few words about the picture you want and drops a placeholder, so you can keep writing and find the picture later. On Linux, VS Code uses the same keys to open its chat in agent mode; in a markdown file the extension takes them.
 
 ## Add a Pixabay key (optional)
 
