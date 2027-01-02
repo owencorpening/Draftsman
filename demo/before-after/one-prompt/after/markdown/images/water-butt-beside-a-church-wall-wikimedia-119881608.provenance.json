@@ -1,0 +1,57 @@
+{
+  "draftsman": "0.0.0",
+  "placedAt": "2027-01-02T09:41:06.137Z",
+  "article": {
+    "file": "../article.md",
+    "line": 15
+  },
+  "image": {
+    "file": "water-butt-beside-a-church-wall-wikimedia-119881608.jpg",
+    "sha256": "baec52bfce249299df955c1a8c7cfbf492b7b01f6c6fee8d7c627e1f1e70dd03",
+    "bytes": 1744271,
+    "contentType": "image/jpeg",
+    "alt": "Water butt beside a church wall"
+  },
+  "source": {
+    "id": "wikimedia",
+    "name": "Wikimedia Commons",
+    "termsRead": "2026-12-23",
+    "terms": [
+      "https://commons.wikimedia.org/wiki/Commons:Reusing_content_outside_Wikimedia",
+      "https://commons.wikimedia.org/wiki/Commons:Credit_line",
+      "https://foundation.wikimedia.org/wiki/Policy:Wikimedia_Foundation_User-Agent_Policy",
+      "https://www.mediawiki.org/wiki/API:Etiquette",
+      "https://www.mediawiki.org/wiki/Wikimedia_APIs/Rate_limits",
+      "https://www.mediawiki.org/wiki/Extension:CommonsMetadata"
+    ],
+    "use": "download"
+  },
+  "original": {
+    "id": "119881608",
+    "title": "-2022-06-27 Water Butt, Parish church of Saint Margaret, Thorpe Market",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:-2022-06-27_Water_Butt,_Parish_church_of_Saint_Margaret,_Thorpe_Market.JPG",
+    "imageUrl": "https://upload.wikimedia.org/wikipedia/commons/c/cf/-2022-06-27_Water_Butt%2C_Parish_church_of_Saint_Margaret%2C_Thorpe_Market.JPG?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled",
+    "creator": "Kolforn",
+    "creatorUrl": null,
+    "width": 1776,
+    "height": 2895
+  },
+  "license": {
+    "pass": true,
+    "id": "cc-by-sa",
+    "name": "CC BY-SA",
+    "version": null,
+    "url": "https://creativecommons.org/licenses/by-sa/4.0",
+    "asStated": "CC BY-SA 4.0",
+    "checkedAt": "2027-01-02T09:40:56.755Z",
+    "obligations": [
+      "Credit is required by the license; keep the credit line with the image.",
+      "Share-alike: a changed version of the image must be shared under the same license."
+    ]
+  },
+  "credit": "[-2022-06-27 Water Butt, Parish church of Saint Margaret, Thorpe Market](https://commons.wikimedia.org/wiki/File:-2022-06-27_Water_Butt,_Parish_church_of_Saint_Margaret,_Thorpe_Market.JPG) by Kolforn, [CC BY-SA](https://creativecommons.org/licenses/by-sa/4.0), via Wikimedia Commons",
+  "search": {
+    "query": "water downpipe"
+  },
+  "onPick": null
+}

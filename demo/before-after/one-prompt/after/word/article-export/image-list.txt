@@ -1,0 +1,26 @@
+Images in article.docx, in the order they appear.
+
+1. images/01-image1.png
+   Goes: under "What a season of rain barrels taught one garden", after "A shared vegetable garden ran out of patience…"
+   Alt text: Plan of the garden: four rain barrels beside the tool shed, the tap in the opposite corner, and eight beds below, four covered with straw and four left bare
+   Caption: Plan by the author
+   License: Your own work
+
+2. images/02-a-red-rain-barrel-wikimedia-116582161.jpg
+   Goes: under "Catching the rain", after "What they would do differently is raise the…"
+   Alt text: A red rain barrel raised on a stack of bricks beside a house, fed by a hose from the downspout, with a tap and hose at its base and a watering can nearby
+   Credit: Red rain barrel by Cornellrockey, CC BY-SA, via Wikimedia Commons
+     Red rain barrel links to https://commons.wikimedia.org/wiki/File:Red_rain_barrel.jpg
+     CC BY-SA links to https://creativecommons.org/licenses/by-sa/4.0
+   License: CC BY-SA
+
+3. images/03-mulch-on-a-bed-in-a-home-garden-wikimedia-113948366.jpg
+   Goes: under "Keeping the water in the soil", after "Catching water was half of the work. The…"
+   Alt text: Tomato plants with ripening fruit, tied to blue-green stakes in a garden bed covered with dry, straw-like mulch
+   Credit: Mulcsolás háztáji kertben by Oprienko, CC BY-SA, via Wikimedia Commons
+     Mulcsolás háztáji kertben links to https://commons.wikimedia.org/wiki/File:Mulcsol%C3%A1s_h%C3%A1zt%C3%A1ji_kertben.jpg
+     CC BY-SA links to https://creativecommons.org/licenses/by-sa/4.0
+   License: CC BY-SA
+
+Note: Links to web pages were not checked. review_article checks them.
+Note: Fonts, colors, highlighting, underlining, small caps, alignment, page breaks, headers and footers stay in the Word file. Check the numbers of its numbered lists: letters become numbers, and a new list always starts at 1.

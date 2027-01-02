@@ -1,16 +1,16 @@
 {
   "draftsman": "0.0.0",
-  "placedAt": "2026-12-26T08:55:25.682Z",
+  "placedAt": "2027-01-02T09:37:55.299Z",
   "article": {
     "file": "../article.docx",
-    "line": 11
+    "line": 13
   },
   "image": {
-    "file": "rain-barrel-collecting-water-from-a-roof-wikimedia-122928590.jpg",
-    "sha256": "925772b0e461ec539123eee521a8d2f43786ff149a64266cb33c2fcc6da7f515",
-    "bytes": 852862,
+    "file": "a-red-rain-barrel-wikimedia-116582161.jpg",
+    "sha256": "f12c16344a6566a87baaefbf46e31422e3c377c7a7c08de8e82edebecbbb68de",
+    "bytes": 1444036,
     "contentType": "image/jpeg",
-    "alt": "Rain barrel collecting water from a roof"
+    "alt": "A red rain barrel"
   },
   "source": {
     "id": "wikimedia",
@@ -27,14 +27,14 @@
     "use": "download"
   },
   "original": {
-    "id": "122928590",
-    "title": "2022-08-26 SmallGreenhouseWithRainBarrel",
-    "pageUrl": "https://commons.wikimedia.org/wiki/File:2022-08-26_SmallGreenhouseWithRainBarrel.jpg",
-    "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/48/2022-08-26_SmallGreenhouseWithRainBarrel.jpg/1920px-2022-08-26_SmallGreenhouseWithRainBarrel.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
-    "creator": "Michael32710",
+    "id": "116582161",
+    "title": "Red rain barrel",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:Red_rain_barrel.jpg",
+    "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/69/Red_rain_barrel.jpg/1920px-Red_rain_barrel.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+    "creator": "Cornellrockey",
     "creatorUrl": null,
-    "width": 3676,
-    "height": 2082
+    "width": 3024,
+    "height": 4032
   },
   "license": {
     "pass": true,
@@ -43,13 +43,13 @@
     "version": null,
     "url": "https://creativecommons.org/licenses/by-sa/4.0",
     "asStated": "CC BY-SA 4.0",
-    "checkedAt": "2026-12-26T08:55:02.461Z",
+    "checkedAt": "2027-01-02T09:37:46.726Z",
     "obligations": [
       "Credit is required by the license; keep the credit line with the image.",
       "Share-alike: a changed version of the image must be shared under the same license."
     ]
   },
-  "credit": "[2022-08-26 SmallGreenhouseWithRainBarrel](https://commons.wikimedia.org/wiki/File:2022-08-26_SmallGreenhouseWithRainBarrel.jpg) by Michael32710, [CC BY-SA](https://creativecommons.org/licenses/by-sa/4.0), via Wikimedia Commons",
+  "credit": "[Red rain barrel](https://commons.wikimedia.org/wiki/File:Red_rain_barrel.jpg) by Cornellrockey, [CC BY-SA](https://creativecommons.org/licenses/by-sa/4.0), via Wikimedia Commons",
   "search": {
     "query": "rain barrel"
   },

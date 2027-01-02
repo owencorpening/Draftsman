@@ -1,16 +1,16 @@
 {
   "draftsman": "0.0.0",
-  "placedAt": "2026-12-26T08:58:40.448Z",
+  "placedAt": "2027-01-02T09:37:49.568Z",
   "article": {
-    "file": "../article.md",
-    "line": 26
+    "file": "../article.docx",
+    "line": 22
   },
   "image": {
-    "file": "straw-mulch-around-tomato-plants-in-a-home-garden-wikimedia-113948366.jpg",
+    "file": "mulch-on-a-bed-in-a-home-garden-wikimedia-113948366.jpg",
     "sha256": "c5815f3887f82f12805e01c8a521ce2bac5e0a4bfa60cf68deb6aa44a88f09f8",
     "bytes": 996175,
     "contentType": "image/jpeg",
-    "alt": "Straw mulch around tomato plants in a home garden"
+    "alt": "Mulch on a bed in a home garden"
   },
   "source": {
     "id": "wikimedia",
@@ -43,7 +43,7 @@
     "version": null,
     "url": "https://creativecommons.org/licenses/by-sa/4.0",
     "asStated": "CC BY-SA 4.0",
-    "checkedAt": "2026-12-26T08:58:37.306Z",
+    "checkedAt": "2027-01-02T09:37:46.693Z",
     "obligations": [
       "Credit is required by the license; keep the credit line with the image.",
       "Share-alike: a changed version of the image must be shared under the same license."
@@ -51,7 +51,7 @@
   },
   "credit": "[Mulcsolás háztáji kertben](https://commons.wikimedia.org/wiki/File:Mulcsol%C3%A1s_h%C3%A1zt%C3%A1ji_kertben.jpg) by Oprienko, [CC BY-SA](https://creativecommons.org/licenses/by-sa/4.0), via Wikimedia Commons",
   "search": {
-    "query": "tomato mulch"
+    "query": "mulched tomatoes"
   },
   "onPick": null
 }

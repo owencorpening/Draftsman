@@ -428,7 +428,7 @@ describe('a Word file', () => {
 
   it('copies the finished demo’s pictures under their own names, with credits, captions, links and licenses', async () => {
     for (const [demo, want] of [
-      ['one-prompt', [['images/01-image1.png', 'UNKNOWN: no record', null, null], ['images/02-rain-barrel-collecting-water-from-a-roof-wikimedia-122928590.jpg', 'CC BY-SA', null, /by Michael32710/], ['images/03-vegetable-bed-mulched-with-straw-wikimedia-113948366.jpg', 'CC BY-SA', null, /by Oprienko/]]],
+      ['one-prompt', [['images/01-image1.png', 'Your own work', /^Plan by the author$/, null], ['images/02-a-red-rain-barrel-wikimedia-116582161.jpg', 'CC BY-SA', null, /by Cornellrockey/], ['images/03-mulch-on-a-bed-in-a-home-garden-wikimedia-113948366.jpg', 'CC BY-SA', null, /by Oprienko/]]],
       ['tables', [['images/01-soil-moisture-and-days-until-dry-for-four-tomato-b-table.png', 'made by Draftsman from the article', /^Figure 1\. Soil moisture/, /^Source: the garden members/]]],
     ] as [string, [string, string, RegExp | null, RegExp | null][]][]) {
       const s = await setup('');
@@ -454,7 +454,8 @@ describe('a Word file', () => {
       if (demo === 'tables') {
         expect(made.dataFiles).toEqual(['files/soil-moisture-and-days-until-dry-for-four-tomato-b-table.csv']);
         expect(made.images[0]!.link).toBe(made.dataFiles[0]);
-      } else expect(made.notes.join()).toMatch(/The cover images\/what-a-season.* isn't in it/);
+        expect(made.notes.join()).toMatch(/The cover images\/which-mulch.* isn't in it/);
+      } else expect(made.ready).toBe(true);
       // Nothing beside the export folder is touched, and a second export replaces the first.
       const after = await s.all();
       for (const [name, bytes] of Object.entries(before)) expect(after[name], name).toBe(bytes);
