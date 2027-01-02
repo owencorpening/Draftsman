@@ -61,6 +61,29 @@ describe.each(['one-prompt', 'tables'])('the %s README', (demo) => {
   });
 });
 
+describe.each(['markdown/article.md', 'word/article.docx'])('the finished one-prompt article, %s', (file) => {
+  const dir = path.join(root, 'one-prompt/after', path.dirname(file), 'images');
+  const records = readdirSync(dir).filter((f) => f.includes('-wikimedia-') && f.endsWith('.provenance.json'));
+
+  it('has two photos, each with its file, a record of a license that allows the use, and its credit in the text', async () => {
+    const text = await read(`one-prompt/after/${file}`);
+    expect(records).toHaveLength(2);
+    for (const name of records) {
+      const r = JSON.parse(readFileSync(path.join(dir, name), 'utf8')) as { image: { file: string; sha256: string }; license: { pass: boolean; id: string }; credit: string };
+      expect(r.license).toMatchObject({ pass: true, id: 'cc-by-sa' });
+      expect(createHash('sha256').update(readFileSync(path.join(dir, r.image.file))).digest('hex')).toBe(r.image.sha256);
+      expect(text).toContain(`*${r.credit}*`);
+    }
+    expect(findRefs(text).images).toHaveLength(3);
+    expect(text).toContain('*Plan by the author*');
+  });
+
+  it('still has every word of the draft', async () => {
+    const words = (t: string) => t.split('\n').filter((l) => l.trim() && !/^(!\[|\*.*\*$)/.test(l));
+    expect(words(await read(`one-prompt/after/${file}`))).toEqual(words(await read(`one-prompt/before${path.extname(file)}`)));
+  });
+});
+
 describe('the table typed from the screenshot', () => {
   const tables = path.join(root, 'tables');
   // Read off mulch-screenshot.png by a person. The hash ties them to that picture.

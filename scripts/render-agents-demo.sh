@@ -49,12 +49,14 @@ textfile() {
 
 # card <out> <seconds> <big line> <small line> <w> <h>
 card() {
-  local out="$1" secs="$2" big small w="$5" h="$6"
+  local out="$1" secs="$2" big small w="$5" h="$6" size
+  # A twelfth of the height, or less where the frame is narrow, so the longest line fits.
+  size=$((h / 12 < w / 17 ? h / 12 : w / 17))
   big="$(textfile "$3")"
   small="$(textfile "$4")"
   ffmpeg -v error -y -f lavfi -i "color=c=$BG:s=${w}x${h}:r=$FPS:d=$secs" \
-    -vf "drawtext=fontfile=$font:textfile=$big:fontcolor=$FG:fontsize=h/12:x=(w-text_w)/2:y=h/2-text_h-20,\
-drawtext=fontfile=$font:textfile=$small:fontcolor=$ACCENT:fontsize=h/24:x=(w-text_w)/2:y=h/2+30" \
+    -vf "drawtext=fontfile=$font:textfile=$big:fontcolor=$FG:fontsize=$size:x=(w-text_w)/2:y=h/2-text_h-20,\
+drawtext=fontfile=$font:textfile=$small:fontcolor=$ACCENT:fontsize=$size/2:x=(w-text_w)/2:y=h/2+30" \
     -c:v libx264 -pix_fmt yuv420p -threads "${THREADS:-0}" -r "$FPS" "$out"
 }
 
@@ -63,7 +65,7 @@ clip() {
   local out="$1" src="$2" name="$3" t_in="$4" t_out="$5" w="$6" h="$7" len speed label
   len="$(awk -v a="$t_in" -v b="$t_out" 'BEGIN { print b - a }')"
   speed="$(awk -v l="$len" -v t="${CLIP_SECONDS:-20}" 'BEGIN { s = l / t; if (s < 1) s = 1; printf "%.3f", s }')"
-  if [[ "$speed" == "1.000" ]]; then label="$(textfile "$name")"; else label="$(textfile "$name  ·  ${speed%.*}× speed")"; fi
+  if [[ "$speed" == "1.000" ]]; then label="$(textfile "$name")"; else label="$(textfile "$name  ·  $(awk -v s="$speed" 'BEGIN { t = sprintf(s < 9.95 ? "%.1f" : "%.0f", s); sub(/\.0$/, "", t); print t }')× speed")"; fi
   local crop=''
   if [[ "$w" == "$h" && -n "${SQUARE_CROP:-}" ]]; then crop="crop=$SQUARE_CROP,"; fi
   # Crop (square only), scale to fit, pad to the frame, speed up, then the name in the top left.
@@ -77,7 +79,7 @@ drawtext=fontfile=$font:textfile=$label:fontcolor=$FG:fontsize=h/30:box=1:boxcol
 render() {
   local a="$1" b="$2" out="$3" w="$4" h="$5" a_name="${A_NAME:-Claude Code}" b_name="${B_NAME:-Gemini CLI}"
   local a_out="${A_OUT:-$(duration "$a")}" b_out="${B_OUT:-$(duration "$b")}"
-  card "$work/1.mp4" 3 'One article. Two AI apps.' 'Draftsman works with any MCP agent' "$w" "$h"
+  card "$work/1.mp4" 3 'One article. Two AI apps.' 'Draftsman works in the AI app you use' "$w" "$h"
   card "$work/2.mp4" 1.5 "$a_name" 'places the demo article' "$w" "$h"
   clip "$work/3.mp4" "$a" "$a_name" "${A_IN:-0}" "$a_out" "$w" "$h"
   card "$work/4.mp4" 1.5 "$b_name" 'places the same article' "$w" "$h"
@@ -88,8 +90,9 @@ render() {
 }
 
 self_test() {
-  local dir a b secs
+  local secs
   dir="$(mktemp -d)"
+  trap 'rm -rf "$dir"' EXIT
   # Two made-up recordings unlike each other: 1080p at 60 fps with sound,
   # and 720p at 30 fps. Small, with few threads, because this runs beside the
   # other tests: at 4K with a thread per core it took over 1 GB of memory.
@@ -105,7 +108,6 @@ self_test() {
     secs="$(duration "$file")"
     awk -v s="$secs" 'BEGIN { exit !(s > 17.5 && s < 18.5) }' || { echo "self-test: $file is $secs s, expected about 18" >&2; exit 1; }
   done
-  rm -rf "$dir"
   echo "self-test passed"
 }
 

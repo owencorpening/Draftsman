@@ -13,7 +13,7 @@ From [MCP servers with Gemini CLI](https://geminicli.com/docs/tools/mcp-server/)
 - Before sending a tool to Gemini, the CLI removes `$schema`, strips `additionalProperties`, and removes `default` inside `anyOf` (for Vertex AI). It does this in nested schemas too. The page names no other keyword.
 - Every tool gets the name `mcp_{serverName}_{toolName}`. Characters other than letters, digits, `_`, `-`, `.` and `:` become underscores, and a name over 63 characters is cut in the middle. With the server named `draftsman`, a tool name over 49 characters would be cut.
 - Server names should have no underscore, because the CLI splits the full name at the first underscore after `mcp_`.
-- Local servers show as connected only in a folder you trust (`gemini trust`). Tool calls ask first unless the server has `"trust": true` or you allowed the tool.
+- Local servers show as connected only in a folder you trust (it asks the first time you start `gemini` there). Tool calls ask first unless the server has `"trust": true` or you allowed the tool.
 - The page doesn't say whether the CLI sends a tool's schema as `parameters` or `parametersJsonSchema`, so the test holds every tool to the stricter `parameters` rules below.
 
 From Google's [FunctionDeclaration reference](https://docs.cloud.google.com/vertex-ai/docs/reference/rest/v1beta1/FunctionDeclaration):
