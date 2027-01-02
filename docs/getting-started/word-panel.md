@@ -133,6 +133,7 @@ If it doesn't work, the panel says why:
 - **Every color for certain.** Word files can leave open which color shows, such as where a table style's first row and first column disagree. Contrast then says how many places it can't tell, such as "1 unknown", and **What these readings mean** has the first one's words. Look at those yourself.
 - **Text outside the main text:** headers, footers, footnotes, comments and text boxes.
 - **Pictures that float beside the text.** They're counted, but the panel can't put alt text in them. Set it in Word: right-click the picture, then **View Alt Text**.
+- **Groups, drawn shapes, ink and pictures in an old Word format.** They're counted and listed, but the panel can't put alt text in them, or in a picture in the same paragraph as one. Set it in Word the same way; for a group, right-click its edge.
 - **Whether alt text is any good.** It sees only that there is some.
 - **Everything else that makes a document accessible,** such as the order of headings, header rows in tables, clear link text and the document's language. Word's own [Accessibility Assistant](https://support.microsoft.com/en-us/topic/make-your-word-documents-accessible-to-everyone-with-accessibility-assistant-e3221a99-e448-4770-9513-6e68ce9bd91a) checks more of these. Neither one certifies a document.
 

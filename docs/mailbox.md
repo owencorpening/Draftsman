@@ -87,7 +87,7 @@ Word and Google Docs have no paragraph id in common, so a location is a place to
 | `text` | For `text`: the exact words the finding is about, or the whole paragraph if it's about all of it. When it covers several paragraphs, those in the first one. Empty only for an empty paragraph. |
 | `before`, `after` | For `text`, optional: up to about 30 characters on each side, in the same paragraph. They tell two places with the same words apart. |
 | `paragraphs` | For `text`, optional: how many paragraphs it covers, counting the first. Left out, it's 1. |
-| `picture` | For `picture`: the id the document gives it. In Google Docs that is the object id (`kix.…`), in Word the `id` of the drawing's `docPr`. |
+| `picture` | For `picture`: the id the document gives it. In Google Docs that is the object id (`kix.…`), in Word the `id` of the drawing's `docPr`, or the shape's id (`_x0000_i1025`) for a picture in the old format. |
 
 ### When the text has moved
 

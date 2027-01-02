@@ -11,12 +11,14 @@ import { promisify } from 'node:util';
 import JSZip from 'jszip';
 import { describe, expect, it } from 'vitest';
 
+import { documentParagraphs } from '../src/document-checks.js';
 import { openDocx, readDocx } from '../src/formats/docx.js';
 import { MAILBOX_NS, mailboxXml, readStoredMailbox } from '../src/formats/docx-mailbox.js';
 import { docxModel } from '../src/formats/docx-model.js';
 import { FormatError } from '../src/formats/index.js';
 import { checkMailbox, type Mailbox } from '../src/mailbox.js';
 import { BRAND_FILE, emptyMailbox, MAX_LOG, mergeMailbox, PanelMailbox } from '../src/panel-mailbox.js';
+import { OTHER_IDS, withOtherPictures } from './other-pictures.js';
 
 const fixtures = path.join(import.meta.dirname, 'fixtures', 'docx');
 const NOW = new Date('2027-01-12T09:30:00.000Z');
@@ -178,7 +180,25 @@ describe('sync_panel', () => {
     const out = path.join(dir, 'libreoffice');
     await run(office, [`-env:UserInstallation=file://${path.join(dir, 'profile')}`, '--headless', '--convert-to', 'docx:MS Word 2007 XML', '--outdir', out, file], { timeout: 120_000 });
     expect((await readDocx(path.join(out, 'demo.docx'), dir)).view.text).toBe((await readDocx(file, dir)).view.text);
-  }, 180_000);
+
+    // Pictures that aren't ordinary ones: groups, shapes, ink and old ones.
+    const other = await copy('features.docx', withOtherPictures);
+    await new PanelMailbox({ cwd: other.dir, now: () => NOW }).sync('features.docx', [{ picture: '901', text: 'Two blue pixels' }]);
+    await run(office, [`-env:UserInstallation=file://${path.join(dir, 'profile')}`, '--headless', '--convert-to', 'docx:MS Word 2007 XML', '--outdir', out, other.file], { timeout: 120_000 });
+    const words = documentParagraphs(docxModel(await openDocx(await readFile(path.join(out, 'features.docx'))))).map((p) => p.content.map((c) => (c.type === 'text' ? c.text : '')).join('').trim());
+    expect(words.slice(-5)).toEqual(['The group.', 'The shape.', 'The ink.', 'The old picture.', 'The old group.']);
+  }, 300_000);
+
+  it('lists groups, shapes, ink and old pictures once each, and leaves them as they were', async () => {
+    const { dir, file } = await copy('features.docx', withOtherPictures);
+    const body = async () => (await JSZip.loadAsync(await readFile(file))).file('word/document.xml')!.async('string');
+    const before = await body();
+    await new PanelMailbox({ cwd: dir, now: () => NOW }).sync('features.docx', [{ picture: '901', text: 'Two blue pixels' }]);
+    expect(await body()).toBe(before);
+    const stored = await readStoredMailbox((await openDocx(await readFile(file))).zip);
+    const found = stored.found && 'mailbox' in stored ? stored.mailbox.findings.flatMap((f) => (f.location.type === 'picture' ? [f.location.picture] : [])) : [];
+    expect(found.filter((id) => OTHER_IDS.includes(id))).toEqual(OTHER_IDS);
+  });
 });
 
 describe('mergeMailbox', () => {
